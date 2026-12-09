@@ -13,6 +13,7 @@
  * This is the natural paid tier (open core): the free build runs locally; a hosted endpoint with
  * premium packs / rule sets / audit could sit behind a license key.
  */
+import { metricById } from "../src/engine/metrics";
 import { existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -93,7 +94,7 @@ server.registerTool(
   async ({ spec, data, intent }) => {
     const ds = (data as any) ?? samples;
     const full = withData(spec as Spec, ds);
-    const ev = await evaluate(spec as Spec, intent ?? "", { issues: lint(full, ds, taste) }, judgeModel());
+    const ev = await evaluate(spec as Spec, intent ?? "", { issues: lint(full, ds, taste), define: (id: string) => metricById(id)?.define }, judgeModel());
     return text(ev);
   },
 );

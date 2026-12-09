@@ -18,7 +18,8 @@ export interface Recipe<S = any> {
   needsIntent?: boolean;
   keywords: RegExp;
   select(ps: DatasetProfile[]): S | null;
-  build(b: SpecBuilder, s: S): string;
+  /** intent: the user's own words, so a recipe can lean the page toward what was asked (a list vs. a dashboard) */
+  build(b: SpecBuilder, s: S, intent?: string): string;
 }
 
 const LABELS: Record<string, string> = { symbol: "代码", name: "名称", qty: "数量", cost: "成本", last: "现价", weight: "权重", pnl: "浮动盈亏", price: "价格", side: "方向" };
@@ -244,19 +245,7 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
         }),
       ]),
     );
-    kids.push(
-      b.el("Section", {}, [
-        b.el("StickyStory", {
-          title: "从一句话到上线",
-          steps: [
-            { title: "说出要什么页面", body: "一句话，或者连上你的店铺和数据库。组UI 先按规则组装，几毫秒出结果，不花额度。" },
-            { title: "挑一个方案", body: "布局、配色、功能各给 3–4 个选择，每个都写明换过去会发生什么：会触发哪条规则、页面会变多长。" },
-            { title: "逐块判定和修复", body: "设计、无障碍、数据口径的问题标在具体的块上，能自动改的直接改，改不了的交给 AI 并预填好指令。" },
-            { title: "发布前质检", body: "像发布前扫安全问题一样扫一遍设计问题，再生成分享链接；别人打开就是一份可以改的副本。" },
-          ],
-        }),
-      ]),
-    );
+    // StickyStory removed (v0.12): it repeated what FeatureTabs already says and pushed pricing far down.
     kids.splice(
       1,
       0,
@@ -283,16 +272,8 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
         }),
       ]),
     );
-    if (s.proof && s.date && s.amt) {
-      const chart = b.el("LineChart", { title: "示例：每周净收支（累计）", source: s.proof.name, x: s.date, y: [s.amt], labels: ["结余"], bucket: "week", agg: "sum", cumulative: true, format: "currency" });
-      kids.push(
-        b.el("Band", { title: "用样例数据生成的真实界面", intro: "下面两个区块不是截图，是同一套组件实时渲染的。" }, [
-          s.cat
-            ? b.row([8, chart], [4, b.el("BarList", { title: "支出去向", source: s.proof.name, category: s.cat, value: s.amt, agg: "sum", where: { field: s.amt, op: "lt", value: 0 }, absolute: true, format: "currency", limit: 5 })])
-            : b.row([12, chart]),
-        ]),
-      );
-    }
+    // (removed in v0.12) a sample bookkeeping chart used to sit here; the model judge flagged it as off-topic on a
+    // product site, which it is. Real product screens belong in the README / screenshots, not in fake data blocks.
     kids.push(
       b.el("Section", { title: "价格", intro: "核心开源，自己部署免费。付费买的是更多组件、托管检查和团队协作。（价格为示意）" }, [
         b.el("PlanPicker", {
@@ -381,7 +362,9 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
       hasTime: !!ds.fields.find((f) => f.kind === "date")?.hasTime,
     };
   },
-  build(b, s) {
+  build(b, s, intent = "") {
+    // "订单列表 / 搜索筛选" asks for a list, not a dashboard: table right under the filters, no analysis charts
+    const listMode = /(列表|清单|一览|list|搜索|筛选)/i.test(intent) && !/(后台|看板|仪表|dashboard|分析|趋势)/i.test(intent);
     const src = s.ds.name;
     const kids: string[] = [];
     kids.push(b.row([12, b.el("FilterBar", { periods: ["7d", "30d", "90d", "all"], search: true, placeholder: "搜索订单号、商品、客户" })]));
@@ -399,6 +382,19 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
         }),
       ]),
     );
+    const cols = [
+      s.id && { field: s.id, label: "订单号" },
+      { field: s.time, label: "时间", format: "date" },
+      s.product && { field: s.product, label: "商品" },
+      s.customer && { field: s.customer, label: "客户" },
+      s.channel && { field: s.channel, label: "渠道" },
+      s.status && { field: s.status, label: "状态", format: "status" },
+      { field: s.amt, label: "金额", format: "currency" },
+    ].filter(Boolean);
+    if (listMode) {
+      kids.push(b.row([12, b.el("DataTable", { title: "订单", source: src, columns: cols, sort: { field: s.time, desc: true }, pageSize: 20 })]));
+      return b.el("Page", { title: "订单", subtitle: `${s.ds.rows} 笔订单 · 用上面的筛选缩小范围`, actions: [{ label: "导出" }, { label: "批量发货", primary: true }] }, kids);
+    }
     kids.push(
       b.row(
         [8, b.el("LineChart", { title: "每日销售额", source: src, x: s.time, y: [s.amt], labels: ["销售额"], bucket: "day", agg: "sum", format: "currency" })],
@@ -415,15 +411,6 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
         ? b.el("BarList", { title: "热卖商品", source: src, category: s.product, value: s.amt, agg: "sum", format: "currency", limit: 6 })
         : b.el("Anomalies", { title: "异常的日子", source: src, x: s.time, y: s.amt, agg: "sum", by: s.channel ?? other, format: "currency", limit: 5 });
     kids.push(b.row([8, heat], [4, side]));
-    const cols = [
-      s.id && { field: s.id, label: "订单号" },
-      { field: s.time, label: "时间", format: "date" },
-      s.product && { field: s.product, label: "商品" },
-      s.customer && { field: s.customer, label: "客户" },
-      s.channel && { field: s.channel, label: "渠道" },
-      s.status && { field: s.status, label: "状态", format: "status" },
-      { field: s.amt, label: "金额", format: "currency" },
-    ].filter(Boolean);
     kids.push(b.row([12, b.el("DataTable", { title: "订单", source: src, columns: cols, sort: { field: s.time, desc: true }, pageSize: 10 })]));
     return b.el("Page", { title: "订单", subtitle: `${s.ds.rows} 笔订单`, actions: [{ label: "导出" }, { label: "批量发货", primary: true }] }, kids);
   },

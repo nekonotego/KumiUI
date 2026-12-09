@@ -1,5 +1,5 @@
 {
-  "at": "2026-12-08T19-25-35",
+  "at": "2026-12-09T13-11-03",
   "intents": 20,
   "avgScore": 99.6,
   "avgAfterFix": 99.6,
@@ -14,7 +14,7 @@
     "a11y": 5,
     "data": 4.9
   },
-  "a11yNodes": 0,
+  "a11yNodes": null,
   "withErrors": 0,
   "badPalettes": [],
   "judgments": 0,
@@ -26,121 +26,141 @@
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "排班日程": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "团队工作台（交互动效）": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "我想看看自己的钱花到哪里去了": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "管客户和销售管道": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "量化策略回测面板": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "做一个产品官网，带价格和常见问题": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "导入数据的分步页面": {
       "score": 96,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "记账 + 客户 + 量化，做成一个工作台": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "看销售转化漏斗": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "电商订单后台": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "SaaS 订阅指标": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "客服工单": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "项目任务看板": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "库存和补货": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "给老板看的周报": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "随便做个好看的页面": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "带搜索和筛选的订单列表": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "新用户引导，分三步": {
       "score": 96,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     },
     "移动端也要能看的销售看板": {
       "score": 100,
       "errors": 0,
       "verdict": "keep",
-      "a11y": 0
+      "by": "rules",
+      "a11y": null
     }
   }
 }

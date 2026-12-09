@@ -62,6 +62,10 @@ export interface EvalContext {
   threshold?: number;
   /** PNG base64 of the rendered page: the judge looks at pixels, not just the JSON */
   screenshot?: string;
+  /** what the judge cannot see in the outline: palette roles and the automated accessibility result */
+  paletteInfo?: string;
+  a11ySummary?: string;
+  define?: (metricId: string) => string | undefined;
 }
 
 /** Deterministic part: always available, never lenient, never creative. */
@@ -96,26 +100,41 @@ export function verdictOf(scores: Record<CriterionId, number>, weights: Partial<
   return { verdict: weakest.length || mean < threshold ? "reject" : "keep", weakest };
 }
 
-/** Short outline the LLM judge reads instead of raw JSON: types, titles, layout. */
-export function outline(spec: Spec): string {
+/**
+ * Outline the LLM judge reads instead of raw JSON: type, title, and the props that decide whether a number can be
+ * checked (source, aggregation, period, metric definition). The first model run marked every page down on 口径
+ * because the outline hid exactly these props.
+ */
+const KEY_PROPS = ["source", "agg", "bucket", "days", "format", "x", "y", "category", "value", "metric", "where", "limit", "pageSize", "statePath", "action"];
+export function outline(spec: Spec, define?: (metricId: string) => string | undefined): string {
   const lines: string[] = [];
+  const short = (v: unknown) => (typeof v === "string" ? v : JSON.stringify(v)).slice(0, 60);
   const visit = (key: string, depth: number) => {
     const el = spec.elements[key];
     if (!el) return;
     const p: any = el.props ?? {};
-    const label = p.title ?? p.label ?? p.text ?? (Array.isArray(p.items) ? `${p.items.length} 项` : "");
+    const label = p.title ?? p.label ?? p.text ?? "";
     const spans = el.type === "Row" && p.spans ? ` spans=${p.spans.join("/")}` : "";
-    lines.push(`${"  ".repeat(depth)}${el.type}${label ? ` 「${String(label).slice(0, 40)}」` : ""}${spans}`);
+    const keys = KEY_PROPS.filter((k) => p[k] != null && p[k] !== "").map((k) => `${k}=${short(p[k])}`).join(" ");
+    lines.push(`${"  ".repeat(depth)}${el.type}${label ? ` 「${String(label).slice(0, 40)}」` : ""}${spans}${keys ? ` (${keys})` : ""}`);
+    if (Array.isArray(p.items))
+      for (const it of p.items.slice(0, 6)) {
+        if (!it || typeof it !== "object") continue;
+        const d = it.metric && define ? define(it.metric) : undefined;
+        lines.push(`${"  ".repeat(depth + 1)}· ${it.label ?? it.title ?? it.name ?? ""}${it.agg ? ` agg=${it.agg}` : ""}${it.field ? ` field=${it.field}` : ""}${it.where ? ` where=${short(it.where)}` : ""}${d ? ` 口径：${d}` : ""}`);
+      }
     for (const c of el.children ?? []) visit(c, depth + 1);
   };
   visit(spec.root, 0);
-  return lines.slice(0, 80).join("\n");
+  return lines.slice(0, 120).join("\n");
 }
 
 const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作者。你的工作是找出它为什么还不够好。
 - 不要客气。生成器倾向于给自己高分；你要抵消这一点。只有真的无可挑剔才给 5。
 - 每个打分都要有页面里能指出的证据（哪个区块、哪句文案），不能写“整体不错”。
 - 参考“以前的人工判断”：同类需求里人不要的理由，这次出现了就要扣分。
+- 只按给你的信息打分。信息里没有的（比如具体色值、读屏表现），不要当成问题扣到 3 分以下；在证据里写“看不到”即可。
+- 带“口径：”的指标已经在页面上提供了算法说明（鼠标停留可见），不要再说它没写口径。
 只输出 JSON：{"scores":{8 项，各 1-5 的整数},"evidence":{8 项，各 0-3 条具体证据},"verdict":"keep"|"reject"}。证据里不要用英文双引号。`;
 
 const CRIT_IDS = ["hierarchy", "density", "palette", "copy", "fit", "aiTell", "a11y", "data"] as const;
@@ -150,7 +169,8 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
   if (!call) return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules" };
   const rubric = RUBRIC.map((c) => `- ${c.id}（${c.name}）1=${c.anchors[0]}；3=${c.anchors[1]}；5=${c.anchors[2]}`).join("\n");
   const prec = (ctx.precedent ?? []).slice(0, 6).map((p) => `- 「${p.intent}」→ ${p.decision === "keep" ? "采用" : "不要"}${p.reasons.length ? `（${p.reasons.join("、")}）` : ""}${p.note ? `：${p.note}` : ""}`).join("\n");
-  const user = `需求：${intent}\n\n评分标准：\n${rubric}\n\n规则检查已经发现：\n${Object.entries(base.evidence).flatMap(([k, v]) => v!.map((x) => `- [${k}] ${x}`)).join("\n") || "（没有）"}\n\n以前的人工判断：\n${prec || "（还没有）"}\n\n页面结构：\n${outline(spec)}`;
+  const context = [ctx.paletteInfo ? `配色：${ctx.paletteInfo}（已通过 60/30/10 和对比度检查${ctx.paletteProblems?.length ? "，但有问题：" + ctx.paletteProblems.join("；") : ""}）` : "", ctx.a11ySummary ? `无障碍：${ctx.a11ySummary}` : "无障碍：这次没有渲染检查，看不到读屏和键盘表现"].filter(Boolean).join("\n");
+  const user = `需求：${intent}\n${context}\n\n评分标准：\n${rubric}\n\n规则检查已经发现：\n${Object.entries(base.evidence).flatMap(([k, v]) => v!.map((x) => `- [${k}] ${x}`)).join("\n") || "（没有）"}\n\n以前的人工判断：\n${prec || "（还没有）"}\n\n页面结构：\n${outline(spec, ctx.define)}`;
   try {
     let raw = "";
     raw = await call(JUDGE_SYSTEM, user + (ctx.screenshot ? "\n\n附图是渲染后的页面截图，以截图为准。" : ""), { maxTokens: 1500, images: ctx.screenshot ? [ctx.screenshot] : undefined, schema: VERDICT_SCHEMA });

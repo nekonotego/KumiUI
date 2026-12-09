@@ -6,6 +6,7 @@
  *
  * Model keys are read here from the environment and never sent to the browser.
  */
+import { metricById } from "../src/engine/metrics";
 import { Hono } from "hono";
 import "../src/packs";
 import { generate } from "../src/engine/pipeline";
@@ -217,7 +218,7 @@ export function createApp(opts: { store: Store; env: Env }) {
     if (!spec?.elements) return c.json({ error: "缺少 spec" }, 400);
     const full = withData(spec, samples);
     const past = (await store.listJudgments(300)).filter((j) => j.intent && intent && (j.intent.includes(intent.slice(0, 4)) || intent.includes(j.intent.slice(0, 4))));
-    const ev = await evaluate(spec, intent, { issues: lint(full, samples), paletteProblems: palette ? checkPalette(paletteById(palette)) : [], precedent: past.map((j) => ({ intent: j.intent, decision: j.decision, reasons: j.reasons, note: j.note })), screenshot }, model().call);
+    const ev = await evaluate(spec, intent, { issues: lint(full, samples), paletteProblems: palette ? checkPalette(paletteById(palette)) : [], precedent: past.map((j) => ({ intent: j.intent, decision: j.decision, reasons: j.reasons, note: j.note })), screenshot, define: (id: string) => metricById(id)?.define }, model().call);
     return c.json({ ...ev, model: ev.by === "rules+llm" ? model().name : null });
   });
 

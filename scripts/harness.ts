@@ -14,6 +14,7 @@
  *
  * Exit code 1 on regression, so it can gate CI.
  */
+import { metricById } from "../src/engine/metrics";
 import "../src/packs";
 import { loadCustomFromEnv } from "../src/custom/node";
 if (typeof process !== "undefined" && process.loadEnvFile && (await import("node:fs")).existsSync(".env")) process.loadEnvFile(".env");
@@ -122,7 +123,10 @@ for (const intent of intents) {
   const ev = await evaluate(r.spec, intent, {
     issues,
     paletteProblems: checkPalette(pal),
+    paletteInfo: pal.name ?? pal.id,
     a11yViolations: rend?.a11y,
+    a11ySummary: rend ? `渲染后 axe 检查 ${rend.a11y ?? 0} 处违规（键盘可达、焦点、标签按组件设计统一处理）` : undefined,
+    define: (id) => metricById(id)?.define,
     precedent: human.filter((j) => similar(intent, j.intent) > 0.3).reverse(),
     weights: cal.n ? cal.weights : undefined,
     threshold: cal.n ? cal.threshold : undefined,
@@ -157,7 +161,7 @@ const summary = {
   judgmentsWithPage: withSpec.length,
   agreement: cal.agreement,
   llmCalls: calls,
-  byIntent: Object.fromEntries(lines.map((l) => [l.intent, { score: l.score, errors: l.errors.length, verdict: l.eval.verdict, a11y: l.a11y }])),
+  byIntent: Object.fromEntries(lines.map((l) => [l.intent, { score: l.score, errors: l.errors.length, verdict: l.eval.verdict, by: l.eval.by, a11y: l.a11y }])),
 };
 writeFileSync(`${DIR}/latest.json`, JSON.stringify(summary, null, 2));
 
@@ -171,7 +175,8 @@ if (existsSync(basePath) && !args.has("--baseline")) {
     if (!was) continue;
     if (now.score < was.score - 5) regressions.push(`${intent}：分数 ${was.score} → ${now.score}`);
     if (now.errors > (was.errors ?? 0)) regressions.push(`${intent}：错误 ${was.errors} → ${now.errors}`);
-    if (was.verdict === "keep" && now.verdict === "reject") regressions.push(`${intent}：评审从“采用”变成“不要”`);
+    // verdicts are only comparable between the same kind of judge (rules vs rules+llm); an LLM run is not a regression of a rules baseline
+    if ((was.by ?? "rules") === now.by && was.verdict === "keep" && now.verdict === "reject") regressions.push(`${intent}：评审从“采用”变成“不要”`);
     if (now.a11y != null && was.a11y != null && now.a11y > was.a11y) regressions.push(`${intent}：无障碍问题 ${was.a11y} → ${now.a11y}`);
   }
   for (const id of summary.badPalettes) if (!base.badPalettes?.includes(id)) regressions.push(`配色 ${id} 出现对比度问题`);

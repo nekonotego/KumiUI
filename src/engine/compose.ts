@@ -29,7 +29,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
       skipped.push({ recipe: r.id, why: asked.length ? "提到了这个场景，但没有匹配形状的数据" : "数据不匹配" });
       continue;
     }
-    pages.push({ r, key: r.build(b, sel) });
+    pages.push({ r, key: r.build(b, sel, intent) });
     used.push({ recipe: r.id, why: asked.includes(r) ? "意图关键词 + 数据形状匹配" : "未识别到意图，按数据形状推断" });
   }
 
