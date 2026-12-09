@@ -40,10 +40,38 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
     return { spec: withData({ root: key, elements: b.elements }, datasets), used, skipped };
   }
 
+  stampFreshness(b.elements, datasets);
   if (pages.length === 1) return { spec: withData({ root: pages[0].key, elements: b.elements }, datasets), used, skipped };
 
   // several scenarios → one product with left navigation
   pages.forEach(({ r, key }) => (b.elements[key].visible = { $state: "/ui/page", eq: r.id }));
   const shell = b.el("Shell", { product: opts.product ?? "工作台", nav: pages.map(({ r }) => ({ label: r.label, value: r.id, icon: r.icon })) }, pages.map((p) => p.key));
   return { spec: withData({ root: shell, elements: b.elements }, datasets, { page: pages[0].r.id }), used, skipped };
+}
+
+/** "数据截至 YYYY-MM-DD" on each Page: the latest date in the sources its charts read (Bach et al.: update information) */
+function stampFreshness(elements: Record<string, any>, datasets: Record<string, Row[]>) {
+  const latest = (src: string): number | null => {
+    const rows = datasets[src];
+    if (!rows?.length) return null;
+    let best: number | null = null;
+    for (const k of Object.keys(rows[0])) {
+      if (!/date|time|日期|时间|day|at$/i.test(k)) continue;
+      for (const r of rows) { const t = Date.parse(String(r[k])); if (Number.isFinite(t) && (best == null || t > best)) best = t; }
+      if (best != null) break;
+    }
+    return best;
+  };
+  for (const el of Object.values(elements)) {
+    if (el.type !== "Page") continue;
+    const srcs = new Set<string>();
+    const visit = (k: string) => { const e = elements[k]; if (!e) return; if (typeof e.props?.source === "string") srcs.add(e.props.source); (e.children ?? []).forEach(visit); };
+    (el.children ?? []).forEach(visit);
+    const ts = [...srcs].map(latest).filter((x): x is number => x != null);
+    if (!ts.length) continue;
+    const sub = String(el.props.subtitle ?? "");
+    if (/截至|更新/.test(sub)) continue;
+    const d = new Date(Math.max(...ts)).toISOString().slice(0, 10);
+    el.props.subtitle = sub ? `${sub} · 数据截至 ${d}` : `数据截至 ${d}`;
+  }
 }

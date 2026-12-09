@@ -1,12 +1,12 @@
 {
-  "at": "2026-12-09T13-11-03",
+  "at": "2026-12-09T14-02-27",
   "intents": 20,
   "avgScore": 99.6,
   "avgAfterFix": 99.6,
   "evalKeep": 20,
   "byCriterion": {
     "hierarchy": 5,
-    "density": 4.8,
+    "density": 4.7,
     "palette": 5,
     "copy": 5,
     "fit": 5,

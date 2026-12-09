@@ -135,7 +135,7 @@ for (const intent of intents) {
   lines.push({
     intent, path: r.path, score: sc.total, coach: c.score, afterFix: after,
     errors: issues.filter((i) => i.severity === "error").map((i) => i.rule), warns: issues.filter((i) => i.severity === "warn").map((i) => i.rule),
-    eval: { by: ev.by, verdict: ev.verdict, weakest: ev.weakest, scores: ev.scores, evidence: ev.evidence, error: ev.error },
+    eval: { by: ev.by, verdict: ev.verdict, weakest: ev.weakest, scores: ev.scores, evidence: ev.evidence, strengths: ev.strengths, exemplars: ev.exemplars, error: ev.error },
     rulesOnly: useLLM ? verdictOf(ruleScores(r.spec, { issues, paletteProblems: checkPalette(pal), a11yViolations: rend?.a11y }).scores).verdict : undefined,
     a11y: rend ? rend.a11y.reduce((a, v) => a + v.nodes, 0) : null, pageErrors: rend?.pageErrors.length ?? null,
     blocks: types.length, types: [...new Set(types)],
@@ -196,12 +196,21 @@ console.log(`\n${pad("意图", 34)} 分数 修后 评审  最弱          无障
 for (const l of lines) console.log(`${pad(l.intent.slice(0, 16), 34)} ${String(l.score).padStart(4)} ${String(l.afterFix).padStart(4)} ${pad(l.eval.verdict === "keep" ? "采用" : "不要", 5)} ${pad(l.eval.weakest.join(",") || "-", 13)} ${String(l.a11y ?? "-").padStart(5)}  ${l.human.keep}/${l.human.reject}`);
 console.log(`\n规则均分 ${summary.avgScore} · 评审采用 ${summary.evalKeep}/${summary.intents} · 各项均分 ${Object.entries(summary.byCriterion).map(([k, v]) => `${k} ${v}`).join(" ")}`);
 console.log(`人工判断 ${summary.judgments} 条（带页面快照 ${summary.judgmentsWithPage}）· 评审与人一致率 ${summary.agreement == null ? "数据不够" : summary.agreement + "%"} · 模型调用 ${calls}/${MAX_CALLS}`);
+// good-page patterns from outside studies (exemplars.ts): free, runs every time
+const exm = lines.filter((l) => l.eval.exemplars?.kind);
+const exHas = exm.reduce((n, l) => n + l.eval.exemplars.has.length, 0), exAll = exm.reduce((n, l) => n + l.eval.exemplars.has.length + l.eval.exemplars.misses.length, 0);
+console.log(`好页面样本（外部研究）：${exHas}/${exAll} 条做到了${exm.some((l) => l.eval.exemplars.misses.length) ? "；缺：" + exm.filter((l) => l.eval.exemplars.misses.length).map((l) => `${l.intent.slice(0, 10)}→${l.eval.exemplars.misses.join(",")}`).join("；") : ""}`);
 const judged = lines.filter((l) => l.eval.by === "rules+llm");
 if (args.has("--llm")) {
   const errs = lines.filter((l) => l.eval.error);
   console.log(`\n模型评审：${judged.length}/${lines.length} 页成功${errs.length ? `；失败 ${errs.length}：${errs[0].eval.error}` : ""}`);
   const flipped = judged.filter((l) => l.rulesOnly === "keep" && l.eval.verdict === "reject");
   console.log(`规则说“采用”、模型说“不要”的：${flipped.length} 页`);
+  // sample the good parts: what the model says each page does well, kept across runs so they can be reused
+  const good = judged.flatMap((l) => (l.eval.strengths ?? []).map((t: string) => ({ at: stamp, intent: l.intent, kind: l.eval.exemplars?.kind ?? null, strength: t })));
+  if (good.length) appendFileSync(`${DIR}/strengths.jsonl`, good.map((g) => JSON.stringify(g)).join("\n") + "\n");
+  console.log(`模型写下的“做得好的地方”：${good.length} 条（累积在 harness/strengths.jsonl）`);
+  for (const g of good.slice(0, 6)) console.log(`  + ${g.intent.slice(0, 12)}：${g.strength.slice(0, 80)}`);
   for (const l of flipped) console.log(`  · ${l.intent}：最弱 ${l.eval.weakest.join("、") || "-"}；${Object.values(l.eval.evidence).flat().slice(-2).join(" / ").slice(0, 160)}`);
 }
 if (regressions.length) {

@@ -12,6 +12,7 @@
  */
 import type { CallModel } from "./providers";
 import { walk, type Spec } from "./spec";
+import { checkExemplars, exemplarBrief } from "./exemplars";
 import type { Issue } from "./lint";
 
 export type CriterionId = "hierarchy" | "density" | "palette" | "copy" | "fit" | "aiTell" | "a11y" | "data";
@@ -48,6 +49,10 @@ export interface Evaluation {
   verdict: "keep" | "reject";
   weakest: CriterionId[];
   by: "rules" | "rules+llm";
+  /** what the page does well, in the judge's words (sampled so good parts can be kept and reused) */
+  strengths?: string[];
+  /** which of the external good-page patterns this page has / misses (see exemplars.ts) */
+  exemplars?: { kind: string | null; has: string[]; misses: string[] };
   /** why the model pass did not count (network, bad JSON…); the rules result is returned instead */
   error?: string;
 }
@@ -135,7 +140,8 @@ const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作�
 - 参考“以前的人工判断”：同类需求里人不要的理由，这次出现了就要扣分。
 - 只按给你的信息打分。信息里没有的（比如具体色值、读屏表现），不要当成问题扣到 3 分以下；在证据里写“看不到”即可。
 - 带“口径：”的指标已经在页面上提供了算法说明（鼠标停留可见），不要再说它没写口径。
-只输出 JSON：{"scores":{8 项，各 1-5 的整数},"evidence":{8 项，各 0-3 条具体证据},"verdict":"keep"|"reject"}。证据里不要用英文双引号。`;
+- 也要写出这页做得好的地方（strengths，0-3 条，要具体到区块或文案；没有就留空，不要客套）。好的地方会被收集起来，留给以后的页面用。
+只输出 JSON：{"scores":{8 项，各 1-5 的整数},"evidence":{8 项，各 0-3 条具体证据},"strengths":[0-3 条],"verdict":"keep"|"reject"}。证据里不要用英文双引号。`;
 
 const CRIT_IDS = ["hierarchy", "density", "palette", "copy", "fit", "aiTell", "a11y", "data"] as const;
 /** Structured-output schema (strict style: every object closed, every field required, no numeric bounds). */
@@ -147,9 +153,10 @@ export const VERDICT_SCHEMA = {
     properties: {
       scores: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "integer" }])), required: [...CRIT_IDS], additionalProperties: false },
       evidence: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "array", items: { type: "string" } }])), required: [...CRIT_IDS], additionalProperties: false },
+      strengths: { type: "array", items: { type: "string" } },
       verdict: { type: "string", enum: ["keep", "reject"] },
     },
-    required: ["scores", "evidence", "verdict"],
+    required: ["scores", "evidence", "strengths", "verdict"],
     additionalProperties: false,
   },
 };
@@ -165,12 +172,14 @@ export function parseJudge(raw: string): any {
 }
 
 export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, call?: CallModel): Promise<Evaluation> {
+  const ex = checkExemplars(spec, intent);
+  const exemplars = { kind: ex.kind, has: ex.has, misses: ex.misses };
   const base = ruleScores(spec, ctx);
-  if (!call) return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules" };
+  if (!call) return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules", exemplars };
   const rubric = RUBRIC.map((c) => `- ${c.id}（${c.name}）1=${c.anchors[0]}；3=${c.anchors[1]}；5=${c.anchors[2]}`).join("\n");
   const prec = (ctx.precedent ?? []).slice(0, 6).map((p) => `- 「${p.intent}」→ ${p.decision === "keep" ? "采用" : "不要"}${p.reasons.length ? `（${p.reasons.join("、")}）` : ""}${p.note ? `：${p.note}` : ""}`).join("\n");
   const context = [ctx.paletteInfo ? `配色：${ctx.paletteInfo}（已通过 60/30/10 和对比度检查${ctx.paletteProblems?.length ? "，但有问题：" + ctx.paletteProblems.join("；") : ""}）` : "", ctx.a11ySummary ? `无障碍：${ctx.a11ySummary}` : "无障碍：这次没有渲染检查，看不到读屏和键盘表现"].filter(Boolean).join("\n");
-  const user = `需求：${intent}\n${context}\n\n评分标准：\n${rubric}\n\n规则检查已经发现：\n${Object.entries(base.evidence).flatMap(([k, v]) => v!.map((x) => `- [${k}] ${x}`)).join("\n") || "（没有）"}\n\n以前的人工判断：\n${prec || "（还没有）"}\n\n页面结构：\n${outline(spec, ctx.define)}`;
+  const user = `需求：${intent}\n${context}\n\n评分标准：\n${rubric}\n\n规则检查已经发现：\n${Object.entries(base.evidence).flatMap(([k, v]) => v!.map((x) => `- [${k}] ${x}`)).join("\n") || "（没有）"}\n\n这类页面做得好的样子（来自公开研究和设计规范，给 5 分的参照）：\n${exemplarBrief(intent, spec) || "（这类页面没有收录参照）"}${ex.has.length ? `\n这页已经做到的：${ex.has.join("、")}` : ""}${ex.misses.length ? `\n这页还没做到的：${ex.misses.join("、")}` : ""}\n\n以前的人工判断：\n${prec || "（还没有）"}\n\n页面结构：\n${outline(spec, ctx.define)}`;
   try {
     let raw = "";
     raw = await call(JUDGE_SYSTEM, user + (ctx.screenshot ? "\n\n附图是渲染后的页面截图，以截图为准。" : ""), { maxTokens: 1500, images: ctx.screenshot ? [ctx.screenshot] : undefined, schema: VERDICT_SCHEMA });
@@ -188,9 +197,10 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
       if (Array.isArray(j.evidence?.[c.id])) evidence[c.id] = [...(evidence[c.id] ?? []), ...j.evidence[c.id].map(String).slice(0, 3)];
     }
     const v = verdictOf(scores, ctx.weights, ctx.threshold);
-    return { scores, evidence, verdict: j.verdict === "reject" ? "reject" : v.verdict, weakest: v.weakest, by: "rules+llm" };
+    const strengths = Array.isArray(j.strengths) ? j.strengths.map(String).filter(Boolean).slice(0, 3) : [];
+    return { scores, evidence, strengths, exemplars, verdict: j.verdict === "reject" ? "reject" : v.verdict, weakest: v.weakest, by: "rules+llm" };
   } catch (e) {
-    return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules", error: (e as Error).message.slice(0, 200) };
+    return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules", exemplars, error: (e as Error).message.slice(0, 200) };
   }
 }
 
