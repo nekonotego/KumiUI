@@ -1,0 +1,4759 @@
+{
+  "$schema": "https://a2ui.org/specification/v1_0/catalog_definition.json",
+  "catalogId": "https://kumiui.dev/a2ui/catalog/v1.json",
+  "protocolVersion": "1.0",
+  "title": "KumiUI catalog",
+  "description": "Data, layout, interaction and site components with built-in 60/30/10 theming and anti-AI-look rules.",
+  "components": {
+    "Shell": {
+      "type": "object",
+      "description": "App frame: product name + left navigation. Children are Page elements; each Page sets `visible: {$state:'/ui/page', eq:<nav value>}`.",
+      "properties": {
+        "component": {
+          "const": "Shell"
+        },
+        "product": {
+          "type": "string"
+        },
+        "nav": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "product",
+        "nav"
+      ]
+    },
+    "Page": {
+      "type": "object",
+      "description": "One screen. Header (title, subtitle, actions) then vertically stacked Row children.",
+      "properties": {
+        "component": {
+          "const": "Page"
+        },
+        "title": {
+          "type": "string",
+          "description": "short noun phrase, <= 16 chars, e.g. '收支' not '智能财务管理中心'"
+        },
+        "subtitle": {
+          "description": "optional factual context (date range, account). no slogans",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "primary": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          },
+          "description": "at most one primary action"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "Row": {
+      "type": "object",
+      "description": "Horizontal row on a 12-column grid. Width expresses importance: the main view gets 7-8 columns, supporting views 4-5. Equal splits (4/4/4) only for genuinely equal items.",
+      "properties": {
+        "component": {
+          "const": "Row"
+        },
+        "spans": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 12
+          },
+          "description": "12-column widths, one per child, must sum to 12"
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "spans"
+      ]
+    },
+    "Panel": {
+      "type": "object",
+      "description": "Plain bordered container for form controls (Input, Select, Switch, Button). Data components already draw their own frame — never put them inside a Panel.",
+      "properties": {
+        "component": {
+          "const": "Panel"
+        },
+        "title": {
+          "type": "string"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "FilterBar": {
+      "type": "object",
+      "description": "Period switch + search. Writes /ui/period and /ui/query; every data component on the page filters by them automatically.",
+      "properties": {
+        "component": {
+          "const": "FilterBar"
+        },
+        "periods": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "enum": [
+              "7d",
+              "30d",
+              "90d",
+              "ytd",
+              "all"
+            ]
+          }
+        },
+        "search": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "StatGroup": {
+      "type": "object",
+      "description": "Row of 2-4 headline numbers computed from data, separated by hairlines (not separate cards). No invented trends: every number is an aggregation of real rows.",
+      "properties": {
+        "component": {
+          "const": "StatGroup"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "field": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "agg": {
+                "type": "string",
+                "enum": [
+                  "sum",
+                  "avg",
+                  "count",
+                  "first",
+                  "last",
+                  "min",
+                  "max",
+                  "sumPositive",
+                  "sumNegative",
+                  "change",
+                  "maxDrawdown",
+                  "median",
+                  "share"
+                ]
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "currency",
+                  "number",
+                  "integer",
+                  "percent",
+                  "date",
+                  "text",
+                  "status"
+                ]
+              },
+              "where": {
+                "type": "object",
+                "properties": {
+                  "field": {
+                    "type": "string"
+                  },
+                  "op": {
+                    "type": "string",
+                    "enum": [
+                      "eq",
+                      "neq",
+                      "gt",
+                      "lt",
+                      "in"
+                    ]
+                  },
+                  "value": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "array",
+                        "items": {
+                          "type": [
+                            "string",
+                            "number"
+                          ]
+                        }
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "field",
+                  "op",
+                  "value"
+                ],
+                "additionalProperties": false
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "auto",
+                  "plain"
+                ],
+                "description": "auto = green/red by sign; only for P&L-like numbers"
+              },
+              "metric": {
+                "description": "id from the metric library (src/engine/metrics.ts); shows its definition and is checked by MET01",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "agg",
+              "format"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "source",
+        "items"
+      ]
+    },
+    "LineChart": {
+      "type": "object",
+      "description": "Trend over time, 1-3 series, direct end labels instead of a legend. First series in accent, the rest neutral.",
+      "properties": {
+        "component": {
+          "const": "LineChart"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "x": {
+          "type": "string",
+          "description": "date field"
+        },
+        "y": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "labels": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "bucket": {
+          "type": "string",
+          "enum": [
+            "day",
+            "week",
+            "month",
+            "none"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "last",
+            "avg"
+          ]
+        },
+        "cumulative": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "x",
+        "y"
+      ]
+    },
+    "BarList": {
+      "type": "object",
+      "description": "Ranked horizontal bars with value and share. One color. Better than a pie chart for 'where does it go'.",
+      "properties": {
+        "component": {
+          "const": "BarList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "category": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "count",
+            "avg"
+          ]
+        },
+        "where": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "op": {
+              "type": "string",
+              "enum": [
+                "eq",
+                "neq",
+                "gt",
+                "lt",
+                "in"
+              ]
+            },
+            "value": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "array",
+                  "items": {
+                    "type": [
+                      "string",
+                      "number"
+                    ]
+                  }
+                }
+              ]
+            }
+          },
+          "required": [
+            "field",
+            "op",
+            "value"
+          ],
+          "additionalProperties": false
+        },
+        "absolute": {
+          "description": "show magnitudes (e.g. expenses stored as negatives)",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "category",
+        "agg"
+      ]
+    },
+    "MonthGrid": {
+      "type": "object",
+      "description": "Year × month table with diverging tint (gain/loss). Dense, scannable seasonality view.",
+      "properties": {
+        "component": {
+          "const": "MonthGrid"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "date": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "last",
+            "avg"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "date",
+        "value",
+        "agg"
+      ]
+    },
+    "Heatmap": {
+      "type": "object",
+      "description": "Weekday × hour grid, one hue, depth = amount. Answers 'when do things happen' (orders, tickets, logins).",
+      "properties": {
+        "component": {
+          "const": "Heatmap"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "time": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "count",
+            "sum"
+          ]
+        },
+        "hours": {
+          "type": "array",
+          "prefixItems": [
+            {
+              "type": "integer"
+            },
+            {
+              "type": "integer"
+            }
+          ],
+          "items": false,
+          "minItems": 2,
+          "maxItems": 2
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "time",
+        "agg"
+      ]
+    },
+    "ProgressList": {
+      "type": "object",
+      "description": "Each row's value against its own target (stock vs reorder point, spend vs budget), worst first. Target is the center line.",
+      "properties": {
+        "component": {
+          "const": "ProgressList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "target": {
+          "type": "string"
+        },
+        "status": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "label",
+        "value",
+        "target"
+      ]
+    },
+    "DataTable": {
+      "type": "object",
+      "description": "Sortable, paginated record table. Numbers right-aligned in tabular figures. Max 8 columns — pick the ones that decide something.",
+      "properties": {
+        "component": {
+          "const": "DataTable"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "columns": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "field": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "format": {
+                "type": "string",
+                "enum": [
+                  "currency",
+                  "number",
+                  "integer",
+                  "percent",
+                  "date",
+                  "text",
+                  "status"
+                ]
+              }
+            },
+            "required": [
+              "field",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "sort": {
+          "type": "object",
+          "properties": {
+            "field": {
+              "type": "string"
+            },
+            "desc": {
+              "type": "boolean"
+            }
+          },
+          "required": [
+            "field",
+            "desc"
+          ],
+          "additionalProperties": false
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "columns"
+      ]
+    },
+    "Kanban": {
+      "type": "object",
+      "description": "Columns per stage with count and total; compact cards (title + up to 2 meta fields).",
+      "properties": {
+        "component": {
+          "const": "Kanban"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "stages": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "cardTitle": {
+          "type": "string"
+        },
+        "cardMeta": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent",
+            "date",
+            "text",
+            "status"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "stage",
+        "cardTitle"
+      ]
+    },
+    "Timeline": {
+      "type": "object",
+      "description": "Newest-first activity log grouped by day.",
+      "properties": {
+        "component": {
+          "const": "Timeline"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string",
+          "description": "dataset name; rows are read from state /data/<source>"
+        },
+        "date": {
+          "type": "string"
+        },
+        "label": {
+          "type": "string"
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actor": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "date",
+        "label"
+      ]
+    },
+    "KeyValue": {
+      "type": "object",
+      "description": "Label/value list for static facts (settings, parameters, account info).",
+      "properties": {
+        "component": {
+          "const": "KeyValue"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "Upload": {
+      "type": "object",
+      "description": "Drop zone + file list with per-file progress, size check, remove. Emits 'upload'.",
+      "properties": {
+        "component": {
+          "const": "Upload"
+        },
+        "title": {
+          "type": "string"
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "accept": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "maxSizeMB": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "multiple": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "TabBar": {
+      "type": "object",
+      "description": "Tabs with a sliding indicator. Writes statePath (default /ui/tab); sibling Rows show with visible: {$state:'/ui/tab', eq:value}. variant 'bottom' = mobile tab bar.",
+      "properties": {
+        "component": {
+          "const": "TabBar"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "count": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "top",
+            "bottom"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "CoverFlow": {
+      "type": "object",
+      "description": "3D carousel: drag, arrow keys or click to focus an item; caption follows the focused one.",
+      "properties": {
+        "component": {
+          "const": "CoverFlow"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 3,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "caption": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "start": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "TiltCard": {
+      "type": "object",
+      "description": "Card that tilts up to 6° toward the pointer (mouse only). For a few items that are each independently actionable.",
+      "properties": {
+        "component": {
+          "const": "TiltCard"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "meta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "home",
+            "dashboard",
+            "wallet",
+            "receipt",
+            "chart",
+            "trend-up",
+            "trend-down",
+            "users",
+            "user",
+            "company",
+            "briefcase",
+            "deal",
+            "phone",
+            "mail",
+            "calendar",
+            "clock",
+            "search",
+            "filter",
+            "settings",
+            "upload",
+            "cloud-upload",
+            "download",
+            "file",
+            "document",
+            "folder",
+            "image",
+            "link",
+            "add",
+            "remove",
+            "edit",
+            "delete",
+            "check",
+            "done",
+            "close",
+            "warning",
+            "info",
+            "help",
+            "lock",
+            "security",
+            "notify",
+            "tag",
+            "cart",
+            "package",
+            "shipping",
+            "card",
+            "star",
+            "bookmark",
+            "layers",
+            "grid",
+            "list",
+            "board",
+            "flag",
+            "refresh",
+            "external",
+            "expand",
+            "prev",
+            "next",
+            "more",
+            "view",
+            "globe",
+            "location",
+            "book",
+            "message",
+            "forward",
+            "command",
+            "enter"
+          ],
+          "description": "semantic icon name; always shown next to a text label"
+        },
+        "image": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "PlanPicker": {
+      "type": "object",
+      "description": "Plan selection as a radio group: monthly/yearly switch with sliding thumb, animated price, keyboard arrows. Writes /ui/plan.",
+      "properties": {
+        "component": {
+          "const": "PlanPicker"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "yearlyLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "plans": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "name": {
+                "type": "string"
+              },
+              "monthly": {
+                "type": "number"
+              },
+              "yearly": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "features": {
+                "maxItems": 6,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "recommended": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "name",
+              "monthly",
+              "features"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "plans"
+      ]
+    },
+    "SortableList": {
+      "type": "object",
+      "description": "Drag-to-reorder list (priorities, playlist, ranking). Writes the order to statePath (default /ui/order).",
+      "properties": {
+        "component": {
+          "const": "SortableList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "SwipeDeck": {
+      "type": "object",
+      "description": "Card stack for fast keep/skip decisions: drag left/right, buttons, arrow keys, undo. Writes /ui/deck.",
+      "properties": {
+        "component": {
+          "const": "SwipeDeck"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "keepLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "skipLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "CompareSlider": {
+      "type": "object",
+      "description": "Before/after with a draggable divider. Two images, or two child elements (children[0] = before, children[1] = after).",
+      "properties": {
+        "component": {
+          "const": "CompareSlider"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "before": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "image": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "seed": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "after": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "image": {
+              "type": [
+                "string",
+                "null"
+              ]
+            },
+            "seed": {
+              "type": [
+                "string",
+                "null"
+              ]
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "start": {
+          "type": [
+            "number",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "before",
+        "after"
+      ]
+    },
+    "Dock": {
+      "type": "object",
+      "description": "Icon bar that magnifies toward the pointer, with tooltips, badges and an active dot. Writes statePath (default /ui/dock).",
+      "properties": {
+        "component": {
+          "const": "Dock"
+        },
+        "items": {
+          "minItems": 3,
+          "maxItems": 9,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "badge": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value",
+              "icon"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Ticker": {
+      "type": "object",
+      "description": "Live quote list: price flashes green/red on change, sparkline, day change; can be paused.",
+      "properties": {
+        "component": {
+          "const": "Ticker"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "symbol": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "price": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "symbol",
+              "price"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "live": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "GoalRing": {
+      "type": "object",
+      "description": "Up to three concentric progress rings against targets, filling on load; hover a row to isolate its ring.",
+      "properties": {
+        "component": {
+          "const": "GoalRing"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "number"
+              },
+              "target": {
+                "type": "number"
+              },
+              "unit": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "value",
+              "target"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "LiveFeed": {
+      "type": "object",
+      "description": "Activity stream where new events slide in at the top; can be paused.",
+      "properties": {
+        "component": {
+          "const": "LiveFeed"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "actor": {
+                "type": "string"
+              },
+              "action": {
+                "type": "string"
+              },
+              "target": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "actor",
+              "action"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "live": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "Inbox": {
+      "type": "object",
+      "description": "Master-detail inbox: list with sliding selection, detail pane, unread dots, archive; J/K/E keys.",
+      "properties": {
+        "component": {
+          "const": "Inbox"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "from": {
+                "type": "string"
+              },
+              "subject": {
+                "type": "string"
+              },
+              "preview": {
+                "type": "string"
+              },
+              "time": {
+                "type": "string"
+              },
+              "tag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "from",
+              "subject",
+              "preview",
+              "time"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "ExpandGrid": {
+      "type": "object",
+      "description": "Grid of tiles; a tile grows into a detail card (shared-element transition). Esc or click outside closes.",
+      "properties": {
+        "component": {
+          "const": "ExpandGrid"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "caption": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "SettingsList": {
+      "type": "object",
+      "description": "Settings with labelled switches (spring knob). Writes /ui/settings.",
+      "properties": {
+        "component": {
+          "const": "SettingsList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "key": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "on": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "key",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "ChatThread": {
+      "type": "object",
+      "description": "AI chat: streamed assistant answers (aria-live), expandable tool calls, numbered sources, suggestion chips and a composer.",
+      "properties": {
+        "component": {
+          "const": "ChatThread"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "messages": {
+          "minItems": 1,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "role": {
+                "type": "string",
+                "enum": [
+                  "user",
+                  "assistant"
+                ]
+              },
+              "text": {
+                "type": "string"
+              },
+              "tools": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "detail": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "status": {
+                      "type": "string",
+                      "enum": [
+                        "ok",
+                        "error"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              },
+              "sources": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "title": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "title"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "role",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "suggestions": {
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "messages"
+      ]
+    },
+    "PromptBox": {
+      "type": "object",
+      "description": "Composer: auto-growing input, attachments, model picker, send button that turns into stop while generating.",
+      "properties": {
+        "component": {
+          "const": "PromptBox"
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "models": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "compact": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "suggestions": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "AgentRun": {
+      "type": "object",
+      "description": "An agent's run as steps (waiting / running / done) with tool names, expandable details, progress bar and result.",
+      "properties": {
+        "component": {
+          "const": "AgentRun"
+        },
+        "title": {
+          "type": "string"
+        },
+        "steps": {
+          "minItems": 2,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "tool": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "seconds": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "result": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "steps"
+      ]
+    },
+    "FeatureTabs": {
+      "type": "object",
+      "description": "Product features as a vertical tab list with a large preview that slides in; arrow keys switch. Replaces rows of icon cards.",
+      "properties": {
+        "component": {
+          "const": "FeatureTabs"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "points": {
+                "maxItems": 4,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label",
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "StickyStory": {
+      "type": "object",
+      "description": "Scroll story: text steps scroll by while the visual on the right stays pinned and changes with the step in view.",
+      "properties": {
+        "component": {
+          "const": "StickyStory"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "steps": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "steps"
+      ]
+    },
+    "AppSidebar": {
+      "type": "object",
+      "description": "App navigation that collapses to icons; the active marker slides between items. Writes statePath (default /ui/nav).",
+      "properties": {
+        "component": {
+          "const": "AppSidebar"
+        },
+        "product": {
+          "type": "string"
+        },
+        "sections": {
+          "minItems": 1,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "items": {
+                "minItems": 1,
+                "maxItems": 8,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "label": {
+                      "type": "string"
+                    },
+                    "value": {
+                      "type": "string"
+                    },
+                    "icon": {
+                      "type": "string",
+                      "enum": [
+                        "home",
+                        "dashboard",
+                        "wallet",
+                        "receipt",
+                        "chart",
+                        "trend-up",
+                        "trend-down",
+                        "users",
+                        "user",
+                        "company",
+                        "briefcase",
+                        "deal",
+                        "phone",
+                        "mail",
+                        "calendar",
+                        "clock",
+                        "search",
+                        "filter",
+                        "settings",
+                        "upload",
+                        "cloud-upload",
+                        "download",
+                        "file",
+                        "document",
+                        "folder",
+                        "image",
+                        "link",
+                        "add",
+                        "remove",
+                        "edit",
+                        "delete",
+                        "check",
+                        "done",
+                        "close",
+                        "warning",
+                        "info",
+                        "help",
+                        "lock",
+                        "security",
+                        "notify",
+                        "tag",
+                        "cart",
+                        "package",
+                        "shipping",
+                        "card",
+                        "star",
+                        "bookmark",
+                        "layers",
+                        "grid",
+                        "list",
+                        "board",
+                        "flag",
+                        "refresh",
+                        "external",
+                        "expand",
+                        "prev",
+                        "next",
+                        "more",
+                        "view",
+                        "globe",
+                        "location",
+                        "book",
+                        "message",
+                        "forward",
+                        "command",
+                        "enter"
+                      ],
+                      "description": "semantic icon name; always shown next to a text label"
+                    },
+                    "badge": {
+                      "type": [
+                        "number",
+                        "null"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "label",
+                    "value",
+                    "icon"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "items"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "user": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "product",
+        "sections"
+      ]
+    },
+    "Screens": {
+      "type": "object",
+      "description": "Several app screens in one page; shows the child whose value matches statePath (default /ui/nav, the same path AppSidebar writes). Children: one Screen per entry, in order.",
+      "properties": {
+        "component": {
+          "const": "Screens"
+        },
+        "screens": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string"
+              },
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "value",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "screens"
+      ]
+    },
+    "Screen": {
+      "type": "object",
+      "description": "One screen inside Screens. Children: Rows and blocks, stacked.",
+      "properties": {
+        "component": {
+          "const": "Screen"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "SlideOver": {
+      "type": "object",
+      "description": "Button that opens a side panel form (focus trapped, Esc closes, focus returns).",
+      "properties": {
+        "component": {
+          "const": "SlideOver"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "type": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "email",
+                  "number",
+                  "textarea",
+                  "select"
+                ]
+              },
+              "placeholder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "options": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "required": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "submit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "trigger",
+        "title",
+        "fields"
+      ]
+    },
+    "NotificationCenter": {
+      "type": "object",
+      "description": "Bell with unread count and a popover list; mark all read, dismiss one.",
+      "properties": {
+        "component": {
+          "const": "NotificationCenter"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": "string"
+              },
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "time": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "unread": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "time"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Checklist": {
+      "type": "object",
+      "description": "Onboarding / launch checklist with animated checks and progress.",
+      "properties": {
+        "component": {
+          "const": "Checklist"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "done": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "action": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "WeekCalendar": {
+      "type": "object",
+      "description": "Week view with hour grid and positioned events; click an event for details.",
+      "properties": {
+        "component": {
+          "const": "WeekCalendar"
+        },
+        "title": {
+          "type": "string"
+        },
+        "days": {
+          "minItems": 1,
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "from": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "to": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "events": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "day": {
+                "type": "integer"
+              },
+              "start": {
+                "type": "number"
+              },
+              "end": {
+                "type": "number"
+              },
+              "who": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "tone": {
+                "type": "string",
+                "enum": [
+                  "a",
+                  "b",
+                  "c"
+                ]
+              }
+            },
+            "required": [
+              "title",
+              "day",
+              "start",
+              "end"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "today": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "events"
+      ]
+    },
+    "Accordion": {
+      "type": "object",
+      "description": "Expandable Q&A list (FAQ, help).",
+      "properties": {
+        "component": {
+          "const": "Accordion"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "q": {
+                "type": "string"
+              },
+              "a": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "q",
+              "a"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "single": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Stepper": {
+      "type": "object",
+      "description": "Multi-step flow with progress and prev/next. Writes statePath (default /ui/step); step content uses visible conditions.",
+      "properties": {
+        "component": {
+          "const": "Stepper"
+        },
+        "steps": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "steps"
+      ]
+    },
+    "CommandMenu": {
+      "type": "object",
+      "description": "⌘K command palette with search, keyboard navigation; items with `page` switch the Shell page.",
+      "properties": {
+        "component": {
+          "const": "CommandMenu"
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 2,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "hint": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "page": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Site": {
+      "type": "object",
+      "description": "Public site frame: top nav (secondary color) + full-width sections. Children: Hero, Section, Band, Footer.",
+      "properties": {
+        "component": {
+          "const": "Site"
+        },
+        "product": {
+          "type": "string"
+        },
+        "nav": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "cta": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "product"
+      ]
+    },
+    "Hero": {
+      "type": "object",
+      "description": "Left-aligned opening: headline, one-sentence lead, up to two actions, optional CoverFlow media on the right. No eyebrow, no badge, no gradient.",
+      "properties": {
+        "component": {
+          "const": "Hero"
+        },
+        "title": {
+          "type": "string",
+          "description": "states the outcome for a named audience, <= 28 chars"
+        },
+        "lead": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "actions": {
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "primary": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "proof": {
+          "description": "one concrete, checkable fact; omit if you don't have one",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "covers": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "caption": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "Section": {
+      "type": "object",
+      "description": "Plain site section on the dominant (60%) background. Children: Row, FeatureList, PlanPicker, Accordion, Quote.",
+      "properties": {
+        "component": {
+          "const": "Section"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intro": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Band": {
+      "type": "object",
+      "description": "Full-width section on the secondary (30%) color. Use for at most 2 sections per site so it keeps its weight.",
+      "properties": {
+        "component": {
+          "const": "Band"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "intro": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "FeatureList": {
+      "type": "object",
+      "description": "Asymmetric features: one lead feature (5 cols) + a ruled list (7 cols). Icons sit inline with titles, never in tiles.",
+      "properties": {
+        "component": {
+          "const": "FeatureList"
+        },
+        "lead": {
+          "type": "object",
+          "properties": {
+            "title": {
+              "type": "string"
+            },
+            "body": {
+              "type": "string"
+            },
+            "icon": {
+              "type": "string",
+              "enum": [
+                "home",
+                "dashboard",
+                "wallet",
+                "receipt",
+                "chart",
+                "trend-up",
+                "trend-down",
+                "users",
+                "user",
+                "company",
+                "briefcase",
+                "deal",
+                "phone",
+                "mail",
+                "calendar",
+                "clock",
+                "search",
+                "filter",
+                "settings",
+                "upload",
+                "cloud-upload",
+                "download",
+                "file",
+                "document",
+                "folder",
+                "image",
+                "link",
+                "add",
+                "remove",
+                "edit",
+                "delete",
+                "check",
+                "done",
+                "close",
+                "warning",
+                "info",
+                "help",
+                "lock",
+                "security",
+                "notify",
+                "tag",
+                "cart",
+                "package",
+                "shipping",
+                "card",
+                "star",
+                "bookmark",
+                "layers",
+                "grid",
+                "list",
+                "board",
+                "flag",
+                "refresh",
+                "external",
+                "expand",
+                "prev",
+                "next",
+                "more",
+                "view",
+                "globe",
+                "location",
+                "book",
+                "message",
+                "forward",
+                "command",
+                "enter"
+              ],
+              "description": "semantic icon name; always shown next to a text label"
+            }
+          },
+          "required": [
+            "title",
+            "body"
+          ],
+          "additionalProperties": false
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "title",
+              "body"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "lead",
+        "items"
+      ]
+    },
+    "EvidenceStrip": {
+      "type": "object",
+      "description": "2–4 key numbers for a site, each with its source (required). For claims about the market or a study, not for made-up product stats.",
+      "properties": {
+        "component": {
+          "const": "EvidenceStrip"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "value": {
+                "type": "string",
+                "maxLength": 12
+              },
+              "label": {
+                "type": "string"
+              },
+              "source": {
+                "type": "string",
+                "minLength": 2
+              },
+              "href": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "value",
+              "label",
+              "source"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "Quote": {
+      "type": "object",
+      "description": "A real quote with attribution (name + organisation required). Never invent one.",
+      "properties": {
+        "component": {
+          "const": "Quote"
+        },
+        "text": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "role": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "org": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "text",
+        "name",
+        "org"
+      ]
+    },
+    "Footer": {
+      "type": "object",
+      "description": "Site footer: product, up to 3 link columns, one factual note.",
+      "properties": {
+        "component": {
+          "const": "Footer"
+        },
+        "product": {
+          "type": "string"
+        },
+        "columns": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "links": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "title",
+              "links"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "product"
+      ]
+    },
+    "AxEmptyState": {
+      "type": "object",
+      "description": "Astryx EmptyState: what is missing and what to do next.",
+      "properties": {
+        "component": {
+          "const": "AxEmptyState"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "AxSegmented": {
+      "type": "object",
+      "description": "Astryx SegmentedControl: 2-5 mutually exclusive modes. Writes statePath (default /ui/view).",
+      "properties": {
+        "component": {
+          "const": "AxSegmented"
+        },
+        "label": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "items"
+      ]
+    },
+    "AxMetadata": {
+      "type": "object",
+      "description": "Astryx MetadataList: label/value pairs for a record.",
+      "properties": {
+        "component": {
+          "const": "AxMetadata"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "AxDateRange": {
+      "type": "object",
+      "description": "Astryx DateRangeInput with presets. Writes /ui/range; all data components on the page filter by it.",
+      "properties": {
+        "component": {
+          "const": "AxDateRange"
+        },
+        "label": {
+          "type": "string"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "Alert": {
+      "type": "object",
+      "description": "Alert banner",
+      "properties": {
+        "component": {
+          "const": "Alert"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "info",
+            "success",
+            "warning",
+            "error"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "message",
+        "type"
+      ]
+    },
+    "Badge": {
+      "type": "object",
+      "description": "Status badge",
+      "properties": {
+        "component": {
+          "const": "Badge"
+        },
+        "text": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "default",
+            "secondary",
+            "destructive",
+            "outline"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "text",
+        "variant"
+      ]
+    },
+    "Button": {
+      "type": "object",
+      "description": "Clickable button. Bind on.press for handler.",
+      "properties": {
+        "component": {
+          "const": "Button"
+        },
+        "label": {
+          "type": "string"
+        },
+        "variant": {
+          "type": "string",
+          "enum": [
+            "primary",
+            "secondary",
+            "danger"
+          ]
+        },
+        "disabled": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "variant",
+        "disabled"
+      ]
+    },
+    "Input": {
+      "type": "object",
+      "description": "Text input field. Use { $bindState } on value for two-way binding. Use checks for validation (e.g. required, email, minLength). validateOn controls timing (default: blur).",
+      "properties": {
+        "component": {
+          "const": "Input"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "type": {
+          "type": "string",
+          "enum": [
+            "text",
+            "email",
+            "password",
+            "number"
+          ]
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "validateOn": {
+          "type": "string",
+          "enum": [
+            "change",
+            "blur",
+            "submit"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "name",
+        "type",
+        "placeholder",
+        "value",
+        "checks",
+        "validateOn"
+      ]
+    },
+    "Select": {
+      "type": "object",
+      "description": "Dropdown select input. Use { $bindState } on value for binding. Use checks for validation. validateOn controls timing (default: change).",
+      "properties": {
+        "component": {
+          "const": "Select"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "options": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "validateOn": {
+          "type": "string",
+          "enum": [
+            "change",
+            "blur",
+            "submit"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "name",
+        "options",
+        "placeholder",
+        "value",
+        "checks",
+        "validateOn"
+      ]
+    },
+    "Switch": {
+      "type": "object",
+      "description": "Toggle switch. Use { $bindState } on checked for binding. Use checks for validation. validateOn controls timing (default: change).",
+      "properties": {
+        "component": {
+          "const": "Switch"
+        },
+        "label": {
+          "type": "string"
+        },
+        "name": {
+          "type": "string"
+        },
+        "checked": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "checks": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string"
+              },
+              "message": {
+                "type": "string"
+              },
+              "args": {
+                "type": "object",
+                "propertyNames": {
+                  "type": "string"
+                },
+                "additionalProperties": {}
+              }
+            },
+            "required": [
+              "type",
+              "message"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "validateOn": {
+          "type": "string",
+          "enum": [
+            "change",
+            "blur",
+            "submit"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "name",
+        "checked",
+        "checks",
+        "validateOn"
+      ]
+    },
+    "Tabs": {
+      "type": "object",
+      "description": "Tab navigation. Use { $bindState } on value for active tab binding.",
+      "properties": {
+        "component": {
+          "const": "Tabs"
+        },
+        "tabs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "defaultValue": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "children": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "tabs",
+        "defaultValue",
+        "value"
+      ]
+    },
+    "Funnel": {
+      "type": "object",
+      "description": "Cumulative conversion funnel with step-to-step rates.",
+      "properties": {
+        "component": {
+          "const": "Funnel"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "stage": {
+          "type": "string"
+        },
+        "stages": {
+          "minItems": 2,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "ordered stages, first = top of the funnel; leave out 'lost'"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "count",
+            "sum"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "stage",
+        "stages",
+        "agg"
+      ]
+    },
+    "PeriodCompare": {
+      "type": "object",
+      "description": "This period vs the previous one, cumulative by day, with the difference stated in a sentence.",
+      "properties": {
+        "component": {
+          "const": "PeriodCompare"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "x": {
+          "type": "string"
+        },
+        "y": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "count"
+          ]
+        },
+        "days": {
+          "type": "integer",
+          "minimum": 7,
+          "maximum": 120
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "x",
+        "agg",
+        "days"
+      ]
+    },
+    "Forecast": {
+      "type": "object",
+      "description": "Month-to-date cumulative vs target with a linear projection to month end and the daily pace still needed.",
+      "properties": {
+        "component": {
+          "const": "Forecast"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "x": {
+          "type": "string"
+        },
+        "y": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "count"
+          ]
+        },
+        "target": {
+          "description": "leave empty: last full month × 1.1, stated on the card",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "x",
+        "agg"
+      ]
+    },
+    "Waterfall": {
+      "type": "object",
+      "description": "Signed contributions by category from zero to the result: what pushed the number up and what pulled it down.",
+      "properties": {
+        "component": {
+          "const": "Waterfall"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "category": {
+          "type": "string"
+        },
+        "value": {
+          "type": "string"
+        },
+        "startLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "endLabel": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "category",
+        "value"
+      ]
+    },
+    "Pivot": {
+      "type": "object",
+      "description": "Rows × columns summary with switchable dimensions and tinted cells; the spreadsheet pivot ops teams use daily.",
+      "properties": {
+        "component": {
+          "const": "Pivot"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "rows": {
+          "type": "string"
+        },
+        "cols": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "count",
+            "avg"
+          ]
+        },
+        "dims": {
+          "minItems": 2,
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "rows",
+        "cols",
+        "agg",
+        "dims"
+      ]
+    },
+    "Anomalies": {
+      "type": "object",
+      "description": "Days that broke the pattern (robust z-score vs a rolling median), the usual level, and which category drove it.",
+      "properties": {
+        "component": {
+          "const": "Anomalies"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "x": {
+          "type": "string"
+        },
+        "y": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "agg": {
+          "type": "string",
+          "enum": [
+            "sum",
+            "count"
+          ]
+        },
+        "by": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "window": {
+          "type": "integer"
+        },
+        "threshold": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "format": {
+          "type": "string",
+          "enum": [
+            "currency",
+            "number",
+            "integer",
+            "percent"
+          ]
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "x",
+        "agg"
+      ]
+    },
+    "SlaBoard": {
+      "type": "object",
+      "description": "Open tickets over their response target, per priority and oldest first.",
+      "properties": {
+        "component": {
+          "const": "SlaBoard"
+        },
+        "title": {
+          "type": "string"
+        },
+        "source": {
+          "type": "string"
+        },
+        "priority": {
+          "type": "string"
+        },
+        "hours": {
+          "type": "string"
+        },
+        "status": {
+          "type": "string"
+        },
+        "openStatuses": {
+          "minItems": 1,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "targets": {
+          "type": "object",
+          "propertyNames": {
+            "type": "string"
+          },
+          "additionalProperties": {
+            "type": "number"
+          }
+        },
+        "label": {
+          "type": "string"
+        },
+        "limit": {
+          "type": "integer"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "source",
+        "priority",
+        "hours",
+        "status",
+        "openStatuses",
+        "targets",
+        "label"
+      ]
+    }
+  }
+}

@@ -1,0 +1,107 @@
+/**
+ * 组件展厅: every component live, with what it is for, what not to use it for, and how to try it.
+ * "放进当前页面" inserts it (with real data bindings) and opens the editor on it.
+ */
+import { useMemo, useState, type CSSProperties } from "react";
+import { JSONUIProvider, Renderer } from "@json-render/react";
+import { defs } from "../catalog/defs";
+import { getRegistries } from "../registry";
+import { MotionRoot } from "../components/motion";
+import { defaultProps } from "../editor/defaults";
+import { fillNullable, withData, type Spec } from "../engine/spec";
+import type { Row } from "../engine/infer";
+import { GROUPS, ZH } from "./galleryCopy";
+
+const SKIP = new Set(["Shell", "Page", "Row", "Site"]);
+
+export function demoSpec(type: string, datasets: Record<string, Row[]>): Spec {
+  const props = fillNullable(type, { ...defaultProps(type, datasets), ...(ZH[type]?.demo ?? {}) });
+  const elements: Spec["elements"] = { demo: { type, props, children: [] } };
+  // containers get something inside so they show what they hold
+  if (type === "Panel") {
+    elements.demo.children = ["i1", "s1"];
+    elements.i1 = { type: "Input", props: fillNullable("Input", ZH.Input.demo!), children: [] };
+    elements.s1 = { type: "Switch", props: fillNullable("Switch", ZH.Switch.demo!), children: [] };
+  }
+  if (type === "Section" || type === "Band") {
+    elements.demo.children = ["r"];
+    elements.r = { type: "Row", props: { spans: [7, 5] }, children: ["a", "b"] };
+    elements.a = { type: "LineChart", props: fillNullable("LineChart", defaultProps("LineChart", datasets)), children: [] };
+    elements.b = { type: "BarList", props: fillNullable("BarList", { ...defaultProps("BarList", datasets), limit: 5 }), children: [] };
+  }
+  return withData({ root: "demo", elements }, datasets);
+}
+
+export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSProperties; density: string; onUse: (type: string) => void }) {
+  const [group, setGroup] = useState<string>("motion");
+  const [q, setQ] = useState("");
+  const { registry } = getRegistries();
+  const names = useMemo(
+    () =>
+      Object.keys(defs).filter((n) => {
+        if (SKIP.has(n)) return false;
+        if (q) return `${n}${ZH[n]?.title ?? ""}${ZH[n]?.use ?? ""}`.toLowerCase().includes(q.toLowerCase());
+        return defs[n].meta.group === group;
+      }),
+    [group, q],
+  );
+  const specs = useMemo(() => Object.fromEntries(names.map((n) => [n, demoSpec(n, p.datasets)])), [names, p.datasets]);
+  const counts = useMemo(() => Object.fromEntries(GROUPS.map(([g]) => [g, Object.keys(defs).filter((n) => !SKIP.has(n) && defs[n].meta.group === g).length])), []);
+
+  return (
+    <div className="gl">
+      <aside className="gl-nav">
+        <input className="k-search" style={{ width: "100%" }} placeholder="搜组件或用途" value={q} onChange={(e) => setQ(e.target.value)} />
+        {GROUPS.filter(([g]) => counts[g]).map(([g, label]) => (
+          <button key={g} aria-current={!q && group === g ? "page" : undefined} onClick={() => (setGroup(g), setQ(""))}>
+            <span>{label}</span>
+            <span className="num">{counts[g]}</span>
+          </button>
+        ))}
+        <p className="ed-hint">每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。</p>
+      </aside>
+      <div className="gl-main">
+        {names.map((n) => {
+          const zh = ZH[n];
+          const wide = zh?.wide;
+          return (
+            <article key={n} className={`gl-card ${wide ? "wide" : ""}`}>
+              <header className="gl-head">
+                <div>
+                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}</h3>
+                  <span className="num gl-type">{n}{defs[n].pack ? ` · 模组 ${defs[n].pack}` : ""}</span>
+                </div>
+                <button className="k-btn" onClick={() => p.onUse(n)}>放进当前页面</button>
+              </header>
+              <dl className="gl-copy">
+                <dt>用处</dt>
+                <dd>{zh?.use ?? defs[n].meta.useWhen}</dd>
+                <dt>别用在</dt>
+                <dd>{zh?.avoid ?? defs[n].meta.avoidWhen}</dd>
+                {zh?.tryIt ? (
+                  <>
+                    <dt>试试看</dt>
+                    <dd className="gl-try">{zh.tryIt}</dd>
+                  </>
+                ) : null}
+                {defs[n].meta.span ? (
+                  <>
+                    <dt>宽度</dt>
+                    <dd className="num">最少 {defs[n].meta.span!.min} 列，建议 {defs[n].meta.span!.ideal} 列（共 12）</dd>
+                  </>
+                ) : null}
+              </dl>
+              <div className="gl-demo k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
+                <MotionRoot>
+                  <JSONUIProvider registry={registry} initialState={specs[n].state}>
+                    <Renderer spec={specs[n] as any} registry={registry} />
+                  </JSONUIProvider>
+                </MotionRoot>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

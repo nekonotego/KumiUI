@@ -1,0 +1,15 @@
+# Cloudflare Workers + D1 deployment (see server/worker.ts for the steps)
+name = "kumiui"
+main = "server/worker.ts"
+compatibility_date = "2026-11-01"
+compatibility_flags = ["nodejs_compat"]
+
+[assets]
+directory = "./dist"
+binding = "ASSETS"
+not_found_handling = "single-page-application"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "kumiui"
+database_id = "REPLACE_WITH_YOUR_D1_ID"

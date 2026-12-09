@@ -1,0 +1,275 @@
+/**
+ * Palettes built on the 60 / 30 / 10 rule.
+ *
+ *   60  dominant   page background + panels           (calm, carries the text)
+ *   30  secondary  structure: sidebar, top bar, header band, table heads, board columns, dark bands
+ *   10  accent     the one thing to press / the active state / the primary series
+ *
+ * Text is NOT counted in the 60 — it lives inside the dominant field.
+ * Semantic colors (pos / neg / warn) are outside the ratio and only carry meaning.
+ *
+ * Choices deliberately avoid the current "AI defaults" (see docs/ai-tells.md):
+ * no indigo/violet, no cyan-on-dark, no cream + orange + serif combo as a default,
+ * no Inter / Geist / Space Grotesk / Instrument Serif.
+ */
+
+export type PaletteMode = "light" | "dark" | "mixed";
+export type PageKind = "tool" | "marketing" | "content" | "commerce";
+
+export interface Palette {
+  id: string;
+  name: string;
+  mode: PaletteMode;
+  /** what kind of page this palette was tuned for (mixed pages can combine) */
+  fits: PageKind[];
+  note: string;
+  dominant: { bg: string; surface: string; ink: string };
+  secondary: { bg: string; ink: string; /** tint used where a full secondary fill is too heavy (table heads) */ tint: string };
+  accent: { bg: string; ink: string };
+  semantic: { pos: string; neg: string; warn: string };
+  fonts: { display: string; ui: string; num: string };
+  radius: number;
+}
+
+const PLEX = `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+const PUBLIC = `"Public Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+const FIG = `"Figtree", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+const ATK = `"Atkinson Hyperlegible Next", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+const SERIF = `"Source Serif 4", "Songti SC", "Noto Serif CJK SC", serif`;
+const MONO = `"IBM Plex Mono", ui-monospace, Menlo, monospace`;
+
+export const palettes: Palette[] = [
+  {
+    id: "ledger",
+    name: "账本 Ledger",
+    mode: "light",
+    fits: ["tool"],
+    note: "冷灰纸面 + 灰绿结构 + 深青强调。数据工具默认。",
+    dominant: { bg: "#f3f4f2", surface: "#fbfbfa", ink: "#1b1d1c" },
+    secondary: { bg: "#dde3df", ink: "#1b1d1c", tint: "#e8ece9" },
+    accent: { bg: "#1f5f5b", ink: "#ffffff" },
+    semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#8a6413" },
+    fonts: { display: PLEX, ui: PLEX, num: PLEX },
+    radius: 5,
+  },
+  {
+    id: "graphite",
+    name: "石墨 Graphite",
+    mode: "mixed",
+    fits: ["tool", "commerce"],
+    note: "浅色内容区 + 深色侧栏和顶栏（30%），橙红只给主操作。",
+    dominant: { bg: "#f5f5f4", surface: "#ffffff", ink: "#1c1c1b" },
+    secondary: { bg: "#232427", ink: "#e9e9e7", tint: "#ebebea" },
+    accent: { bg: "#b8461a", ink: "#ffffff" },
+    semantic: { pos: "#2f6f3e", neg: "#b02a1f", warn: "#8f5f0a" },
+    fonts: { display: PUBLIC, ui: PUBLIC, num: PUBLIC },
+    radius: 4,
+  },
+  {
+    id: "harbor",
+    name: "港湾 Harbor",
+    mode: "mixed",
+    fits: ["marketing", "tool"],
+    note: "白灰底 + 海军蓝结构带 + 琥珀强调。适合官网 + 后台混合。",
+    dominant: { bg: "#f4f6f8", surface: "#fdfdfe", ink: "#16202c" },
+    secondary: { bg: "#15253b", ink: "#eef2f7", tint: "#e4e9ef" },
+    accent: { bg: "#9c6206", ink: "#ffffff" },
+    semantic: { pos: "#2c6e49", neg: "#a8332a", warn: "#8a5a00" },
+    fonts: { display: FIG, ui: FIG, num: FIG },
+    radius: 6,
+  },
+  {
+    id: "matcha",
+    name: "抹茶 Matcha",
+    mode: "light",
+    fits: ["content", "tool"],
+    note: "参考 Astryx matcha 主题的思路：橄榄灰结构，苔绿强调。",
+    dominant: { bg: "#f4f5ef", surface: "#fbfbf8", ink: "#1e211a" },
+    secondary: { bg: "#dfe4d2", ink: "#1e211a", tint: "#eaeee1" },
+    accent: { bg: "#3e6a2b", ink: "#ffffff" },
+    semantic: { pos: "#3e6a2b", neg: "#a1402e", warn: "#866212" },
+    fonts: { display: SERIF, ui: PLEX, num: PLEX },
+    radius: 5,
+  },
+  {
+    id: "nightdesk",
+    name: "夜班 Night desk",
+    mode: "dark",
+    fits: ["tool"],
+    note: "深色但不发光：表面靠明度分层，强调色是暖黄，不用青/紫。",
+    dominant: { bg: "#131517", surface: "#1a1d20", ink: "#e6e7e8" },
+    secondary: { bg: "#23272c", ink: "#e6e7e8", tint: "#1f2327" },
+    accent: { bg: "#e2b33c", ink: "#131517" },
+    semantic: { pos: "#6fbf8a", neg: "#ef7d6b", warn: "#e2b33c" },
+    fonts: { display: PLEX, ui: PLEX, num: PLEX },
+    radius: 5,
+  },
+  {
+    id: "brick",
+    name: "红砖 Brick",
+    mode: "mixed",
+    fits: ["marketing", "content"],
+    note: "近白底 + 炭黑大色带（30%）+ 砖红 CTA。不配衬线斜体大标题。",
+    dominant: { bg: "#f7f7f6", surface: "#ffffff", ink: "#1a1a19" },
+    secondary: { bg: "#262625", ink: "#f2f2f0", tint: "#ececea" },
+    accent: { bg: "#b3261e", ink: "#ffffff" },
+    semantic: { pos: "#2d6a3e", neg: "#b3261e", warn: "#8a5d07" },
+    fonts: { display: PUBLIC, ui: PUBLIC, num: PUBLIC },
+    radius: 3,
+  },
+  {
+    id: "lagoon",
+    name: "潟湖 Lagoon",
+    mode: "mixed",
+    fits: ["commerce", "marketing"],
+    note: "电商/订阅：深青蓝结构 + 珊瑚强调，价格和购买按钮最显眼。",
+    dominant: { bg: "#f6f8f8", surface: "#ffffff", ink: "#132026" },
+    secondary: { bg: "#0f3d4c", ink: "#eaf3f5", tint: "#e3ecee" },
+    accent: { bg: "#c84a35", ink: "#ffffff" },
+    semantic: { pos: "#24704b", neg: "#b43a2a", warn: "#8c5e0a" },
+    fonts: { display: FIG, ui: FIG, num: FIG },
+    radius: 6,
+  },
+  {
+    id: "brass",
+    name: "苔与黄铜 Moss & Brass",
+    mode: "mixed",
+    fits: ["content", "marketing", "tool"],
+    note: "深苔绿结构 + 黄铜强调，阅读型页面 + 低视力友好字体。",
+    dominant: { bg: "#f3f3ee", surface: "#fbfbf8", ink: "#1c1f19" },
+    secondary: { bg: "#30372a", ink: "#eef0e8", tint: "#e6e8de" },
+    accent: { bg: "#8a6212", ink: "#ffffff" },
+    semantic: { pos: "#3b6b2e", neg: "#a3392b", warn: "#8a6212" },
+    fonts: { display: ATK, ui: ATK, num: ATK },
+    radius: 4,
+  },
+];
+
+export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? palettes[0];
+
+/**
+ * Anti-monoculture: when nobody picks a palette, choose one that fits the page kind,
+ * varied by a seed (e.g. product name) so two products don't come out identical.
+ */
+export function choosePalette(kind: PageKind, seed = "", allow?: (p: Palette) => boolean): Palette {
+  const pool = allow ? palettes.filter(allow) : palettes;
+  const cands = (pool.length ? pool : palettes).filter((p) => p.fits[0] === kind || p.fits.includes(kind));
+  let h = 0;
+  for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return cands[h % cands.length] ?? pool[0] ?? palettes[0];
+}
+
+/** CSS custom properties for a palette: our roles + the shadcn contract + the Astryx contract. */
+export function paletteVars(p: Palette): Record<string, string> {
+  const d = p.dominant, s = p.secondary, a = p.accent, m = p.semantic;
+  const mix = (pct: number) => `color-mix(in oklab, ${d.ink} ${pct}%, ${d.bg})`;
+  return {
+    // roles
+    "--c-dom": d.bg,
+    "--c-surface": d.surface,
+    "--c-ink": d.ink,
+    "--c-sec": s.bg,
+    "--c-sec-ink": s.ink,
+    "--c-sec-tint": s.tint,
+    "--c-acc": a.bg,
+    "--c-acc-ink": a.ink,
+    "--c-acc-weak": `color-mix(in oklab, ${a.bg} 14%, ${d.surface})`,
+    "--pos": m.pos,
+    "--neg": m.neg,
+    "--warn": m.warn,
+    // neutral ramp derived from dominant + ink (keeps every gray in the same family)
+    "--n-0": d.surface,
+    "--n-50": d.bg,
+    "--n-100": mix(6),
+    "--n-200": mix(12),
+    "--n-300": mix(22),
+    "--n-400": mix(46),
+    "--n-500": mix(64),
+    "--n-600": mix(74),
+    "--n-700": mix(80),
+    "--n-800": mix(90),
+    "--n-900": d.ink,
+    "--accent-ink": a.bg,
+    "--accent-ink-weak": `color-mix(in oklab, ${a.bg} 14%, ${d.surface})`,
+    "--series-1": a.bg,
+    "--series-2": mix(40),
+    "--series-3": `color-mix(in oklab, ${s.bg} 70%, ${d.bg})`,
+    "--font-display": p.fonts.display,
+    "--font-ui": p.fonts.ui,
+    "--font-num": p.fonts.num,
+    "--radius": `${p.radius}px`,
+    // shadcn contract
+    "--background": d.bg,
+    "--foreground": d.ink,
+    "--card": d.surface,
+    "--card-foreground": d.ink,
+    "--popover": d.surface,
+    "--popover-foreground": d.ink,
+    "--primary": a.bg,
+    "--primary-foreground": a.ink,
+    "--secondary": s.tint,
+    "--secondary-foreground": d.ink,
+    "--muted": mix(6),
+    "--muted-foreground": mix(64),
+    "--accent": mix(6),
+    "--accent-foreground": d.ink,
+    "--destructive": m.neg,
+    "--border": mix(12),
+    "--input": mix(22),
+    "--ring": a.bg,
+    // Astryx contract (so borrowed Astryx components obey the same 60/30/10)
+    "--color-background-body": d.bg,
+    "--color-background-surface": d.surface,
+    "--color-background-card": d.surface,
+    "--color-background-popover": d.surface,
+    "--color-background-muted": mix(6),
+    "--color-background-inverted": s.bg,
+    "--color-text-primary": d.ink,
+    "--color-text-secondary": mix(64),
+    "--color-text-accent": a.bg,
+    "--color-icon-primary": d.ink,
+    "--color-icon-secondary": mix(64),
+    "--color-icon-accent": a.bg,
+    "--color-accent": a.bg,
+    "--color-accent-muted": `color-mix(in oklab, ${a.bg} 14%, ${d.surface})`,
+    "--color-on-accent": a.ink,
+    "--color-border": mix(12),
+    "--color-border-control": mix(22),
+    "--color-border-emphasized": mix(40),
+    "--color-success": m.pos,
+    "--color-error": m.neg,
+    "--color-warning": m.warn,
+    "--font-family-body": p.fonts.ui,
+    "--font-family-heading": p.fonts.display,
+    "--font-family-code": p.fonts.num,
+    "--radius-container": `${p.radius + 1}px`,
+    "--radius-element": `${p.radius}px`,
+  };
+}
+
+/** WCAG 2.x contrast ratio for two hex colors */
+export function contrast(a: string, b: string): number {
+  const lum = (hex: string) => {
+    const n = parseInt(hex.slice(1), 16);
+    const c = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => {
+      const s = v / 255;
+      return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+    });
+    return 0.2126 * c[0] + 0.7152 * c[1] + 0.0722 * c[2];
+  };
+  const [x, y] = [lum(a), lum(b)].sort((m, n) => n - m);
+  return (x + 0.05) / (y + 0.05);
+}
+
+export function checkPalette(p: Palette): string[] {
+  const out: string[] = [];
+  const need = (label: string, fg: string, bg: string, min: number) => {
+    const r = contrast(fg, bg);
+    if (r < min) out.push(`${p.id}: ${label} 对比度 ${r.toFixed(2)} < ${min}`);
+  };
+  need("正文/底色", p.dominant.ink, p.dominant.bg, 7);
+  need("结构区文字", p.secondary.ink, p.secondary.bg, 4.5);
+  need("强调色按钮文字", p.accent.ink, p.accent.bg, 4.5);
+  need("强调色/底色（非文字）", p.accent.bg, p.dominant.bg, 3);
+  return out;
+}

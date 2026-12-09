@@ -1,0 +1,261 @@
+/**
+ * KumiUI backend (Hono). The same app runs:
+ *   - inside `npm run dev` (Vite mounts it at /api)
+ *   - as a local server: `npm run server` (Node + SQLite file, also serves the built frontend)
+ *   - on Cloudflare Workers + D1: `npm run deploy` (see wrangler.toml)
+ *
+ * Model keys are read here from the environment and never sent to the browser.
+ */
+import { Hono } from "hono";
+import "../src/packs";
+import { generate } from "../src/engine/pipeline";
+import { editBlock, critique } from "../src/engine/ai";
+import { describeConfig, fromEnv, makeCallModel } from "../src/engine/providers";
+import { evaluate } from "../src/engine/evaluator";
+import { checkPalette, paletteById } from "../src/theme/palettes";
+import { lint } from "../src/engine/lint";
+import { score } from "../src/engine/score";
+import { withData, type Spec } from "../src/engine/spec";
+import { DEFAULT_TASTE, type Taste } from "../src/taste/taste";
+import { learn } from "../src/taste/learn";
+import { coach, fixAll } from "../src/editor/coach";
+import { consequences } from "../src/engine/consequence";
+import { CONNECTORS } from "./connectors";
+import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefused } from "./sources";
+import { samples } from "../src/data/samples";
+import type { Store } from "./store";
+
+type Env = Record<string, string | undefined>;
+const lean = (s: Spec) => ({ ...s, state: { ...(s.state ?? {}), data: undefined } });
+const newId = () => Math.random().toString(36).slice(2, 10);
+
+export function createApp(opts: { store: Store; env: Env }) {
+  const { store, env } = opts;
+  const model = () => {
+    const cfg = fromEnv(env);
+    return { call: cfg ? makeCallModel(cfg) : undefined, name: describeConfig(cfg) };
+  };
+  /** taste: request body wins (unsaved edits), else the stored profile */
+  const tasteOf = async (t?: Taste): Promise<Taste> => t ?? ({ ...DEFAULT_TASTE, ...((await store.getTaste()) as object | null) } as Taste);
+
+  const app = new Hono().basePath("/api");
+
+  app.onError((e, c) => c.json({ error: e.message }, 500));
+
+
+  /* ── hosted design check API (paid tier) ──────────────────────────────────────────────
+   * Authorization: Bearer <key>. Keys come from env KUMI_API_KEYS ("key:plan,key2:plan"), never from the store.
+   * Plans: free = 50 calls/day, base rules only; pro = 5000/day, + industry rules (Pro pack) and fixes.
+   * Only a SHA-256 of the key is written to the usage table.
+   */
+  const PLANS: Record<string, { daily: number; fixes: boolean }> = { free: { daily: 50, fixes: false }, pro: { daily: 5000, fixes: true } };
+  const keys = () => Object.fromEntries((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"]; }));
+  const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
+  type Auth = { err: Response; plan?: undefined } | { err?: undefined; plan: string; lim: { daily: number; fixes: boolean }; used: number; hash: string };
+  const authed = async (c: any): Promise<Auth> => {
+    const key = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    const plan = keys()[key];
+    if (!key || !plan) return { err: c.json({ error: "缺少或无效的 API key（Authorization: Bearer <key>）" }, 401) };
+    const h = await sha(key);
+    const n = await store.countCall(h);
+    const lim = PLANS[plan] ?? PLANS.free;
+    if (n > lim.daily) return { err: c.json({ error: `今天的调用次数已用完（${lim.daily} 次）` }, 429) };
+    return { plan, lim, used: n, hash: h };
+  };
+  const proRule = (rule: string) => /^(ECOM|SAAS|SUP|INV|DATA)\d/.test(rule);
+
+  app.post("/v1/check", async (c) => {
+    const a = await authed(c);
+    if (a.err) return a.err;
+    const b = await c.req.json<any>();
+    if (!b?.spec?.root || !b?.spec?.elements) return c.json({ error: "body 需要 { spec: { root, elements }, data?, intent? }" }, 400);
+    const data = b.data ?? samples;
+    const spec = withData(b.spec, data);
+    const r = coach(spec, b.intent ?? "", undefined, data);
+    const issues = a.lim.fixes ? r.issues : r.issues.filter((i) => !proRule(i.rule));
+    return c.json({
+      score: r.score,
+      issues,
+      suggestions: r.suggestions.filter((x) => a.lim.fixes || x.kind === "ai" || !proRule(x.rule ?? "")).map(({ apply, ...x }) => x),
+      plan: a.plan,
+      usedToday: a.used,
+      hidden: a.lim.fixes ? 0 : r.issues.length - issues.length,
+    });
+  });
+
+  app.post("/v1/fix", async (c) => {
+    const a = await authed(c);
+    if (a.err) return a.err;
+    if (!a.lim.fixes) return c.json({ error: "自动修复需要 Pro 计划" }, 402);
+    const b = await c.req.json<any>();
+    const data = b.data ?? samples;
+    const before = withData(b.spec, data);
+    const r = fixAll(before, b.intent ?? "", undefined, data);
+    return c.json({ spec: lean(r.spec), applied: r.applied, effects: consequences(before, r.spec, b.intent ?? ""), score: coach(r.spec, b.intent ?? "", undefined, data).score });
+  });
+
+  app.get("/v1/usage", async (c) => {
+    const a = await authed(c);
+    if (a.err) return a.err;
+    return c.json({ plan: a.plan, limit: a.lim.daily, days: await store.usage(a.hash) });
+  });
+
+  /* ── connectors: the customer's own systems (credentials stay in env) ── */
+  // Built-in connectors, then the owner's own sources from kumi.sources.json / KUMI_SOURCES.
+  // The browser can only name a source by id; it can never supply a URL, header or query (no SSRF surface).
+  app.get("/connectors", async (c) => {
+    const own = await loadSources(env).catch(() => []);
+    return c.json([
+      ...CONNECTORS.map((x) => ({ id: x.id, name: x.name, for: x.for, env: x.env, configured: x.configured(env), planned: !!x.planned })),
+      ...own.map((s) => ({ id: `src:${s.id}`, name: s.name ?? s.id, for: kindLabel(s.kind), env: ["kumi.sources.json"], configured: true, planned: false, custom: true })),
+      ...(own.length ? [] : [{ id: "generic", name: "其他任何后端", for: "REST / GraphQL / OpenAPI / MySQL / Supabase / Firebase / Airtable / Notion / 已发布的表格", env: ["kumi.sources.json"], configured: false, planned: false, generic: true }]),
+    ]);
+  });
+  app.post("/connectors/:id/pull", async (c) => {
+    const id = c.req.param("id");
+    if (id.startsWith("src:")) {
+      const def = (await loadSources(env)).find((s) => s.id === id.slice(4));
+      if (!def) return c.json({ error: "kumi.sources.json 里没有这个数据源" }, 404);
+      const datasets = normalizeAll(await pullSource(def, env));
+      return c.json({ name: def.name ?? def.id, datasets, counts: Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length])) });
+    }
+    const x = CONNECTORS.find((k) => k.id === id);
+    if (!x) return c.json({ error: "没有这个数据源" }, 404);
+    if (!x.configured(env)) return c.json({ error: `还没配置：在 .env 里填 ${x.env.join("、")}` }, 400);
+    const datasets = normalizeAll(await x.pull(env));
+    return c.json({ name: x.name, datasets, counts: Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length])) });
+  });
+
+  /* ── forms: write-back to a source the owner declared writable (double opt-in, column whitelist) ── */
+  app.post("/forms/:source/:form", async (c) => {
+    const def = (await loadSources(env)).find((s) => s.id === c.req.param("source"));
+    if (!def) return c.json({ error: "kumi.sources.json 里没有这个数据源" }, 404);
+    try {
+      return c.json(await writeForm(def, c.req.param("form"), await c.req.json(), env));
+    } catch (e) {
+      return c.json({ error: (e as Error).message }, e instanceof WriteRefused ? 403 : 502);
+    }
+  });
+
+  /* ── status ── */
+  const status = (c: any) => {
+    const m = model();
+    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true });
+  };
+  app.get("/status", status);
+  app.post("/status", status);
+
+  /* ── AI ── */
+  app.post("/generate", async (c) => {
+    const { intent = "", forceLLM = false, taste, base } = await c.req.json<any>();
+    const m = model();
+    const r = await generate(intent, samples, { callModel: m.call, forceLLM, taste: await tasteOf(taste), base });
+    return c.json({ spec: lean(r.spec), path: r.path, log: r.log, model: m.name });
+  });
+
+  app.post("/edit-block", async (c) => {
+    const { spec, key, instruction, taste } = await c.req.json<any>();
+    const m = model();
+    if (!m.call) throw new Error("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）");
+    return c.json({ ...(await editBlock(spec, key, instruction, m.call, { datasets: samples, taste: await tasteOf(taste) })), model: m.name });
+  });
+
+  app.post("/critique", async (c) => {
+    const { spec, image, intent, taste } = await c.req.json<any>();
+    const m = model();
+    if (!m.call) throw new Error("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）");
+    return c.json({ ...(await critique(spec, image, m.call, { intent, taste: await tasteOf(taste) })), model: m.name });
+  });
+
+  /* ── projects & versions ── */
+  app.get("/projects", async (c) => c.json(await store.listProjects()));
+
+  app.post("/projects", async (c) => {
+    const { name, intent = "", palette = null, spec, note = "第一版" } = await c.req.json<any>();
+    const id = newId();
+    await store.createProject({ id, name: name || intent || "未命名页面", intent, palette });
+    const vid = spec ? await store.addVersion(id, JSON.stringify(lean(spec)), note, "human") : 0;
+    return c.json({ id, version: vid });
+  });
+
+  app.get("/projects/:id", async (c) => {
+    const p = await store.getProject(c.req.param("id"));
+    if (!p) return c.json({ error: "没有这个项目" }, 404);
+    const spec = p.latest ? (JSON.parse(p.latest.spec) as Spec) : null;
+    return c.json({ ...p, latest: p.latest && { ...p.latest, spec }, check: spec ? summary(spec, p.intent) : null });
+  });
+
+  app.patch("/projects/:id", async (c) => {
+    await store.updateProject(c.req.param("id"), await c.req.json());
+    return c.json({ ok: true });
+  });
+
+  app.delete("/projects/:id", async (c) => {
+    await store.deleteProject(c.req.param("id"));
+    return c.json({ ok: true });
+  });
+
+  /** save a version; the server re-checks it so stored versions always carry their score */
+  app.post("/projects/:id/versions", async (c) => {
+    const { spec, note = "", author = "human" } = await c.req.json<any>();
+    const id = await store.addVersion(c.req.param("id"), JSON.stringify(lean(spec)), note, author);
+    const p = await store.getProject(c.req.param("id"));
+    return c.json({ id, check: summary(spec, p?.intent ?? "") });
+  });
+
+  app.get("/projects/:id/versions", async (c) => c.json(await store.listVersions(c.req.param("id"))));
+
+  app.get("/versions/:vid", async (c) => {
+    const v = await store.getVersion(Number(c.req.param("vid")));
+    if (!v) return c.json({ error: "没有这个版本" }, 404);
+    return c.json({ ...v, spec: JSON.parse(v.spec) });
+  });
+
+  /* ── evaluate: the separate, skeptical judge (rules, plus the model if one is configured) ── */
+  app.post("/evaluate", async (c) => {
+    const { spec, intent = "", palette, screenshot } = await c.req.json<any>();
+    if (!spec?.elements) return c.json({ error: "缺少 spec" }, 400);
+    const full = withData(spec, samples);
+    const past = (await store.listJudgments(300)).filter((j) => j.intent && intent && (j.intent.includes(intent.slice(0, 4)) || intent.includes(j.intent.slice(0, 4))));
+    const ev = await evaluate(spec, intent, { issues: lint(full, samples), paletteProblems: palette ? checkPalette(paletteById(palette)) : [], precedent: past.map((j) => ({ intent: j.intent, decision: j.decision, reasons: j.reasons, note: j.note })), screenshot }, model().call);
+    return c.json({ ...ev, model: ev.by === "rules+llm" ? model().name : null });
+  });
+
+  /* ── judgments: every keep / reject with the page it was about (dataset for harness + evaluator) ── */
+  app.post("/judgments", async (c) => {
+    const j = await c.req.json<any>();
+    if (!j?.intent || !j?.decision) return c.json({ error: "缺少 intent 或 decision" }, 400);
+    const id = await store.addJudgment({ ...j, at: new Date().toISOString(), reasons: Array.isArray(j.reasons) ? j.reasons.slice(0, 8) : [] });
+    return c.json({ id });
+  });
+  app.get("/judgments", async (c) => {
+    const rows = await store.listJudgments();
+    if (c.req.query("format") === "jsonl") return c.text(rows.map((r) => JSON.stringify(r)).join("\n") + "\n", 200, { "content-type": "application/x-ndjson" });
+    return c.json(rows.map(({ spec, ...r }) => ({ ...r, hasSpec: !!spec })));
+  });
+
+  /* ── taste (human settings) ── */
+  app.get("/taste", async (c) => c.json(await tasteOf()));
+  app.put("/taste", async (c) => {
+    const t = (await c.req.json<any>()) as Taste;
+    const next = { ...DEFAULT_TASTE, ...t, learned: learn({ ...DEFAULT_TASTE, ...t }) };
+    await store.putTaste(next);
+    return c.json(next);
+  });
+  app.post("/feedback", async (c) => {
+    const f = await c.req.json<any>();
+    const t = await tasteOf();
+    const next: Taste = { ...t, feedback: [...t.feedback, { ...f, at: new Date().toISOString() }] };
+    next.learned = learn(next);
+    await store.putTaste(next);
+    return c.json(next);
+  });
+
+  return app;
+}
+
+function summary(spec: Spec, intent: string) {
+  const full = withData(spec, samples);
+  const issues = lint(full, samples);
+  return { score: score(full, intent, issues).total, errors: issues.filter((i) => i.severity === "error").length, warnings: issues.filter((i) => i.severity === "warn").length };
+}

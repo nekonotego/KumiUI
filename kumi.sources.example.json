@@ -1,0 +1,125 @@
+{
+  "_说明": "复制成 kumi.sources.json（已在 .gitignore 里）。密钥不要写在这里：写 ${env:变量名}，值放 .env。浏览器只能按 id 读取，不能传地址。",
+  "sources": [
+    {
+      "id": "shopdb_pg",
+      "name": "Postgres 店铺库（可写排班表）",
+      "kind": "postgres",
+      "url": "${env:DATABASE_URL}",
+      "tables": [
+        "orders",
+        "shifts"
+      ],
+      "forms": {
+        "shift": {
+          "table": "shifts",
+          "columns": [
+            "title",
+            "day",
+            "owner",
+            "note"
+          ]
+        }
+      }
+    },
+    {
+      "id": "supabase_orders",
+      "name": "Supabase 订单表",
+      "kind": "rest",
+      "url": "https://YOUR-PROJECT.supabase.co/rest/v1/orders?select=*&limit=5000",
+      "headers": {
+        "apikey": "${env:SUPABASE_KEY}",
+        "authorization": "Bearer ${env:SUPABASE_KEY}"
+      }
+    },
+    {
+      "id": "firestore_tickets",
+      "name": "Firebase 工单",
+      "kind": "rest",
+      "url": "https://firestore.googleapis.com/v1/projects/YOUR-PROJECT/databases/(default)/documents/tickets?pageSize=300",
+      "headers": {
+        "authorization": "Bearer ${env:FIREBASE_TOKEN}"
+      },
+      "path": "documents"
+    },
+    {
+      "id": "internal_api",
+      "name": "自家后台",
+      "kind": "rest",
+      "url": "https://api.example.com/v1/orders?page=1",
+      "headers": {
+        "authorization": "Bearer ${env:INTERNAL_TOKEN}"
+      },
+      "path": "data.items",
+      "paginate": {
+        "param": "page",
+        "next": "meta.next_page",
+        "max": 20
+      }
+    },
+    {
+      "id": "hasura",
+      "name": "GraphQL 后端",
+      "kind": "graphql",
+      "url": "https://example.hasura.app/v1/graphql",
+      "headers": {
+        "x-hasura-admin-secret": "${env:HASURA_SECRET}"
+      },
+      "query": "{ orders(limit: 5000) { id total status created_at } }",
+      "path": "orders"
+    },
+    {
+      "id": "spec",
+      "name": "OpenAPI 接口",
+      "kind": "openapi",
+      "url": "https://api.example.com/openapi.json",
+      "headers": {
+        "authorization": "Bearer ${env:INTERNAL_TOKEN}"
+      },
+      "operations": [
+        "listOrders",
+        "GET /customers"
+      ]
+    },
+    {
+      "id": "shopdb",
+      "name": "MySQL 店铺库",
+      "kind": "mysql",
+      "url": "${env:MYSQL_URL}",
+      "tables": [
+        "orders",
+        "products"
+      ]
+    },
+    {
+      "id": "crm",
+      "name": "Airtable 客户",
+      "kind": "airtable",
+      "base": "appXXXXXXXX",
+      "tables": [
+        "Deals"
+      ],
+      "token": "${env:AIRTABLE_TOKEN}"
+    },
+    {
+      "id": "roadmap",
+      "name": "Notion 任务",
+      "kind": "notion",
+      "database": "YOUR-DATABASE-ID",
+      "token": "${env:NOTION_TOKEN}"
+    },
+    {
+      "id": "sheet",
+      "name": "Google 表格（发布为 CSV）",
+      "kind": "csv_url",
+      "url": "https://docs.google.com/spreadsheets/d/e/XXXX/pub?output=csv"
+    },
+    {
+      "id": "local",
+      "name": "本地 SQLite 文件",
+      "kind": "sqlite",
+      "file": "./data/shop.sqlite"
+    }
+  ],
+  "_写入": "forms 里声明的表单才能写，只接受列出的列；还必须在 .env 里设置 KUMI_ALLOW_WRITES=1。页面上的侧滑表单设置 action: \"<数据源 id>/<表单 id>\"，字段的 name 对应列名。"
+}

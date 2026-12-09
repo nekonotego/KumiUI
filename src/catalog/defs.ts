@@ -1,0 +1,482 @@
+/**
+ * Component definitions (pure data, no React) — what the AI is allowed to use.
+ *
+ * Two sources:
+ *  1. our own layout + data components (below)
+ *  2. a deliberately small subset of @json-render/shadcn (form controls, Alert, Badge, Tabs, Button)
+ *
+ * Every definition carries `meta`: when to use it, when not to, how wide it may be.
+ * `meta` is folded into `description`, which json-render puts into the system prompt,
+ * and the linter reads `meta.span` to reject cramped layouts.
+ */
+import { z } from "zod";
+import { shadcnComponentDefinitions as sc } from "@json-render/shadcn/catalog";
+import { ICON_NAMES } from "./iconNames";
+
+export interface Meta {
+  group: "layout" | "metric" | "chart" | "table" | "workflow" | "detail" | "control" | "feedback" | "motion" | "site" | "astryx" | (string & {});
+  useWhen: string;
+  avoidWhen: string;
+  span?: { min: number; ideal: number };
+  /** reads a dataset from state /data/<source> */
+  needsData?: boolean;
+}
+
+const format = z.enum(["currency", "number", "integer", "percent", "date", "text", "status"]);
+const agg = z.enum(["sum", "avg", "count", "first", "last", "min", "max", "sumPositive", "sumNegative", "change", "maxDrawdown", "median", "share"]);
+const where = z.object({ field: z.string(), op: z.enum(["eq", "neq", "gt", "lt", "in"]), value: z.union([z.string(), z.number(), z.array(z.union([z.string(), z.number()]))]) });
+const icon = z.enum(ICON_NAMES).describe("semantic icon name; always shown next to a text label");
+const source = z.string().describe("dataset name; rows are read from state /data/<source>");
+
+export type Def = { props: z.ZodType; description: string; slots?: string[]; meta: Meta; example?: unknown; pack?: string };
+
+const own = {
+  // ───────── layout ─────────
+  Shell: {
+    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string(), value: z.string(), icon: icon.nullish() })).min(1) }),
+    slots: ["default"],
+    description: "App frame: product name + left navigation. Children are Page elements; each Page sets `visible: {$state:'/ui/page', eq:<nav value>}`.",
+    meta: { group: "layout", useWhen: "2+ pages / scenarios in one product", avoidWhen: "a single page — use Page as root" },
+  },
+  Page: {
+    props: z.object({
+      title: z.string().describe("short noun phrase, <= 16 chars, e.g. '收支' not '智能财务管理中心'"),
+      subtitle: z.string().nullish().describe("optional factual context (date range, account). no slogans"),
+      actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish() })).nullish().describe("at most one primary action"),
+    }),
+    slots: ["default"],
+    description: "One screen. Header (title, subtitle, actions) then vertically stacked Row children.",
+    meta: { group: "layout", useWhen: "always, one per screen", avoidWhen: "never nest Pages" },
+  },
+  Row: {
+    props: z.object({ spans: z.array(z.number().int().min(1).max(12)).min(1).max(4).describe("12-column widths, one per child, must sum to 12") }),
+    slots: ["default"],
+    description: "Horizontal row on a 12-column grid. Width expresses importance: the main view gets 7-8 columns, supporting views 4-5. Equal splits (4/4/4) only for genuinely equal items.",
+    meta: { group: "layout", useWhen: "placing blocks side by side or full width", avoidWhen: "more than 4 children; nesting Rows" },
+  },
+  Panel: {
+    props: z.object({ title: z.string(), note: z.string().nullish() }),
+    slots: ["default"],
+    description: "Plain bordered container for form controls (Input, Select, Switch, Button). Data components already draw their own frame — never put them inside a Panel.",
+    meta: { group: "layout", useWhen: "grouping a few form controls / settings", avoidWhen: "wrapping charts, tables, other panels" },
+  },
+
+  // ───────── data ─────────
+  FilterBar: {
+    props: z.object({
+      periods: z.array(z.enum(["7d", "30d", "90d", "ytd", "all"])).nullish(),
+      search: z.boolean().nullish(),
+      placeholder: z.string().nullish(),
+    }),
+    description: "Period switch + search. Writes /ui/period and /ui/query; every data component on the page filters by them automatically.",
+    meta: { group: "control", useWhen: "time-based data or long lists", avoidWhen: "pages without data", span: { min: 12, ideal: 12 } },
+  },
+  StatGroup: {
+    props: z.object({
+      source,
+      currency: z.string().nullish(),
+      items: z
+        .array(
+          z.object({
+            label: z.string(),
+            field: z.string().nullish(),
+            agg,
+            format,
+            where: where.nullish(),
+            tone: z.enum(["auto", "plain"]).nullish().describe("auto = green/red by sign; only for P&L-like numbers"),
+            metric: z.string().nullish().describe("id from the metric library (src/engine/metrics.ts); shows its definition and is checked by MET01"),
+          }),
+        )
+        .min(1)
+        .max(4),
+    }),
+    description: "Row of 2-4 headline numbers computed from data, separated by hairlines (not separate cards). No invented trends: every number is an aggregation of real rows.",
+    meta: { group: "metric", useWhen: "the 2-4 numbers a user checks first", avoidWhen: "more than 4 numbers (use a table); decorative KPIs", span: { min: 6, ideal: 12 }, needsData: true },
+  },
+  LineChart: {
+    props: z.object({
+      title: z.string(),
+      source,
+      x: z.string().describe("date field"),
+      y: z.array(z.string()).min(1).max(3),
+      labels: z.array(z.string()).nullish(),
+      bucket: z.enum(["day", "week", "month", "none"]).nullish(),
+      agg: z.enum(["sum", "last", "avg"]).nullish(),
+      cumulative: z.boolean().nullish(),
+      format: format.nullish(),
+      currency: z.string().nullish(),
+    }),
+    description: "Trend over time, 1-3 series, direct end labels instead of a legend. First series in accent, the rest neutral.",
+    meta: { group: "chart", useWhen: "change over time", avoidWhen: "fewer than ~6 time points; categories without order", span: { min: 6, ideal: 8 }, needsData: true },
+  },
+  BarList: {
+    props: z.object({
+      title: z.string(),
+      source,
+      category: z.string(),
+      value: z.string().nullish(),
+      agg: z.enum(["sum", "count", "avg"]),
+      where: where.nullish(),
+      absolute: z.boolean().nullish().describe("show magnitudes (e.g. expenses stored as negatives)"),
+      format: format.nullish(),
+      currency: z.string().nullish(),
+      limit: z.number().int().nullish(),
+    }),
+    description: "Ranked horizontal bars with value and share. One color. Better than a pie chart for 'where does it go'.",
+    meta: { group: "chart", useWhen: "ranking / composition across categories", avoidWhen: "time series", span: { min: 4, ideal: 4 }, needsData: true },
+  },
+  MonthGrid: {
+    props: z.object({
+      title: z.string(),
+      source,
+      date: z.string(),
+      value: z.string(),
+      agg: z.enum(["sum", "last", "avg"]),
+      format: format.nullish(),
+      currency: z.string().nullish(),
+    }),
+    description: "Year × month table with diverging tint (gain/loss). Dense, scannable seasonality view.",
+    meta: { group: "chart", useWhen: "monthly results over 6+ months (returns, net cash flow)", avoidWhen: "less than 3 months of data", span: { min: 8, ideal: 12 }, needsData: true },
+  },
+  Heatmap: {
+    props: z.object({
+      title: z.string(),
+      source,
+      time: z.string(),
+      value: z.string().nullish(),
+      agg: z.enum(["count", "sum"]),
+      hours: z.tuple([z.number().int(), z.number().int()]).nullish(),
+      format: format.nullish(),
+    }),
+    description: "Weekday × hour grid, one hue, depth = amount. Answers 'when do things happen' (orders, tickets, logins).",
+    meta: { group: "chart", useWhen: "timestamps with hour precision, 100+ rows", avoidWhen: "dates without time, or few rows", span: { min: 6, ideal: 8 }, needsData: true },
+  },
+  ProgressList: {
+    props: z.object({
+      title: z.string(),
+      source,
+      label: z.string(),
+      value: z.string(),
+      target: z.string(),
+      status: z.string().nullish(),
+      limit: z.number().int().nullish(),
+      format: format.nullish(),
+    }),
+    description: "Each row's value against its own target (stock vs reorder point, spend vs budget), worst first. Target is the center line.",
+    meta: { group: "chart", useWhen: "each item has its own target or threshold", avoidWhen: "no target field — use BarList", span: { min: 4, ideal: 4 }, needsData: true },
+  },
+  DataTable: {
+    props: z.object({
+      title: z.string(),
+      source,
+      columns: z.array(z.object({ field: z.string(), label: z.string(), format: format.nullish() })).min(1).max(8),
+      sort: z.object({ field: z.string(), desc: z.boolean() }).nullish(),
+      pageSize: z.number().int().nullish(),
+      currency: z.string().nullish(),
+    }),
+    description: "Sortable, paginated record table. Numbers right-aligned in tabular figures. Max 8 columns — pick the ones that decide something.",
+    meta: { group: "table", useWhen: "the user needs the actual records", avoidWhen: "only showing totals", span: { min: 6, ideal: 12 }, needsData: true },
+  },
+  Kanban: {
+    props: z.object({
+      title: z.string(),
+      source,
+      stage: z.string(),
+      stages: z.array(z.string()).nullish(),
+      cardTitle: z.string(),
+      cardMeta: z.array(z.string()).max(2).nullish(),
+      value: z.string().nullish(),
+      format: format.nullish(),
+      currency: z.string().nullish(),
+    }),
+    description: "Columns per stage with count and total; compact cards (title + up to 2 meta fields).",
+    meta: { group: "workflow", useWhen: "items moving through stages (deals, tasks)", avoidWhen: "no stage/status field", span: { min: 8, ideal: 12 }, needsData: true },
+  },
+  Timeline: {
+    props: z.object({
+      title: z.string(),
+      source,
+      date: z.string(),
+      label: z.string(),
+      detail: z.string().nullish(),
+      actor: z.string().nullish(),
+      limit: z.number().int().nullish(),
+    }),
+    description: "Newest-first activity log grouped by day.",
+    meta: { group: "detail", useWhen: "recent events / activity / trades", avoidWhen: "data without dates", span: { min: 4, ideal: 4 }, needsData: true },
+  },
+  KeyValue: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), value: z.string() })).min(1).max(10) }),
+    description: "Label/value list for static facts (settings, parameters, account info).",
+    meta: { group: "detail", useWhen: "a handful of fixed facts", avoidWhen: "numbers that should be computed from data", span: { min: 3, ideal: 4 } },
+  },
+
+  // ───────── interaction (motion) ─────────
+  Upload: {
+    props: z.object({ title: z.string(), label: z.string().nullish(), accept: z.string().nullish(), maxSizeMB: z.number().nullish(), multiple: z.boolean().nullish(), hint: z.string().nullish() }),
+    description: "Drop zone + file list with per-file progress, size check, remove. Emits 'upload'.",
+    meta: { group: "motion", useWhen: "importing files, attachments, avatars", avoidWhen: "pages that never take files", span: { min: 5, ideal: 7 } },
+  },
+  TabBar: {
+    props: z.object({ items: z.array(z.object({ label: z.string(), value: z.string(), icon: icon.nullish(), count: z.number().nullish() })).min(2).max(6), statePath: z.string().nullish(), variant: z.enum(["top", "bottom"]).nullish() }),
+    description: "Tabs with a sliding indicator. Writes statePath (default /ui/tab); sibling Rows show with visible: {$state:'/ui/tab', eq:value}. variant 'bottom' = mobile tab bar.",
+    meta: { group: "motion", useWhen: "2-6 sibling views of one subject", avoidWhen: "primary app navigation (use Shell)", span: { min: 12, ideal: 12 } },
+  },
+  CoverFlow: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).min(3).max(12), start: z.number().int().nullish() }),
+    description: "3D carousel: drag, arrow keys or click to focus an item; caption follows the focused one.",
+    meta: { group: "motion", useWhen: "browsing a small visual collection (templates, products, covers)", avoidWhen: "data that needs comparison (use a table)", span: { min: 5, ideal: 6 } },
+  },
+  TiltCard: {
+    props: z.object({ title: z.string(), body: z.string().nullish(), meta: z.string().nullish(), icon: icon.nullish(), image: z.string().nullish() }),
+    description: "Card that tilts up to 6° toward the pointer (mouse only). For a few items that are each independently actionable.",
+    meta: { group: "motion", useWhen: "2-4 showcase items, each a destination", avoidWhen: "rows of 3 identical icon cards (AI tell); data", span: { min: 3, ideal: 4 } },
+  },
+  PlanPicker: {
+    props: z.object({
+      title: z.string().nullish(),
+      currency: z.string().nullish(),
+      yearlyLabel: z.string().nullish(),
+      plans: z.array(z.object({ id: z.string(), name: z.string(), monthly: z.number(), yearly: z.number().nullish(), features: z.array(z.string()).max(6), note: z.string().nullish(), recommended: z.boolean().nullish() })).min(2).max(4),
+      cta: z.string().nullish(),
+    }),
+    description: "Plan selection as a radio group: monthly/yearly switch with sliding thumb, animated price, keyboard arrows. Writes /ui/plan.",
+    meta: { group: "motion", useWhen: "choosing a plan / tier / package", avoidWhen: "more than 4 options", span: { min: 8, ideal: 12 } },
+  },
+  SortableList: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ id: z.string(), label: z.string(), meta: z.string().nullish() })).min(2).max(12), statePath: z.string().nullish(), hint: z.string().nullish() }),
+    description: "Drag-to-reorder list (priorities, playlist, ranking). Writes the order to statePath (default /ui/order).",
+    meta: { group: "motion", useWhen: "the user decides an order: priorities, roadmap, ranking", avoidWhen: "order comes from data (sort a table instead)", span: { min: 4, ideal: 4 } },
+  },
+  SwipeDeck: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ title: z.string(), body: z.string().nullish(), meta: z.string().nullish(), image: z.string().nullish() })).min(2).max(30), keepLabel: z.string().nullish(), skipLabel: z.string().nullish() }),
+    description: "Card stack for fast keep/skip decisions: drag left/right, buttons, arrow keys, undo. Writes /ui/deck.",
+    meta: { group: "motion", useWhen: "reviewing many candidates one by one (designs, leads, applicants)", avoidWhen: "comparing items side by side", span: { min: 4, ideal: 5 } },
+  },
+  CompareSlider: {
+    props: z.object({ title: z.string().nullish(), before: z.object({ label: z.string(), image: z.string().nullish(), seed: z.string().nullish() }), after: z.object({ label: z.string(), image: z.string().nullish(), seed: z.string().nullish() }), start: z.number().nullish() }),
+    description: "Before/after with a draggable divider. Two images, or two child elements (children[0] = before, children[1] = after).",
+    meta: { group: "motion", useWhen: "showing a change: redesign, retouch, old vs new", avoidWhen: "more than two versions", span: { min: 6, ideal: 7 } },
+  },
+  Dock: {
+    props: z.object({ items: z.array(z.object({ label: z.string(), value: z.string(), icon, badge: z.number().nullish() })).min(3).max(9), statePath: z.string().nullish() }),
+    description: "Icon bar that magnifies toward the pointer, with tooltips, badges and an active dot. Writes statePath (default /ui/dock).",
+    meta: { group: "motion", useWhen: "a small set of tools or apps to jump between", avoidWhen: "primary navigation with many sections (use Shell)", span: { min: 6, ideal: 12 } },
+  },
+  Ticker: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ symbol: z.string(), name: z.string().nullish(), price: z.number() })).min(1).max(12), live: z.boolean().nullish(), currency: z.string().nullish() }),
+    description: "Live quote list: price flashes green/red on change, sparkline, day change; can be paused.",
+    meta: { group: "motion", useWhen: "prices or values that update in real time", avoidWhen: "historical data (use LineChart)", span: { min: 4, ideal: 4 } },
+  },
+  GoalRing: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), value: z.number(), target: z.number(), unit: z.string().nullish() })).min(1).max(3) }),
+    description: "Up to three concentric progress rings against targets, filling on load; hover a row to isolate its ring.",
+    meta: { group: "motion", useWhen: "1-3 goals for a period (sales target, sign-ups, tasks done)", avoidWhen: "more than 3 goals (use ProgressList)", span: { min: 3, ideal: 4 } },
+  },
+  LiveFeed: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ actor: z.string(), action: z.string(), target: z.string().nullish(), icon: icon.nullish() })).min(2).max(30), live: z.boolean().nullish(), limit: z.number().int().nullish() }),
+    description: "Activity stream where new events slide in at the top; can be paused.",
+    meta: { group: "motion", useWhen: "what is happening right now (orders, sign-ins, deploys)", avoidWhen: "history to search (use Timeline or a table)", span: { min: 4, ideal: 4 } },
+  },
+  Inbox: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ id: z.string(), from: z.string(), subject: z.string(), preview: z.string(), time: z.string(), tag: z.string().nullish(), body: z.string().nullish() })).min(2).max(40) }),
+    description: "Master-detail inbox: list with sliding selection, detail pane, unread dots, archive; J/K/E keys.",
+    meta: { group: "motion", useWhen: "messages, tickets or requests handled one at a time", avoidWhen: "records that need columns and sorting (use DataTable)", span: { min: 8, ideal: 12 } },
+  },
+  ExpandGrid: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ title: z.string(), caption: z.string().nullish(), meta: z.string().nullish(), image: z.string().nullish(), body: z.string().nullish() })).min(2).max(24) }),
+    description: "Grid of tiles; a tile grows into a detail card (shared-element transition). Esc or click outside closes.",
+    meta: { group: "motion", useWhen: "a gallery where each item has more to show (templates, products, works)", avoidWhen: "data rows", span: { min: 6, ideal: 8 } },
+  },
+  SettingsList: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ key: z.string(), label: z.string(), detail: z.string().nullish(), on: z.boolean().nullish() })).min(1).max(12) }),
+    description: "Settings with labelled switches (spring knob). Writes /ui/settings.",
+    meta: { group: "control", useWhen: "on/off preferences", avoidWhen: "choices with more than two options (use Select)", span: { min: 4, ideal: 5 } },
+  },
+  ChatThread: {
+    props: z.object({ title: z.string().nullish(), messages: z.array(z.object({ role: z.enum(["user", "assistant"]), text: z.string(), tools: z.array(z.object({ name: z.string(), detail: z.string().nullish(), status: z.enum(["ok", "error"]).nullish() })).nullish(), sources: z.array(z.object({ title: z.string() })).nullish() })).min(1).max(30), placeholder: z.string().nullish(), suggestions: z.array(z.string()).max(4).nullish() }),
+    description: "AI chat: streamed assistant answers (aria-live), expandable tool calls, numbered sources, suggestion chips and a composer.",
+    meta: { group: "ai", useWhen: "an assistant or support bot inside a product", avoidWhen: "one-off forms (use SlideOver)", span: { min: 6, ideal: 8 } },
+  },
+  PromptBox: {
+    props: z.object({ placeholder: z.string().nullish(), models: z.array(z.string()).max(6).nullish(), compact: z.boolean().nullish(), suggestions: z.array(z.string()).max(5).nullish() }),
+    description: "Composer: auto-growing input, attachments, model picker, send button that turns into stop while generating.",
+    meta: { group: "ai", useWhen: "the main input of an AI feature", avoidWhen: "plain search (use FilterBar / CommandMenu)", span: { min: 6, ideal: 8 } },
+  },
+  AgentRun: {
+    props: z.object({ title: z.string(), steps: z.array(z.object({ label: z.string(), tool: z.string().nullish(), detail: z.string().nullish(), seconds: z.number().nullish() })).min(2).max(12), result: z.string().nullish() }),
+    description: "An agent's run as steps (waiting / running / done) with tool names, expandable details, progress bar and result.",
+    meta: { group: "ai", useWhen: "showing what an agent is doing and did (research, deploy, data jobs)", avoidWhen: "static instructions (use Stepper)", span: { min: 4, ideal: 4 } },
+  },
+  FeatureTabs: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ label: z.string(), title: z.string(), body: z.string(), points: z.array(z.string()).max(4).nullish(), image: z.string().nullish() })).min(2).max(6) }),
+    description: "Product features as a vertical tab list with a large preview that slides in; arrow keys switch. Replaces rows of icon cards.",
+    meta: { group: "site", useWhen: "explaining 2–6 product capabilities with screenshots", avoidWhen: "a single feature", span: { min: 8, ideal: 12 } },
+  },
+  StickyStory: {
+    props: z.object({ title: z.string().nullish(), steps: z.array(z.object({ title: z.string(), body: z.string(), image: z.string().nullish() })).min(2).max(6) }),
+    description: "Scroll story: text steps scroll by while the visual on the right stays pinned and changes with the step in view.",
+    meta: { group: "site", useWhen: "a workflow told in 3–5 beats on a product site", avoidWhen: "app screens; more than one per page", span: { min: 12, ideal: 12 } },
+  },
+  AppSidebar: {
+    props: z.object({ product: z.string(), sections: z.array(z.object({ title: z.string().nullish(), items: z.array(z.object({ label: z.string(), value: z.string(), icon, badge: z.number().nullish() })).min(1).max(8) })).min(1).max(4), statePath: z.string().nullish(), user: z.string().nullish() }),
+    description: "App navigation that collapses to icons; the active marker slides between items. Writes statePath (default /ui/nav).",
+    meta: { group: "layout", useWhen: "the left column of an app screen", avoidWhen: "marketing sites (use Site nav)", span: { min: 2, ideal: 3 } },
+  },
+  Screens: {
+    props: z.object({ screens: z.array(z.object({ value: z.string(), label: z.string() })).min(2).max(8), statePath: z.string().nullish() }),
+    slots: ["default"],
+    description: "Several app screens in one page; shows the child whose value matches statePath (default /ui/nav, the same path AppSidebar writes). Children: one Screen per entry, in order.",
+    meta: { group: "layout", useWhen: "an app with a sidebar where each nav item is its own screen", avoidWhen: "a single dashboard (use Rows)", span: { min: 8, ideal: 9 } },
+  },
+  Screen: {
+    props: z.object({ title: z.string().nullish() }),
+    slots: ["default"],
+    description: "One screen inside Screens. Children: Rows and blocks, stacked.",
+    meta: { group: "layout", useWhen: "inside Screens", avoidWhen: "anywhere else" },
+  },
+  SlideOver: {
+    props: z.object({ trigger: z.string(), title: z.string(), description: z.string().nullish(), action: z.string().regex(/^[\w-]+\/[\w-]+$/).nullish().describe("<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"), fields: z.array(z.object({ label: z.string(), name: z.string().nullish().describe("column to write; defaults to label"), type: z.enum(["text", "email", "number", "textarea", "select"]).nullish(), placeholder: z.string().nullish(), options: z.array(z.string()).nullish(), required: z.boolean().nullish() })).min(1).max(8), submit: z.string().nullish() }),
+    description: "Button that opens a side panel form (focus trapped, Esc closes, focus returns).",
+    meta: { group: "control", useWhen: "create/edit without leaving the page", avoidWhen: "long multi-step flows (use Stepper)", span: { min: 2, ideal: 3 } },
+  },
+  NotificationCenter: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ id: z.string(), title: z.string(), body: z.string().nullish(), time: z.string(), icon: icon.nullish(), unread: z.boolean().nullish() })).max(20) }),
+    description: "Bell with unread count and a popover list; mark all read, dismiss one.",
+    meta: { group: "control", useWhen: "app header", avoidWhen: "marketing pages", span: { min: 1, ideal: 2 } },
+  },
+  Checklist: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), detail: z.string().nullish(), done: z.boolean().nullish(), action: z.string().nullish() })).min(2).max(8) }),
+    description: "Onboarding / launch checklist with animated checks and progress.",
+    meta: { group: "workflow", useWhen: "first-run setup, launch readiness", avoidWhen: "task management (use Kanban)", span: { min: 4, ideal: 5 } },
+  },
+  WeekCalendar: {
+    props: z.object({ title: z.string(), days: z.array(z.string()).min(1).max(7).nullish(), from: z.number().nullish(), to: z.number().nullish(), events: z.array(z.object({ title: z.string(), day: z.number().int(), start: z.number(), end: z.number(), who: z.string().nullish(), tone: z.enum(["a", "b", "c"]).nullish() })).max(40), today: z.number().int().nullish() }),
+    description: "Week view with hour grid and positioned events; click an event for details.",
+    meta: { group: "detail", useWhen: "bookings, shifts, meetings in a week", avoidWhen: "long-range plans (use Timeline)", span: { min: 8, ideal: 12 } },
+  },
+  Accordion: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ q: z.string(), a: z.string() })).min(2).max(12), single: z.boolean().nullish() }),
+    description: "Expandable Q&A list (FAQ, help).",
+    meta: { group: "motion", useWhen: "questions people actually ask", avoidWhen: "hiding primary content", span: { min: 6, ideal: 8 } },
+  },
+  Stepper: {
+    props: z.object({ steps: z.array(z.object({ label: z.string(), detail: z.string().nullish() })).min(2).max(6), statePath: z.string().nullish() }),
+    description: "Multi-step flow with progress and prev/next. Writes statePath (default /ui/step); step content uses visible conditions.",
+    meta: { group: "motion", useWhen: "a task with ordered steps (import, onboarding, checkout)", avoidWhen: "independent sections (use TabBar)", span: { min: 8, ideal: 12 } },
+  },
+  CommandMenu: {
+    props: z.object({ placeholder: z.string().nullish(), items: z.array(z.object({ label: z.string(), group: z.string().nullish(), icon: icon.nullish(), hint: z.string().nullish(), page: z.string().nullish() })).min(2) }),
+    description: "⌘K command palette with search, keyboard navigation; items with `page` switch the Shell page.",
+    meta: { group: "motion", useWhen: "apps with several pages or many actions", avoidWhen: "single simple pages", span: { min: 3, ideal: 4 } },
+  },
+
+  // ───────── site (marketing / content) ─────────
+  Site: {
+    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string() })).max(6).nullish(), cta: z.string().nullish() }),
+    slots: ["default"],
+    description: "Public site frame: top nav (secondary color) + full-width sections. Children: Hero, Section, Band, Footer.",
+    meta: { group: "site", useWhen: "landing / product / pricing pages", avoidWhen: "app screens (use Shell/Page)" },
+  },
+  Hero: {
+    props: z.object({
+      title: z.string().describe("states the outcome for a named audience, <= 28 chars"),
+      lead: z.string().nullish(),
+      actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish() })).max(2).nullish(),
+      proof: z.string().nullish().describe("one concrete, checkable fact; omit if you don't have one"),
+      covers: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).nullish(),
+    }),
+    description: "Left-aligned opening: headline, one-sentence lead, up to two actions, optional CoverFlow media on the right. No eyebrow, no badge, no gradient.",
+    meta: { group: "site", useWhen: "top of a Site", avoidWhen: "inside app pages", span: { min: 12, ideal: 12 } },
+  },
+  Section: {
+    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), id: z.string().nullish() }),
+    slots: ["default"],
+    description: "Plain site section on the dominant (60%) background. Children: Row, FeatureList, PlanPicker, Accordion, Quote.",
+    meta: { group: "site", useWhen: "most site sections", avoidWhen: "-" },
+  },
+  Band: {
+    props: z.object({ title: z.string().nullish(), intro: z.string().nullish() }),
+    slots: ["default"],
+    description: "Full-width section on the secondary (30%) color. Use for at most 2 sections per site so it keeps its weight.",
+    meta: { group: "site", useWhen: "one or two sections that change rhythm (showcase, quote)", avoidWhen: "alternating every section" },
+  },
+  FeatureList: {
+    props: z.object({ lead: z.object({ title: z.string(), body: z.string(), icon: icon.nullish() }), items: z.array(z.object({ title: z.string(), body: z.string(), icon: icon.nullish() })).min(2).max(6) }),
+    description: "Asymmetric features: one lead feature (5 cols) + a ruled list (7 cols). Icons sit inline with titles, never in tiles.",
+    meta: { group: "site", useWhen: "explaining what the product does", avoidWhen: "-", span: { min: 12, ideal: 12 } },
+  },
+  CommandSnippet: {
+    props: z.object({ title: z.string().nullish(), lines: z.array(z.object({ cmd: z.string().max(120), note: z.string().nullish() })).min(1).max(5) }),
+    description: "1–5 shell commands with copy buttons and a short note each. For developer-facing sites: the quickest way to try the product.",
+    meta: { group: "site", useWhen: "a developer product's 'try it now' section", avoidWhen: "non-technical audiences", span: { min: 6, ideal: 12 } },
+  },
+  EvidenceStrip: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ value: z.string().max(12), label: z.string(), source: z.string().min(2), href: z.string().nullish() })).min(2).max(4) }),
+    description: "2–4 key numbers for a site, each with its source (required). For claims about the market or a study, not for made-up product stats.",
+    meta: { group: "site", useWhen: "backing a claim on a landing page with outside evidence", avoidWhen: "numbers without a real source", span: { min: 12, ideal: 12 } },
+  },
+  Quote: {
+    props: z.object({ text: z.string(), name: z.string(), role: z.string().nullish(), org: z.string() }),
+    description: "A real quote with attribution (name + organisation required). Never invent one.",
+    meta: { group: "site", useWhen: "you have a real customer quote", avoidWhen: "you would have to make it up", span: { min: 6, ideal: 8 } },
+  },
+  Footer: {
+    props: z.object({ product: z.string(), columns: z.array(z.object({ title: z.string(), links: z.array(z.string()) })).max(3).nullish(), note: z.string().nullish() }),
+    description: "Site footer: product, up to 3 link columns, one factual note.",
+    meta: { group: "site", useWhen: "bottom of a Site", avoidWhen: "app pages" },
+  },
+
+  // ───────── borrowed from Astryx (Meta) ─────────
+  AxEmptyState: {
+    props: z.object({ title: z.string(), description: z.string().nullish() }),
+    description: "Astryx EmptyState: what is missing and what to do next.",
+    meta: { group: "astryx", useWhen: "a view with no data yet", avoidWhen: "decoration", span: { min: 4, ideal: 12 } },
+  },
+  AxSegmented: {
+    props: z.object({ label: z.string(), items: z.array(z.object({ label: z.string(), value: z.string() })).min(2).max(5), statePath: z.string().nullish() }),
+    description: "Astryx SegmentedControl: 2-5 mutually exclusive modes. Writes statePath (default /ui/view).",
+    meta: { group: "astryx", useWhen: "switching a mode of the same view", avoidWhen: "navigation", span: { min: 3, ideal: 4 } },
+  },
+  AxMetadata: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), value: z.string() })).min(1).max(12) }),
+    description: "Astryx MetadataList: label/value pairs for a record.",
+    meta: { group: "astryx", useWhen: "record details, settings summary", avoidWhen: "computed numbers (use StatGroup)", span: { min: 3, ideal: 4 } },
+  },
+  AxDateRange: {
+    props: z.object({ label: z.string() }),
+    description: "Astryx DateRangeInput with presets. Writes /ui/range; all data components on the page filter by it.",
+    meta: { group: "astryx", useWhen: "custom date windows beyond FilterBar periods", avoidWhen: "data without dates", span: { min: 4, ideal: 4 } },
+  },
+} satisfies Record<string, Def>;
+
+/** shadcn subset. Deliberately excluded: Card (invites card-in-card), Heading/Text (invites filler copy), Carousel, Image, Avatar. */
+const borrowedMeta: Record<string, Meta> = {
+  Alert: { group: "feedback", useWhen: "a real condition the user must know (over budget, sync failed)", avoidWhen: "welcome messages, tips, marketing" },
+  Badge: { group: "feedback", useWhen: "a status that changes", avoidWhen: "decoration; more than 3 per page" },
+  Button: { group: "control", useWhen: "an action inside a Panel", avoidWhen: "page-level actions (use Page.actions)" },
+  Input: { group: "control", useWhen: "free text / numbers in a Panel", avoidWhen: "-" },
+  Select: { group: "control", useWhen: "choosing from 3-12 options", avoidWhen: "2 options (use Switch)" },
+  Switch: { group: "control", useWhen: "on/off setting", avoidWhen: "-" },
+  Tabs: { group: "layout", useWhen: "2-5 alternative views of the same subject", avoidWhen: "primary navigation (use Shell)" },
+};
+const borrowed = Object.fromEntries(
+  Object.entries(borrowedMeta).map(([k, meta]) => {
+    const d = (sc as Record<string, any>)[k];
+    return [k, { ...d, meta }];
+  }),
+) as Record<string, Def>;
+
+export const defs: Record<string, Def> = { ...own, ...borrowed };
+export const ownNames = Object.keys(own);
+export const borrowedNames = Object.keys(borrowed);
+
+export function metaOf(type: string): Meta | undefined {
+  return defs[type]?.meta;
+}
+
+/** fold meta into the description json-render sends to the model */
+export function describe(name: string, d: Def): string {
+  const span = d.meta.span ? ` Width: min ${d.meta.span.min}, ideal ${d.meta.span.ideal} of 12.` : "";
+  return `${d.description} USE WHEN: ${d.meta.useWhen}. AVOID: ${d.meta.avoidWhen}.${span}`;
+}

@@ -1,0 +1,98 @@
+/**
+ * Component gallery copy: what each component is FOR, when NOT to use it, and how to try its interaction.
+ * Demo props override the data-bound defaults where a richer example shows the component better.
+ */
+export interface ZhCopy {
+  title: string;
+  use: string;
+  avoid: string;
+  tryIt?: string;
+  demo?: Record<string, unknown>;
+  wide?: boolean; // render the demo full-width
+}
+
+export const ZH: Record<string, ZhCopy> = {
+  Panel: { title: "设置面板", use: "把几个表单控件归成一组，比如“导出设置”", avoid: "包图表或表格（会变成卡片套卡片）", demo: { title: "导出设置", note: "改完自动保存" } },
+  FilterBar: { title: "筛选条", use: "按时间段切换、全页搜索；页面上所有数据块一起跟着变", avoid: "没有日期也没有长列表的页面", tryIt: "点 30天 / 90天，或在搜索框输入“房租”", wide: true },
+  StatGroup: { title: "关键数字", use: "用户第一眼要看的 2–4 个数，全部从数据算出来", avoid: "堆 6–8 个 KPI；编造的涨跌幅", tryIt: "数字会在筛选变化时平滑过渡", wide: true },
+  LineChart: { title: "趋势图", use: "看一个量随时间怎么变；第一条线是主角，其余退后", avoid: "少于 6 个时间点；没有顺序的分类", tryIt: "鼠标移到线上看每个时间点的值", wide: true },
+  BarList: { title: "排名条", use: "钱花到哪、谁贡献最多——比饼图好读", avoid: "时间序列" },
+  Heatmap: { title: "时段热力", use: "看事情集中在星期几、几点发生（下单、工单、登录）", avoid: "只有日期没有时间，或者数据少于 100 条", tryIt: "把鼠标移到格子上看具体数", wide: true },
+  ProgressList: { title: "对比目标", use: "每一项都有自己的目标线：库存对补货点、花费对预算", avoid: "没有目标字段时，用排名条", tryIt: "红色的是低于目标的项" },
+  MonthGrid: { title: "月度格子", use: "按年×月看收益或净额，正负用深浅区分", avoid: "少于 3 个月的数据", wide: true },
+  DataTable: { title: "明细表", use: "用户需要看到一条条真实记录时", avoid: "只是想展示总数", tryIt: "点表头排序，底部翻页", wide: true },
+  Kanban: { title: "看板", use: "东西在阶段之间流动：商机、任务、工单", avoid: "没有阶段/状态字段", wide: true },
+  Timeline: { title: "时间线", use: "最近发生了什么：跟进记录、成交、操作日志", avoid: "没有时间的数据", tryIt: "点“再看 10 条”" },
+  KeyValue: { title: "信息列表", use: "几条固定事实：参数、账户信息", avoid: "应该从数据算出来的数字" },
+  Upload: { title: "上传", use: "导入表格、附件、头像；每个文件有自己的进度和校验", avoid: "根本不收文件的页面", tryIt: "把任意文件拖进虚线框，或点“从电脑选择”", demo: { title: "上传账单", accept: ".csv,.xlsx", maxSizeMB: 5, hint: "第一行需要是表头" } },
+  TabBar: { title: "标签栏", use: "同一件事的 2–6 个视图；指示条会滑到选中的标签下", avoid: "当主导航用（用侧栏）", tryIt: "点不同标签，或用键盘左右方向键", demo: { items: [{ label: "概览", value: "a", icon: "dashboard" }, { label: "明细", value: "b", icon: "list", count: 292 }, { label: "设置", value: "c", icon: "settings" }] }, wide: true },
+  ChatThread: { title: "AI 对话", use: "产品里的助手、客服机器人：流式回答、工具调用、引用来源", avoid: "一次性表单（用侧滑表单）", tryIt: "在下面的输入框打字回车，回答会一个字一个字出来；点“调用 …”展开工具详情", demo: { title: "店铺助手", suggestions: ["上周退款为什么变多了？", "帮我写一条新品通知"], messages: [{ role: "user", text: "这周哪个渠道卖得最好？" }, { role: "assistant", text: "这周天猫最好，销售额 ¥18,420，占 46%；京东 ¥9,860 排第二。小红书虽然只有 ¥2,100，但比上周涨了 38%，主要来自周三那篇种草笔记。", tools: [{ name: "query_orders", detail: "range: 2026-12-01..07\ngroup_by: channel\nrows: 96", status: "ok" }], sources: [{ title: "订单表 · 12 月第 1 周" }, { title: "小红书笔记 #1204" }] }] }, wide: true },
+  PromptBox: { title: "输入框", use: "AI 功能的主输入：自动长高、附件、选模型、发送变停止", avoid: "普通搜索（用筛选栏或命令面板）", tryIt: "输入后按回车，发送键会变成停止", demo: { placeholder: "描述要生成的页面…", models: ["Claude Sonnet", "Claude Opus"], suggestions: ["电商订单后台", "带价格的产品官网", "客服工单看板"] }, wide: true },
+  AgentRun: { title: "Agent 执行过程", use: "展示 Agent 在做什么、做了什么：调研、部署、数据任务", avoid: "静态说明步骤（用步骤条）", tryIt: "点右上角“运行”，一步步走完；点某一步看工具输入输出", demo: { title: "生成周报", steps: [{ label: "读取本周订单", tool: "query_orders", detail: "rows: 96" }, { label: "对比上周", tool: "compare_periods", detail: "+6.8%" }, { label: "找出异常日", tool: "detect_anomalies", detail: "12-03 偏低：新宿店" }, { label: "写摘要", tool: "draft_summary" }, { label: "发到团队频道", tool: "post_message" }], result: "周报已发到 #运营，3 人已读" } },
+  Screens: { title: "多屏应用", use: "一个应用里有几块屏幕，由侧栏切换（侧栏和它用同一个状态）", avoid: "单页看板（用行排）", tryIt: "在预览里点左边侧栏的项目，右边整屏会切换" },
+  Screen: { title: "单个屏幕", use: "放在多屏应用里，一块屏幕放几行区块", avoid: "放在多屏应用外面", tryIt: "-" },
+  FeatureTabs: { title: "功能标签", use: "产品官网讲 2–6 个能力，每个配一张大图；代替一排图标卡片", avoid: "只有一个功能", tryIt: "点左边的标签或用上下方向键，右边的大图会滑进来", demo: { title: "一个后台，管住整个店", items: [{ label: "订单", title: "所有渠道的订单在一张表里", body: "天猫、京东、官网和门店的订单自动合并，退款和待发货一眼能看到。", points: ["按状态筛选", "批量发货", "退款原因统计"] }, { label: "库存", title: "低于补货点前就提醒你", body: "每个商品按自己的周销量算补货点，而不是一个统一数字。", points: ["自动补货单", "多仓库调拨"] }, { label: "客服", title: "工单按优先级排好", body: "紧急的单不会被埋在普通单里，超时会提前提醒。", points: ["SLA 提醒", "常用回复"] }] }, wide: true },
+  StickyStory: { title: "滚动叙事", use: "产品官网用 3–5 步讲一个流程：左边文字滚过去，右边画面固定并跟着换", avoid: "应用页面；一页放两个", tryIt: "滚动页面，右边的画面跟着左边的步骤换", demo: { title: "从下单到收货", steps: [{ title: "顾客下单", body: "订单从任何渠道进来，都在同一张表里出现，状态清楚。" }, { title: "仓库拣货", body: "系统按库位排好拣货顺序，扫码确认，不用纸单。" }, { title: "发货通知", body: "物流单号自动回填到各平台，顾客收到通知。" }, { title: "售后跟进", body: "退款和差评自动变成工单，按优先级分给客服。" }] }, wide: true },
+  AppSidebar: { title: "应用侧栏", use: "应用页面左侧导航，可以收成只剩图标", avoid: "官网（用站点导航）", tryIt: "点上面的箭头收起/展开，点不同项目看选中标记滑过去", demo: { product: "茶路", user: "王敏", sections: [{ items: [{ label: "概览", value: "home", icon: "home" }, { label: "订单", value: "orders", icon: "cart", badge: 12 }, { label: "商品", value: "products", icon: "package" }, { label: "客户", value: "customers", icon: "users" }] }, { title: "设置", items: [{ label: "团队", value: "team", icon: "user" }, { label: "账单", value: "billing", icon: "card" }] }] } },
+  SlideOver: { title: "侧滑表单", use: "不离开当前页面就能新建或编辑", avoid: "很长的多步流程（用步骤条）", tryIt: "点按钮打开，Tab 只在面板里循环，Esc 关闭", demo: { trigger: "新建商品", title: "新建商品", description: "保存后会出现在商品列表的第一行。", fields: [{ label: "名称", placeholder: "例如：龙井 250g", required: true }, { label: "分类", type: "select", options: ["茶叶", "茶具", "礼盒"] }, { label: "价格（元）", type: "number", placeholder: "0" }, { label: "说明", type: "textarea" }], submit: "保存" } },
+  NotificationCenter: { title: "通知中心", use: "应用顶栏的铃铛：未读数、弹出列表、全部已读", avoid: "营销页面", tryIt: "点铃铛，再点“全部标为已读”或某条右边的 ×", demo: { items: [{ id: "1", title: "新订单 SO240322", body: "林女士 · ¥238", time: "2 分钟前", icon: "cart", unread: true }, { id: "2", title: "库存偏低：茶巾", body: "剩 7 件，补货点 74", time: "1 小时前", icon: "package", unread: true }, { id: "3", title: "王敏回复了工单 T-3108", time: "昨天", icon: "message" }] } },
+  Checklist: { title: "上线清单", use: "第一次使用的设置、上线前检查", avoid: "任务管理（用看板）", tryIt: "点左边的方框打勾，进度条跟着走；全部完成会换成完成状态", demo: { title: "开店准备", items: [{ label: "连接支付", detail: "支持微信、支付宝、信用卡", done: true }, { label: "上架第一个商品", detail: "至少一张图和价格", action: "去上架" }, { label: "设置运费", action: "去设置" }, { label: "邀请一位同事", detail: "可以只给看订单的权限" }] } },
+  WeekCalendar: { title: "周日程", use: "预约、排班、会议这种一周内的安排", avoid: "几个月的计划（用时间线）", tryIt: "点一个日程，右上角显示详情", demo: { title: "本周排班", today: 2, events: [{ title: "新宿店早班", day: 0, start: 9, end: 13, who: "佐藤", tone: "a" }, { title: "供应商会议", day: 1, start: 14, end: 15.5, tone: "b" }, { title: "新宿店晚班", day: 2, start: 13, end: 18, who: "铃木", tone: "a" }, { title: "盘点", day: 2, start: 9.5, end: 11, tone: "c" }, { title: "新品拍摄", day: 3, start: 10, end: 12.5, tone: "b" }, { title: "周会", day: 4, start: 16, end: 17, tone: "c" }] }, wide: true },
+  SortableList: { title: "拖动排序", use: "让人自己定顺序：优先级、路线图、排名", avoid: "顺序本来就由数据决定时（给表格排序）", tryIt: "按住左边的点阵拖上拖下，序号会跟着变", demo: { title: "本季度优先级", items: [{ id: "a", label: "支付接入", meta: "8 点" }, { id: "b", label: "官网改版", meta: "5 点" }, { id: "c", label: "数据看板", meta: "5 点" }, { id: "d", label: "客服工单自动分派", meta: "3 点" }, { id: "e", label: "移动端适配", meta: "8 点" }] } },
+  SwipeDeck: { title: "滑卡筛选", use: "一个个过很多候选：设计稿、线索、简历", avoid: "需要并排比较的时候", tryIt: "把卡片往右甩是保留，往左是跳过；也可以用方向键，Z 撤销", demo: { title: "挑选首页方案", items: [{ title: "方案 A · 账本", body: "米白底，深绿结构色，衬线标题", meta: "得分 96" }, { title: "方案 B · 港湾", body: "浅灰底，海军蓝侧栏，橙色强调", meta: "得分 92" }, { title: "方案 C · 石墨", body: "深色顶栏，暖橙主按钮", meta: "得分 90" }, { title: "方案 D · 抹茶", body: "浅绿结构色，墨绿强调", meta: "得分 88" }, { title: "方案 E · 钢灰", body: "冷灰底，青柠强调", meta: "得分 85" }] } },
+  CompareSlider: { title: "前后对比", use: "展示一次改动：改版前后、修图、旧版新版", avoid: "超过两个版本", tryIt: "拖中间的分割线，或者点一下任意位置", demo: { title: "同一份数据：AI 默认生成 vs 组UI", before: { label: "AI 默认生成", image: "./compare/before.webp" }, after: { label: "组UI 规则组装", image: "./compare/after.webp" } }, wide: true },
+  Dock: { title: "放大快捷栏", use: "在几个工具或应用之间跳转", avoid: "栏目很多的主导航（用侧栏）", tryIt: "鼠标从左扫到右，图标会跟着放大；点一下切换", demo: { items: [{ label: "首页", value: "home", icon: "home" }, { label: "收支", value: "wallet", icon: "wallet" }, { label: "客户", value: "deal", icon: "deal", badge: 3 }, { label: "图表", value: "chart", icon: "chart" }, { label: "日历", value: "cal", icon: "calendar" }, { label: "消息", value: "msg", icon: "message", badge: 12 }, { label: "设置", value: "set", icon: "settings" }] }, wide: true },
+  Ticker: { title: "实时行情", use: "实时变动的价格或数值", avoid: "历史数据（用折线图）", tryIt: "价格每秒左右跳一次，涨绿跌红闪一下；点右上角可以暂停", demo: { title: "自选", items: [{ symbol: "600519", name: "贵州茅台", price: 1458.2 }, { symbol: "300750", name: "宁德时代", price: 214.36 }, { symbol: "AAPL", name: "Apple", price: 231.5 }, { symbol: "NVDA", name: "NVIDIA", price: 138.9 }, { symbol: "7203", name: "トヨタ", price: 2841 }] } },
+  GoalRing: { title: "目标环", use: "1–3 个本期目标：销售额、注册数、完成任务", avoid: "超过 3 个目标（用对比目标）", tryIt: "鼠标移到右边某一行，只亮那一圈", demo: { title: "十二月目标", items: [{ label: "销售额", value: 82862, target: 120000, unit: " 元" }, { label: "新客户", value: 41, target: 50 }, { label: "工单解决", value: 23, target: 64 }] } },
+  LiveFeed: { title: "实时动态", use: "现在正在发生的事：下单、登录、部署", avoid: "需要回查的历史（用时间线或表格）", tryIt: "每隔两三秒进来一条新的，点右上角暂停", demo: { title: "店铺动态", items: [{ actor: "林女士", action: "下单了", target: "龙井 250g", icon: "cart" }, { actor: "王敏", action: "回复了工单", target: "T-3108", icon: "message" }, { actor: "周先生", action: "申请退款", target: "SO240322", icon: "receipt" }, { actor: "杭州仓", action: "发出了", target: "12 个包裹", icon: "shipping" }, { actor: "李哲", action: "把商机推进到", target: "谈判", icon: "deal" }, { actor: "陈女士", action: "收藏了", target: "中秋礼盒", icon: "star" }] } },
+  Inbox: { title: "收件箱", use: "一条一条处理的消息、工单、申请", avoid: "需要按列排序的记录（用表格）", tryIt: "点左边切换，按 J / K 上下，E 归档", demo: { title: "收件箱", items: [{ id: "1", from: "青木设计", subject: "发票抬头需要修改", preview: "上周的发票抬头写成了旧公司名，麻烦重开一张…", time: "09:12", tag: "账单", body: "上周的发票抬头写成了旧公司名，麻烦重开一张。新抬头和税号在附件里，谢谢。" }, { id: "2", from: "北辰物流", subject: "API 返回 429", preview: "从昨晚开始批量同步时频繁出现 429…", time: "08:40", tag: "技术", body: "从昨晚开始批量同步时频繁出现 429，每分钟大约 200 次请求。是不是限额调整了？" }, { id: "3", from: "禾田食品", subject: "想升级到团队版", preview: "目前 6 个人在用，想了解团队版的价格…", time: "昨天", tag: "销售" }, { id: "4", from: "白鹭酒店", subject: "子账号权限", preview: "前台的账号能不能只看订单不看报表？", time: "昨天" }] }, wide: true },
+  ExpandGrid: { title: "展开网格", use: "每一项都有更多内容可看的图库：模板、商品、作品", avoid: "数据记录", tryIt: "点任意一块，它会放大成详情卡；按 Esc 收回", demo: { title: "页面模板", items: ["收支", "客户管道", "量化回测", "电商订单", "客服工单", "库存补货"].map((t, i) => ({ title: t, meta: `${4 + (i % 3)} 个组件`, caption: "规则组装 · 得分 100", body: "按数据形状自动挑组件和布局，配色按 60/30/10 分配，可以在编辑器里继续改。" })) }, wide: true },
+  SettingsList: { title: "设置开关", use: "开/关类的偏好设置", avoid: "超过两个选项的选择（用下拉）", tryIt: "点开关", demo: { title: "通知", items: [{ key: "a", label: "新订单", detail: "每笔都提醒", on: true }, { key: "b", label: "库存低于补货点", detail: "每天 9 点汇总", on: true }, { key: "c", label: "周报", detail: "周一早上发到邮箱" }] } },
+  PeriodCompare: { title: "本期对比", use: "回答“比上个月/上周好还是差”，差多少一句话说清楚", avoid: "数据不够两个完整周期", tryIt: "鼠标沿曲线移动，看每一天的累计", demo: { title: "近 30 天 vs 上一个 30 天", source: "orders", x: "time", y: "amount", agg: "sum", days: 30, format: "currency" }, wide: true },
+  Forecast: { title: "月底预测", use: "有月度目标时：按现在的速度月底到多少、还差多少、每天要多少", avoid: "没有目标；没有日期", tryIt: "看虚线和目标线会不会相交", demo: { title: "本月销售目标", source: "orders", x: "time", y: "amount", agg: "sum", format: "currency" }, wide: true },
+  Waterfall: { title: "瀑布图", use: "解释一个净额是怎么来的：哪些往上推、哪些往下拉", avoid: "数值都是正的（用排名条）", tryIt: "鼠标放在柱子上看这一类的金额", demo: { title: "从 0 到结余", source: "transactions", category: "category", value: "amount", endLabel: "结余", format: "currency" }, wide: true },
+  Pivot: { title: "透视表", use: "一个数字按两个维度交叉看：渠道 × 品类、城市 × 状态", avoid: "只有一个维度（用排名条）", tryIt: "右上角切换行和列", demo: { title: "渠道 × 品类", source: "orders", rows: "channel", cols: "category", value: "amount", agg: "sum", dims: ["channel", "category", "city", "status"], format: "currency" }, wide: true },
+  Anomalies: { title: "异常日", use: "每天运营的页面：哪天不正常、平常是多少、是哪一类造成的", avoid: "少于约 30 天的数据", demo: { title: "异常的日子", source: "orders", x: "time", y: "amount", agg: "sum", by: "channel", format: "currency", limit: 5 } },
+  SlaBoard: { title: "SLA 超时", use: "客服/服务队列：按优先级看谁超过了响应目标", avoid: "没有优先级或时长字段", demo: { title: "超时的工单", source: "tickets", priority: "priority", hours: "response_hours", status: "status", openStatuses: ["新建", "处理中", "待回复"], targets: { 紧急: 1, 高: 4, 中: 24, 低: 48 }, label: "subject", limit: 5 } },
+  Globe3D: { title: "3D 地球", use: "讲“在哪里”：市场分布、仓库和物流线路、办公室", avoid: "和地理无关的数据", tryIt: "按住拖动旋转，松手有惯性；鼠标放在点上看数字", demo: { title: "发货地和主要市场", markers: [{ label: "杭州仓", lat: 30.27, lon: 120.15, value: "发货地" }, { label: "东京", lat: 35.68, lon: 139.69, value: "订单 38%" }, { label: "新加坡", lat: 1.35, lon: 103.82, value: "订单 21%" }, { label: "洛杉矶", lat: 34.05, lon: -118.24, value: "订单 17%" }, { label: "法兰克福", lat: 50.11, lon: 8.68, value: "订单 9%" }] }, wide: true },
+  DepthHero: { title: "景深首屏", use: "产品官网第一屏，用真实的产品数字代替插画", avoid: "工具页面；一页放两个", tryIt: "鼠标在区块里移动，三块面板按不同深度跟着动", demo: { title: "从杭州发货，三天到东京和新加坡", subtitle: "库存、订单和物流在一个后台里看完。", cta: "免费试用 14 天", secondary: "看演示", panels: [{ label: "本月销售额", value: "¥82,862", note: "▲ 6.8% 近 30 天" }, { label: "在途包裹", value: "126" }, { label: "平均送达", value: "2.8 天" }] }, wide: true },
+  CoverFlow: { title: "封面流", use: "浏览一小组视觉内容：模板、商品、作品", avoid: "需要逐项比较的数据（用表格）", tryIt: "左右拖动、点两侧的封面，或用方向键", demo: { items: ["收支", "客户", "策略", "官网", "导入", "漏斗"].map((t, i) => ({ title: t, caption: ["趋势和去向", "管道看板", "净值回撤", "价格和问答", "分步上传", "阶段转化"][i], meta: `${3 + i} 个组件` })) } },
+  TiltCard: { title: "倾斜卡片", use: "2–3 个各自通往别处的展示项", avoid: "一排 3 张一样的图标卡片（典型 AI 结构）", tryIt: "鼠标在卡片上移动，它最多倾斜 6°", demo: { title: "收支模板", body: "趋势、去向、月度净额和明细，一页看完。", meta: "4 个组件", icon: "wallet" } },
+  PlanPicker: { title: "方案选择", use: "选套餐、选档位；价格随月付/年付切换平滑变化", avoid: "超过 4 个选项", tryIt: "切换“按月 / 按年”，看价格变化；用方向键换方案", wide: true, demo: { yearlyLabel: "按年（省 2 个月）", plans: [{ id: "free", name: "个人", monthly: 0, features: ["本地运行", "全部组件"] }, { id: "team", name: "团队", monthly: 99, yearly: 990, features: ["共享组件库", "模型组装"], recommended: true, note: "每席位" }, { id: "org", name: "企业", monthly: 399, yearly: 3990, features: ["私有部署", "审计日志"], note: "10 席起" }], cta: "继续" } },
+  Accordion: { title: "折叠问答", use: "用户真的会问的问题", avoid: "把主要内容藏起来", tryIt: "点问题展开", demo: { items: [{ q: "必须接大模型吗？", a: "不用。规则先组装，分数不够才交给模型。" }, { q: "数据会发给模型吗？", a: "不会，模型只看到字段名和类型。" }] } },
+  Stepper: { title: "步骤条", use: "有先后顺序的任务：导入、开户、结账", avoid: "彼此独立的几块内容（用标签栏）", tryIt: "点“下一步”，进度条会推进", wide: true, demo: { steps: [{ label: "选择文件", detail: "CSV / Excel" }, { label: "核对字段" }, { label: "完成" }] } },
+  CommandMenu: { title: "命令面板", use: "页面多、操作多的应用；⌘K / Ctrl+K 直接跳转", avoid: "只有一页的简单工具", tryIt: "点它，或按 Ctrl+K，输入“导出”", demo: { items: [{ label: "新建商机", icon: "add", group: "客户" }, { label: "导出报表", icon: "download", group: "收支" }, { label: "打开设置", icon: "settings" }] } },
+  Hero: { title: "开场区", use: "官网第一屏：说清楚给谁解决什么；右侧可放封面流", avoid: "应用内页面", wide: true, demo: { title: "一句话，生成能直接用的数据页面", lead: "给它一份表格和一句需求，它会挑组件、排版，并检查有没有 AI 味。", actions: [{ label: "上传数据试试", primary: true }, { label: "看示例" }] } },
+  Section: { title: "普通段落", use: "官网的大多数区块，放在主色底上", avoid: "—", wide: true, demo: { title: "它做什么", intro: "一句话说明这一段。" } },
+  Band: { title: "深色色带", use: "改变节奏的一两段（展示、引言），即 30% 结构色", avoid: "每隔一段就来一条", wide: true, demo: { title: "用样例数据生成的真实界面", intro: "这一段在结构色上。" } },
+  FeatureList: { title: "功能列表", use: "一个主功能 + 横线分隔的其他功能，不对称排布", avoid: "三张一样的图标卡片", wide: true, demo: { lead: { title: "按数据挑组件", body: "先看字段是日期、金额还是状态，再决定放趋势图、看板还是表格。", icon: "layers" }, items: [{ title: "固定规则先组装", body: "毫秒级、不花钱。" }, { title: "去 AI 味检查", body: "40 多条规则 + 渲染后再测。" }, { title: "拖动微调", body: "点选、拖动、对比几种排法。" }] } },
+  Quote: { title: "引言", use: "有真实客户原话时", avoid: "需要编一个的时候——宁可不放", demo: { text: "（在这里贴入真实客户的原话）", name: "（真实姓名）", role: "（职位）", org: "（公司）" } },
+  Footer: { title: "页脚", use: "官网底部：产品名、最多 3 列链接、一句事实", avoid: "应用页", wide: true, demo: { product: "KumiUI", note: "MIT 许可。", columns: [{ title: "产品", links: ["组件", "模板"] }, { title: "开发", links: ["文档", "A2UI"] }] } },
+  AxEmptyState: { title: "空状态（Astryx）", use: "还没有数据时，告诉用户缺什么、下一步做什么", avoid: "当装饰", demo: { title: "还没有导入数据", description: "上传一份表格，或者从示例开始。" } },
+  AxSegmented: { title: "分段切换（Astryx）", use: "同一视图的 2–5 种模式，比如按周 / 按月", avoid: "当导航", tryIt: "点不同分段" },
+  AxMetadata: { title: "详情列表（Astryx）", use: "一条记录的属性", avoid: "要计算的数字" },
+  AxDateRange: { title: "日期范围（Astryx）", use: "超出筛选条预设的自定义时间段；全页数据跟着过滤", avoid: "没有日期的数据", tryIt: "打开日历选一个范围" },
+  Alert: { title: "提示条（shadcn）", use: "真实存在、需要用户知道的情况：超预算、同步失败", avoid: "欢迎语、小贴士", demo: { title: "本月餐饮已超预算", message: "超出 ¥320，主要来自外卖。", type: "warning" } },
+  Badge: { title: "徽章（shadcn）", use: "会变化的状态", avoid: "装饰；一页超过 3 个", demo: { text: "已同步", variant: "secondary" } },
+  Button: { title: "按钮（shadcn）", use: "面板里的操作", avoid: "页面级主操作（用页头的按钮）", demo: { label: "保存", variant: "primary" } },
+  Input: { title: "输入框（shadcn）", use: "文字或数字", avoid: "—", demo: { label: "预算上限", name: "budget", type: "number", placeholder: "例如 5000" } },
+  Select: { title: "下拉选择（shadcn）", use: "3–12 个选项里选一个", avoid: "只有 2 个选项（用开关）", demo: { label: "货币", name: "ccy", options: ["CNY", "JPY", "USD"] } },
+  Switch: { title: "开关（shadcn）", use: "开 / 关", avoid: "—", demo: { label: "超预算时提醒", name: "alert", checked: true } },
+  Tabs: { title: "标签（shadcn）", use: "不需要动画指示条的简单切换", avoid: "主导航", demo: { tabs: [{ label: "按周", value: "w" }, { label: "按月", value: "m" }] } },
+  Funnel: { title: "转化漏斗（示例模组）", use: "有先后阶段、会流失的过程：线索 → 成交", avoid: "阶段之间没有先后顺序；少于 3 层", wide: true },
+};
+
+export const GROUPS: [string, string][] = [
+  ["ai", "AI 应用"],
+  ["metric", "指标"],
+  ["chart", "图表"],
+  ["table", "表格"],
+  ["workflow", "流程"],
+  ["detail", "详情"],
+  ["motion", "交互动效"],
+  ["site", "官网区块"],
+  ["control", "控件"],
+  ["feedback", "反馈"],
+  ["astryx", "Astryx"],
+  ["layout", "布局"],
+];

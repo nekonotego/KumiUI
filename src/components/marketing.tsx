@@ -1,0 +1,216 @@
+/**
+ * Site (marketing / content) building blocks, for "mixed" products that have both
+ * a public site and an app. Built to avoid the landing-page monoculture:
+ *  - Hero is left-aligned by default, has no eyebrow/pill slot at all, no gradient, no glow
+ *  - FeatureList is asymmetric (one lead item + a ruled list), not three icon-tile cards
+ *  - Quote requires a real attribution (name + organisation)
+ *  - Band is the 30% secondary surface, used for one or two sections, not every other one
+ */
+import type { ReactNode } from "react";
+import { Children, useState } from "react";
+import { Icon } from "./icons";
+import { CoverFlow } from "./motion";
+
+type Ctx<P> = { props: P; children?: ReactNode };
+type Action = { label: string; primary?: boolean | null; icon?: string | null };
+
+export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string }[] | null; cta?: string | null }>) {
+  return (
+    <div className="k-site">
+      <header className="k-site-nav">
+        <span className="k-product">{props.product}</span>
+        <nav>
+          {(props.nav ?? []).map((n) => (
+            <a key={n.label} href={`#${n.label}`}>
+              {n.label}
+            </a>
+          ))}
+        </nav>
+        {props.cta ? <button className="k-btn primary">{props.cta}</button> : <span />}
+      </header>
+      <main>{children}</main>
+    </div>
+  );
+}
+
+export function Hero({
+  props,
+}: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null }>) {
+  const media = props.covers?.length;
+  return (
+    <section className={`k-hero ${media ? "with-media" : ""}`}>
+      <div className="k-hero-text">
+        <h1>{props.title}</h1>
+        {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}
+        {props.actions?.length ? (
+          <div className="k-actions">
+            {props.actions.map((a) => (
+              <button key={a.label} className={a.primary ? "k-btn lg primary" : "k-btn lg"}>
+                {a.label}
+                {a.icon ? <Icon name={a.icon} size={15} /> : null}
+              </button>
+            ))}
+          </div>
+        ) : null}
+        {props.proof ? <p className="k-hero-proof">{props.proof}</p> : null}
+      </div>
+      {media ? (
+        <div className="k-hero-media">
+          <CoverFlow props={{ items: props.covers! }} />
+        </div>
+      ) : null}
+    </section>
+  );
+}
+
+export function Section({ props, children }: Ctx<{ title?: string | null; intro?: string | null; id?: string | null }>) {
+  return (
+    <section className="k-section" id={props.id ?? props.title ?? undefined}>
+      {props.title ? (
+        <header className="k-section-head">
+          <h2 className="k-section-title">{props.title}</h2>
+          {props.intro ? <p className="k-section-intro">{props.intro}</p> : null}
+        </header>
+      ) : null}
+      <div className="k-section-body">{children}</div>
+    </section>
+  );
+}
+
+export function Band({ props, children }: Ctx<{ title?: string | null; intro?: string | null }>) {
+  return (
+    <section className="k-band">
+      <div className="k-band-inner">
+        {props.title ? (
+          <header className="k-section-head">
+            <h2 className="k-section-title">{props.title}</h2>
+            {props.intro ? <p className="k-section-intro">{props.intro}</p> : null}
+          </header>
+        ) : null}
+        <div className="k-section-body">{children}</div>
+      </div>
+    </section>
+  );
+}
+
+type Feat = { title: string; body: string; icon?: string | null };
+export function FeatureList({ props }: Ctx<{ lead: Feat; items: Feat[] }>) {
+  return (
+    <div className="k-feat">
+      <div className="k-feat-lead">
+        <div className="k-feat-title">
+          <Icon name={props.lead.icon} size={18} />
+          <h3>{props.lead.title}</h3>
+        </div>
+        <p>{props.lead.body}</p>
+      </div>
+      <ul className="k-feat-list">
+        {props.items.map((f) => (
+          <li key={f.title}>
+            <div className="k-feat-title">
+              <Icon name={f.icon} />
+              <h3>{f.title}</h3>
+            </div>
+            <p>{f.body}</p>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Quote({ props }: Ctx<{ text: string; name: string; role?: string | null; org: string }>) {
+  return (
+    <figure className="k-quote">
+      <blockquote>{props.text}</blockquote>
+      <figcaption>
+        <b>{props.name}</b>
+        {props.role ? `，${props.role}` : ""} · {props.org}
+      </figcaption>
+    </figure>
+  );
+}
+
+/** A few shell lines with a copy button: the fastest "try it" on a developer-facing site. */
+export function CommandSnippet({ props }: Ctx<{ title?: string | null; lines: { cmd: string; note?: string | null }[] }>) {
+  const [copied, setCopied] = useState<number | null>(null);
+  return (
+    <div className="k-cmdsnip">
+      {props.title ? <h3 className="k-evid-t">{props.title}</h3> : null}
+      <ol>
+        {props.lines.map((l, i) => (
+          <li key={i}>
+            <code>{l.cmd}</code>
+            <button
+              className="k-iconbtn"
+              aria-label={copied === i ? "已复制" : `复制：${l.cmd}`}
+              onClick={() => {
+                navigator.clipboard?.writeText(l.cmd).catch(() => {});
+                setCopied(i);
+                setTimeout(() => setCopied(null), 1600);
+              }}
+            >
+              <Icon name={copied === i ? "done" : "copy"} size={14} />
+            </button>
+            {l.note ? <small>{l.note}</small> : null}
+          </li>
+        ))}
+      </ol>
+    </div>
+  );
+}
+
+/** Numbers that carry their source. No source, no number: the schema requires one per item. */
+export function EvidenceStrip({ props }: Ctx<{ title?: string | null; items: { value: string; label: string; source: string; href?: string | null }[] }>) {
+  return (
+    <div className="k-evid">
+      {props.title ? <h3 className="k-evid-t">{props.title}</h3> : null}
+      <ul>
+        {props.items.map((it) => (
+          <li key={it.label}>
+            <b className="num">{it.value}</b>
+            <span>{it.label}</span>
+            <small>
+              来源：
+              {it.href ? (
+                <a href={it.href} target="_blank" rel="noopener noreferrer">
+                  {it.source}
+                </a>
+              ) : (
+                it.source
+              )}
+            </small>
+          </li>
+        ))}
+      </ul>
+    </div>
+  );
+}
+
+export function Footer({ props }: Ctx<{ product: string; columns?: { title: string; links: string[] }[] | null; note?: string | null }>) {
+  return (
+    <footer className="k-footer">
+      <div className="k-footer-inner">
+        <div>
+          <div className="k-product">{props.product}</div>
+          {props.note ? <p className="k-footer-note">{props.note}</p> : null}
+        </div>
+        {(props.columns ?? []).map((c) => (
+          <div key={c.title}>
+            <div className="k-footer-h">{c.title}</div>
+            <ul>
+              {c.links.map((l) => (
+                <li key={l}>
+                  <a href="#">{l}</a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </footer>
+  );
+}
+
+/** used by Row inside Sections: just re-export Children util for consistent spacing */
+export const count = (c: ReactNode) => Children.count(c);

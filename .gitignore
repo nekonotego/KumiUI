@@ -1,0 +1,15 @@
+node_modules
+dist
+.env
+.env.*
+!.env.example
+out.*
+kumi.db*
+.wrangler
+kumi.sources.json
+harness/runs/
+harness/latest.json
+harness/judgments.jsonl
+harness/render.json
+harness/shots/
+harness/evaluator.json

@@ -1,0 +1,103 @@
+/** Storage interface + two implementations: local SQLite (node:sqlite) and Cloudflare D1. Same SQL. */
+export interface ProjectRow { id: string; name: string; intent: string; palette: string | null; created_at: string; updated_at: string; versions?: number }
+export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
+
+export interface Store {
+  listProjects(): Promise<ProjectRow[]>;
+  getProject(id: string): Promise<(ProjectRow & { latest: VersionRow | null }) | null>;
+  createProject(p: { id: string; name: string; intent: string; palette?: string | null }): Promise<void>;
+  updateProject(id: string, p: { name?: string; palette?: string | null }): Promise<void>;
+  deleteProject(id: string): Promise<void>;
+  addVersion(projectId: string, spec: string, note: string, author: string): Promise<number>;
+  listVersions(projectId: string): Promise<Omit<VersionRow, "spec">[]>;
+  getVersion(id: number): Promise<VersionRow | null>;
+  getTaste(): Promise<unknown | null>;
+  putTaste(json: unknown): Promise<void>;
+  /** hosted check API metering: increments and returns today's count for a key hash */
+  countCall(keyHash: string): Promise<number>;
+  usage(keyHash: string): Promise<{ day: string; calls: number }[]>;
+  addJudgment(j: JudgmentRow): Promise<number>;
+  listJudgments(limit?: number): Promise<JudgmentRow[]>;
+}
+
+export interface JudgmentRow { id?: number; at: string; intent: string; candidate: string; palette?: string | null; decision: "keep" | "reject"; reasons: string[]; note?: string | null; spec?: unknown; scores?: unknown; source?: string | null }
+
+type Exec = { all<T>(sql: string, ...a: unknown[]): Promise<T[]>; first<T>(sql: string, ...a: unknown[]): Promise<T | null>; run(sql: string, ...a: unknown[]): Promise<{ lastId?: number }> };
+
+const now = () => new Date().toISOString();
+
+function makeStore(x: Exec): Store {
+  return {
+    listProjects: () => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p ORDER BY updated_at DESC"),
+    async getProject(id) {
+      const p = await x.first<ProjectRow>("SELECT * FROM projects WHERE id = ?", id);
+      if (!p) return null;
+      const latest = await x.first<VersionRow>("SELECT * FROM versions WHERE project_id = ? ORDER BY id DESC LIMIT 1", id);
+      return { ...p, latest };
+    },
+    async createProject(p) {
+      const t = now();
+      await x.run("INSERT INTO projects (id, name, intent, palette, created_at, updated_at) VALUES (?, ?, ?, ?, ?, ?)", p.id, p.name, p.intent, p.palette ?? null, t, t);
+    },
+    async updateProject(id, p) {
+      if (p.name !== undefined) await x.run("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?", p.name, now(), id);
+      if (p.palette !== undefined) await x.run("UPDATE projects SET palette = ?, updated_at = ? WHERE id = ?", p.palette, now(), id);
+    },
+    async deleteProject(id) {
+      await x.run("DELETE FROM versions WHERE project_id = ?", id);
+      await x.run("DELETE FROM projects WHERE id = ?", id);
+    },
+    async addVersion(projectId, spec, note, author) {
+      const r = await x.run("INSERT INTO versions (project_id, spec, note, author, created_at) VALUES (?, ?, ?, ?, ?)", projectId, spec, note, author, now());
+      await x.run("UPDATE projects SET updated_at = ? WHERE id = ?", now(), projectId);
+      return r.lastId ?? 0;
+    },
+    listVersions: (projectId) => x.all("SELECT id, project_id, note, author, created_at FROM versions WHERE project_id = ? ORDER BY id DESC LIMIT 100", projectId),
+    getVersion: (id) => x.first<VersionRow>("SELECT * FROM versions WHERE id = ?", id),
+    async getTaste() {
+      const r = await x.first<{ json: string }>("SELECT json FROM taste WHERE id = 'default'");
+      return r ? JSON.parse(r.json) : null;
+    },
+    async countCall(keyHash) {
+      const day = now().slice(0, 10);
+      await x.run("INSERT INTO usage (key_hash, day, calls) VALUES (?, ?, 1) ON CONFLICT(key_hash, day) DO UPDATE SET calls = calls + 1", keyHash, day);
+      return (await x.first<{ calls: number }>("SELECT calls FROM usage WHERE key_hash = ? AND day = ?", keyHash, day))?.calls ?? 1;
+    },
+    usage: (keyHash) => x.all("SELECT day, calls FROM usage WHERE key_hash = ? ORDER BY day DESC LIMIT 31", keyHash),
+    async putTaste(json) {
+      await x.run("INSERT INTO taste (id, json, updated_at) VALUES ('default', ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at", JSON.stringify(json), now());
+    },
+    async addJudgment(j) {
+      const r = await x.run(
+        "INSERT INTO judgments (at, intent, candidate, palette, decision, reasons, note, spec, scores, source) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+        j.at, j.intent, j.candidate, j.palette ?? null, j.decision, JSON.stringify(j.reasons ?? []), j.note ?? null, j.spec ? JSON.stringify(j.spec) : null, j.scores ? JSON.stringify(j.scores) : null, j.source ?? null,
+      );
+      return r.lastId ?? 0;
+    },
+    async listJudgments(limit = 5000) {
+      const rows = await x.all<any>("SELECT * FROM judgments ORDER BY id DESC LIMIT ?", limit);
+      return rows.map((r) => ({ ...r, reasons: JSON.parse(r.reasons || "[]"), spec: r.spec ? JSON.parse(r.spec) : null, scores: r.scores ? JSON.parse(r.scores) : null }));
+    }
+  };
+}
+
+/** local: a single SQLite file (default ./kumi.db) via Node's built-in node:sqlite */
+export async function sqliteStore(file = "kumi.db", schema: string): Promise<Store> {
+  const { DatabaseSync } = await import("node:sqlite");
+  const db = new DatabaseSync(file);
+  db.exec(schema);
+  return makeStore({
+    all: async (sql, ...a) => db.prepare(sql).all(...(a as any[])) as any[],
+    first: async (sql, ...a) => (db.prepare(sql).get(...(a as any[])) as any) ?? null,
+    run: async (sql, ...a) => ({ lastId: Number(db.prepare(sql).run(...(a as any[])).lastInsertRowid) }),
+  });
+}
+
+/** Cloudflare: a D1 binding */
+export function d1Store(db: any): Store {
+  return makeStore({
+    all: async (sql, ...a) => ((await db.prepare(sql).bind(...a).all()).results ?? []) as any[],
+    first: async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) as any) ?? null,
+    run: async (sql, ...a) => ({ lastId: (await db.prepare(sql).bind(...a).run()).meta?.last_row_id }),
+  });
+}

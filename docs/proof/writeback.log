@@ -1,0 +1,14 @@
+✓ 默认不写：写入是关闭的：在 .env 里设置 KUMI_ALLOW_WRITES=1 才会写回（默认只读）
+✓ 没声明的字段被拒：不允许写这些字段：salary（只允许 title、day、owner、note）
+✓ 没声明的表单被拒：数据源 pg 没有声明表单 nope
+✓ 写入 pg：shifts，id 1
+✓ 写入 my：shifts，id 1
+✓ 写入 lite：shifts，id 1
+✓ 写入 api：127.0.0.1:7799
+✓ pg 注入尝试按普通文字写入
+✓ my 注入尝试按普通文字写入
+✓ lite 注入尝试按普通文字写入
+✓ src:pg 读回来：2 行，表还在，注入内容原样保存
+✓ src:my 读回来：2 行，表还在，注入内容原样保存
+✓ src:lite 读回来：2 行，表还在，注入内容原样保存
+✓ REST 收到 JSON，密钥来自服务器环境变量

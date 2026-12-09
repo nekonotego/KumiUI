@@ -1,0 +1,127 @@
+{
+ "url": "file:///home/claude/kumiui/examples/fixtures/ai-landing-sample.html",
+ "score": 16,
+ "a11y": [
+  {
+   "id": "button-name",
+   "impact": "critical",
+   "nodes": 1,
+   "where": "button",
+   "help": "Buttons must have discernible text"
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 4,
+   "where": "a",
+   "help": "Elements must meet minimum color contrast ratio thresholds"
+  },
+  {
+   "id": "image-alt",
+   "impact": "critical",
+   "nodes": 1,
+   "where": "img",
+   "help": "Images must have alternative text"
+  },
+  {
+   "id": "target-size",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "button",
+   "help": "All touch targets must be 24px large, or leave sufficient space"
+  }
+ ],
+ "aiLook": [
+  {
+   "id": "gradient-hero",
+   "level": "warn",
+   "where": "section.hero",
+   "what": "整块大面积渐变背景",
+   "fix": "用一个实色区块，把强调色留给按钮和关键数字"
+  },
+  {
+   "id": "pill-eyebrow",
+   "level": "note",
+   "where": ".hero > span.pill",
+   "what": "首屏标题上方的全大写胶囊标签",
+   "fix": "删掉，或改成一句具体的话放进副标题"
+  },
+  {
+   "id": "gradient-text",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "渐变文字",
+   "fix": "标题用正常实色文字，靠字号和字重分主次"
+  },
+  {
+   "id": "emoji-heading",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "标题里有 emoji：🚀 Supercharge Your Workflow",
+   "fix": "去掉 emoji，标题直接说用户能得到什么"
+  },
+  {
+   "id": "hype-copy",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "营销腔用词：Supercharge",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+  },
+  {
+   "id": "hype-copy",
+   "level": "warn",
+   "where": ".hero > p",
+   "what": "营销腔用词：Revolutionize",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+  },
+  {
+   "id": "glow",
+   "level": "warn",
+   "where": ".hero > a.btn",
+   "what": "彩色发光阴影",
+   "fix": "去掉发光；需要层次时用很淡的灰色阴影或一条细边线"
+  },
+  {
+   "id": "glass-card",
+   "level": "note",
+   "where": ".grid > div.card",
+   "what": "内容卡片用了玻璃/磨砂效果",
+   "fix": "玻璃只留给导航和弹层这种浮在上面的东西，内容卡片用实色"
+  },
+  {
+   "id": "emoji-heading",
+   "level": "warn",
+   "where": ".card > h3",
+   "what": "标题里有 emoji：⚡ Lightning Fast",
+   "fix": "去掉 emoji，标题直接说用户能得到什么"
+  },
+  {
+   "id": "hype-copy",
+   "level": "warn",
+   "where": ".card > p",
+   "what": "营销腔用词：Blazing-fast",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+  },
+  {
+   "id": "hype-copy",
+   "level": "warn",
+   "where": ".card > h3",
+   "what": "营销腔用词：Seamless",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+  },
+  {
+   "id": "icon-card-row",
+   "level": "warn",
+   "where": "section.grid",
+   "what": "3 张一样的“图标 + 标题 + 一句话”卡片",
+   "fix": "改成一个主要卖点配真实截图，其余写成带细线分隔的列表"
+  },
+  {
+   "id": "default-font",
+   "level": "note",
+   "where": "body",
+   "what": "主字体是 Inter",
+   "fix": "可以用，但配一个有性格的标题字体，或者换掉"
+  }
+ ]
+}

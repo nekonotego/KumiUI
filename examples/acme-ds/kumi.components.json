@@ -1,0 +1,154 @@
+{
+  "$schema": "https://kumiui.dev/schema/components-v1.json",
+  "entry": "index",
+  "indexedAt": "2026-12-08T20:02:25.223Z",
+  "components": {
+    "AcmeMetric": {
+      "description": "A single KPI tile in Acme style.",
+      "meta": {
+        "group": "data",
+        "useWhen": "one headline number with its change",
+        "avoidWhen": "more than 4 numbers in a row"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string",
+            "description": "what the number is"
+          },
+          "value": {
+            "type": "string",
+            "description": "already formatted, e.g. \"¥12,400\""
+          },
+          "delta": {
+            "type": "string",
+            "description": "change vs. previous period, e.g. \"+8.2%\""
+          },
+          "tone": {
+            "type": "string",
+            "enum": [
+              "neutral",
+              "positive",
+              "negative"
+            ]
+          }
+        },
+        "required": [
+          "label",
+          "value"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "label": "本周销售额",
+        "value": "¥182,400",
+        "delta": "+6.8%",
+        "tone": "positive"
+      }
+    },
+    "AcmeNotice": {
+      "description": "Page-level notice bar.",
+      "meta": {
+        "group": "feedback",
+        "useWhen": "something the reader must know before using the page",
+        "avoidWhen": "marketing messages"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "kind": {
+            "type": "string",
+            "enum": [
+              "info",
+              "warning",
+              "success"
+            ]
+          },
+          "action": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "title"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "title": "新宿店周三盘点",
+        "body": "当天 14:00 后暂停收货",
+        "kind": "warning",
+        "action": "查看安排"
+      }
+    },
+    "AcmePeople": {
+      "description": "A short list of people with role and status.",
+      "meta": {
+        "group": "data",
+        "useWhen": "who is on a team, shift or deal",
+        "avoidWhen": "more than 8 people (use a table)"
+      },
+      "schema": {
+        "type": "object",
+        "properties": {
+          "title": {
+            "type": "string"
+          },
+          "people": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "name": {
+                  "type": "string"
+                },
+                "role": {
+                  "type": "string"
+                },
+                "online": {
+                  "type": "boolean"
+                }
+              },
+              "required": [
+                "name",
+                "role"
+              ],
+              "additionalProperties": false
+            }
+          }
+        },
+        "required": [
+          "title",
+          "people"
+        ],
+        "additionalProperties": false
+      },
+      "example": {
+        "title": "今天在班",
+        "people": [
+          {
+            "name": "王敏",
+            "role": "店长",
+            "online": true
+          },
+          {
+            "name": "陈杰",
+            "role": "收银"
+          },
+          {
+            "name": "林夏",
+            "role": "仓库",
+            "online": true
+          }
+        ]
+      }
+    }
+  },
+  "skipped": []
+}

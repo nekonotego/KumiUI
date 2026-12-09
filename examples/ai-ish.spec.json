@@ -1,0 +1,49 @@
+{
+  "root": "page",
+  "elements": {
+    "page": {
+      "type": "Page",
+      "props": {
+        "title": "✨ 智能财务洞察管理中心",
+        "subtitle": "一站式赋能您的财务管理，无缝掌控每一笔收支，开启全新体验！",
+        "actions": [
+          { "label": "立即开始", "primary": true },
+          { "label": "一键分析", "primary": true }
+        ]
+      },
+      "children": ["kpis", "row1", "row2", "row3"]
+    },
+    "kpis": {
+      "type": "StatGroup",
+      "props": {
+        "source": "transactions",
+        "items": [
+          { "label": "总收入", "field": "amount", "agg": "sumPositive", "format": "currency" },
+          { "label": "总支出", "field": "amount", "agg": "sumNegative", "format": "currency" },
+          { "label": "净利润", "field": "profit", "agg": "sum", "format": "currency" },
+          { "label": "平均", "field": "amount", "agg": "avg", "format": "currency" },
+          { "label": "最大", "field": "amount", "agg": "max", "format": "currency" },
+          { "label": "笔数 🚀", "agg": "count", "format": "integer" }
+        ]
+      },
+      "children": []
+    },
+    "row1": { "type": "Row", "props": { "spans": [4, 4, 4] }, "children": ["p1", "b1", "b2"] },
+    "p1": { "type": "Panel", "props": { "title": "趋势洞察" }, "children": ["chart"] },
+    "chart": {
+      "type": "LineChart",
+      "props": { "title": "Powerful Insights", "source": "transactions", "x": "date", "y": ["amount"] },
+      "children": []
+    },
+    "b1": { "type": "BarList", "props": { "title": "分类", "source": "transactions", "category": "category", "agg": "count" }, "children": [] },
+    "b2": { "type": "BarList", "props": { "title": "账户", "source": "transactions", "category": "account", "agg": "count" }, "children": [] },
+    "row2": { "type": "Row", "props": { "spans": [4, 4, 4] }, "children": ["b3", "b4", "b5"] },
+    "b3": { "type": "BarList", "props": { "title": "备注", "source": "transactions", "category": "note", "agg": "count" }, "children": [] },
+    "b4": { "type": "BarList", "props": { "title": "商户", "source": "transactions", "category": "merchant", "agg": "count" }, "children": [] },
+    "b5": { "type": "Alert", "props": { "title": "欢迎使用！", "message": "让 AI 释放你的财务潜能", "type": "info" }, "children": [] },
+    "row3": { "type": "Row", "props": { "spans": [3, 3, 3] }, "children": ["t1", "a2", "a3"] },
+    "t1": { "type": "DataTable", "props": { "title": "明细", "source": "transactions", "columns": [{ "field": "date", "label": "日期" }] }, "children": [] },
+    "a2": { "type": "Alert", "props": { "title": "小贴士", "message": "记得每天记账", "type": "info" }, "children": [] },
+    "a3": { "type": "Badge", "props": { "text": "NEW" }, "children": [] }
+  }
+}

@@ -1,0 +1,114 @@
+/**
+ * Rules first, model second — under the human's settings.
+ *
+ *   1. compose() with fixed rules (recipes)
+ *   2. apply the human layer: banned components removed, learned layout preference applied
+ *   3. score (lint with the human's rule levels + coverage of what was asked)
+ *   4. score < threshold (human-set) → ask the model, with the draft, the owner's preferences and the locked elements
+ *   5. model output must pass lint AND beat the rules' score; locked elements are restored either way
+ */
+import { compileSpecStream, autoFixSpec } from "@json-render/core";
+import { compose, type ComposeResult } from "./compose";
+import { lint, formatIssues } from "./lint";
+import { buildSystemPrompt, buildUserPrompt } from "./prompt";
+import { withData, walk, type Spec } from "./spec";
+import { score, type Score } from "./score";
+import { enforceLocks } from "./locks";
+import type { Row } from "./infer";
+import type { CallModel } from "./providers";
+import { effective, tasteForPrompt, type Taste } from "../taste/taste";
+import { remove } from "../editor/ops";
+import { applyStrategy } from "../editor/variants";
+
+export type { CallModel } from "./providers";
+export { score, type Score } from "./score";
+
+export interface GenerateResult {
+  spec: Spec;
+  path: "rules" | "llm" | "rules (llm failed)" | "rules (llm worse)";
+  rules: ComposeResult & { score: Score };
+  llm?: { score: Score; attempts: number; error?: string };
+  log: string[];
+}
+
+export function parseModelSpec(text: string): Spec {
+  const t = text.trim().replace(/^```\w*\n?|```$/g, "");
+  try {
+    const j = JSON.parse(t);
+    if (j.root && j.elements) return j;
+  } catch {}
+  return compileSpecStream(t) as unknown as Spec;
+}
+
+/** the human layer applied to any spec: banned components out, preferred arrangement in */
+export function applyTaste(spec: Spec, taste?: Taste, log: string[] = []): Spec {
+  if (!taste) return spec;
+  let s = spec;
+  const banned = [...walk(s)].filter(([, e]) => taste.banned.includes(e.type)).map(([k]) => k);
+  banned.forEach((k) => (s = remove(s, k)));
+  if (banned.length) log.push(`按你的设定移除了 ${banned.length} 个禁用组件`);
+  for (const id of effective(taste).preferStrategies) {
+    const next = applyStrategy(s, id);
+    if (next) {
+      s = next;
+      log.push(`按你常选的排法「${id}」调整了布局`);
+    }
+  }
+  return s;
+}
+
+export async function generate(
+  intent: string,
+  datasets: Record<string, Row[]>,
+  opts: { callModel?: CallModel; threshold?: number; product?: string; forceLLM?: boolean; taste?: Taste; base?: Spec } = {},
+): Promise<GenerateResult> {
+  const log: string[] = [];
+  const taste = opts.taste;
+  const threshold = opts.threshold ?? taste?.threshold ?? 80;
+  const r = compose(intent, datasets, { product: opts.product });
+  // when re-arranging an existing page (editor), keep its locks
+  const start = opts.base ? enforceLocks(opts.base, r.spec).spec : r.spec;
+  const rulesSpec = applyTaste(start, taste, log);
+  const rIssues = lint(rulesSpec, datasets, taste);
+  const rScore = score(rulesSpec, intent, rIssues);
+  const rules = { ...r, spec: rulesSpec, score: rScore };
+  log.unshift(`规则组装：${rScore.total} 分${rScore.missing.length ? `，缺少 ${rScore.missing.join("、")}` : ""}`);
+
+  if ((rScore.total >= threshold && !opts.forceLLM) || !opts.callModel) {
+    if (rScore.total < threshold) log.push("分数低于阈值，但没有配置模型，保留规则结果");
+    return { spec: rulesSpec, path: "rules", rules, log };
+  }
+
+  log.push(opts.forceLLM ? "按你的要求交给模型" : `分数低于 ${threshold}，交给模型`);
+  const base = opts.base ?? rulesSpec;
+  const locks = base.meta?.locks ?? [];
+  const system = buildSystemPrompt(datasets) + (taste ? tasteForPrompt(taste) : "");
+  const seed = JSON.stringify({ ...(opts.base ?? rulesSpec), state: undefined });
+  let repair =
+    `${rScore.missing.length ? `The rule-based draft below is missing: ${rScore.missing.join(", ")}\n` : ""}` +
+    `Improve this draft. Keep every element listed under LOCKED exactly as it is.\nLOCKED: ${locks.join(", ") || "(none)"}\nDRAFT:\n${seed}`;
+  let best: { spec: Spec; s: Score } | undefined;
+  let attempts = 0;
+  try {
+    for (attempts = 1; attempts <= 3; attempts++) {
+      const text = await opts.callModel(system, buildUserPrompt(intent, repair));
+      let spec = parseModelSpec(text);
+      spec = autoFixSpec(spec as any, { lossy: attempts === 3 }).spec as unknown as Spec;
+      const locked = enforceLocks(base, spec);
+      if (locked.restored.length) log.push(`模型改动了锁定的 ${locked.restored.length} 个区块，已还原`);
+      const full = withData({ ...locked.spec, meta: base.meta }, datasets, (base.state?.ui as Record<string, unknown>) ?? {});
+      const issues = lint(full, datasets, taste);
+      const s = score(full, intent, issues);
+      log.push(`模型第 ${attempts} 次：${s.total} 分`);
+      if (!best || s.total > best.s.total) best = { spec: full, s };
+      if (!issues.some((i) => i.severity === "error") && s.total >= threshold) break;
+      repair = formatIssues(issues.filter((i) => i.severity === "error")) + (s.missing.length ? `\nStill missing: ${s.missing.join(", ")}` : "") + `\nLOCKED: ${locks.join(", ") || "(none)"}\nDRAFT:\n${JSON.stringify({ ...spec, state: undefined })}`;
+    }
+  } catch (e) {
+    log.push(`模型调用失败：${(e as Error).message}`);
+    return { spec: rulesSpec, path: "rules (llm failed)", rules, llm: { score: rScore, attempts, error: (e as Error).message }, log };
+  }
+  if (best && best.s.total >= rScore.total) return { spec: best.spec, path: "llm", rules, llm: { score: best.s, attempts }, log };
+  log.push("模型结果没有比规则更好，保留规则结果");
+  return { spec: rulesSpec, path: "rules (llm worse)", rules, llm: best && { score: best.s, attempts }, log };
+}

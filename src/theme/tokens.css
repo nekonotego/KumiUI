@@ -1,0 +1,192 @@
+/*
+ * KumiUI design tokens — the single source of visual truth.
+ * Components (ours and @json-render/shadcn) only read these variables.
+ * The AI never sets colors, shadows, radii or fonts; it can only pick components.
+ * Rationale lives in /DESIGN.md.
+ *
+ * COLORS: the values in :root are only the fallback (= the "ledger" palette).
+ * At runtime a palette from src/theme/palettes.ts is applied as inline CSS variables
+ * on .k-theme, following the 60/30/10 roles: --c-dom (60) / --c-sec (30) / --c-acc (10).
+ */
+@import "tailwindcss";
+@import "@fontsource/ibm-plex-sans/400.css";
+@import "@fontsource/ibm-plex-sans/500.css";
+@import "@fontsource/ibm-plex-sans/600.css";
+@import "@fontsource/ibm-plex-mono/400.css";
+@import "@fontsource/ibm-plex-mono/500.css";
+@import "@fontsource/public-sans/400.css";
+@import "@fontsource/public-sans/500.css";
+@import "@fontsource/public-sans/600.css";
+@import "@fontsource/figtree/400.css";
+@import "@fontsource/figtree/500.css";
+@import "@fontsource/figtree/600.css";
+@import "@fontsource/source-serif-4/400.css";
+@import "@fontsource/source-serif-4/600.css";
+@import "@fontsource/atkinson-hyperlegible-next/400.css";
+@import "@fontsource/atkinson-hyperlegible-next/600.css";
+
+/* let Tailwind see the classes used inside the shadcn components we reuse */
+@source "../../node_modules/@json-render/shadcn/dist";
+
+:root {
+  /* ---- neutral ramp: warm paper + ink, no pure white/black ---- */
+  --n-0: #fdfcfa;
+  --n-50: #f6f5f1;
+  --n-100: #eeece6;
+  --n-200: #e0ddd5;
+  --n-300: #c9c5bb;
+  --n-400: #a19d93;
+  --n-500: #7a766d;
+  --n-600: #5c5952;
+  --n-700: #403e39;
+  --n-800: #2b2a27;
+  --n-900: #1d1c1a;
+
+  /* ---- 60/30/10 roles (fallback = ledger palette) ---- */
+  --c-dom: #f3f4f2;
+  --c-surface: #fbfbfa;
+  --c-ink: #1b1d1c;
+  --c-sec: #dde3df;
+  --c-sec-ink: #1b1d1c;
+  --c-sec-tint: #e8ece9;
+  --c-acc: #1f5f5b;
+  --c-acc-ink: #ffffff;
+  --c-acc-weak: #e3eeec;
+  --font-display: var(--font-ui);
+
+  /* ---- one accent, deep teal ink (not indigo/purple) ---- */
+  --accent-ink: #1f5f5b;
+  --accent-ink-weak: #e3eeec;
+
+  /* ---- semantic colors: only for meaning, never decoration ---- */
+  --pos: #2e6b45;
+  --neg: #a63d2c;
+  --warn: #9a6a14;
+
+  /* ---- chart series: accent first, then neutrals, then one ochre ---- */
+  --series-1: var(--accent-ink);
+  --series-2: var(--n-400);
+  --series-3: #b8925a;
+
+  /* ---- type ---- */
+  --font-ui: "IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
+  --fs-xs: 11.5px;
+  --fs-sm: 12.5px;
+  --fs-md: 13.5px;
+  --fs-lg: 15px;
+  --fs-xl: 18px;
+  --fs-2xl: 22px;
+
+  /* ---- spacing: 4px base ---- */
+  --sp-1: 4px;
+  --sp-2: 8px;
+  --sp-3: 12px;
+  --sp-4: 16px;
+  --sp-5: 20px;
+  --sp-6: 24px;
+  --sp-8: 32px;
+  --gap: var(--sp-4);
+  --pad: var(--sp-4);
+  --row-h: 34px;
+
+  /* ---- shape: small radius, hairline borders, no decorative shadow ---- */
+  --radius: 5px;
+  --hairline: 1px solid var(--n-200);
+
+  /* ---- shadcn variable contract, remapped onto the tokens above ---- */
+  --background: var(--n-50);
+  --foreground: var(--n-900);
+  --card: var(--n-0);
+  --card-foreground: var(--n-900);
+  --popover: var(--n-0);
+  --popover-foreground: var(--n-900);
+  --primary: var(--accent-ink);
+  --primary-foreground: var(--n-0);
+  --secondary: var(--n-100);
+  --secondary-foreground: var(--n-800);
+  --muted: var(--n-100);
+  --muted-foreground: var(--n-500);
+  --accent: var(--n-100);
+  --accent-foreground: var(--n-900);
+  --destructive: var(--neg);
+  --border: var(--n-200);
+  --input: var(--n-300);
+  --ring: var(--accent-ink);
+}
+
+/* compact density for tools that live on screen all day */
+[data-density="compact"] {
+  --gap: var(--sp-3);
+  --pad: var(--sp-3);
+  --row-h: 30px;
+}
+
+@theme inline {
+  --font-sans: var(--font-ui);
+  --font-mono: var(--font-num);
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+  /* cap every radius utility: no pill-shaped cards */
+  --radius-sm: 3px;
+  --radius-md: var(--radius);
+  --radius-lg: var(--radius);
+  --radius-xl: 6px;
+  --radius-2xl: 6px;
+  --radius-3xl: 6px;
+  /* shadows only where something floats (menus, popovers) */
+  --shadow-xs: none;
+  --shadow-sm: none;
+  --shadow: none;
+  --shadow-md: 0 2px 10px rgb(29 28 26 / 0.08);
+  --shadow-lg: 0 2px 10px rgb(29 28 26 / 0.08);
+  --shadow-xl: 0 2px 10px rgb(29 28 26 / 0.08);
+  --shadow-2xl: 0 2px 10px rgb(29 28 26 / 0.08);
+}
+
+html,
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: var(--font-ui);
+  font-size: var(--fs-md);
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+}
+
+/* numbers line up: tabular figures everywhere numbers appear */
+.num {
+  font-family: var(--font-num);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.01em;
+}
+
+/* a palette is applied on .k-theme; it paints the whole page */
+.k-theme {
+  background: var(--c-dom);
+  color: var(--c-ink);
+  font-family: var(--font-ui);
+  min-height: 100vh;
+}
+.k-theme h1, .k-theme h2, .k-theme h3 { font-family: var(--font-display); }
+
+/* motion: honour reduced-motion everywhere */
+@media (prefers-reduced-motion: reduce) {
+  .k-theme *, .k-theme *::before, .k-theme *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; }
+}

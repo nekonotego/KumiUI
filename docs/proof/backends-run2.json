@@ -1,0 +1,168 @@
+{
+  "at": "2026-12-08T19:21:41.090Z",
+  "node": "v22.23.5",
+  "results": [
+    {
+      "id": "postgres",
+      "name": "Postgres（Neon / Supabase）",
+      "ok": true,
+      "ms": 66,
+      "sets": [
+        {
+          "dataset": "orders",
+          "rows": 600,
+          "columns": [
+            "id",
+            "order_no",
+            "channel",
+            "status",
+            "amount",
+            "created_at"
+          ],
+          "first": {
+            "id": 1,
+            "order_no": "#10001",
+            "channel": "官网",
+            "status": "部分退款",
+            "amount": 80.53,
+            "created_at": "2026-11-15T04:09"
+          }
+        },
+        {
+          "dataset": "products",
+          "rows": 6,
+          "columns": [
+            "sku",
+            "name",
+            "category",
+            "stock",
+            "reorder_point",
+            "price"
+          ],
+          "first": {
+            "sku": "SKU001",
+            "name": "乌龙茶 250g",
+            "category": "茶叶",
+            "stock": 74,
+            "reorder_point": 30,
+            "price": 128
+          }
+        }
+      ]
+    },
+    {
+      "id": "src:mysql_shop",
+      "name": "MySQL 店铺库",
+      "ok": true,
+      "ms": 124,
+      "sets": [
+        {
+          "dataset": "orders",
+          "rows": 600,
+          "columns": [
+            "id",
+            "order_no",
+            "channel",
+            "status",
+            "amount",
+            "created_at"
+          ],
+          "first": {
+            "id": 1,
+            "order_no": "#10001",
+            "channel": "官网",
+            "status": "部分退款",
+            "amount": 80.53,
+            "created_at": "2026-11-15 04:09:00"
+          }
+        },
+        {
+          "dataset": "products",
+          "rows": 6,
+          "columns": [
+            "sku",
+            "name",
+            "category",
+            "stock",
+            "reorder_point",
+            "price"
+          ],
+          "first": {
+            "sku": "SKU001",
+            "name": "乌龙茶 250g",
+            "category": "茶叶",
+            "stock": 74,
+            "reorder_point": 30,
+            "price": 128
+          }
+        }
+      ]
+    },
+    {
+      "id": "src:gql_orders",
+      "name": "GraphQL 订单",
+      "ok": true,
+      "ms": 29,
+      "sets": [
+        {
+          "dataset": "gql_orders",
+          "rows": 40,
+          "columns": [
+            "id",
+            "channel",
+            "amount",
+            "status",
+            "createdAt"
+          ],
+          "first": {
+            "id": 1,
+            "channel": "天猫",
+            "amount": 50,
+            "status": "已退款",
+            "createdAt": "2026-11-01T10:00"
+          }
+        }
+      ]
+    },
+    {
+      "id": "src:gh_issues",
+      "name": "GitHub REST（A2UI 仓库 issue）",
+      "ok": false,
+      "error": "403 Forbidden：{\"message\":\"API rate limit exceeded for 34.55.179.170. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation fo",
+      "ms": 73
+    },
+    {
+      "id": "src:gh_openapi",
+      "name": "GitHub 官方 OpenAPI 文档",
+      "ok": false,
+      "error": "403 Forbidden：{\"message\":\"API rate limit exceeded for 34.55.179.170. (But here's the good news: Authenticated requests get a higher rate limit. Check out the documentation fo",
+      "ms": 381
+    },
+    {
+      "id": "src:gdp_csv",
+      "name": "公开 CSV（GitHub 上的 GDP 数据）",
+      "ok": true,
+      "ms": 78,
+      "sets": [
+        {
+          "dataset": "gdp_csv",
+          "rows": 5000,
+          "columns": [
+            "Country Name",
+            "Country Code",
+            "Year",
+            "Value"
+          ],
+          "first": {
+            "Country Name": "Aruba",
+            "Country Code": "ABW",
+            "Year": 1986,
+            "Value": 405586592.178771
+          }
+        }
+      ]
+    }
+  ],
+  "readOnlyPg": "写入被拒绝：cannot execute INSERT in a read-only transaction",
+  "readOnlyMysql": "写入被拒绝：Cannot execute statement in a READ ONLY transaction"
+}

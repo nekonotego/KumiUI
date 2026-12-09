@@ -1,0 +1,100 @@
+"""
+Check ANY page (your Lovable / v0 / hand-made site, or a local file) for accessibility and the usual AI-made look.
+No KumiUI components needed: it reads the rendered page like a reviewer would.
+
+  python3 scripts/check_url.py https://your-site.example            → report in the terminal
+  python3 scripts/check_url.py ./page.html --json out.json --shot out.png
+
+1. axe-core, WCAG 2.2 AA (the same engine as the editor's 无障碍检查)
+2. AI-look signals from computed styles and text (no LLM): gradient hero, gradient text, glow shadows, glass cards,
+   pill eyebrows, emoji headings, three look-alike icon cards, hype copy, centered-everything, one overused font,
+   purple/indigo dominance
+Each finding says what it is, where (a CSS selector), and what to do instead.
+"""
+import argparse, json, os, sys
+from playwright.sync_api import sync_playwright
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+AXE = os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
+
+SIGNALS = r"""
+() => {
+  const out = [];
+  const sel = (el) => { let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.'); const p = el.parentElement; return p && p !== document.body ? (p.classList[0] ? '.' + p.classList[0] + ' > ' : '') + s : s; };
+  const add = (id, level, where, what, fix) => out.push({ id, level, where, what, fix });
+  const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
+  const rgb = (c) => { cx.clearRect(0,0,1,1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0,0,1,1); return [...cx.getImageData(0,0,1,1).data]; };
+  const hue = ([r,g,b]) => { r/=255; g/=255; b/=255; const mx = Math.max(r,g,b), mn = Math.min(r,g,b); if (mx - mn < .12) return null; let h = mx === r ? (g-b)/(mx-mn) : mx === g ? 2 + (b-r)/(mx-mn) : 4 + (r-g)/(mx-mn); return (h * 60 + 360) % 360; };
+  const vis = [...document.body.querySelectorAll('*')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const vw = innerWidth;
+  let purpleArea = 0, colorArea = 0, centered = 0, blocks = 0;
+  const fonts = new Map();
+  const HYPE = /\b(revolutioni[sz]e|supercharge|seamless(ly)?|unlock (your|the)|elevate|game[- ]chang|effortless(ly)?|cutting[- ]edge|next[- ]gen|empower|blazing[- ]fast|unleash)\b|革命性|颠覆|赋能|一键|无缝|极致|重新定义|全方位|一站式/i;
+  for (const el of vis) {
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
+    if (own) fonts.set(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), (fonts.get(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim()) || 0) + own.length);
+    if (/gradient/.test(cs.backgroundImage) && r.width > vw * .6 && r.height > 200) add('gradient-hero', 'warn', sel(el), '整块大面积渐变背景', '用一个实色区块，把强调色留给按钮和关键数字');
+    if (/gradient/.test(cs.backgroundImage) && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) add('gradient-text', 'warn', sel(el), '渐变文字', '标题用正常实色文字，靠字号和字重分主次');
+    const sh = cs.boxShadow;
+    if (sh && sh !== 'none') { const m = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i); const blur = (sh.match(/(\d+)px/g) || []).map(parseFloat); const c = m ? rgb(m[0]) : [0,0,0]; if (Math.max(...c.slice(0,3)) - Math.min(...c.slice(0,3)) > 60 && Math.max(...blur) >= 20) add('glow', 'warn', sel(el), '彩色发光阴影', '去掉发光；需要层次时用很淡的灰色阴影或一条细边线'); }
+    if (cs.backdropFilter && cs.backdropFilter !== 'none' && cs.position !== 'fixed' && cs.position !== 'sticky' && r.height > 120) add('glass-card', 'note', sel(el), '内容卡片用了玻璃/磨砂效果', '玻璃只留给导航和弹层这种浮在上面的东西，内容卡片用实色');
+    if (own && parseFloat(cs.borderRadius) >= 99 && cs.textTransform === 'uppercase' && r.top < 900) add('pill-eyebrow', 'note', sel(el), '首屏标题上方的全大写胶囊标签', '删掉，或改成一句具体的话放进副标题');
+    if (/^H[1-3]$/.test(el.tagName) && /\p{Extended_Pictographic}/u.test(el.textContent)) add('emoji-heading', 'warn', sel(el), '标题里有 emoji：' + el.textContent.trim().slice(0, 30), '去掉 emoji，标题直接说用户能得到什么');
+    if (own && HYPE.test(own)) add('hype-copy', 'warn', sel(el), '营销腔用词：' + own.match(HYPE)[0], '换成具体的事实，例如“导入 3 万行只要 2 秒”');
+    const area = r.width * r.height, bg = rgb(cs.backgroundColor);
+    if (bg[3] > 200 && area > 20000) { const h = hue(bg); if (h !== null) { colorArea += area; if (h >= 240 && h <= 290) purpleArea += area; } }
+    if (['SECTION', 'HEADER', 'MAIN', 'DIV'].includes(el.tagName) && r.width > vw * .8 && r.height > 150 && el.children.length) { blocks++; if (cs.textAlign === 'center') centered++; }
+  }
+  // three (or more) look-alike siblings: icon + heading + short paragraph, same size
+  for (const p of vis) {
+    const kids = [...p.children].filter((k) => k.querySelector('svg,img,i') && k.querySelector('h2,h3,h4') && k.querySelector('p'));
+    if (kids.length >= 3 && kids.length <= 4 && kids.length === p.children.length) {
+      const w = kids.map((k) => Math.round(k.getBoundingClientRect().width));
+      if (Math.max(...w) - Math.min(...w) < 8) add('icon-card-row', 'warn', sel(p), kids.length + ' 张一样的“图标 + 标题 + 一句话”卡片', '改成一个主要卖点配真实截图，其余写成带细线分隔的列表');
+    }
+  }
+  if (colorArea && purpleArea / colorArea > .4) add('purple', 'warn', 'body', '大面积紫色/靛蓝（' + Math.round(100 * purpleArea / colorArea) + '% 的彩色面积）', '选一个和行业有关的主色；紫蓝渐变是最常见的 AI 默认配色');
+  if (blocks >= 3 && centered / blocks > .7) add('all-centered', 'note', 'body', '大部分区块居中对齐', '正文和列表左对齐，只把少数短标题居中');
+  const top = [...fonts.entries()].sort((a, b) => b[1] - a[1])[0];
+  if (top && /^(Inter|Geist|Poppins|Space Grotesk)$/i.test(top[0])) add('default-font', 'note', 'body', '主字体是 ' + top[0], '可以用，但配一个有性格的标题字体，或者换掉');
+  // de-duplicate by id + where
+  const seen = new Set(); return out.filter((f) => { const k = f.id + f.where; if (seen.has(k)) return false; seen.add(k); return true; });
+}
+"""
+
+AXE_ZH = {
+    "color-contrast": "文字和背景对比度不够", "image-alt": "图片没有替代文字", "button-name": "按钮没有名字（读屏念不出来）",
+    "label": "输入框没有标签", "link-name": "链接没有名字", "html-has-lang": "页面没写语言", "document-title": "页面没有标题",
+    "region": "内容不在地标区域里", "target-size": "点按区域太小（小于 24px）", "heading-order": "标题层级跳级", "landmark-one-main": "缺少 main 区域", "page-has-heading-one": "没有一级标题",
+}
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
+    a = ap.parse_args()
+    url = a.target if "://" in a.target else "file://" + os.path.abspath(a.target)
+    with sync_playwright() as p:
+        b = p.chromium.launch(); pg = b.new_page(viewport={"width": a.width, "height": 900})
+        pg.goto(url, wait_until="load"); pg.wait_for_timeout(1800)
+        pg.add_script_tag(path=AXE)
+        ax = pg.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help}))}""")
+        sig = pg.evaluate(SIGNALS)
+        if a.shot: pg.screenshot(path=a.shot, full_page=True)
+        b.close()
+    a11y_nodes = sum(v["nodes"] for v in ax)
+    look = [s for s in sig if s["level"] == "warn"]
+    score = max(0, 100 - min(50, a11y_nodes * 4) - min(50, len(look) * 7) - min(10, (len(sig) - len(look)) * 2))
+    rep = {"url": url, "score": score, "a11y": ax, "aiLook": sig}
+    if a.json: json.dump(rep, open(a.json, "w"), ensure_ascii=False, indent=1)
+    print(f"\n{url}\n得分 {score}/100 · 无障碍问题 {len(ax)} 类 {a11y_nodes} 处 · AI 味信号 {len(sig)} 个\n")
+    if ax:
+        print("无障碍（WCAG 2.2 AA，axe-core）")
+        for v in ax: print(f"  ✗ {AXE_ZH.get(v['id'], v['help'])} × {v['nodes']}   {v['where']}")
+    if sig:
+        print("\nAI 味（看渲染后的样式和文字，不靠模型）")
+        for s in sig: print(f"  {'✗' if s['level']=='warn' else '·'} {s['what']}   {s['where']}\n      → {s['fix']}")
+    if not ax and not sig: print("没发现问题。自动检查只能查出一部分问题，读屏和键盘操作仍需要真人测。")
+
+if __name__ == "__main__":
+    main()
