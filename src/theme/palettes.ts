@@ -174,6 +174,8 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--c-acc": a.bg,
     "--c-acc-ink": a.ink,
     "--c-acc-weak": `color-mix(in oklab, ${a.bg} 14%, ${d.surface})`,
+    // the only text colors components may use (see docs/设计规范.md)
+    ...(() => { const t = textRoles(p); return { "--text-1": t.t1, "--text-2": t.t2, "--text-3": t.t3, "--text-accent": t.accent, "--on-sec-1": t.onSec1, "--on-sec-2": t.onSec2, "--inv-1": t.inv1, "--inv-2": t.inv2 }; })(),
     "--pos": m.pos,
     "--neg": m.neg,
     "--warn": m.warn,
@@ -210,7 +212,7 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--secondary": s.tint,
     "--secondary-foreground": d.ink,
     "--muted": mix(6),
-    "--muted-foreground": mix(64),
+    "--muted-foreground": textRoles(p).t3,
     "--accent": mix(6),
     "--accent-foreground": d.ink,
     "--destructive": m.neg,
@@ -247,6 +249,59 @@ export function paletteVars(p: Palette): Record<string, string> {
   };
 }
 
+/* ── text roles: 3 text colors + 1 accent per surface, computed to exact hex so they can be checked and listed ── */
+const srgbToLin = (v: number) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4);
+const linToSrgb = (v: number) => (v <= 0.0031308 ? 12.92 * v : 1.055 * v ** (1 / 2.4) - 0.055);
+function hexToOklab(hex: string): [number, number, number] {
+  const n = parseInt(hex.slice(1), 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((v) => srgbToLin(v / 255));
+  const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
+  const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
+  const q = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
+  return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * q, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * q, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * q];
+}
+function oklabToHex([L, A, B]: [number, number, number]): string {
+  const l = (L + 0.3963377774 * A + 0.2158037573 * B) ** 3, m = (L - 0.1055613458 * A - 0.0638541728 * B) ** 3, q = (L - 0.0894841775 * A - 1.291485548 * B) ** 3;
+  const rgb = [4.0767416621 * l - 3.3077115913 * m + 0.2309699292 * q, -1.2684380046 * l + 2.6097574011 * m - 0.3413193965 * q, -0.0041960863 * l - 0.7034186147 * m + 1.707614701 * q];
+  return "#" + rgb.map((v) => Math.round(Math.min(1, Math.max(0, linToSrgb(v))) * 255).toString(16).padStart(2, "0")).join("");
+}
+/** same as CSS color-mix(in oklab, fg pct%, bg) */
+export function mixOk(fg: string, bg: string, pct: number): string {
+  const a = hexToOklab(fg), b = hexToOklab(bg), t = pct / 100;
+  return oklabToHex([a[0] * t + b[0] * (1 - t), a[1] * t + b[1] * (1 - t), a[2] * t + b[2] * (1 - t)]);
+}
+/** lightest mix of fg into bg (from `start`%) that still reads at `min`:1 on every given background */
+function readable(fg: string, bg: string, start: number, min: number, on: string[]): string {
+  for (let pct = start; pct <= 100; pct += 2) {
+    const c = mixOk(fg, bg, pct);
+    if (on.every((x) => contrast(c, x) >= min)) return c;
+  }
+  return fg;
+}
+
+export interface TextRoles {
+  /** 主：标题、正文、数字 */ t1: string;
+  /** 次：标签、说明 */ t2: string;
+  /** 弱：时间、单位、坐标轴、占位 */ t3: string;
+  /** 强调：链接、唯一需要被看到的那一处 */ accent: string;
+  /** 结构色（导航、色带）上的主 / 次文字 */ onSec1: string; onSec2: string;
+  /** 深色浮层（提示、代码块）上的主 / 次文字 */ inv1: string; inv2: string;
+}
+export function textRoles(p: Palette): TextRoles {
+  const d = p.dominant, s = p.secondary, a = p.accent;
+  // every background text can sit on: page, card, hover/selected tints (n-100, accent-weak) and the table-head tint
+  const surf = [d.bg, d.surface, mixOk(d.ink, d.bg, 6), mixOk(a.bg, d.surface, 14), s.tint];
+  const t3 = readable(d.ink, d.bg, 60, 4.6, surf);
+  const t3pct = (() => { for (let x = 60; x <= 100; x += 2) if (mixOk(d.ink, d.bg, x) === t3) return x; return 60; })();
+  const t2 = readable(d.ink, d.bg, Math.max(t3pct + 14, 76), 4.6, surf);
+  const accent = surf.every((x) => contrast(a.bg, x) >= 4.6) ? a.bg : readable(d.ink, a.bg, 4, 4.6, surf);
+  return {
+    t1: d.ink, t2, t3, accent,
+    onSec1: s.ink, onSec2: readable(s.ink, s.bg, 70, 4.6, [s.bg]),
+    inv1: d.surface, inv2: readable(d.surface, d.ink, 70, 4.6, [d.ink]),
+  };
+}
+
 /** WCAG 2.x contrast ratio for two hex colors */
 export function contrast(a: string, b: string): number {
   const lum = (hex: string) => {
@@ -271,5 +326,8 @@ export function checkPalette(p: Palette): string[] {
   need("结构区文字", p.secondary.ink, p.secondary.bg, 4.5);
   need("强调色按钮文字", p.accent.ink, p.accent.bg, 4.5);
   need("强调色/底色（非文字）", p.accent.bg, p.dominant.bg, 3);
+  const t = textRoles(p);
+  for (const [label, fg, bg] of [["次要文字", t.t2, p.dominant.surface], ["弱文字", t.t3, p.dominant.surface], ["弱文字/底色", t.t3, p.dominant.bg], ["强调文字", t.accent, p.dominant.surface], ["结构区次要文字", t.onSec2, p.secondary.bg], ["深色浮层次要文字", t.inv2, p.dominant.ink]] as const) need(label, fg, bg, 4.5);
+  for (const [label, c] of [["正向", p.semantic.pos], ["负向", p.semantic.neg], ["提醒", p.semantic.warn]] as const) need(`${label}文字`, c, p.dominant.surface, 4.5);
   return out;
 }

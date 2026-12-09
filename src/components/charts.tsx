@@ -60,14 +60,14 @@ export function LineChart({ props }: { props: Props }) {
           <ResponsiveContainer width="100%" height="100%">
             <ComposedChart data={data} margin={{ top: 8, right: 8, bottom: 0, left: 0 }}>
               <CartesianGrid vertical={false} stroke="var(--n-100)" />
-              <XAxis dataKey="x" tickLine={false} axisLine={{ stroke: "var(--n-200)" }} tick={{ fontSize: 11, fill: "var(--n-500)" }} minTickGap={40} tickFormatter={(v: string) => (v.length > 7 ? v.slice(5) : v)} />
-              <YAxis width={48} domain={["auto", "auto"]} tickLine={false} axisLine={false} tick={{ fontSize: 11, fill: "var(--n-500)" }} tickFormatter={(v: number) => fmtAxis(v, props.format)} />
+              <XAxis dataKey="x" tickLine={false} axisLine={{ stroke: "var(--n-200)" }} tick={{ fill: "var(--text-3)" }} minTickGap={40} tickFormatter={(v: string) => (v.length > 7 ? v.slice(5) : v)} />
+              <YAxis width={48} domain={["auto", "auto"]} tickLine={false} axisLine={false} tick={{ fill: "var(--text-3)" }} tickFormatter={(v: number) => fmtAxis(v, props.format)} />
               <Tooltip
                 cursor={{ stroke: "var(--n-300)" }}
                 content={({ active, payload, label }) =>
                   active && payload?.length ? (
                     <div className="k-tip">
-                      <div style={{ color: "var(--n-500)" }}>{label}</div>
+                      <div style={{ color: "var(--text-3)" }}>{label}</div>
                       {payload.map((p, i) => (
                         <div className="k-tip-row" key={i}>
                           <span>{names[props.y.indexOf(String(p.dataKey))]}</span>

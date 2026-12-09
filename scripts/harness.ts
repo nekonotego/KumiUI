@@ -73,7 +73,7 @@ if (withSpec.length) writeFileSync(`${DIR}/evaluator.json`, JSON.stringify(cal, 
 
 /* ── optional real render (axe + screenshot) ── */
 const intents = [...new Set([...FIXED, ...human.map((j) => j.intent).filter(Boolean)])];
-let render: Record<string, { a11y: { id: string; nodes: number }[]; shot: string; pageErrors: string[] }> = {};
+let render: Record<string, { a11y: { id: string; nodes: number }[]; shot: string; pageErrors: string[]; type?: { sizes: number[]; offScale: string[]; offScaleN: number; offRole: string[]; offRoleN: number; maxLine: number } }> = {};
 if (args.has("--render")) {
   execFileSync("python3", ["scripts/harness_render.py", process.env.KUMI_HARNESS_URL ?? "http://localhost:4173", `${DIR}/render.json`, ...intents], { stdio: "inherit" });
   render = JSON.parse(readFileSync(`${DIR}/render.json`, "utf8"));
@@ -125,7 +125,7 @@ for (const intent of intents) {
     paletteProblems: checkPalette(pal),
     paletteInfo: pal.name ?? pal.id,
     a11yViolations: rend?.a11y,
-    a11ySummary: rend ? `渲染后 axe 检查 ${rend.a11y ?? 0} 处违规（键盘可达、焦点、标签按组件设计统一处理）` : undefined,
+    a11ySummary: rend ? `渲染后 axe 检查 ${rend.a11y.reduce((a: number, v: any) => a + v.nodes, 0)} 处违规（键盘可达、焦点、标签按组件设计统一处理）` : undefined,
     define: (id) => metricById(id)?.define,
     precedent: human.filter((j) => similar(intent, j.intent) > 0.3).reverse(),
     weights: cal.n ? cal.weights : undefined,
@@ -137,7 +137,8 @@ for (const intent of intents) {
     errors: issues.filter((i) => i.severity === "error").map((i) => i.rule), warns: issues.filter((i) => i.severity === "warn").map((i) => i.rule),
     eval: { by: ev.by, verdict: ev.verdict, weakest: ev.weakest, scores: ev.scores, evidence: ev.evidence, strengths: ev.strengths, exemplars: ev.exemplars, error: ev.error },
     rulesOnly: useLLM ? verdictOf(ruleScores(r.spec, { issues, paletteProblems: checkPalette(pal), a11yViolations: rend?.a11y }).scores).verdict : undefined,
-    a11y: rend ? rend.a11y.reduce((a, v) => a + v.nodes, 0) : null, pageErrors: rend?.pageErrors.length ?? null,
+    a11y: rend ? rend.a11y.reduce((a, v) => a + v.nodes, 0) : null,
+    type: rend?.type ? { sizes: rend.type.sizes.length, offScale: rend.type.offScaleN, offRole: rend.type.offRoleN, maxLine: rend.type.maxLine, examples: [...rend.type.offScale, ...rend.type.offRole].slice(0, 4) } : null, pageErrors: rend?.pageErrors.length ?? null,
     blocks: types.length, types: [...new Set(types)],
     human: { keep: votes.filter((v) => v.decision === "keep").length, reject: votes.filter((v) => v.decision === "reject").length, reasons: votes.flatMap((v) => v.reasons) },
     ms: Math.round(performance.now() - t0),
@@ -161,7 +162,7 @@ const summary = {
   judgmentsWithPage: withSpec.length,
   agreement: cal.agreement,
   llmCalls: calls,
-  byIntent: Object.fromEntries(lines.map((l) => [l.intent, { score: l.score, errors: l.errors.length, verdict: l.eval.verdict, by: l.eval.by, a11y: l.a11y }])),
+  byIntent: Object.fromEntries(lines.map((l) => [l.intent, { score: l.score, errors: l.errors.length, verdict: l.eval.verdict, by: l.eval.by, a11y: l.a11y, type: l.type ? { offScale: l.type.offScale, offRole: l.type.offRole, maxLine: l.type.maxLine } : undefined }])),
 };
 writeFileSync(`${DIR}/latest.json`, JSON.stringify(summary, null, 2));
 
@@ -177,6 +178,9 @@ if (existsSync(basePath) && !args.has("--baseline")) {
     if (now.errors > (was.errors ?? 0)) regressions.push(`${intent}：错误 ${was.errors} → ${now.errors}`);
     // verdicts are only comparable between the same kind of judge (rules vs rules+llm); an LLM run is not a regression of a rules baseline
     if ((was.by ?? "rules") === now.by && was.verdict === "keep" && now.verdict === "reject") regressions.push(`${intent}：评审从“采用”变成“不要”`);
+    if (now.type && was.type && now.type.offScale > was.type.offScale) regressions.push(`${intent}：不在字号阶梯上的文字 ${was.type.offScale} → ${now.type.offScale}`);
+    if (now.type && was.type && now.type.offRole > was.type.offRole) regressions.push(`${intent}：不是文字角色的颜色 ${was.type.offRole} → ${now.type.offRole}`);
+    if (now.type && now.type.maxLine > 48 && (!was.type || was.type.maxLine <= 48)) regressions.push(`${intent}：段落一行 ${now.type.maxLine} 字，超过 48`);
     if (now.a11y != null && was.a11y != null && now.a11y > was.a11y) regressions.push(`${intent}：无障碍问题 ${was.a11y} → ${now.a11y}`);
   }
   for (const id of summary.badPalettes) if (!base.badPalettes?.includes(id)) regressions.push(`配色 ${id} 出现对比度问题`);
@@ -196,6 +200,12 @@ console.log(`\n${pad("意图", 34)} 分数 修后 评审  最弱          无障
 for (const l of lines) console.log(`${pad(l.intent.slice(0, 16), 34)} ${String(l.score).padStart(4)} ${String(l.afterFix).padStart(4)} ${pad(l.eval.verdict === "keep" ? "采用" : "不要", 5)} ${pad(l.eval.weakest.join(",") || "-", 13)} ${String(l.a11y ?? "-").padStart(5)}  ${l.human.keep}/${l.human.reject}`);
 console.log(`\n规则均分 ${summary.avgScore} · 评审采用 ${summary.evalKeep}/${summary.intents} · 各项均分 ${Object.entries(summary.byCriterion).map(([k, v]) => `${k} ${v}`).join(" ")}`);
 console.log(`人工判断 ${summary.judgments} 条（带页面快照 ${summary.judgmentsWithPage}）· 评审与人一致率 ${summary.agreement == null ? "数据不够" : summary.agreement + "%"} · 模型调用 ${calls}/${MAX_CALLS}`);
+const typed = lines.filter((l) => l.type);
+if (typed.length) {
+  const offS = typed.reduce((n, l) => n + l.type.offScale, 0), offR = typed.reduce((n, l) => n + l.type.offRole, 0), maxL = Math.max(...typed.map((l) => l.type.maxLine));
+  console.log(`设计规范（渲染后）：不在字号阶梯上的文字 ${offS} 处 · 不是文字角色的颜色 ${offR} 处 · 段落最长一行 ${maxL} 字（上限 48）`);
+  for (const l of typed.filter((l) => l.type.offScale || l.type.offRole).slice(0, 5)) console.log(`  · ${l.intent.slice(0, 12)}：${l.type.examples.join("；")}`);
+}
 // good-page patterns from outside studies (exemplars.ts): free, runs every time
 const exm = lines.filter((l) => l.eval.exemplars?.kind);
 const exHas = exm.reduce((n, l) => n + l.eval.exemplars.has.length, 0), exAll = exm.reduce((n, l) => n + l.eval.exemplars.has.length + l.eval.exemplars.misses.length, 0);

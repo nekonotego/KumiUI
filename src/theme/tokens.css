@@ -71,14 +71,27 @@
   /* ---- type ---- */
   --font-ui: "IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
-  --fs-xs: 11.5px;
-  --fs-sm: 12.5px;
-  --fs-md: 13.5px;
-  --fs-lg: 15px;
-  --fs-xl: 18px;
-  --fs-2xl: 22px;
+  /* type scale A (tool pages): body 14px. 6 steps only; components may not use any other size.
+     xs 12 meta/axis · sm 14 body/table · md 16 lead/nav · lg 18 card heading · xl 20 stat value · 2xl 24 page title */
+  --fs-xs: 12px;
+  --fs-sm: 14px;
+  --fs-md: 16px;
+  --fs-lg: 18px;
+  --fs-xl: 20px;
+  --fs-2xl: 24px;
 
-  /* ---- spacing: 4px base ---- */
+  /* ---- text: 3 colors + 1 accent per surface (exact values per palette come from palettes.ts textRoles) ---- */
+  --text-1: #1b1d1c;
+  --text-2: #444644;
+  --text-3: #606261;
+  --text-accent: #1f5f5b;
+  --on-sec-1: #1b1d1c;
+  --on-sec-2: #4e5150;
+  --inv-1: #fbfbfa;
+  --inv-2: #b0b1b0;
+  --on-status: #ffffff;
+
+  /* ---- spacing: 4px base; padding/margin/gap use only these (2px allowed as a hairline nudge) ---- */
   --sp-1: 4px;
   --sp-2: 8px;
   --sp-3: 12px;
@@ -86,9 +99,11 @@
   --sp-5: 20px;
   --sp-6: 24px;
   --sp-8: 32px;
+  --sp-12: 48px;
   --gap: var(--sp-4);
   --pad: var(--sp-4);
-  --row-h: 34px;
+  --row-h: 40px;
+  --ctl-h: 32px;
 
   /* ---- shape: small radius, hairline borders, no decorative shadow ---- */
   --radius: 5px;
@@ -106,7 +121,7 @@
   --secondary: var(--n-100);
   --secondary-foreground: var(--n-800);
   --muted: var(--n-100);
-  --muted-foreground: var(--n-500);
+  --muted-foreground: var(--text-3);
   --accent: var(--n-100);
   --accent-foreground: var(--n-900);
   --destructive: var(--neg);
@@ -119,8 +134,30 @@
 [data-density="compact"] {
   --gap: var(--sp-3);
   --pad: var(--sp-3);
-  --row-h: 30px;
+  --row-h: 32px;
+  --fs-xs: 12px; --fs-sm: 13px; --fs-md: 14px; --fs-lg: 16px; --fs-xl: 18px; --fs-2xl: 22px;
 }
+
+/* type scale B (site / long reading): body 16px. Same six names, larger steps.
+   xs 14 meta · sm 16 body · md 18 lead · lg 24 card heading · xl 32 section title · 2xl 44 hero */
+.k-site {
+  --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 24px; --fs-xl: 32px; --fs-2xl: 44px;
+  font-size: var(--fs-sm);
+}
+@media (max-width: 720px) {
+  .k-site { --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; }
+}
+
+/* everything a component does not size itself follows the scale (small = meta, shadcn buttons = body) */
+.k-theme small { font-size: var(--fs-xs); }
+.k-theme p { font-size: inherit; }
+.k-theme [data-slot="button"], .k-theme button.inline-flex { font-size: var(--fs-sm); }
+.k-section-intro, .k-footer-note { font-size: var(--fs-sm); }
+
+/* reading text: line height 1.6, and a measure of at most 40 CJK characters per line (W3C clreq: 17–40 typical, 48 max) */
+.k-theme p { line-height: 1.6; max-inline-size: 40em; }
+/* chart text follows the scale (CSS beats SVG presentation attributes) */
+.k-theme .recharts-text, .k-theme .recharts-cartesian-axis-tick-value { font-size: var(--fs-xs); fill: var(--text-3); }
 
 @theme inline {
   --font-sans: var(--font-ui);
@@ -160,12 +197,13 @@
   --shadow-2xl: 0 2px 10px rgb(29 28 26 / 0.08);
 }
 
-html,
+/* root stays at the browser default (respects the user's own font setting; rem-based utilities stay correct) */
+html { font-size: 100%; }
 body {
   background: var(--background);
   color: var(--foreground);
   font-family: var(--font-ui);
-  font-size: var(--fs-md);
+  font-size: var(--fs-sm);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
 }
@@ -180,7 +218,8 @@ body {
 /* a palette is applied on .k-theme; it paints the whole page */
 .k-theme {
   background: var(--c-dom);
-  color: var(--c-ink);
+  color: var(--text-1);
+  font-size: var(--fs-sm);
   font-family: var(--font-ui);
   min-height: 100vh;
 }

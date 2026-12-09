@@ -56,9 +56,9 @@ function Funnel({ props }: { props: Props }) {
 }
 
 const css = `
-.fn { display: flex; flex-direction: column; gap: 10px; }
+.fn { display: flex; flex-direction: column; gap: 12px; }
 .fn-top { display: flex; justify-content: space-between; font-size: var(--fs-sm); }
-.fn-rate { color: var(--n-500); margin-left: 6px; }
+.fn-rate { color: var(--text-3); margin-left: 8px; }
 .fn-track { height: 18px; background: var(--c-sec-tint); border-radius: 2px; margin-top: 4px; overflow: hidden; }
 .fn-bar { height: 100%; background: var(--c-acc); transform-origin: left; transition: transform .25s cubic-bezier(.2,0,0,1); }
 `;

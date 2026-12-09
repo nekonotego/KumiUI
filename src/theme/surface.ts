@@ -56,9 +56,9 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
       "--float-blur": "blur(14px) saturate(1.3)",
       "--float-border": "1px solid color-mix(in oklab, var(--c-ink) 9%, transparent)",
       "--nav-bg": "color-mix(in oklab, var(--c-sec) 90%, transparent)",
-      "--nav-link": "var(--c-sec-ink)",
+      "--nav-link": "var(--on-sec-1)",
       "--scrim-blur": "blur(3px)",
-      "--sticky": "sticky",
+      "--sticky": "sticky", "--sticky-on": "1",
     },
     glass: {
       "--float-bg": "color-mix(in oklab, var(--c-surface) 66%, transparent)",
@@ -66,9 +66,9 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
       "--float-border": "1px solid color-mix(in oklab, white 38%, transparent)",
       "--float-shine": "inset 0 1px 0 color-mix(in oklab, white 45%, transparent)",
       "--nav-bg": "color-mix(in oklab, var(--c-sec) 82%, transparent)",
-      "--nav-link": "var(--c-sec-ink)",
+      "--nav-link": "var(--on-sec-1)",
       "--scrim-blur": "blur(6px)",
-      "--sticky": "sticky",
+      "--sticky": "sticky", "--sticky-on": "1",
     },
   };
   const mo: Record<MotionLevel, Record<string, string>> = {
