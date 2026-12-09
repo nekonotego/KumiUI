@@ -301,7 +301,7 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
       ]),
     );
     // final CTA before the footer: one sentence, one button (Evil Martians, 100 dev tool landing pages)
-    kids.push(b.el("Band", { title: "先跑一条命令看看", intro: "拿你自己的一份 CSV 试，十分钟内能看到它出的页面和检查结果。" }, [b.el("Button", { label: "打开 GitHub 仓库", variant: "primary", disabled: null })]));
+    kids.push(b.el("Band", { title: "先跑一条命令看看", intro: "拿你自己的一份 CSV 试，十分钟内能看到它出的页面和检查结果。" }, [b.el("Button", { label: "打开 GitHub 仓库", variant: "primary", disabled: false })]));
     kids.push(b.el("Footer", { product: "KumiUI", note: "MIT 许可，源码在 GitHub。", columns: [{ title: "产品", links: ["组件", "模板", "价格"] }, { title: "开发", links: ["文档", "A2UI 导出", "更新记录"] }] }));
     return b.el("Site", { product: "KumiUI", nav: [{ label: "它做什么" }, { label: "价格" }, { label: "常见问题" }], cta: "连上数据试试" }, kids);
   },
