@@ -85,6 +85,18 @@ if (args.has("--llm") && !judge) console.log("没有配置模型，--llm 跳过�
 let calls = 0;
 const MAX_CALLS = Number(process.env.KUMI_HARNESS_MAX_CALLS ?? 20);
 
+/* Preflight: one real call before spending the budget. If it fails, stop and say why. */
+if (judge) {
+  const { spec } = await generate(FIXED[0], samples, { threshold: 0 });
+  const pre = await evaluate(spec, FIXED[0], { issues: lint(withData(spec, samples), samples) }, judge);
+  calls++;
+  if (pre.by !== "rules+llm") {
+    console.log(`模型评审预检失败，已停止（只用了 1 次调用）：${pre.error}`);
+    process.exit(2);
+  }
+  console.log(`模型评审预检通过（${FIXED[0]}：${pre.verdict}）。`);
+}
+
 const words = (s: string) => new Set(s.replace(/[，,。、+（）()]/g, " ").split(/\s+|(?=[一-鿿]{2})/).filter((w) => w.length > 1));
 const similar = (a: string, b: string) => { const A = words(a), B = words(b); let n = 0; for (const w of A) if (B.has(w) || b.includes(w)) n++; return n / Math.max(1, A.size); };
 

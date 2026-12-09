@@ -13,6 +13,7 @@ jobs:
       - run: npm run test:sources
       - run: npm run test:a2ui
       - run: npm run test:custom
+      - run: npm run test:judge
       - name: harness (rules)
         run: npm run harness
       - name: harness (render + axe)

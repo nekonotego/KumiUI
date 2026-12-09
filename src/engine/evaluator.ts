@@ -116,7 +116,33 @@ const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作�
 - 不要客气。生成器倾向于给自己高分；你要抵消这一点。只有真的无可挑剔才给 5。
 - 每个打分都要有页面里能指出的证据（哪个区块、哪句文案），不能写“整体不错”。
 - 参考“以前的人工判断”：同类需求里人不要的理由，这次出现了就要扣分。
-只输出 JSON：{"scores":{"<criterion>":1-5,...},"evidence":{"<criterion>":["..."]},"verdict":"keep"|"reject"}`;
+用 page_verdict 工具提交结果（不支持工具的模型：只输出 JSON {"scores":{...},"evidence":{...},"verdict":"keep"|"reject"}，字符串里不要用英文双引号）。`;
+
+const CRIT_IDS = ["hierarchy", "density", "palette", "copy", "fit", "aiTell", "a11y", "data"] as const;
+/** Forced tool-call schema: the API guarantees the reply parses and has these fields. */
+export const VERDICT_SCHEMA = {
+  name: "page_verdict",
+  description: "Record the skeptical review of the page: a 1-5 score per criterion, evidence pointing at specific blocks or copy, and keep/reject.",
+  schema: {
+    type: "object",
+    properties: {
+      scores: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "integer", minimum: 1, maximum: 5 }])), required: [...CRIT_IDS] },
+      evidence: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "array", items: { type: "string" }, maxItems: 3 }])) },
+      verdict: { type: "string", enum: ["keep", "reject"] },
+    },
+    required: ["scores", "verdict"],
+  },
+};
+
+/** Fallback for models without structured output: take the outermost {...} and parse it. */
+export function parseJudge(raw: string): any {
+  const t = raw.trim();
+  try {
+    return JSON.parse(t);
+  } catch {
+    return JSON.parse(t.slice(t.indexOf("{"), t.lastIndexOf("}") + 1));
+  }
+}
 
 export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, call?: CallModel): Promise<Evaluation> {
   const base = ruleScores(spec, ctx);
@@ -125,8 +151,14 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
   const prec = (ctx.precedent ?? []).slice(0, 6).map((p) => `- 「${p.intent}」→ ${p.decision === "keep" ? "采用" : "不要"}${p.reasons.length ? `（${p.reasons.join("、")}）` : ""}${p.note ? `：${p.note}` : ""}`).join("\n");
   const user = `需求：${intent}\n\n评分标准：\n${rubric}\n\n规则检查已经发现：\n${Object.entries(base.evidence).flatMap(([k, v]) => v!.map((x) => `- [${k}] ${x}`)).join("\n") || "（没有）"}\n\n以前的人工判断：\n${prec || "（还没有）"}\n\n页面结构：\n${outline(spec)}`;
   try {
-    const raw = await call(JUDGE_SYSTEM, user + (ctx.screenshot ? "\n\n附图是渲染后的页面截图，以截图为准。" : ""), { maxTokens: 900, images: ctx.screenshot ? [ctx.screenshot] : undefined });
-    const j = JSON.parse(raw.slice(raw.indexOf("{"), raw.lastIndexOf("}") + 1));
+    let raw = "";
+    raw = await call(JUDGE_SYSTEM, user + (ctx.screenshot ? "\n\n附图是渲染后的页面截图，以截图为准。" : ""), { maxTokens: 1500, images: ctx.screenshot ? [ctx.screenshot] : undefined, schema: VERDICT_SCHEMA });
+    let j: any;
+    try {
+      j = parseJudge(raw);
+    } catch (e) {
+      throw new Error(`${(e as Error).message}；模型原文开头：${raw.slice(0, 160)}`);
+    }
     const scores = { ...base.scores };
     const evidence = { ...base.evidence };
     for (const c of RUBRIC) {

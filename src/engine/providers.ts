@@ -9,7 +9,11 @@
  * Anthropic calls mark the (large, stable) system prompt with cache_control so repeated calls are cheaper.
  * "mock" is a deterministic offline model for tests and demos without a key.
  */
-export type CallOpts = { images?: string[]; maxTokens?: number };
+/**
+ * schema: ask for structured output. Anthropic → a forced tool call (the API guarantees valid JSON matching the
+ * schema); OpenAI-compatible → response_format json_schema. The call then returns that JSON as a string.
+ */
+export type CallOpts = { images?: string[]; maxTokens?: number; schema?: { name: string; description: string; schema: Record<string, unknown> } };
 export type CallModel = (system: string, user: string, opts?: CallOpts) => Promise<string>;
 
 export interface ProviderConfig {
@@ -61,10 +65,16 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
           max_tokens: maxTokens,
           system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content }],
+          ...(opts.schema ? { tools: [{ name: opts.schema.name, description: opts.schema.description, input_schema: opts.schema.schema }], tool_choice: { type: "tool", name: opts.schema.name } } : {}),
         }),
       });
       if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
       const j: any = await res.json();
+      if (opts.schema) {
+        const use = j.content.find((c: any) => c.type === "tool_use");
+        if (!use) throw new Error(`模型没有按要求返回结构化结果（stop_reason: ${j.stop_reason}）`);
+        return JSON.stringify(use.input);
+      }
       return j.content.map((c: any) => c.text ?? "").join("");
     }
     if (cfg.provider === "openai") {
@@ -72,7 +82,7 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
       const res = await fetch(`${cfg.baseUrl}/chat/completions`, {
         method: "POST",
         headers: { "content-type": "application/json", authorization: `Bearer ${cfg.apiKey ?? ""}` },
-        body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, messages: [{ role: "system", content: system }, { role: "user", content }], temperature: 0.4 }),
+        body: JSON.stringify({ model: cfg.model, max_tokens: maxTokens, messages: [{ role: "system", content: system }, { role: "user", content }], temperature: 0.4, ...(opts.schema ? { response_format: { type: "json_schema", json_schema: { name: opts.schema.name, schema: opts.schema.schema } } } : {}) }),
       });
       if (!res.ok) throw new Error(`OpenAI-compatible ${res.status}: ${(await res.text()).slice(0, 300)}`);
       const j: any = await res.json();

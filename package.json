@@ -25,6 +25,7 @@
     "check:url": "python3 scripts/check_url.py",
     "index-components": "tsx scripts/index-components.ts",
     "test:custom": "tsx scripts/test/custom.test.mts",
+    "test:judge": "tsx scripts/test/judge.test.mts",
     "proof:writeback": "tsx scripts/test/writeback.proof.mts",
     "matrix": "python3 scripts/material_matrix.py"
   },
