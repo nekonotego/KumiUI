@@ -116,21 +116,22 @@ const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作�
 - 不要客气。生成器倾向于给自己高分；你要抵消这一点。只有真的无可挑剔才给 5。
 - 每个打分都要有页面里能指出的证据（哪个区块、哪句文案），不能写“整体不错”。
 - 参考“以前的人工判断”：同类需求里人不要的理由，这次出现了就要扣分。
-用 page_verdict 工具提交结果（不支持工具的模型：只输出 JSON {"scores":{...},"evidence":{...},"verdict":"keep"|"reject"}，字符串里不要用英文双引号）。`;
+只输出 JSON：{"scores":{8 项，各 1-5 的整数},"evidence":{8 项，各 0-3 条具体证据},"verdict":"keep"|"reject"}。证据里不要用英文双引号。`;
 
 const CRIT_IDS = ["hierarchy", "density", "palette", "copy", "fit", "aiTell", "a11y", "data"] as const;
-/** Forced tool-call schema: the API guarantees the reply parses and has these fields. */
+/** Structured-output schema (strict style: every object closed, every field required, no numeric bounds). */
 export const VERDICT_SCHEMA = {
   name: "page_verdict",
-  description: "Record the skeptical review of the page: a 1-5 score per criterion, evidence pointing at specific blocks or copy, and keep/reject.",
+  description: "Skeptical review of the page: a 1-5 score per criterion, evidence pointing at specific blocks or copy, and keep/reject.",
   schema: {
     type: "object",
     properties: {
-      scores: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "integer", minimum: 1, maximum: 5 }])), required: [...CRIT_IDS] },
-      evidence: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "array", items: { type: "string" }, maxItems: 3 }])) },
+      scores: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "integer" }])), required: [...CRIT_IDS], additionalProperties: false },
+      evidence: { type: "object", properties: Object.fromEntries(CRIT_IDS.map((k) => [k, { type: "array", items: { type: "string" } }])), required: [...CRIT_IDS], additionalProperties: false },
       verdict: { type: "string", enum: ["keep", "reject"] },
     },
-    required: ["scores", "verdict"],
+    required: ["scores", "evidence", "verdict"],
+    additionalProperties: false,
   },
 };
 
@@ -162,8 +163,8 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
     const scores = { ...base.scores };
     const evidence = { ...base.evidence };
     for (const c of RUBRIC) {
-      const s = Number(j.scores?.[c.id]);
-      if (s >= 1 && s <= 5) scores[c.id] = Math.min(scores[c.id], Math.round(s)); // the judge can only lower a rules score
+      const s = Math.max(1, Math.min(5, Number(j.scores?.[c.id])));
+      if (Number.isFinite(s)) scores[c.id] = Math.min(scores[c.id], Math.round(s)); // the judge can only lower a rules score
       if (Array.isArray(j.evidence?.[c.id])) evidence[c.id] = [...(evidence[c.id] ?? []), ...j.evidence[c.id].map(String).slice(0, 3)];
     }
     const v = verdictOf(scores, ctx.weights, ctx.threshold);

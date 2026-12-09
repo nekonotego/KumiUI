@@ -10,8 +10,8 @@
  * "mock" is a deterministic offline model for tests and demos without a key.
  */
 /**
- * schema: ask for structured output. Anthropic → a forced tool call (the API guarantees valid JSON matching the
- * schema); OpenAI-compatible → response_format json_schema. The call then returns that JSON as a string.
+ * schema: ask for structured output. Anthropic → output_config.format json_schema (the reply text is JSON that
+ * matches the schema); OpenAI-compatible → response_format json_schema.
  */
 export type CallOpts = { images?: string[]; maxTokens?: number; schema?: { name: string; description: string; schema: Record<string, unknown> } };
 export type CallModel = (system: string, user: string, opts?: CallOpts) => Promise<string>;
@@ -65,17 +65,13 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
           max_tokens: maxTokens,
           system: [{ type: "text", text: system, cache_control: { type: "ephemeral" } }],
           messages: [{ role: "user", content }],
-          ...(opts.schema ? { tools: [{ name: opts.schema.name, description: opts.schema.description, input_schema: opts.schema.schema }], tool_choice: { type: "tool", name: opts.schema.name } } : {}),
+          // structured output: the API constrains the reply to this JSON Schema (all current models)
+          ...(opts.schema ? { output_config: { format: { type: "json_schema", schema: opts.schema.schema } } } : {}),
         }),
       });
       if (!res.ok) throw new Error(`Anthropic ${res.status}: ${(await res.text()).slice(0, 300)}`);
       const j: any = await res.json();
-      if (opts.schema) {
-        const use = j.content.find((c: any) => c.type === "tool_use");
-        if (!use) throw new Error(`模型没有按要求返回结构化结果（stop_reason: ${j.stop_reason}）`);
-        return JSON.stringify(use.input);
-      }
-      return j.content.map((c: any) => c.text ?? "").join("");
+      return j.content.map((c: any) => (c.type === "text" ? c.text : "")).join("");
     }
     if (cfg.provider === "openai") {
       const content = images.length ? [{ type: "text", text: user }, ...images.map((d) => ({ type: "image_url", image_url: { url: `data:image/png;base64,${d}` } }))] : user;
