@@ -219,9 +219,9 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
     kids.push(
       b.el("Hero", {
         title: "AI 出的页面，先过检查再上线",
-        lead: "组UI 是给 Agent 用的组件库：页面只用目录里的组件拼，配色、无障碍、文案在出页面时就检查，改完还能导出给别的 Agent 用。",
+        lead: "不管页面是 json-render、A2UI 出的，还是 Lovable、v0 做的网址，组UI 都检查数据口径、排版、无障碍和文案，给出带改法的报告，能直接放进 CI。也自带一套过了检查的组件。",
         actions: [{ label: "连上数据试试", primary: true, icon: "upload" }, { label: "看示例", icon: "forward" }],
-        proof: "核心开源（MIT）。15 个示例页无障碍自动检查 0 违规；A2UI 导出通过 Google 官方校验。",
+        proof: "核心开源（MIT）。20 个示例页无障碍自动检查 0 违规；A2UI 导出通过 Google 官方校验。",
         covers: [
           { title: "收支", caption: "趋势、去向、月度净额", meta: "4 个组件" },
           { title: "客户", caption: "销售管道看板 + 跟进记录", meta: "5 个组件" },
@@ -275,15 +275,15 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
     // (removed in v0.12) a sample bookkeeping chart used to sit here; the model judge flagged it as off-topic on a
     // product site, which it is. Real product screens belong in the README / screenshots, not in fake data blocks.
     kids.push(
-      b.el("Section", { title: "价格", intro: "核心开源，自己部署免费。付费买的是更多组件、托管检查和团队协作。（价格为示意）" }, [
+      b.el("Section", { title: "价格", intro: "检查工具和核心组件开源，自己部署免费。付费买的是按你的判断校准的评审、团队共享的规范和行业口径。（价格为示意）" }, [
         b.el("PlanPicker", {
           yearlyLabel: "按年（省 2 个月）",
           plans: [
-            { id: "free", name: "开源", monthly: 0, features: ["全部核心组件", "规则组装和检查", "连接数据库和接口", "A2UI 导出、MCP"] },
-            { id: "team", name: "团队", monthly: 99, yearly: 990, features: ["Pro 组件和区块", "托管检查 API（无障碍 + 去 AI 味）", "共享品牌设定和人工判断记录", "回归测试基线"], recommended: true, note: "每席位" },
-            { id: "org", name: "企业", monthly: 399, yearly: 3990, features: ["私有部署", "注册自家组件成 A2UI 目录", "自定义检查规则", "审计日志"], note: "每席位，10 席起" },
+            { id: "free", name: "开源", monthly: 0, features: ["检查任何页面：json-render、A2UI、网址", "数据口径、排版规范、无障碍、文案规则", "核心组件和规则组页", "命令行和 CI 关卡"] },
+            { id: "team", name: "团队", monthly: 99, yearly: 990, features: ["按团队的“采用 / 不要”校准评审，给出一致率", "共享设计规范和回归基线", "模型评审（看截图打分）", "Pro 组件和区块"], recommended: true, note: "每席位" },
+            { id: "org", name: "企业", monthly: 399, yearly: 3990, features: ["私有部署", "行业口径包（电商、SaaS、门店）", "自定义检查规则", "审计日志"], note: "每席位，10 席起" },
           ],
-          cta: "开始使用",
+          cta: "选这个方案",
         }),
       ]),
     );

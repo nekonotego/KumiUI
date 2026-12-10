@@ -63,6 +63,44 @@ SIGNALS = r"""
 }
 """
 
+# typography measured on the rendered page (docs/设计规范.md): how many sizes, the body size, the smallest text
+# people actually read, characters per line (CJK counts 1em per char, Latin about 0.5em), and text colors
+TYPE = r"""
+() => {
+  const sizes = new Map(), colors = new Map(); let total = 0, maxLine = 0, maxWhere = '', tight = 0;
+  const sel = (el) => el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
+  for (const el of document.body.querySelectorAll('*')) {
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
+    if (!own) continue;
+    const r = el.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    if (el.closest('svg,script,style,noscript,[aria-hidden="true"]')) continue;
+    const cs = getComputedStyle(el), fs = Math.round(parseFloat(cs.fontSize) * 2) / 2, n = own.length;
+    sizes.set(fs, (sizes.get(fs) || 0) + n); colors.set(cs.color, (colors.get(cs.color) || 0) + n); total += n;
+    if (el.tagName === 'P' && el.textContent.trim().length >= 60) {
+      const cjk = (el.textContent.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length / el.textContent.length > 0.3;
+      const per = Math.round(r.width / (parseFloat(cs.fontSize) * (cjk ? 1 : 0.5)));
+      const limit = cjk ? 48 : 90;
+      if (per > limit && per / limit > maxLine / (maxWhere.startsWith('cjk') ? 48 : 90)) { maxLine = per; maxWhere = (cjk ? 'cjk ' : 'latin ') + sel(el); }
+      const lh = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize); if (lh && lh < 1.4) tight++;
+    }
+  }
+  const out = [];
+  const share = (m) => [...m.entries()].filter(([, v]) => v / total >= 0.02).sort((a, b) => b[1] - a[1]);
+  const S = share(sizes), C = share(colors);
+  const body = S.length ? S[0][0] : 0;
+  if (S.length > 8) out.push({ id: 'too-many-sizes', level: 'warn', what: `用了 ${S.length} 种字号（${S.map(([k]) => k).join(' / ')}px）`, fix: '收成 5–6 级的字号阶梯，靠大小和粗细分主次' });
+  else if (S.length > 6) out.push({ id: 'many-sizes', level: 'note', what: `用了 ${S.length} 种字号`, fix: '5–6 级通常就够了' });
+  if (body && body < 12) out.push({ id: 'body-too-small', level: 'warn', what: `正文主字号只有 ${body}px`, fix: '桌面正文 14–16px（密集工具界面最小 13px）' });
+  else if (body && body < 14) out.push({ id: 'body-small', level: 'note', what: `正文主字号 ${body}px`, fix: '工具界面 14px、官网和长文 16px 更好读' });
+  const tiny = [...sizes.entries()].filter(([k, v]) => k < 12 && v / total >= 0.05).reduce((a, [, v]) => a + v, 0);
+  if (tiny) out.push({ id: 'tiny-text', level: 'warn', what: `${Math.round(100 * tiny / total)}% 的文字小于 12px`, fix: '最小用 12px，只给时间、单位这类辅助信息' });
+  if (maxLine) out.push({ id: 'long-lines', level: 'warn', where: maxWhere.split(' ')[1], what: `段落一行约 ${maxLine} 个${maxWhere.startsWith('cjk') ? '字' : '字符'}`, fix: maxWhere.startsWith('cjk') ? '中文一行 40 字以内（最多 48）：给段落设 max-width: 40em' : '英文一行 50–75 个字符：给段落设 max-width: 65ch' });
+  if (tight) out.push({ id: 'tight-leading', level: 'note', what: `${tight} 段正文行高小于 1.4`, fix: '正文行高 1.5–1.7' });
+  if (C.length > 6) out.push({ id: 'many-text-colors', level: 'note', what: `正文用了 ${C.length} 种文字颜色`, fix: '每种底色上 3 种文字色（主、次、弱）加 1 种强调色' });
+  return { sizes: S.map(([k]) => k), body, textColors: C.length, maxLine, findings: out };
+}
+"""
+
 AXE_ZH = {
     "color-contrast": "文字和背景对比度不够", "image-alt": "图片没有替代文字", "button-name": "按钮没有名字（读屏念不出来）",
     "label": "输入框没有标签", "link-name": "链接没有名字", "html-has-lang": "页面没写语言", "document-title": "页面没有标题",
@@ -99,14 +137,16 @@ def main():
             if not _public(url): sys.exit(f"拒绝检查内网或本机地址：{url}")
         pg.goto(url, wait_until="load"); pg.wait_for_timeout(1800)
         pg.add_script_tag(path=AXE)
-        ax = pg.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help}))}""")
+        ax = pg.evaluate(r"""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help,fix:(v.nodes[0].failureSummary||'').replace(/^Fix (any|all) of the following:\s*/,'').split('\n')[0].trim(),helpUrl:v.helpUrl}))}""")
         sig = pg.evaluate(SIGNALS)
+        typ = pg.evaluate(TYPE)
         if a.shot: pg.screenshot(path=a.shot, full_page=True)
         b.close()
     a11y_nodes = sum(v["nodes"] for v in ax)
     look = [s for s in sig if s["level"] == "warn"]
     score = max(0, 100 - min(50, a11y_nodes * 4) - min(50, len(look) * 7) - min(10, (len(sig) - len(look)) * 2))
-    rep = {"url": url, "score": score, "a11y": ax, "aiLook": sig}
+    for v in ax: v["zh"] = AXE_ZH.get(v["id"], v["help"])
+    rep = {"url": url, "score": score, "a11y": ax, "aiLook": sig, "type": typ}
     if a.json: json.dump(rep, open(a.json, "w"), ensure_ascii=False, indent=1)
     print(f"\n{url}\n得分 {score}/100 · 无障碍问题 {len(ax)} 类 {a11y_nodes} 处 · AI 味信号 {len(sig)} 个\n")
     if ax:

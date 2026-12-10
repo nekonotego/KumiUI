@@ -1,0 +1,183 @@
+{
+  "root": "page-7",
+  "elements": {
+    "filterbar-1": {
+      "type": "FilterBar",
+      "props": {
+        "periods": [
+          "7d",
+          "30d",
+          "90d",
+          "all"
+        ],
+        "search": true,
+        "placeholder": "搜索订单号、商品、客户"
+      },
+      "children": []
+    },
+    "row-2": {
+      "type": "Row",
+      "props": {
+        "spans": [
+          12
+        ]
+      },
+      "children": [
+        "filterbar-1"
+      ]
+    },
+    "statgroup-3": {
+      "type": "StatGroup",
+      "props": {
+        "source": "orders",
+        "items": [
+          {
+            "label": "销售额",
+            "field": "amount",
+            "agg": "sum",
+            "format": "currency",
+            "where": {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "已完成",
+                "已发货"
+              ]
+            },
+            "metric": "ecom.gmv"
+          },
+          {
+            "label": "订单数",
+            "agg": "count",
+            "format": "integer"
+          },
+          {
+            "label": "客单价",
+            "field": "amount",
+            "agg": "avg",
+            "format": "currency",
+            "where": {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "已完成",
+                "已发货"
+              ]
+            },
+            "metric": "ecom.aov"
+          },
+          {
+            "label": "退款率",
+            "agg": "share",
+            "format": "percent",
+            "where": {
+              "field": "status",
+              "op": "in",
+              "value": [
+                "已退款"
+              ]
+            },
+            "metric": "ecom.refund_rate"
+          }
+        ]
+      },
+      "children": []
+    },
+    "row-4": {
+      "type": "Row",
+      "props": {
+        "spans": [
+          12
+        ]
+      },
+      "children": [
+        "statgroup-3"
+      ]
+    },
+    "datatable-5": {
+      "type": "DataTable",
+      "props": {
+        "title": "订单",
+        "source": "orders",
+        "columns": [
+          {
+            "field": "order_id",
+            "label": "订单号"
+          },
+          {
+            "field": "time",
+            "label": "时间",
+            "format": "date"
+          },
+          {
+            "field": "product",
+            "label": "商品"
+          },
+          {
+            "field": "customer",
+            "label": "客户"
+          },
+          {
+            "field": "channel",
+            "label": "渠道"
+          },
+          {
+            "field": "status",
+            "label": "状态",
+            "format": "status"
+          },
+          {
+            "field": "amount",
+            "label": "金额",
+            "format": "currency"
+          }
+        ],
+        "sort": {
+          "field": "time",
+          "desc": true
+        },
+        "pageSize": 20
+      },
+      "children": []
+    },
+    "row-6": {
+      "type": "Row",
+      "props": {
+        "spans": [
+          12
+        ]
+      },
+      "children": [
+        "datatable-5"
+      ]
+    },
+    "page-7": {
+      "type": "Page",
+      "props": {
+        "title": "订单",
+        "subtitle": "420 笔订单 · 用上面的筛选缩小范围 · 数据截至 2026-12-06",
+        "actions": [
+          {
+            "label": "导出"
+          },
+          {
+            "label": "批量发货",
+            "primary": true
+          }
+        ]
+      },
+      "children": [
+        "row-2",
+        "row-4",
+        "row-6"
+      ]
+    }
+  },
+  "state": {
+    "ui": {
+      "period": "all",
+      "query": "",
+      "step": 0
+    }
+  }
+}

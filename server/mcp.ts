@@ -100,6 +100,31 @@ server.registerTool(
 );
 
 server.registerTool(
+  "check",
+  {
+    description:
+      "Quality gate for any generated page. Give ONE of: spec (a json-render spec on any catalog), a2ui (A2UI 1.0 messages), or url (a live page or local HTML file, e.g. made with Lovable or v0). Returns findings (data, layout, design, accessibility, copy, AI-look) each with where + how to fix, what the page already does well, and what could not be checked. Add intent (what the page is for) to compare it with good pages of that kind.",
+    inputSchema: { spec: z.any().optional(), a2ui: z.array(z.any()).optional(), url: z.string().optional(), intent: z.string().optional() },
+  },
+  async ({ spec, a2ui, url, intent }) => {
+    const { checkSpec, checkA2UI, fromRendered, toMarkdown } = await import("../src/check/report");
+    if (spec) return text(toMarkdown(checkSpec(spec, { intent, name: "spec" })));
+    if (a2ui) return text(toMarkdown(checkA2UI(a2ui as any, { intent, name: "a2ui" })));
+    if (url) {
+      if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
+      const { execFileSync } = await import("node:child_process");
+      const { mkdtempSync, readFileSync } = await import("node:fs");
+      const { join } = await import("node:path");
+      const { tmpdir } = await import("node:os");
+      const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
+      execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--", url], { stdio: "ignore", timeout: 120_000 });
+      return text(toMarkdown(fromRendered(JSON.parse(readFileSync(out, "utf8")), url)));
+    }
+    return text({ error: "给 spec、a2ui 或 url 其中一个" });
+  },
+);
+
+server.registerTool(
   "check_url",
   { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Python + Playwright on the machine running this server.", inputSchema: { url: z.string() } },
   async ({ url }) => {

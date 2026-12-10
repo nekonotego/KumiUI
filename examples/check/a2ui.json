@@ -1,0 +1,194 @@
+[
+ {
+  "version": "1.0",
+  "createSurface": {
+   "surfaceId": "kumi-main",
+   "catalogId": "https://kumiui.dev/a2ui/catalog/v1.json"
+  }
+ },
+ {
+  "version": "1.0",
+  "updateComponents": {
+   "surfaceId": "kumi-main",
+   "components": [
+    {
+     "id": "filterbar_1",
+     "component": "FilterBar",
+     "periods": [
+      "7d",
+      "30d",
+      "90d",
+      "all"
+     ],
+     "search": true,
+     "placeholder": "搜索订单号、商品、客户"
+    },
+    {
+     "id": "row_2",
+     "component": "Row",
+     "spans": [
+      12
+     ],
+     "children": [
+      "filterbar_1"
+     ]
+    },
+    {
+     "id": "statgroup_3",
+     "component": "StatGroup",
+     "source": "orders",
+     "items": [
+      {
+       "label": "销售额",
+       "field": "amount",
+       "agg": "sum",
+       "format": "currency",
+       "where": {
+        "field": "status",
+        "op": "in",
+        "value": [
+         "已完成",
+         "已发货"
+        ]
+       },
+       "metric": "ecom.gmv"
+      },
+      {
+       "label": "订单数",
+       "agg": "count",
+       "format": "integer"
+      },
+      {
+       "label": "客单价",
+       "field": "amount",
+       "agg": "avg",
+       "format": "currency",
+       "where": {
+        "field": "status",
+        "op": "in",
+        "value": [
+         "已完成",
+         "已发货"
+        ]
+       },
+       "metric": "ecom.aov"
+      },
+      {
+       "label": "退款率",
+       "agg": "share",
+       "format": "percent",
+       "where": {
+        "field": "status",
+        "op": "in",
+        "value": [
+         "已退款"
+        ]
+       },
+       "metric": "ecom.refund_rate"
+      }
+     ]
+    },
+    {
+     "id": "row_4",
+     "component": "Row",
+     "spans": [
+      12
+     ],
+     "children": [
+      "statgroup_3"
+     ]
+    },
+    {
+     "id": "datatable_5",
+     "component": "DataTable",
+     "title": "订单",
+     "source": "orders",
+     "columns": [
+      {
+       "field": "order_id",
+       "label": "订单号"
+      },
+      {
+       "field": "time",
+       "label": "时间",
+       "format": "date"
+      },
+      {
+       "field": "product",
+       "label": "商品"
+      },
+      {
+       "field": "customer",
+       "label": "客户"
+      },
+      {
+       "field": "channel",
+       "label": "渠道"
+      },
+      {
+       "field": "status",
+       "label": "状态",
+       "format": "status"
+      },
+      {
+       "field": "amount",
+       "label": "金额",
+       "format": "currency"
+      }
+     ],
+     "sort": {
+      "field": "time",
+      "desc": true
+     },
+     "pageSize": 20
+    },
+    {
+     "id": "row_6",
+     "component": "Row",
+     "spans": [
+      12
+     ],
+     "children": [
+      "datatable_5"
+     ]
+    },
+    {
+     "id": "root",
+     "component": "Page",
+     "title": "订单",
+     "subtitle": "420 笔订单 · 用上面的筛选缩小范围 · 数据截至 2026-12-06",
+     "actions": [
+      {
+       "label": "导出"
+      },
+      {
+       "label": "批量发货",
+       "primary": true
+      }
+     ],
+     "children": [
+      "row_2",
+      "row_4",
+      "row_6"
+     ]
+    },
+    {
+     "id": "x_ext",
+     "component": "VendorChart"
+    }
+   ]
+  }
+ },
+ {
+  "version": "1.0",
+  "updateDataModel": {
+   "surfaceId": "kumi-main",
+   "path": "/ui",
+   "value": {
+    "period": "all",
+    "query": "",
+    "step": 0
+   }
+  }
+ }
+]

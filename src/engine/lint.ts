@@ -25,7 +25,7 @@ export interface Issue {
 }
 
 const EMOJI = /[\p{Extended_Pictographic}\u{1F300}-\u{1FAFF}]/u;
-const HYPE = [
+export const HYPE = [
   // zh
   "赋能", "一站式", "无缝", "全方位", "极致", "颠覆", "革命性", "智能化", "开启", "释放", "尽在掌握", "轻松搞定", "一键", "全新体验", "引领", "打造", "助力",
   // en

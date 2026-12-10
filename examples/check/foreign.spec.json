@@ -1,0 +1,9 @@
+{
+  "root": "page",
+  "elements": {
+    "page": { "type": "LandingLayout", "props": { "title": "🚀 Supercharge your workflow" }, "children": ["hero", "grid", "metric"] },
+    "hero": { "type": "GradientHero", "props": { "title": "革命性的 AI 平台，一键赋能你的团队", "cta": "Get started" } },
+    "grid": { "type": "FeatureGrid", "props": { "items": [{ "title": "✨ Seamless", "text": "Unlock your potential" }, { "title": "⚡ Fast", "text": "Blazing fast" }, { "title": "🔒 Secure", "text": "Enterprise-grade" }] } },
+    "metric": { "type": "Metric", "props": { "label": "Revenue", "value": "$1.2M" } }
+  }
+}
