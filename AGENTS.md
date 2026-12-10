@@ -31,6 +31,8 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Harness | `scripts/harness.ts`, `scripts/harness_render.py` | this file |
 | Customer components | `scripts/index-components.ts`, `src/custom/`, env `KUMI_COMPONENTS` | README v0.11 |
 | URL checker (any site) | `scripts/check_url.py`, MCP `check_url` | README v0.11 |
+| Auto-fix for local HTML | `scripts/fix_html.py`, `check --fix` | `docs/检查关卡.md` |
+| Web page check (upload) | `src/views/GateView.tsx`, `/api/gate/check`, `server/pages.ts` | `docs/检查关卡.md` |
 | Style presets (material/surface/motion) | `src/theme/surface.ts` | README v0.11 |
 | Form write-back | `server/sources.ts` `writeForm`, route `/api/forms/:source/:form` | `kumi.sources.example.json` |
 | Public split | `scripts/split-public.mjs` | private docs |
@@ -43,6 +45,8 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - Every interactive component: keyboard reachable, visible focus, labelled for screen readers. Scroll regions get `tabIndex={0}` + `role="region"` + label.
 - Motion respects `prefers-reduced-motion`. Glass/frosted surfaces only on floating layers (nav, overlays, popovers), never on content cards, and must keep 4.5:1 text contrast; fallback when `backdrop-filter` is unsupported or `prefers-reduced-transparency`.
 - Every `/api` route goes through the access guard in `server/app.ts` (local-only by default, `KUMI_ACCESS_TOKEN` otherwise); only `/api/status` and the key-checked `/api/v1/*` are outside it. Never add a route before the guard or exempt one; `npm run test:security` must pass.
+- Uploaded pages only ever run with `--sandbox` (fake origin + CSP: no fetch/XHR/WebSocket/frames, public-internet assets only). Never load an upload from file:// or fetch a URL on the server's behalf.
+- `--fix` never writes over the input file and never changes a page that has no findings (`npm run test:fix`).
 - Secrets live only in `.env` / Worker secrets. Connectors read-only. The browser never sends URLs, headers or queries to the server (no SSRF surface).
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.

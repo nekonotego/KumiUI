@@ -11,13 +11,14 @@
 
 <p align="center"><img src="docs/images/app-screens.webp" width="860" alt="组UI 生成的多屏应用：侧栏切换订单屏，统计和订单表"></p>
 
-> **English:** KumiUI is a quality gate for AI-generated pages: one command checks a json-render spec (any catalog), A2UI 1.0 messages, or any URL (Lovable, v0, hand-written) for data definitions, typography, WCAG 2.2 AA (including a real keyboard and dialog walk: focus moved into popups, Esc, expanded state, mouse-only controls), copy and the usual "AI-made look", and writes a report with a fix for every finding — usable in CI and from MCP clients. It also ships a component catalog + page composer for AI agents. Agents can only assemble pages from registered components (yours or ours), every page is checked for WCAG 2.2 AA and the usual "AI-made look" before it ships, edits are structural and never cost model credits, and pages export as Google A2UI 1.0 (validated with the official `@a2ui/web_core`). MIT.
+> **English:** KumiUI is a quality gate for AI-generated pages: one command checks a json-render spec (any catalog), A2UI 1.0 messages, or any URL (Lovable, v0, hand-written) for data definitions, typography, WCAG 2.2 AA (including a real keyboard and dialog walk: focus moved into popups, Esc, expanded state, mouse-only controls), copy and the usual "AI-made look", and writes a report with a fix for every finding (`--fix` writes a fixed copy of local HTML and re-checks it; the app's “检查页面” does the same without a terminal) — usable in CI and from MCP clients. It also ships a component catalog + page composer for AI agents. Agents can only assemble pages from registered components (yours or ours), every page is checked for WCAG 2.2 AA and the usual "AI-made look" before it ships, edits are structural and never cost model credits, and pages export as Google A2UI 1.0 (validated with the official `@a2ui/web_core`). MIT.
 
 ## 一个命令检查任何页面
 
 ```bash
 npm run check -- https://your-site.example --md report.md       # Lovable、v0 或自己写的网页
 npm run check -- https://your-site.example --html report.html --lang en   # 带截图的单文件报告，中/英/日
+npm run check -- page.html --fix                                  # 写出改好的副本 + 改动清单，改完再查一遍
 npm run check -- page.spec.json --intent "给老板看的周报"          # json-render 页面（任何组件目录）
 npm run check -- a2ui-messages.json                              # A2UI 1.0 消息
 ```

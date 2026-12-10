@@ -7,6 +7,7 @@ import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
 import { createApp } from "./app";
+import { pageRunner } from "./pages";
 import { sqliteStore } from "./store";
 
 if (existsSync(".env")) process.loadEnvFile(".env");
@@ -17,7 +18,7 @@ const root = new Hono();
 const hostname = process.env.KUMI_HOST ?? "127.0.0.1";
 const local = ["127.0.0.1", "localhost", "::1"].includes(hostname);
 if (!local && !process.env.KUMI_ACCESS_TOKEN) console.warn(`注意：服务对网络开放（${hostname}），但没有设置 KUMI_ACCESS_TOKEN，除 /api/status 外的接口都会拒绝。`);
-root.route("/", createApp({ store, env: { ...process.env, KUMI_LOCAL: local ? "1" : "" } }));
+root.route("/", createApp({ store, env: { ...process.env, KUMI_LOCAL: local ? "1" : "" }, pages: pageRunner() }));
 root.use("/*", serveStatic({ root: "./dist" }));
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: root.fetch, port, hostname });

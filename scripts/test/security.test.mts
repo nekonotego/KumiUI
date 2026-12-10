@@ -37,6 +37,7 @@ const judgment = { method: "POST", body: JSON.stringify({ intent: "x", decision:
   ok((await call("/api/projects/abc", { method: "DELETE" })).status === 403, "对外开放且没设口令：删项目被拒绝");
   ok((await call("/api/connectors")).status === 403, "对外开放且没设口令：读数据源被拒绝");
   ok((await call("/api/evaluate", { method: "POST", body: "{}" })).status === 403, "对外开放且没设口令：调用模型评审被拒绝");
+  ok((await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: "<html><body><p>x</p></body></html>" }) })).status === 403, "对外开放且没设口令：上传页面检查被拒绝");
   ok((await call("/api/status")).status === 200, "健康检查 /api/status 始终可用");
 }
 
@@ -45,6 +46,7 @@ const judgment = { method: "POST", body: JSON.stringify({ intent: "x", decision:
   const call = await make({ KUMI_ACCESS_TOKEN: "s3cret-token", KUMI_LOCAL: "1" });
   ok((await call("/api/projects")).status === 401, "设了口令：不带口令被拒绝");
   ok((await call("/api/projects", { headers: { "x-kumi-token": "wrong" } })).status === 401, "设了口令：口令错误被拒绝");
+  ok((await call("/api/gate/check", { method: "POST", body: "{}" })).status === 401, "设了口令：上传页面检查不带口令被拒绝");
   ok((await call("/api/projects", { headers: { "x-kumi-token": "s3cret-token" } })).status === 200, "设了口令：口令正确可以访问");
   ok((await call("/api/projects", { headers: { authorization: "Bearer s3cret-token" } })).status === 200, "设了口令：也接受 Authorization: Bearer");
 }

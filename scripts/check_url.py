@@ -454,11 +454,15 @@ AXE_NAME = {
  "zh": {"color-contrast": "文字和背景对比度不够", "image-alt": "图片没有替代文字", "button-name": "按钮没有名字（读屏念不出来）", "label": "输入框没有标签",
         "select-name": "下拉框没有标签", "link-name": "链接没有名字", "html-has-lang": "页面没写语言", "document-title": "页面没有标题", "region": "内容不在地标区域里",
         "target-size": "点按区域太小（小于 24px）", "heading-order": "标题层级跳级", "landmark-one-main": "缺少 main 区域", "page-has-heading-one": "没有一级标题",
-        "scrollable-region-focusable": "可滚动区域键盘进不去", "bypass": "没有“跳到正文”的方式", "list": "列表结构不对", "listitem": "列表项不在列表里"},
+        "scrollable-region-focusable": "可滚动区域键盘进不去", "bypass": "没有“跳到正文”的方式", "list": "列表结构不对", "listitem": "列表项不在列表里",
+        "label-content-name-mismatch": "按钮上看得见的文字不在它的读屏名字里（语音控制会找不到）", "aria-dialog-name": "弹窗没有名字", "nested-interactive": "可点的东西套在另一个可点的东西里",
+        "link-in-text-block": "正文里的链接只靠颜色区分", "frame-title": "内嵌框架没有标题", "duplicate-id-aria": "被引用的 id 重复了"},
  "ja": {"color-contrast": "文字と背景のコントラスト不足", "image-alt": "画像に代替テキストがない", "button-name": "ボタンに名前がない（読み上げられない）", "label": "入力欄にラベルがない",
         "select-name": "セレクトにラベルがない", "link-name": "リンクに名前がない", "html-has-lang": "ページの言語が指定されていない", "document-title": "ページにタイトルがない", "region": "ランドマークの外にある内容",
         "target-size": "タップ領域が小さい（24px 未満）", "heading-order": "見出しレベルが飛んでいる", "landmark-one-main": "main 領域がない", "page-has-heading-one": "h1 がない",
-        "scrollable-region-focusable": "スクロール領域にキーボードで入れない", "bypass": "本文へスキップする手段がない", "list": "リスト構造が正しくない", "listitem": "リスト項目がリストの外にある"},
+        "scrollable-region-focusable": "スクロール領域にキーボードで入れない", "bypass": "本文へスキップする手段がない", "list": "リスト構造が正しくない", "listitem": "リスト項目がリストの外にある",
+        "label-content-name-mismatch": "ボタンの表示文字が読み上げ名に含まれていない（音声操作で見つからない）", "aria-dialog-name": "ダイアログに名前がない", "nested-interactive": "操作できる要素の中に別の操作できる要素がある",
+        "link-in-text-block": "本文中のリンクが色だけで区別されている", "frame-title": "iframe にタイトルがない", "duplicate-id-aria": "参照されている id が重複している"},
 }
 AXE_FIX = {
  "en": {"color-contrast": "Raise the contrast between text and background to at least 4.5:1 (3:1 for large text)", "image-alt": "Give the img an alt that says what it shows; use alt=\"\" for decoration",
@@ -471,12 +475,16 @@ AXE_FIX = {
         "label": "给输入框配 <label for>，或加 aria-label；占位文字不能代替标签", "select-name": "给下拉框配 <label for>", "link-name": "给链接加文字或 aria-label",
         "html-has-lang": "<html lang=\"zh-CN\">（日文 ja、英文 en）", "scrollable-region-focusable": "给可滚动区域加 tabindex=\"0\"、role=\"region\" 和 aria-label",
         "target-size": "点按区域至少 24×24px", "bypass": "在页首加“跳到正文”链接，或用 <main> 标出正文", "region": "把内容放进 header / main / footer 等地标里",
-        "heading-order": "标题不要跳级（h2 下面接 h3，不要直接 h4）", "landmark-one-main": "用 <main> 包住正文", "page-has-heading-one": "每页一个 <h1>"},
+        "heading-order": "标题不要跳级（h2 下面接 h3，不要直接 h4）", "landmark-one-main": "用 <main> 包住正文", "page-has-heading-one": "每页一个 <h1>",
+        "label-content-name-mismatch": "让 aria-label 以看得见的文字开头，或者去掉 aria-label", "aria-dialog-name": "用 aria-labelledby 指向弹窗标题", "nested-interactive": "把里面的按钮或链接移出来",
+        "link-in-text-block": "给正文里的链接加下划线", "frame-title": "给 iframe 加 title", "duplicate-id-aria": "每个 id 只用一次"},
  "ja": {"color-contrast": "コントラストを 4.5:1 以上に（大きな文字は 3:1）", "image-alt": "img に alt を書く。装飾画像は alt=\"\"", "button-name": "ボタンに文字か aria-label を付ける",
         "label": "入力欄に <label for> か aria-label を付ける。プレースホルダーはラベルの代わりにならない", "select-name": "セレクトに <label for> を付ける", "link-name": "リンクに文字か aria-label を付ける",
         "html-has-lang": "<html lang> でページの言語を指定（日本語なら ja、英語なら en）", "scrollable-region-focusable": "スクロール領域に tabindex=\"0\"・role=\"region\"・aria-label を付ける",
         "target-size": "タップ領域を 24×24px 以上に", "bypass": "先頭に「本文へスキップ」リンクを置くか、<main> で本文を示す", "region": "内容を header / main / footer などのランドマークに入れる",
-        "heading-order": "見出しレベルを飛ばさない（h2 の次は h3）", "landmark-one-main": "本文を <main> で囲む", "page-has-heading-one": "ページに h1 を1つ"},
+        "heading-order": "見出しレベルを飛ばさない（h2 の次は h3）", "landmark-one-main": "本文を <main> で囲む", "page-has-heading-one": "ページに h1 を1つ",
+        "label-content-name-mismatch": "aria-label を表示中の文字で始めるか、aria-label を外す", "aria-dialog-name": "aria-labelledby でダイアログの見出しを指す", "nested-interactive": "内側のボタンやリンクを外に出す",
+        "link-in-text-block": "本文中のリンクに下線を付ける", "frame-title": "iframe に title を付ける", "duplicate-id-aria": "id は1つにつき1回だけ使う"},
 }
 
 # WCAG success criteria for our own checks (axe findings carry their own tags)
@@ -522,6 +530,7 @@ AXE_RUN = r"""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',valu
 # ── interaction pass: actually press Tab, open menus and dialogs, press Esc ─────────────────────────────────────
 # axe reads the page as it is; many of the failures people hit (focus left behind an open popup, a menu button
 # that never says it is open, a card you can only click with a mouse) only show up when you operate the page.
+PATH_JS = r"""(el) => { const p = []; for (let e = el; e && e.parentElement; e = e.parentElement) p.unshift([e.tagName.toLowerCase(), [...e.parentElement.children].indexOf(e)]); return p; }"""
 SEL_JS = r"""(el) => { if (!el || el === document.body || el === document.documentElement) return 'body';
   let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.');
   const t = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24); return t ? `${s} "${t}"` : s; }"""
@@ -551,7 +560,8 @@ STATIC_KEYS = r"""() => {
     if (e.querySelector(focusable)) return false;   // a card that contains its own link/button is fine
     const r = e.getBoundingClientRect(); return r.width > 8 && r.height > 8;
   });
-  if (clickOnly.length) out.push({ id: 'click-only', level: 'error', where: sel(clickOnly[0]), a: { n: clickOnly.length } });
+  const path = """ + PATH_JS + r""";
+  if (clickOnly.length) out.push({ id: 'click-only', level: 'error', where: sel(clickOnly[0]), a: { n: clickOnly.length }, fx: { els: clickOnly.map((e) => ({ path: path(e), onclick: e.getAttribute('onclick') || '' })) } });
   // struck-through old price: a screen reader reads both prices the same way
   const price = /[$€£¥￥₩]\s?\d|\d\s?(円|元|€|USD|EUR|JPY)/;
   const struck = [...document.body.querySelectorAll('*')].filter((e) => {
@@ -561,7 +571,7 @@ STATIC_KEYS = r"""() => {
     const ctx = (e.closest('del,s,strike') || e).parentElement;
     return !/(原价|原價|定価|通常|was|regular|original|before|before price|former|元の価格|セール前)/i.test((ctx && ctx.textContent) + ' ' + (e.getAttribute('aria-label') || ''));
   });
-  if (struck.length) out.push({ id: 'struck-price', level: 'warn', where: sel(struck[0]), a: { n: struck.length } });
+  if (struck.length) out.push({ id: 'struck-price', level: 'warn', where: sel(struck[0]), a: { n: struck.length }, fx: { els: struck.map((e) => path(e.closest('del,s,strike') || e)) } });
   return out; }"""
 
 # large fixed/absolute layers that cover the page, plus anything that says it is a dialog
@@ -584,7 +594,10 @@ OVERLAY_INFO = r"""() => { const sel = """ + SEL_JS + r""";
   const o = ovs.map((e) => e.querySelector('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]') || e)[0]; if (!o) return null;
   const role = o.matches('dialog,[role=dialog],[role=alertdialog]') || o.getAttribute('aria-modal') === 'true';
   const lb = o.getAttribute('aria-labelledby'); const named = !!(o.getAttribute('aria-label') || (lb && document.getElementById(lb) && document.getElementById(lb).textContent.trim()) || o.getAttribute('title'));
-  return { sel: sel(o), role, named, focusInside: o.contains(document.activeElement), visible: true }; }"""
+  const path = """ + PATH_JS + r""";
+  const h = o.querySelector('h1,h2,h3,h4,h5,h6,legend,[role=heading]');
+  const close = [...o.querySelectorAll('button,[role=button],a')].find((b) => /^(close|dismiss|cancel|no thanks|×|✕|✖|x|关闭|關閉|取消|閉じる|キャンセル)$/i.test(((b.getAttribute('aria-label') || b.textContent) || '').trim()));
+  return { sel: sel(o), role, named, focusInside: o.contains(document.activeElement), visible: true, fx: { dlg: path(o), heading: h ? path(h) : null, close: close ? path(close) : null } }; }"""
 
 OPEN_HINT = re.compile(r"(menu|nav|cart|bag|basket|filter|size|guide|open|more|account|search|setting|share|newsletter|language|☰|≡|⋯|…|メニュー|カート|絞り込み|設定|検索|もっと|共有|菜单|购物车|筛选|设置|搜索|更多|分享)", re.I)
 DANGER = re.compile(r"(delete|remove|pay|buy|checkout|order|submit|send|sign ?out|log ?out|confirm|削除|購入|注文|送信|ログアウト|确认|删除|购买|支付|下单|提交|发送|退出)", re.I)
@@ -612,6 +625,7 @@ APPEARED = r"""(ti) => { const t = document.querySelector(`[data-kumi-t="${ti}"]
   // a menu opens next to its button (or is the element the button controls); things far away are the page changing by itself
   const near = top.filter((e) => { if (ctl && (ctl === e || ctl.contains(e) || e.contains(ctl))) return true; if (!tr) return false; const r = e.getBoundingClientRect();
     const dx = Math.max(r.left - tr.right, tr.left - r.right, 0), dy = Math.max(r.top - tr.bottom, tr.top - r.bottom, 0); return Math.hypot(dx, dy) < 160; });
+  if (window.__kumiWantPath) { const path = """ + PATH_JS + """; const big = near.sort((a, b) => b.getBoundingClientRect().width * b.getBoundingClientRect().height - a.getBoundingClientRect().width * a.getBoundingClientRect().height)[0]; return big ? path(big) : null; }
   return near.length; }"""
 
 HIDE_PRE = r"""() => { document.querySelectorAll('[data-kumi-ov]').forEach((e) => { e.style.setProperty('display', 'none', 'important'); e.removeAttribute('data-kumi-ov'); }); }"""
@@ -619,20 +633,20 @@ HIDE_PRE = r"""() => { document.querySelectorAll('[data-kumi-ov]').forEach((e) =
 def interact(open_page):
     """returns findings in the probe format ({id, level, where, a})"""
     out, seen = [], set()
-    def add(fid, level, where, a=None):
+    def add(fid, level, where, a=None, fx=None):
         if (fid, where) in seen: return   # same problem on another popup still counts: it is another place to fix
-        seen.add((fid, where)); out.append({"id": fid, "level": level, "where": where, "a": a or {}})
+        seen.add((fid, where)); out.append({"id": fid, "level": level, "where": where, "a": a or {}, **({"fx": fx} if fx else {})})
     pg = open_page()
     out += pg.evaluate(STATIC_KEYS); seen.update((f["id"], f["where"]) for f in out)
     # a popup that opens by itself (newsletter, cookie wall)
     if pg.evaluate(OVERLAYS, True):
         info = pg.evaluate(OVERLAY_INFO)
         if info:
-            if not info["role"]: add("dialog-role", "error", info["sel"])
-            elif not info["named"]: add("dialog-name", "warn", info["sel"])
-            if not info["focusInside"]: add("dialog-focus", "error", info["sel"])
+            if not info["role"]: add("dialog-role", "error", info["sel"], fx=info["fx"])
+            elif not info["named"]: add("dialog-name", "warn", info["sel"], fx=info["fx"])
+            if not info["focusInside"]: add("dialog-focus", "error", info["sel"], fx=info["fx"])
             pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
-            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", info["sel"])
+            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", info["sel"], fx=info["fx"])
         pg = open_page()   # start clean for the keyboard walk
     def clean(pg):
         # a popup that opened by itself has been reported above; set it aside so the page under it gets tested
@@ -665,6 +679,7 @@ def interact(open_page):
         loc = pg.locator(f'[data-kumi-t="{t["i"]}"]')
         if not loc.count(): continue
         exp0 = loc.get_attribute("aria-expanded")
+        tpath = pg.evaluate("(el) => { const p = []; for (let e = el; e && e.parentElement; e = e.parentElement) p.unshift([e.tagName.toLowerCase(), [...e.parentElement.children].indexOf(e)]); return p; }", loc.element_handle())
         u0 = pg.url
         # focus first and let focus tooltips and running animations settle, so only what Enter opens counts
         def settled():
@@ -685,25 +700,27 @@ def interact(open_page):
                 loc.click(timeout=1500, no_wait_after=True); pg.wait_for_timeout(350)
             except Exception: continue
             if pg.evaluate(APPEARED, t["i"]) == 0: continue
-            add("mouse-only", "error", t["sel"])
+            add("mouse-only", "error", t["sel"], fx={"btn": tpath})
         if pg.url.split("#")[0] != u0.split("#")[0]: continue   # it navigated away: not a menu
         if pg.evaluate(VANISHED) > 0.2: continue                 # it swapped the view (tabs, app navigation): not a menu
         modal = pg.evaluate(OVERLAYS, True) and pg.evaluate(OVERLAY_INFO)
         if modal:
-            if not modal["role"]: add("dialog-role", "error", modal["sel"])
-            elif not modal["named"]: add("dialog-name", "warn", modal["sel"])
-            if not modal["focusInside"]: add("dialog-focus", "error", modal["sel"])
+            if not modal["role"]: add("dialog-role", "error", modal["sel"], fx=modal["fx"])
+            elif not modal["named"]: add("dialog-name", "warn", modal["sel"], fx=modal["fx"])
+            if not modal["focusInside"]: add("dialog-focus", "error", modal["sel"], fx=modal["fx"])
             else:
                 for _ in range(12):
                     pg.keyboard.press("Tab")
                     f = pg.evaluate(FOCUS_NOW)
-                    if f and not f["inOverlay"]: add("dialog-leak", "error", modal["sel"]); break
+                    if f and not f["inOverlay"]: add("dialog-leak", "error", modal["sel"], fx=modal["fx"]); break
             pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
-            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", modal["sel"])
-            elif pg.evaluate("() => !!document.activeElement && document.activeElement.getAttribute('data-kumi-t')") != str(t["i"]): add("dialog-return", "warn", modal["sel"])
+            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", modal["sel"], fx=modal["fx"])
+            elif pg.evaluate("() => !!document.activeElement && document.activeElement.getAttribute('data-kumi-t')") != str(t["i"]): add("dialog-return", "warn", modal["sel"], fx=modal["fx"])
         else:
             exp1 = loc.get_attribute("aria-expanded")
-            if exp1 != "true" or exp0 == exp1: add("no-expanded", "warn", t["sel"], {"text": t["text"]})
+            if exp1 != "true" or exp0 == exp1:
+                pg.evaluate("() => { window.__kumiWantPath = true; }"); tgt = pg.evaluate(APPEARED, t["i"]); pg.evaluate("() => { window.__kumiWantPath = false; }")
+                add("no-expanded", "warn", t["sel"], {"text": t["text"]}, fx={"btn": tpath, "tgt": tgt})
     return out
 
 def fmt(lang, fid, args):
@@ -711,18 +728,28 @@ def fmt(lang, fid, args):
     try: return what.format(**args), fix.format(**args)
     except (KeyError, IndexError): return what, fix
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
-    ap.add_argument("--lang", choices=["zh", "en", "ja"], default="zh"); ap.add_argument("--no-mobile", action="store_true"); ap.add_argument("--no-interact", action="store_true")
-    a = ap.parse_args()
-    L = a.lang
-    url = a.target if "://" in a.target else "file://" + os.path.abspath(a.target)
+SANDBOX_URL = "https://upload.kumi.invalid/page.html"
+# an uploaded page may run scripts: no fetch / XHR / WebSocket / workers / frames, and every resource it pulls in
+# (images, CSS, fonts) must come from the public internet; nothing on this machine or its network is reachable
+SANDBOX_CSP = "default-src 'none'; img-src https: data: blob:; style-src https: 'unsafe-inline'; font-src https: data:; script-src 'unsafe-inline' https:; media-src https: data:; connect-src 'none'; frame-src 'none'; worker-src 'none'; form-action 'none'"
+
+def sandbox_route(content):
+    def handle(route):
+        u = route.request.url
+        if u.split("#")[0] == SANDBOX_URL: route.fulfill(status=200, body=content, headers={"content-type": "text/html; charset=utf-8", "content-security-policy": SANDBOX_CSP})
+        elif _public(u): route.continue_()
+        else: route.abort()
+    return handle
+
+def collect(target, L="zh", width=1440, no_mobile=False, no_interact=False, shot=None, sandbox=False):
+    """run every check on one page and return the report dict (findings keep their "fx" fix hints)"""
+    url = target if "://" in target else "file://" + os.path.abspath(target)
     scheme = url.split("://", 1)[0].lower()
     # web pages and local files only; KUMI_URLCHECK_PUBLIC_ONLY=1 (set this whenever the checker is reachable by
     # other people) also refuses local files and every request to a private, loopback or link-local address,
     # including redirects and sub-resources
     public_only = os.environ.get("KUMI_URLCHECK_PUBLIC_ONLY") == "1"
+    if sandbox and scheme != "file": sys.exit("--sandbox 只用于上传的本机文件")
     if scheme not in ("http", "https", "file") or (public_only and scheme == "file"):
         sys.exit(f"只检查 http(s) 网页{'' if public_only else '或本机 HTML 文件'}：{url}")
     year = datetime.date.today().year
@@ -732,23 +759,25 @@ def main():
             pg = b.new_page(viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile)
             if public_only:
                 pg.route("**/*", lambda route: route.abort() if not _public(route.request.url) else route.continue_())
-            pg.goto(url, wait_until="load"); pg.wait_for_timeout(1500)
+            elif sandbox:
+                pg.route("**/*", sandbox_route(open(target, encoding="utf-8", errors="replace").read()))
+            pg.goto(SANDBOX_URL if sandbox else url, wait_until="load"); pg.wait_for_timeout(1500)
             return pg
         if public_only and not _public(url): sys.exit(f"拒绝检查内网或本机地址：{url}")
-        pg = open_page(a.width, 900)
+        pg = open_page(width, 900)
         pg.add_script_tag(path=AXE)
         axr = pg.evaluate(AXE_RUN)
         probe = pg.evaluate(PROBE, year)
         typ = pg.evaluate(TYPE)
-        if a.shot: pg.screenshot(path=a.shot, full_page=True, type="jpeg", quality=60)
-        mob = [] if a.no_mobile else open_page(390, 844, True).evaluate(MOBILE)
-        if not a.no_mobile:
+        if shot: pg.screenshot(path=shot, full_page=True, type="jpeg", quality=60)
+        mob = [] if no_mobile else open_page(390, 844, True).evaluate(MOBILE)
+        if not no_mobile:
             tab = open_page(820, 1180).evaluate("""() => { const W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= W + 2) return [];
               const w = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
               const s = w ? w.tagName.toLowerCase() + (w.id ? '#' + w.id : w.classList.length ? '.' + [...w.classList].slice(0, 2).join('.') : '') : 'body';
               return [{ id: 'h-overflow-tablet', level: 'error', where: s, a: { w: document.documentElement.scrollWidth, vw: W } }]; }""")
             mob += [f for f in tab if not any(m["id"] == "h-overflow" for m in mob)]
-        keys = [] if a.no_interact else interact(lambda: open_page(a.width, 900))
+        keys = [] if no_interact else interact(lambda: open_page(width, 900))
         b.close()
 
     ax = []
@@ -762,7 +791,7 @@ def main():
     findings = []
     def push(f, group):
         what, fix = fmt(L, f["id"], f.get("a", {}))
-        findings.append({"id": f["id"], "group": group, "level": f["level"], "where": f.get("where", "page"), "what": what, "fix": fix, "standards": standards(OWN_SC.get(f["id"], []))})
+        findings.append({"id": f["id"], "group": group, "level": f["level"], "where": f.get("where", "page"), "what": what, "fix": fix, "standards": standards(OWN_SC.get(f["id"], [])), **({"fx": f["fx"]} if f.get("fx") else {})})
     for f in probe: push(f, "look" if f["id"] in ("gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "purple", "all-centered", "default-font") else "page")
     for f in typ["findings"]: push(f, "type")
     for f in mob: push(f, "mobile")
@@ -772,7 +801,18 @@ def main():
     a11y_nodes = sum(v["nodes"] for v in ax)
     errs = sum(1 for f in findings if f["level"] == "error")
     score = max(0, 100 - min(50, a11y_nodes * 4) - min(40, errs * 8) - min(30, sum(1 for f in findings if f["level"] == "warn") * 3))
-    rep = {"url": url, "lang": L, "score": score, "a11y": ax, "findings": findings, "type": {k: typ[k] for k in ("sizes", "body", "textColors", "maxLine")}, "mobileChecked": not a.no_mobile, "interactChecked": not a.no_interact}
+    rep = {"url": url, "lang": L, "score": score, "a11y": ax, "findings": findings, "type": {k: typ[k] for k in ("sizes", "body", "textColors", "maxLine")}, "mobileChecked": not no_mobile, "interactChecked": not no_interact}
+    return rep
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
+    ap.add_argument("--lang", choices=["zh", "en", "ja"], default="zh"); ap.add_argument("--no-mobile", action="store_true"); ap.add_argument("--no-interact", action="store_true"); ap.add_argument("--sandbox", action="store_true")
+    a = ap.parse_args()
+    L = a.lang
+    rep = collect(a.target, L, a.width, a.no_mobile, a.no_interact, a.shot, a.sandbox)
+    url, score, ax, findings = rep["url"], rep["score"], rep["a11y"], rep["findings"]
+    a11y_nodes = sum(v["nodes"] for v in ax)
     if a.json: json.dump(rep, open(a.json, "w"), ensure_ascii=False, indent=1)
     print(f"\n{url}\nscore {score}/100 · a11y {len(ax)} / {a11y_nodes} · findings {len(findings)}\n")
     for v in ax: print(f"  ✗ {v['name']} × {v['nodes']}   {v['where']}")

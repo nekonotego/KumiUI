@@ -26,3 +26,5 @@ jobs:
           python -m playwright install --with-deps chromium
           (cd dist && python -m http.server 4173 &) && sleep 2
           npm run harness -- --render
+      - name: auto-fix regression (uses the browser installed above)
+        run: npm run test:fix

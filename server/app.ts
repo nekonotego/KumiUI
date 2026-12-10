@@ -25,12 +25,19 @@ import { CONNECTORS } from "./connectors";
 import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefused } from "./sources";
 import { samples } from "../src/data/samples";
 import type { Store } from "./store";
+import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toMarkdown, type Lang } from "../src/check/report";
+
+/** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
+export type PageRunner = {
+  check(html: string, lang: Lang): Promise<{ rep: any; shot?: string }>;
+  fix(html: string, lang: Lang): Promise<{ fixed: string; diff: string; done: string[]; before: any; after: any; left: any[]; afterRep: any }>;
+};
 
 type Env = Record<string, string | undefined>;
 const lean = (s: Spec) => ({ ...s, state: { ...(s.state ?? {}), data: undefined } });
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function createApp(opts: { store: Store; env: Env }) {
+export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) {
   const { store, env } = opts;
   const model = () => {
     const cfg = fromEnv(env);
@@ -120,6 +127,45 @@ export function createApp(opts: { store: Store; env: Env }) {
     const before = withData(b.spec, data);
     const r = fixAll(before, b.intent ?? "", undefined, data);
     return c.json({ spec: lean(r.spec), applied: r.applied, effects: consequences(before, r.spec, b.intent ?? ""), score: coach(r.spec, b.intent ?? "", undefined, data).score });
+  });
+
+  /* ── quality gate for people who don't use a terminal: paste or upload, get the report and a fixed copy ──────
+   * Behind the access guard like every /api route. Pages are uploaded, never fetched by URL (the browser sends
+   * no URLs to the server). Uploaded HTML runs in a locked-down browser: served from a fake origin with a CSP that
+   * forbids fetch / XHR / WebSocket / frames, and only public-internet images, styles and fonts may load. */
+  const MAX = 2_000_000;
+  app.post("/gate/check", async (c) => {
+    const b = await c.req.json<any>().catch(() => null);
+    const content = typeof b?.content === "string" ? b.content : "";
+    const lang: Lang = ["zh", "en", "ja"].includes(b?.lang) ? b.lang : "zh";
+    const name = String(b?.name ?? "page").replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 80) || "page";
+    if (!content.trim()) return c.json({ error: "没有内容：上传一个 .html 或 .json 文件，或者粘贴进来" }, 400);
+    if (content.length > MAX) return c.json({ error: "文件太大（上限 2 MB）" }, 413);
+    let json: any = null;
+    try { json = JSON.parse(content); } catch { /* not JSON: treat as HTML */ }
+    if (json !== null) {
+      const kind = detect(json);
+      if (!kind) return c.json({ error: "认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组" }, 400);
+      const report = kind === "spec" ? checkSpec(json, { intent: b?.intent, name, lang }) : checkA2UI(json, { intent: b?.intent, name, lang });
+      let fixed: any;
+      if (b?.fix && kind === "spec") {
+        const r = fixAll(json, b?.intent ?? "", undefined, json.state?.data ?? samples);
+        const after = checkSpec(r.spec, { intent: b?.intent, name, lang });
+        fixed = { content: JSON.stringify(r.spec, null, 2), ext: "json", done: r.applied.map((x: any) => x.label ?? x.title ?? String(x)), before: report.summary, after: after.summary, afterReport: after, afterHtml: toHTML(after) };
+      }
+      return c.json({ report, html: toHTML(report), md: toMarkdown(report), fixed });
+    }
+    if (!/<(html|body|div|main|section|p|h1|!doctype)/i.test(content)) return c.json({ error: "看起来不是 HTML 页面" }, 400);
+    if (!opts.pages) return c.json({ error: "这台服务器上没有浏览器检查（Cloudflare Workers 不支持）。请用本机或 Docker 版：npm run server" }, 501);
+    const { rep, shot } = await opts.pages.check(content, lang);
+    const report = fromRendered(rep, name, shot);
+    let fixed: any;
+    if (b?.fix) {
+      const f = await opts.pages.fix(content, lang);
+      const after = fromRendered(f.afterRep, name);
+      fixed = { content: f.fixed, ext: "html", diff: f.diff, done: f.done, left: f.left, before: report.summary, after: after.summary, afterReport: after, afterHtml: toHTML(after) };
+    }
+    return c.json({ report, html: toHTML(report), md: toMarkdown(report), fixed });
   });
 
   app.get("/v1/usage", async (c) => {

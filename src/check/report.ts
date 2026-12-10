@@ -17,7 +17,8 @@ import { defs } from "../catalog/defs";
  * What the gate can do today, in the persona study's vocabulary (examples/personas/personas.json "_needs").
  * Keep this honest: the study counts a need as met only when it is listed here.
  */
-export const CAPABILITIES = ["report-zh", "report-en", "report-ja", "ci", "foreign-spec", "a2ui", "priority", "mobile", "standards", "share", "data", "placeholder", "forms"];
+// "no-cli" is not listed: the web page exists (GateView), but someone still has to host it before non-terminal users can open it
+export const CAPABILITIES = ["report-zh", "report-en", "report-ja", "ci", "foreign-spec", "a2ui", "priority", "mobile", "standards", "share", "data", "placeholder", "forms", "autofix"];
 
 export type Lang = "zh" | "en" | "ja";
 export type Category = "data" | "a11y" | "mobile" | "content" | "copy" | "design" | "layout" | "aiTell" | "structure" | "pattern";

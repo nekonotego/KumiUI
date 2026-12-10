@@ -25,6 +25,7 @@ import { MotionRoot } from "./components/motion";
 import { Editor } from "./editor/Editor";
 import { Review } from "./views/Review";
 import { TasteView } from "./views/TasteView";
+import { GateView } from "./views/GateView";
 import { PacksView } from "./views/PacksView";
 import { Gallery } from "./views/Gallery";
 import { Projects } from "./views/Projects";
@@ -42,8 +43,8 @@ import { learn } from "./taste/learn";
 import aiIsh from "../examples/ai-ish.spec.json";
 
 const EXAMPLES = ["AI 助手应用", "排班日程", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "做一个产品官网，带价格和常见问题", "导入数据的分步页面", "记账 + 客户 + 量化，做成一个工作台", "看销售转化漏斗", "电商订单后台", "SaaS 订阅指标", "客服工单", "项目任务看板", "库存和补货"];
-type View = "home" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
-const VIEW_LABEL: Record<View, string> = { home: "首页", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" };
+type View = "gate" | "home" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
+const VIEW_LABEL: Record<View, string> = { gate: "检查页面", home: "首页", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" };
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
@@ -214,13 +215,13 @@ export function App() {
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
         <nav className="tb-nav" aria-label="主要视图">
-          {(["home", "import", "page", "studio", "edit", "gallery", "projects"] as View[]).map((v) => (
+          {(["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"] as View[]).map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
             </button>
           ))}
           <details className="tb-more">
-            <summary aria-current={!["home", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) || undefined}>{["home", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) ? "更多" : VIEW_LABEL[view]}</summary>
+            <summary aria-current={!["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) || undefined}>{["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) ? "更多" : VIEW_LABEL[view]}</summary>
             <div className="tb-pop">
               {(["review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"] as View[]).map((v) => (
                 <button
@@ -450,6 +451,7 @@ export function App() {
       )}
       {view === "taste" && <TasteView taste={taste} onChange={setTaste} />}
       {view === "packs" && <PacksView />}
+      {view === "gate" && <GateView />}
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}
       {view === "prompt" && <pre className="pg-pre">{prompt}</pre>}

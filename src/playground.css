@@ -450,3 +450,29 @@ code { font-family: var(--font-num); font-size: .95em; background: var(--n-100);
 .st-srf-soft i { border-radius: 10px; box-shadow: 0 6px 14px -8px rgb(0 0 0 / .35); }
 .st-srf-raised i { border-radius: 4px; box-shadow: 0 8px 16px -8px rgb(0 0 0 / .45); }
 @media (max-width: 900px) { .st-recs { grid-template-columns: 1fr; } .st-surf3 fieldset, .st-surf3 fieldset:nth-child(n+2) { grid-template-columns: repeat(2, 1fr); max-width: none; } }
+
+/* page check (GateView) */
+.gt { max-width: 960px; padding: 16px 24px 48px; }
+.gt-h1 { font-size: var(--fs-xl); margin: 0 0 8px; color: var(--text-1); }
+.gt-form { display: flex; flex-direction: column; gap: 12px; padding: 16px; border: var(--hairline); border-radius: var(--radius); background: var(--n-0); }
+.gt-row { display: flex; flex-direction: column; gap: 4px; }
+.gt-row label, .gt-inline label { font-size: var(--fs-sm); color: var(--text-2); }
+.gt-row textarea { font-family: var(--font-num); font-size: var(--fs-sm); padding: 8px; border: 1px solid var(--n-300); border-radius: var(--radius); resize: vertical; }
+.gt-opts { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.gt-inline { display: inline-flex; flex-direction: row; align-items: center; gap: 8px; }
+.gt-status { min-height: 24px; margin: 12px 0 0; color: var(--text-2); font-size: var(--fs-sm); }
+.gt-err { color: var(--neg); font-size: var(--fs-sm); }
+.gt-result { display: flex; flex-direction: column; gap: 16px; margin-top: 8px; }
+.gt-result h2 { font-size: var(--fs-md); margin: 0 0 8px; }
+.gt-sum { display: flex; flex-wrap: wrap; gap: 24px; }
+.gt-sum > div { display: flex; flex-direction: column; }
+.gt-sum b { font-size: var(--fs-2xl); color: var(--text-1); }
+.gt-sum span { font-size: var(--fs-sm); color: var(--text-2); }
+.gt-after { padding-left: 24px; border-left: var(--hairline); }
+.gt-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.gt-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 24px; }
+.gt-cols ul, .gt-top { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; max-width: 40em; }
+.gt-muted { color: var(--text-2); font-size: var(--fs-sm); }
+.gt-tabs { display: flex; gap: 8px; }
+.gt-tabs .k-btn[aria-pressed="true"] { border-color: var(--c-acc); color: var(--text-1); }
+.gt-frame { width: 100%; height: 720px; border: var(--hairline); border-radius: var(--radius); background: var(--n-0); }
