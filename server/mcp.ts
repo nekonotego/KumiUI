@@ -117,7 +117,7 @@ server.registerTool(
       const { join } = await import("node:path");
       const { tmpdir } = await import("node:os");
       const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
-      execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, "--", url], { stdio: "ignore", timeout: 180_000 });
+      execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, "--", url], { stdio: "ignore", timeout: 300_000 });
       return text(toMarkdown(fromRendered(JSON.parse(readFileSync(out, "utf8")), url)));
     }
     return text({ error: "给 spec、a2ui 或 url 其中一个" });
@@ -135,7 +135,7 @@ server.registerTool(
     const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
     // a web page or a local file path only; "--" stops the URL from being read as one of the script's own options
     if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
-    execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--", url], { stdio: "ignore", timeout: 90_000 });
+    execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--", url], { stdio: "ignore", timeout: 300_000 });
     return text(JSON.parse(readFileSync(out, "utf8")));
   },
 );

@@ -1,7 +1,7 @@
 {
  "url": "file:///home/claude/kumiui/examples/personas/p01-saas-landing.html",
  "lang": "zh",
- "score": 4,
+ "score": 0,
  "a11y": [
   {
    "id": "color-contrast",
@@ -261,6 +261,17 @@
    ]
   },
   {
+   "id": "h-overflow-tablet",
+   "group": "mobile",
+   "level": "error",
+   "where": "img",
+   "what": "平板宽度（820px）下页面横向溢出（内容宽 848px）",
+   "fix": "检查 768–1024px 之间的断点，给宽元素设 max-width: 100%",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
    "id": "contrast-review",
    "group": "a11y",
    "level": "warn",
@@ -286,5 +297,6 @@
   "textColors": 8,
   "maxLine": 139
  },
- "mobileChecked": true
+ "mobileChecked": true,
+ "interactChecked": true
 }

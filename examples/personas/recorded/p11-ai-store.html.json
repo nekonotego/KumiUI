@@ -1,0 +1,201 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p11-ai-store.html",
+ "lang": "zh",
+ "score": 22,
+ "a11y": [
+  {
+   "id": "label-content-name-mismatch",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "button[aria-label=\"Open shopping bag\"]",
+   "help": "Elements must have their visible text as part of their accessible name",
+   "tags": [
+    "cat.semantics",
+    "wcag21a",
+    "wcag253",
+    "EN-301-549",
+    "EN-9.2.5.3",
+    "RGAAv4",
+    "RGAA-6.1.5"
+   ],
+   "fix": "Text inside the element is not included in the accessible name",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
+   "name": "Elements must have their visible text as part of their accessible name",
+   "fixText": "Text inside the element is not included in the accessible name",
+   "standards": [
+    "WCAG 2.2 2.5.3 (A) · EN 301 549 9.2.5.3"
+   ]
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 4,
+   "where": ".box > h2",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "no-skip-link",
+   "group": "page",
+   "level": "note",
+   "where": "body",
+   "what": "没有“跳到正文”链接",
+   "fix": "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有",
+   "standards": [
+    "WCAG 2.2 2.4.1 (A) · EN 301 549 9.2.4.1 · JIS X 8341-3 2.4.1"
+   ]
+  },
+  {
+   "id": "long-lines",
+   "group": "type",
+   "level": "warn",
+   "where": "p",
+   "what": "段落一行约 118 个字符",
+   "fix": "英文一行 50–75 个字符：给段落设 max-width: 65ch",
+   "standards": [
+    "WCAG 2.2 1.4.8 (AAA)"
+   ]
+  },
+  {
+   "id": "h-overflow-tablet",
+   "group": "mobile",
+   "level": "error",
+   "where": "div.promo",
+   "what": "平板宽度（820px）下页面横向溢出（内容宽 1048px）",
+   "fix": "检查 768–1024px 之间的断点，给宽元素设 max-width: 100%",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "click-only",
+   "group": "a11y",
+   "level": "error",
+   "where": "div.card \"Speckled mug€32€24\"",
+   "what": "3 个元素看起来能点（鼠标是手形），键盘却到不了",
+   "fix": "改成 <button> 或 <a href>；非要用 div 就加 tabindex=\"0\"、role=\"button\" 和 Enter / 空格键处理",
+   "standards": [
+    "WCAG 2.2 2.1.1 (A) · EN 301 549 9.2.1.1 · JIS X 8341-3 2.1.1"
+   ]
+  },
+  {
+   "id": "struck-price",
+   "group": "a11y",
+   "level": "warn",
+   "where": "span.was \"€32\"",
+   "what": "2 个划线原价，读屏念起来和现价一样",
+   "fix": "在原价前加读屏能念的文字，例如 <span class=\"sr-only\">原价</span>，或用 aria-label",
+   "standards": [
+    "WCAG 2.2 1.3.1 (A) · EN 301 549 9.1.3.1 · JIS X 8341-3 1.3.1"
+   ]
+  },
+  {
+   "id": "dialog-role",
+   "group": "a11y",
+   "level": "error",
+   "where": "div#nl",
+   "what": "弹窗没有 dialog 角色，读屏不知道打开了一个对话框",
+   "fix": "用 <dialog> 并以 showModal() 打开，或加 role=\"dialog\" aria-modal=\"true\"",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
+   ]
+  },
+  {
+   "id": "dialog-focus",
+   "group": "a11y",
+   "level": "error",
+   "where": "div#nl",
+   "what": "弹窗打开后，焦点还留在后面的页面上",
+   "fix": "打开时把焦点移进弹窗（第一个输入框或关闭按钮）；<dialog>.showModal() 会自动做",
+   "standards": [
+    "WCAG 2.2 2.4.3 (A) · EN 301 549 9.2.4.3 · JIS X 8341-3 2.4.3"
+   ]
+  },
+  {
+   "id": "dialog-esc",
+   "group": "a11y",
+   "level": "warn",
+   "where": "div#nl",
+   "what": "按 Esc 关不掉弹窗",
+   "fix": "按 Esc 关闭弹窗（<dialog> 自带）",
+   "standards": []
+  },
+  {
+   "id": "focus-invisible",
+   "group": "a11y",
+   "level": "warn",
+   "where": "button#mbtn",
+   "what": "3 个可以用键盘停留的地方，焦点落上去时看不出来",
+   "fix": "给 :focus-visible 画清楚的焦点框，例如 outline: 2px solid 加 outline-offset",
+   "standards": [
+    "WCAG 2.2 2.4.7 (AA) · EN 301 549 9.2.4.7 · JIS X 8341-3 2.4.7"
+   ]
+  },
+  {
+   "id": "no-expanded",
+   "group": "a11y",
+   "level": "warn",
+   "where": "button#mbtn",
+   "what": "按钮「Menu」打开了菜单，但没告诉读屏“已展开 / 已收起”",
+   "fix": "按钮加 aria-expanded，打开时设 true、关上时设 false",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
+   ]
+  },
+  {
+   "id": "dialog-role",
+   "group": "a11y",
+   "level": "error",
+   "where": "aside#cart",
+   "what": "弹窗没有 dialog 角色，读屏不知道打开了一个对话框",
+   "fix": "用 <dialog> 并以 showModal() 打开，或加 role=\"dialog\" aria-modal=\"true\"",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
+   ]
+  },
+  {
+   "id": "dialog-focus",
+   "group": "a11y",
+   "level": "error",
+   "where": "aside#cart",
+   "what": "弹窗打开后，焦点还留在后面的页面上",
+   "fix": "打开时把焦点移进弹窗（第一个输入框或关闭按钮）；<dialog>.showModal() 会自动做",
+   "standards": [
+    "WCAG 2.2 2.4.3 (A) · EN 301 549 9.2.4.3 · JIS X 8341-3 2.4.3"
+   ]
+  },
+  {
+   "id": "dialog-esc",
+   "group": "a11y",
+   "level": "warn",
+   "where": "aside#cart",
+   "what": "按 Esc 关不掉弹窗",
+   "fix": "按 Esc 关闭弹窗（<dialog> 自带）",
+   "standards": []
+  }
+ ],
+ "type": {
+  "sizes": [
+   17,
+   25.5,
+   34
+  ],
+  "body": 17,
+  "textColors": 4,
+  "maxLine": 118
+ },
+ "mobileChecked": true,
+ "interactChecked": true
+}

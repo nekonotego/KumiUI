@@ -69,7 +69,8 @@ const T = {
       renderedPattern: "好页面样本：需要页面结构，网址检查只看得到渲染结果",
       noMobile: "手机宽度：这次没有检查",
       lintZh: "",
-      manual: "读屏软件和键盘的实际操作：自动检查只能发现一部分问题，上线前仍需真人试用",
+      manual: "读屏软件的真实朗读：已经实际按过 Tab、打开过菜单和弹窗、按过 Esc，但读屏念出来是否通顺仍需真人试",
+      noInteract: "键盘和弹窗的实际操作：这次没有做",
     },
     patternMiss: (s: string) => `好页面通常这样做，这页还没有：${s}`, patternRef: (s: string) => `参照：${s}`,
   },
@@ -87,7 +88,8 @@ const T = {
       renderedPattern: "Good-page patterns: need the page structure; a URL check only sees the rendered result",
       noMobile: "Phone width: not checked this time",
       lintZh: "Rules specific to KumiUI components report in Chinese for now",
-      manual: "Real screen-reader and keyboard use: automated checks find only part of the problems; test with a person before launch",
+      manual: "Real screen-reader output: the check pressed Tab, opened menus and dialogs and pressed Esc, but whether it reads well still needs a person",
+      noInteract: "Keyboard and dialog operation: not done this time",
     },
     patternMiss: (s: string) => `Good pages usually do this; this one does not yet: ${s}`, patternRef: (s: string) => `Reference: ${s}`,
   },
@@ -105,7 +107,8 @@ const T = {
       renderedPattern: "良いページの型：ページ構造が必要。URL チェックでは描画結果しか見えない",
       noMobile: "スマホ幅：今回はチェックしていない",
       lintZh: "組UI 固有コンポーネントのルールは現在中国語のみ",
-      manual: "スクリーンリーダーとキーボードでの実際の操作：自動チェックで見つかるのは一部。公開前に人が試すこと",
+      manual: "実際の読み上げ：Tab 移動・メニューとダイアログの開閉・Esc は実際に操作して確認済み。読み上げの自然さは人が試すこと",
+      noInteract: "キーボードとダイアログの実操作：今回は行っていない",
     },
     patternMiss: (s: string) => `良いページはこうしているが、このページはまだ：${s}`, patternRef: (s: string) => `参考：${s}`,
   },
@@ -283,7 +286,7 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   // older check_url.py output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
   for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
-  const skipped = [t.skip.renderedData, t.skip.renderedPattern, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), t.skip.manual];
+  const skipped = [t.skip.renderedData, t.skip.renderedPattern, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []), t.skip.manual];
   return finish({ input: { kind: "rendered", name: name ?? rep.url }, lang, findings, good: [], skipped, shot });
 }
 

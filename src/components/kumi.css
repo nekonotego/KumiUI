@@ -499,6 +499,8 @@
 /* chat */
 .k-chat { display: flex; flex-direction: column; height: 460px; }
 .k-chat-log { flex: 1; overflow-y: auto; padding: 20px 20px 8px; display: flex; flex-direction: column; gap: 16px; outline: none; }
+/* scroll regions are keyboard stops (tabindex=0), so they need a visible focus ring like any other */
+.k-theme :is([role="region"], [role="log"])[tabindex="0"]:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
 .k-msg p { line-height: 1.7; white-space: pre-wrap; }
 .k-msg.u { align-self: flex-end; max-width: 78%; padding: 8px 16px; border-radius: 16px 16px 4px 16px; background: var(--c-sec-tint); }
 .k-msg.a { max-width: 92%; }

@@ -1,5 +1,5 @@
 /**
- * Persona study: 20 simulated users, 10 pages with seeded (known) issues.
+ * Persona study: 20 simulated users, 12 pages with seeded (known) issues.
  *   npx tsx scripts/persona-study.ts [--fresh] [--assert]
  *     --fresh   re-render the pages (needs Python + Playwright) and update examples/personas/recorded/
  *     --assert  exit 1 if recall drops below 95% or the good page gets a warning (used in CI, no browser needed)
@@ -23,7 +23,7 @@ function run(page: string): Report {
   const file = join(DIR, page);
   if (page.endsWith(".json")) { const spec = JSON.parse(readFileSync(file, "utf8")); return checkSpec(spec, { name: page }); }
   const out = join(CACHE, page + ".json");
-  if (fresh || !existsSync(out)) execFileSync("python3", ["scripts/check_url.py", "--json", out, "--", file], { stdio: "ignore", timeout: 180_000 });
+  if (fresh || !existsSync(out)) execFileSync("python3", ["scripts/check_url.py", "--json", out, "--", file], { stdio: "ignore", timeout: 300_000 });
   return fromRendered(JSON.parse(readFileSync(out, "utf8")), page);
 }
 
@@ -31,7 +31,7 @@ const pages: Record<string, { title: string; caught: string[]; missed: { id: str
 for (const [page, m] of Object.entries<any>(manifest)) {
   if (page.startsWith("_")) continue;
   const r = run(page);
-  const text = (f: any) => `${f.id} ${f.what}`;
+  const text = (f: any) => `${f.id} ${f.what} ${f.where ?? ""}`;
   const caught: string[] = [], missed: { id: string; what: string }[] = [];
   const used = new Set<number>();
   for (const s of m.seeded) {
@@ -43,7 +43,8 @@ for (const [page, m] of Object.entries<any>(manifest)) {
   pages[page] = { title: m.title, caught, missed, extra, total: m.seeded.length, report: r };
 }
 
-const goodFP = pages["p07-good-page.html"].report.findings.filter((f) => f.level !== "note").length;
+const goodPages = Object.keys(pages).filter((k) => k === "p07-good-page.html" || manifest[k]?.good);
+const goodFP = goodPages.reduce((n, k) => n + pages[k].report.findings.filter((f) => f.level !== "note").length, 0);
 const cap = new Set<string>(CAPABILITIES);
 if (goodFP === 0) cap.add("low-noise");
 

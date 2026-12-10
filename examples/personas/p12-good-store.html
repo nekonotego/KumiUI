@@ -1,0 +1,33 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fern &amp; Clay — ceramics</title>
+<style>body{font-family:Georgia,serif;margin:0;color:#222;font-size:17px;line-height:1.6;background:#faf8f4}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #ddd;position:relative}
+button{font:inherit;padding:10px 14px;border:1px solid #666;background:#fff;border-radius:4px;color:#222}
+a{color:#1d4f4a}a:focus-visible,button:focus-visible,input:focus-visible{outline:3px solid #1d4f4a;outline-offset:2px}
+.skip{position:absolute;left:-9999px}.skip:focus{left:8px;top:8px;background:#fff;padding:8px}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+main{max-width:1000px;margin:0 auto;padding:24px}p{max-width:36em}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px;padding:0;list-style:none}
+.card{border:1px solid #ddd;background:#fff;padding:16px}.card a{font-weight:bold}
+.was{text-decoration:line-through;color:#555;margin-right:8px}
+#menu[hidden]{display:none}#menu{position:absolute;top:64px;left:24px;background:#fff;border:1px solid #ccc;padding:12px;width:200px}
+dialog{border:1px solid #888;padding:24px;max-width:380px}dialog::backdrop{background:rgba(0,0,0,.45)}
+</style></head><body><a class="skip" href="#main">Skip to content</a>
+<header><button aria-expanded="false" aria-controls="menu" id="mbtn">Menu</button><strong>Fern &amp; Clay</strong>
+<button id="cbtn">Cart (2)</button></header>
+<nav id="menu" hidden aria-label="Main"><a href="/shop">Shop</a><br><a href="/about">About</a></nav>
+<dialog id="cart" aria-labelledby="ct"><h2 id="ct">Your cart</h2><p>2 items · €58</p><form method="dialog"><button>Close</button></form></dialog>
+<main id="main"><h1>Hand-thrown stoneware for everyday tables</h1>
+<p>Small batches from our studio in Porto. Each piece is dishwasher safe.</p>
+<ul class="grid">
+<li class="card"><h2><a href="/p/mug">Speckled mug</a></h2><p><span class="was"><span class="sr-only">Was </span>€32</span>€24</p></li>
+<li class="card"><h2><a href="/p/bowl">Ramen bowl</a></h2><p><span class="was"><span class="sr-only">Was </span>€45</span>€38</p></li>
+<li class="card"><h2><a href="/p/plate">Side plate</a></h2><p>€19</p></li>
+</ul>
+<p><button id="nbtn">Join the newsletter</button></p></main>
+<dialog id="nl" aria-labelledby="nt"><h2 id="nt">Join the newsletter</h2><form method="dialog"><label for="em">Email</label> <input id="em" type="email" autocomplete="email"> <button>Close</button></form></dialog>
+<footer style="padding:24px">Fern &amp; Clay · Porto · <a href="/privacy">Privacy</a></footer>
+<script>
+const mb=document.getElementById('mbtn'),m=document.getElementById('menu');
+mb.onclick=()=>{const o=mb.getAttribute('aria-expanded')==='true';mb.setAttribute('aria-expanded',String(!o));m.hidden=o;};
+for(const [b,d] of [['cbtn','cart'],['nbtn','nl']]){const btn=document.getElementById(b),dlg=document.getElementById(d);btn.onclick=()=>dlg.showModal();dlg.addEventListener('close',()=>btn.focus());}
+</script></body></html>

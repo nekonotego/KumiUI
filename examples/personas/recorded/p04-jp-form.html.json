@@ -256,5 +256,6 @@
   "textColors": 2,
   "maxLine": 74
  },
- "mobileChecked": true
+ "mobileChecked": true,
+ "interactChecked": true
 }

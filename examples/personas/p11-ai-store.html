@@ -1,0 +1,30 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fern &amp; Clay — ceramics</title>
+<style>body{font-family:Georgia,serif;margin:0;color:#222;font-size:17px;line-height:1.6;background:#faf8f4}
+header{display:flex;justify-content:space-between;align-items:center;padding:16px 24px;border-bottom:1px solid #ddd}
+button{font:inherit;padding:10px 14px;border:1px solid #888;background:#fff;border-radius:4px}
+a,button{outline:none}
+main{max-width:1000px;margin:0 auto;padding:24px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:24px}
+.card{border:1px solid #ddd;background:#fff;padding:16px;cursor:pointer}
+.was{text-decoration:line-through;color:#555;margin-right:8px}
+#menu,#cart{display:none}#menu.on{display:block;position:absolute;top:64px;left:24px;background:#fff;border:1px solid #ccc;padding:12px;width:200px}
+#cart.on{display:block;position:fixed;top:0;right:0;bottom:0;width:380px;background:#fff;box-shadow:-4px 0 16px rgba(0,0,0,.2);padding:24px}
+.pop{position:fixed;inset:0;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center}.pop .box{background:#fff;padding:32px;width:420px}
+.pop.off{display:none}
+.promo{display:none}@media (min-width:600px) and (max-width:1100px){.promo{display:block;width:1000px;background:#eee;padding:12px}}
+</style></head><body>
+<header><button id="mbtn" onclick="document.getElementById('menu').classList.toggle('on')">Menu</button><strong>Fern &amp; Clay</strong>
+<button aria-label="Open shopping bag" onclick="document.getElementById('cart').classList.add('on')">Cart (2)</button></header>
+<nav id="menu"><a href="/shop">Shop</a><br><a href="/about">About</a></nav>
+<aside id="cart"><h2>Your cart</h2><p>2 items · €58</p><button onclick="this.parentElement.classList.remove('on')">Close</button></aside>
+<main><div class="promo">Free shipping on orders over €50 in the EU this month.</div>
+<h1>Hand-thrown stoneware for everyday tables</h1>
+<p>Small batches from our studio in Porto. Each piece is dishwasher safe.</p>
+<div class="grid">
+<div class="card" onclick="location.href='/p/mug'"><h2>Speckled mug</h2><p><span class="was">€32</span>€24</p></div>
+<div class="card" onclick="location.href='/p/bowl'"><h2>Ramen bowl</h2><p><span class="was">€45</span>€38</p></div>
+<div class="card" onclick="location.href='/p/plate'"><h2>Side plate</h2><p>€19</p></div>
+</div></main>
+<div class="pop" id="nl"><div class="box"><h2>Get 10% off</h2><p>Join our newsletter for new glazes.</p><label for="em">Email</label> <input id="em" type="email" autocomplete="email"> <button onclick="document.getElementById('nl').classList.add('off')">Close</button></div></div>
+<footer style="padding:24px">Fern &amp; Clay · Porto · <a href="/privacy">Privacy</a></footer>
+</body></html>

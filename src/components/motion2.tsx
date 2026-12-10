@@ -317,7 +317,7 @@ function DockIcon({ it, mx, on, onClick }: { it: DItem; mx: MotionValue<number>;
   const size = useSpring(useTransform(dist, [-120, 0, 120], [40, 60, 40]), { stiffness: 380, damping: 36 });
   const [tip, setTip] = useState(false);
   return (
-    <motion.button ref={ref} className="k-dock-item" data-on={on || undefined} style={{ width: size, height: size }} onClick={onClick} onHoverStart={() => setTip(true)} onHoverEnd={() => setTip(false)} aria-label={it.badge ? `${it.label} ${it.badge}` : it.label} aria-pressed={on}>
+    <motion.button ref={ref} className="k-dock-item" data-on={on || undefined} style={{ width: size, height: size }} onClick={onClick} onHoverStart={() => setTip(true)} onHoverEnd={() => setTip(false)} onFocus={() => setTip(true)} onBlur={() => setTip(false)} aria-label={it.badge ? `${it.label} ${it.badge}` : it.label} aria-pressed={on}>
       <Icon name={it.icon} size={18} />
       {it.badge ? <span className="k-dock-badge num">{it.badge}</span> : null}
       <AnimatePresence>

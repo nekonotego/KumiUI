@@ -233,5 +233,6 @@
   "textColors": 4,
   "maxLine": 0
  },
- "mobileChecked": true
+ "mobileChecked": true,
+ "interactChecked": true
 }

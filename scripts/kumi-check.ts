@@ -10,6 +10,7 @@
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
  *   --lang zh|en|ja           report language (default zh)
+ *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
  *   --fail-on error|warn      exit 1 when anything at that level or worse is found (default: error)
  */
 import { execFileSync } from "node:child_process";
@@ -27,6 +28,7 @@ const html = opt("html");
 const lang = (opt("lang") ?? "zh") as Lang;
 if (!["zh", "en", "ja"].includes(lang)) { console.error("--lang 只能是 zh、en、ja"); process.exit(2); }
 const failOn = (opt("fail-on") ?? "error") as "error" | "warn";
+const flags = ["--no-mobile", "--no-interact"].filter((f) => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; });
 const target = args.find((a) => !a.startsWith("--"));
 if (!target) { console.error("用法：npm run check -- <页面文件 | A2UI 文件 | 网址 | HTML 文件> [--intent 需求] [--md 报告.md] [--json 报告.json] [--fail-on error|warn]"); process.exit(2); }
 
@@ -39,7 +41,7 @@ if (isPage) {
   const dir = mkdtempSync(join(tmpdir(), "kumi-check-"));
   const out = join(dir, "r.json"), shotFile = join(dir, "shot.jpg");
   try {
-    execFileSync("python3", [new URL("./check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, ...(html ? ["--shot", shotFile] : []), "--", target], { stdio: ["ignore", "ignore", "inherit"], timeout: 180_000 });
+    execFileSync("python3", [new URL("./check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, ...(html ? ["--shot", shotFile] : []), ...flags, "--", target], { stdio: ["ignore", "ignore", "inherit"], timeout: 300_000 });
   } catch {
     console.error("网址检查没能运行：需要 Python 3 和 Playwright（pip install playwright && python -m playwright install chromium）");
     process.exit(2);

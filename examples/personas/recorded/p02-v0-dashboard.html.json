@@ -1,7 +1,7 @@
 {
  "url": "file:///home/claude/kumiui/examples/personas/p02-v0-dashboard.html",
  "lang": "zh",
- "score": 1,
+ "score": 0,
  "a11y": [
   {
    "id": "button-name",
@@ -215,6 +215,17 @@
    "standards": [
     "WCAG 2.2 2.5.5 (AAA)"
    ]
+  },
+  {
+   "id": "focus-invisible",
+   "group": "a11y",
+   "level": "warn",
+   "where": "button.icon",
+   "what": "1 个可以用键盘停留的地方，焦点落上去时看不出来",
+   "fix": "给 :focus-visible 画清楚的焦点框，例如 outline: 2px solid 加 outline-offset",
+   "standards": [
+    "WCAG 2.2 2.4.7 (AA) · EN 301 549 9.2.4.7 · JIS X 8341-3 2.4.7"
+   ]
   }
  ],
  "type": {
@@ -229,5 +240,6 @@
   "textColors": 2,
   "maxLine": 0
  },
- "mobileChecked": true
+ "mobileChecked": true,
+ "interactChecked": true
 }

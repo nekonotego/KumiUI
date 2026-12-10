@@ -302,6 +302,21 @@ MSG = {
   "tight-leading": ("{n} 段正文行高小于 1.4", "正文行高 1.5–1.7，中日文 1.7 左右更好读"),
   "many-text-colors": ("正文用了 {n} 种文字颜色", "每种底色上 3 种文字色（主、次、弱）加 1 种强调色"),
   "contrast-review": ("{n} 处文字压在图片或半透明底上，自动工具算不出对比度", "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色"),
+  "click-only": ("{n} 个元素看起来能点（鼠标是手形），键盘却到不了", "改成 <button> 或 <a href>；非要用 div 就加 tabindex=\"0\"、role=\"button\" 和 Enter / 空格键处理"),
+  "mouse-only": ("按钮用鼠标能打开，用键盘按 Enter 打不开", "用真正的 <button>；自定义按钮要处理 Enter 和空格键"),
+  "key-trap": ("键盘焦点卡在一个地方出不去", "检查这里的键盘事件，别拦截 Tab；弹窗以外的地方不要困住焦点"),
+  "label-in-name": ("按钮上写的是「{vis}」，读屏和语音控制听到的却是「{name}」", "aria-label 要包含看得见的文字（最好以它开头），或者干脆去掉 aria-label"),
+  "struck-price": ("{n} 个划线原价，读屏念起来和现价一样", "在原价前加读屏能念的文字，例如 <span class=\"sr-only\">原价</span>，或用 aria-label"),
+  "dialog-role": ("弹窗没有 dialog 角色，读屏不知道打开了一个对话框", "用 <dialog> 并以 showModal() 打开，或加 role=\"dialog\" aria-modal=\"true\""),
+  "dialog-name": ("弹窗没有名字", "用 aria-labelledby 指向弹窗标题"),
+  "dialog-focus": ("弹窗打开后，焦点还留在后面的页面上", "打开时把焦点移进弹窗（第一个输入框或关闭按钮）；<dialog>.showModal() 会自动做"),
+  "dialog-leak": ("弹窗开着时，按 Tab 会跑到后面的页面", "把焦点限制在弹窗里：用 <dialog>.showModal()，或给背景加 inert"),
+  "dialog-esc": ("按 Esc 关不掉弹窗", "按 Esc 关闭弹窗（<dialog> 自带）"),
+  "dialog-return": ("关掉弹窗后，焦点没有回到打开它的按钮", "关闭时把焦点还给原来的按钮，键盘用户才不会迷路"),
+  "no-expanded": ("按钮「{text}」打开了菜单，但没告诉读屏“已展开 / 已收起”", "按钮加 aria-expanded，打开时设 true、关上时设 false"),
+  "focus-invisible": ("{n} 个可以用键盘停留的地方，焦点落上去时看不出来", "给 :focus-visible 画清楚的焦点框，例如 outline: 2px solid 加 outline-offset"),
+  "focus-hidden": ("{n} 次按 Tab 时，焦点落到了看不见的元素上", "把看不见的元素移出键盘顺序（display:none、inert 或 tabindex=\"-1\"）"),
+  "h-overflow-tablet": ("平板宽度（820px）下页面横向溢出（内容宽 {w}px）", "检查 768–1024px 之间的断点，给宽元素设 max-width: 100%"),
  },
  "en": {
   "gradient-hero": ("Large gradient background block", "Use one solid colour block and keep the accent colour for buttons and key numbers"),
@@ -352,6 +367,21 @@ MSG = {
   "tight-leading": ("{n} paragraphs have a line height under 1.4", "Use 1.5–1.7 for body text (about 1.7 for CJK)"),
   "many-text-colors": ("{n} text colours in use", "Three text colours per background (primary, secondary, muted) plus one accent"),
   "contrast-review": ("{n} pieces of text sit on an image or translucent layer; contrast cannot be computed automatically", "Check by eye for at least 4.5:1; safest is a solid backing behind the text"),
+  "click-only": ("{n} elements look clickable (pointer cursor) but the keyboard can't reach them", "Use <button> or <a href>; if it must be a div, add tabindex=\"0\", role=\"button\" and Enter/Space handling"),
+  "mouse-only": ("The button opens with a mouse click but not with Enter", "Use a real <button>; custom buttons must handle Enter and Space"),
+  "key-trap": ("Keyboard focus gets stuck in one place", "Check the key handlers here and don't swallow Tab; only a modal may hold focus"),
+  "label-in-name": ("The button shows “{vis}” but screen readers and voice control hear “{name}”", "Make the aria-label contain the visible text (ideally start with it), or drop the aria-label"),
+  "struck-price": ("{n} struck-through old prices sound the same as the current price to a screen reader", "Add text a screen reader can read, e.g. <span class=\"sr-only\">Was</span>, or an aria-label"),
+  "dialog-role": ("The popup has no dialog role, so screen readers don't know a dialog opened", "Use <dialog> opened with showModal(), or add role=\"dialog\" aria-modal=\"true\""),
+  "dialog-name": ("The dialog has no name", "Point aria-labelledby at the dialog's heading"),
+  "dialog-focus": ("When the popup opens, focus stays on the page behind it", "Move focus into the dialog when it opens (first field or the close button); <dialog>.showModal() does this"),
+  "dialog-leak": ("With the popup open, Tab moves focus to the page behind it", "Keep focus inside: use <dialog>.showModal(), or make the background inert"),
+  "dialog-esc": ("Esc doesn't close the popup", "Close it on Esc (<dialog> does this for you)"),
+  "dialog-return": ("After closing the popup, focus doesn't go back to the button that opened it", "Return focus to the opening button on close"),
+  "no-expanded": ("“{text}” opens a menu but never says expanded / collapsed", "Add aria-expanded to the button: true when open, false when closed"),
+  "focus-invisible": ("{n} keyboard stops show no visible focus", "Draw a clear :focus-visible style, e.g. outline: 2px solid with an outline-offset"),
+  "focus-hidden": ("{n} Tab presses land on something you can't see", "Take hidden elements out of the tab order (display:none, inert or tabindex=\"-1\")"),
+  "h-overflow-tablet": ("At tablet width (820px) the page scrolls sideways (content {w}px wide)", "Check breakpoints between 768 and 1024px and give wide elements max-width: 100%"),
  },
  "ja": {
   "gradient-hero": ("大きなグラデーション背景", "単色のブロックにし、アクセントカラーはボタンと重要な数字だけに使う"),
@@ -402,6 +432,21 @@ MSG = {
   "tight-leading": ("{n} 段落の行間が 1.4 未満", "本文の行間は 1.5〜1.7、日本語は 1.7 前後が読みやすい"),
   "many-text-colors": ("文字色が {n} 色", "背景ごとに文字色3色（主・副・弱）＋アクセント1色"),
   "contrast-review": ("{n} か所の文字が画像や半透明の上にあり、コントラストを自動計算できない", "4.5:1 以上かを目視で確認。文字の下に単色の帯を敷くのが確実"),
+  "click-only": ("{n} 個の要素がクリックできそう（手の形のカーソル）なのに、キーボードで届かない", "<button> か <a href> に。div のままなら tabindex=\"0\"・role=\"button\"・Enter/スペースの処理を付ける"),
+  "mouse-only": ("マウスでは開くが、Enter キーでは開かないボタン", "本物の <button> を使う。独自ボタンは Enter とスペースを処理する"),
+  "key-trap": ("キーボードのフォーカスが一か所から抜けられない", "ここのキー処理で Tab を止めていないか確認。フォーカスを閉じ込めてよいのはモーダルだけ"),
+  "label-in-name": ("ボタンの表示は「{vis}」なのに、読み上げや音声操作では「{name}」になる", "aria-label に表示中の文字を含める（先頭が望ましい）か、aria-label を外す"),
+  "struck-price": ("取り消し線の元値 {n} 件が、読み上げでは今の価格と区別できない", "<span class=\"sr-only\">通常価格</span> のように読み上げ用の文字を添えるか、aria-label を付ける"),
+  "dialog-role": ("ポップアップに dialog の役割がなく、読み上げでは開いたことがわからない", "<dialog> を showModal() で開くか、role=\"dialog\" aria-modal=\"true\" を付ける"),
+  "dialog-name": ("ダイアログに名前がない", "aria-labelledby でダイアログの見出しを指す"),
+  "dialog-focus": ("ポップアップが開いても、フォーカスが後ろのページに残る", "開いたらフォーカスを中へ移す（最初の入力欄か閉じるボタン）。<dialog>.showModal() なら自動"),
+  "dialog-leak": ("ポップアップを開いたまま Tab を押すと、後ろのページに移ってしまう", "フォーカスを中に閉じ込める：<dialog>.showModal() か、背景に inert"),
+  "dialog-esc": ("Esc でポップアップが閉じない", "Esc で閉じる（<dialog> なら標準で閉じる）"),
+  "dialog-return": ("閉じた後、フォーカスが開いたボタンに戻らない", "閉じるときに開いたボタンへフォーカスを戻す"),
+  "no-expanded": ("「{text}」でメニューが開くが、開閉の状態を読み上げに伝えていない", "ボタンに aria-expanded を付け、開いたら true、閉じたら false"),
+  "focus-invisible": ("キーボードで止まる {n} か所で、フォーカスが見えない", ":focus-visible にはっきりした枠を付ける（例：outline: 2px solid と outline-offset）"),
+  "focus-hidden": ("Tab を {n} 回押すと、見えない要素にフォーカスが当たる", "見えない要素は Tab 順から外す（display:none、inert、tabindex=\"-1\"）"),
+  "h-overflow-tablet": ("タブレット幅（820px）で横にはみ出す（内容の幅 {w}px）", "768〜1024px のブレークポイントを確認し、幅の広い要素に max-width: 100%"),
  },
 }
 # axe rule names in zh / ja (English uses axe's own help text)
@@ -437,9 +482,12 @@ AXE_FIX = {
 # WCAG success criteria for our own checks (axe findings carry their own tags)
 OWN_SC = {"tap-comfort": ["2.5.5"], "no-skip-link": ["2.4.1"], "placeholder-label": ["3.3.2", "1.3.1"], "symbol-button": ["4.1.2", "2.4.6"], "error-color-only": ["3.3.1", "1.4.1"], "color-only": ["1.4.1"], "no-focus-style": ["2.4.7"], "motion": ["2.2.2"], "chart-text": ["1.1.1"],
           "no-viewport": ["1.4.10"], "h-overflow": ["1.4.10"], "tap-target": ["2.5.8"], "vague-link": ["2.4.4"], "contrast-review": ["1.4.3"],
-          "long-lines": ["1.4.8"], "long-lines-cjk": ["1.4.8"]}
+          "long-lines": ["1.4.8"], "long-lines-cjk": ["1.4.8"],
+          "click-only": ["2.1.1"], "mouse-only": ["2.1.1"], "key-trap": ["2.1.2"], "label-in-name": ["2.5.3"], "struck-price": ["1.3.1"],
+          "dialog-role": ["4.1.2"], "dialog-name": ["4.1.2"], "dialog-focus": ["2.4.3"], "dialog-leak": ["2.4.3"], "dialog-return": ["2.4.3"],
+          "no-expanded": ["4.1.2"], "focus-invisible": ["2.4.7"], "focus-hidden": ["2.4.7"], "h-overflow-tablet": ["1.4.10"]}
 SC_LEVEL = {"1.1.1": "A", "1.3.1": "A", "1.4.1": "A", "1.4.3": "AA", "1.4.4": "AA", "1.4.8": "AAA", "1.4.10": "AA", "1.4.11": "AA", "1.4.12": "AA",
-            "2.1.1": "A", "2.2.2": "A", "2.4.1": "A", "2.4.2": "A", "2.4.4": "A", "2.4.6": "AA", "2.4.7": "AA", "2.5.5": "AAA", "2.5.8": "AA", "3.1.1": "A", "3.3.1": "A", "3.3.2": "A", "4.1.2": "A"}
+            "2.1.1": "A", "2.1.2": "A", "2.2.2": "A", "2.4.3": "A", "2.5.3": "A", "2.4.1": "A", "2.4.2": "A", "2.4.4": "A", "2.4.6": "AA", "2.4.7": "AA", "2.5.5": "AAA", "2.5.8": "AA", "3.1.1": "A", "3.3.1": "A", "3.3.2": "A", "4.1.2": "A"}
 WCAG21 = {"1.3.4", "1.3.5", "1.3.6", "1.4.10", "1.4.11", "1.4.12", "1.4.13", "2.1.4", "2.2.6", "2.3.3", "2.5.1", "2.5.2", "2.5.3", "2.5.4", "2.5.5", "2.5.6", "4.1.3"}
 WCAG22 = {"2.4.11", "2.4.12", "2.4.13", "2.5.7", "2.5.8", "3.2.6", "3.3.7", "3.3.8", "3.3.9"}
 
@@ -471,6 +519,193 @@ AXE_RUN = r"""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',valu
          reviewContrast:(r.incomplete.find(v=>v.id==='color-contrast')||{nodes:[]}).nodes.length,
          reviewWhere:((r.incomplete.find(v=>v.id==='color-contrast')||{nodes:[{target:['']}]}).nodes[0]||{target:['']}).target.join(' ')}}"""
 
+# ── interaction pass: actually press Tab, open menus and dialogs, press Esc ─────────────────────────────────────
+# axe reads the page as it is; many of the failures people hit (focus left behind an open popup, a menu button
+# that never says it is open, a card you can only click with a mouse) only show up when you operate the page.
+SEL_JS = r"""(el) => { if (!el || el === document.body || el === document.documentElement) return 'body';
+  let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.');
+  const t = (el.getAttribute('aria-label') || el.textContent || '').trim().replace(/\s+/g, ' ').slice(0, 24); return t ? `${s} "${t}"` : s; }"""
+
+FOCUS_NOW = r"""() => { const el = document.activeElement; if (!el || el === document.body) return null;
+  const sel = """ + SEL_JS + r""";
+  const r = el.getBoundingClientRect(), cs = getComputedStyle(el);
+  const look = (c) => [c.outlineStyle !== 'none' && parseFloat(c.outlineWidth) > 0 ? c.outlineStyle + c.outlineWidth + c.outlineColor : '', c.boxShadow, c.borderColor, c.backgroundColor, c.color, c.textDecorationLine].join('|');
+  // the ring may be drawn by a wrapper (:focus-within), so compare three levels up as well
+  const chain = []; for (let e = el, i = 0; e && e !== document.body && i < 4; e = e.parentElement, i++) chain.push(e);
+  const lookAll = () => chain.map((e) => look(getComputedStyle(e))).join('#');
+  const on = lookAll(); el.setAttribute('data-kumi-f', '1');
+  const ringOn = cs.outlineStyle !== 'none' && parseFloat(cs.outlineWidth) > 0;
+  el.blur(); const off = lookAll(); el.focus({ preventScroll: true });
+  const hidden = !r.width || !r.height || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0 || r.right < 0 || r.bottom < -window.scrollY || r.left > document.documentElement.scrollWidth;
+  return { sel: sel(el), visibleStyle: ringOn || on !== off, hidden, inOverlay: !!el.closest('[data-kumi-ov]') }; }"""
+
+STATIC_KEYS = r"""() => {
+  const sel = """ + SEL_JS + r""";
+  const out = [];
+  const focusable = 'a[href],button,input,select,textarea,summary,label,[tabindex],[role=button],[role=link],[contenteditable=true]';
+  // looks clickable (pointer cursor) but the keyboard can never reach it
+  const clickOnly = [...document.body.querySelectorAll('div,span,li,img,td,tr,article,section,p,h1,h2,h3,h4')].filter((e) => {
+    if (e.closest(focusable) || e.closest('[inert],[aria-hidden="true"]')) return false;
+    const cs = getComputedStyle(e); if (cs.cursor !== 'pointer') return false;
+    if (e.parentElement && getComputedStyle(e.parentElement).cursor === 'pointer' && !e.parentElement.closest(focusable)) return false;   // report the outermost only
+    if (e.querySelector(focusable)) return false;   // a card that contains its own link/button is fine
+    const r = e.getBoundingClientRect(); return r.width > 8 && r.height > 8;
+  });
+  if (clickOnly.length) out.push({ id: 'click-only', level: 'error', where: sel(clickOnly[0]), a: { n: clickOnly.length } });
+  // struck-through old price: a screen reader reads both prices the same way
+  const price = /[$€£¥￥₩]\s?\d|\d\s?(円|元|€|USD|EUR|JPY)/;
+  const struck = [...document.body.querySelectorAll('*')].filter((e) => {
+    if (e.children.length || !price.test(e.textContent)) return false;
+    const strike = e.closest('del,s,strike') || getComputedStyle(e).textDecorationLine.includes('line-through');
+    if (!strike) return false;
+    const ctx = (e.closest('del,s,strike') || e).parentElement;
+    return !/(原价|原價|定価|通常|was|regular|original|before|before price|former|元の価格|セール前)/i.test((ctx && ctx.textContent) + ' ' + (e.getAttribute('aria-label') || ''));
+  });
+  if (struck.length) out.push({ id: 'struck-price', level: 'warn', where: sel(struck[0]), a: { n: struck.length } });
+  return out; }"""
+
+# large fixed/absolute layers that cover the page, plus anything that says it is a dialog
+OVERLAYS = r"""(mark) => { const vw = innerWidth, vh = innerHeight; const out = [];
+  for (const e of document.body.querySelectorAll('*')) {
+    const cs = getComputedStyle(e); if (cs.display === 'none' || cs.visibility === 'hidden' || parseFloat(cs.opacity) === 0) continue;
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height) continue;
+    const isDlg = e.matches('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]');
+    const big = (cs.position === 'fixed' || cs.position === 'sticky') && (r.width * Math.min(r.height, vh)) / (vw * vh) >= 0.25 && !(r.top <= 1 && r.height < vh * 0.2);
+    if (!isDlg && !big) continue;
+    if (out.some((o) => o.contains(e))) continue;
+    out.push(e);
+  }
+  if (mark) out.forEach((e, i) => e.setAttribute('data-kumi-ov', String(i)));
+  return out.length; }"""
+
+OVERLAY_INFO = r"""() => { const sel = """ + SEL_JS + r""";
+  const ovs = [...document.querySelectorAll('[data-kumi-ov]')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width && r.height && cs.display !== 'none' && cs.visibility !== 'hidden'; });
+  // prefer the dialog itself over its backdrop wrapper
+  const o = ovs.map((e) => e.querySelector('dialog[open],[role=dialog],[role=alertdialog],[aria-modal=true]') || e)[0]; if (!o) return null;
+  const role = o.matches('dialog,[role=dialog],[role=alertdialog]') || o.getAttribute('aria-modal') === 'true';
+  const lb = o.getAttribute('aria-labelledby'); const named = !!(o.getAttribute('aria-label') || (lb && document.getElementById(lb) && document.getElementById(lb).textContent.trim()) || o.getAttribute('title'));
+  return { sel: sel(o), role, named, focusInside: o.contains(document.activeElement), visible: true }; }"""
+
+OPEN_HINT = re.compile(r"(menu|nav|cart|bag|basket|filter|size|guide|open|more|account|search|setting|share|newsletter|language|☰|≡|⋯|…|メニュー|カート|絞り込み|設定|検索|もっと|共有|菜单|购物车|筛选|设置|搜索|更多|分享)", re.I)
+DANGER = re.compile(r"(delete|remove|pay|buy|checkout|order|submit|send|sign ?out|log ?out|confirm|削除|購入|注文|送信|ログアウト|确认|删除|购买|支付|下单|提交|发送|退出)", re.I)
+TRIGGERS = r"""() => { const sel = """ + SEL_JS + r""";
+  return [...document.querySelectorAll('button,[role=button],[aria-haspopup],[aria-expanded],[aria-controls]')].filter((e) => {
+    const r = e.getBoundingClientRect(); if (!r.width || !r.height || e.closest('[inert],[aria-hidden="true"],[data-kumi-ov]')) return false;
+    if (e.disabled || e.getAttribute('aria-disabled') === 'true') return false;
+    if (e.matches('a[href]:not([href^="#"])')) return false;
+    if (e.closest('form') && (e.type === 'submit' || !e.getAttribute('type'))) return false;
+    return true;
+  }).map((e, i) => { e.setAttribute('data-kumi-t', String(i));
+    return { i, sel: sel(e), text: (e.getAttribute('aria-label') || e.textContent || '').trim().slice(0, 40), aria: e.hasAttribute('aria-haspopup') || e.hasAttribute('aria-expanded') || e.hasAttribute('aria-controls') }; }); }"""
+
+# what appeared after pressing the trigger (dropdowns are small, so compare visible elements, not only overlays)
+SNAP = r"""() => { let n = 0; for (const e of document.body.querySelectorAll('*')) { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e);
+  if (r.width && r.height && cs.visibility !== 'hidden' && cs.display !== 'none') { e.setAttribute('data-kumi-seen', '1'); n++; } } return n; }"""
+# share of what was visible before that is gone now: a view switch replaces the page, a menu only adds to it
+VANISHED = r"""() => { const seen = [...document.querySelectorAll('[data-kumi-seen]')]; if (!seen.length) return 0;
+  const gone = seen.filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return !e.isConnected || !r.width || !r.height || cs.display === 'none' || cs.visibility === 'hidden'; }).length;
+  return gone / seen.length; }"""
+APPEARED = r"""(ti) => { const t = document.querySelector(`[data-kumi-t="${ti}"]`); const tr = t ? t.getBoundingClientRect() : null;
+  const ctl = t && t.getAttribute('aria-controls') ? document.getElementById(t.getAttribute('aria-controls')) : null;
+  const fresh = [...document.body.querySelectorAll('*:not([data-kumi-seen])')].filter((e) => { const r = e.getBoundingClientRect(); const cs = getComputedStyle(e); return r.width > 20 && r.height > 20 && cs.visibility !== 'hidden' && cs.display !== 'none' && parseFloat(cs.opacity) > 0 && cs.position !== 'fixed' || (r.width > 20 && r.height > 20 && cs.position === 'fixed' && cs.display !== 'none'); });
+  const top = fresh.filter((e) => !fresh.some((o) => o !== e && o.contains(e)));
+  // a menu opens next to its button (or is the element the button controls); things far away are the page changing by itself
+  const near = top.filter((e) => { if (ctl && (ctl === e || ctl.contains(e) || e.contains(ctl))) return true; if (!tr) return false; const r = e.getBoundingClientRect();
+    const dx = Math.max(r.left - tr.right, tr.left - r.right, 0), dy = Math.max(r.top - tr.bottom, tr.top - r.bottom, 0); return Math.hypot(dx, dy) < 160; });
+  return near.length; }"""
+
+HIDE_PRE = r"""() => { document.querySelectorAll('[data-kumi-ov]').forEach((e) => { e.style.setProperty('display', 'none', 'important'); e.removeAttribute('data-kumi-ov'); }); }"""
+
+def interact(open_page):
+    """returns findings in the probe format ({id, level, where, a})"""
+    out, seen = [], set()
+    def add(fid, level, where, a=None):
+        if (fid, where) in seen: return   # same problem on another popup still counts: it is another place to fix
+        seen.add((fid, where)); out.append({"id": fid, "level": level, "where": where, "a": a or {}})
+    pg = open_page()
+    out += pg.evaluate(STATIC_KEYS); seen.update((f["id"], f["where"]) for f in out)
+    # a popup that opens by itself (newsletter, cookie wall)
+    if pg.evaluate(OVERLAYS, True):
+        info = pg.evaluate(OVERLAY_INFO)
+        if info:
+            if not info["role"]: add("dialog-role", "error", info["sel"])
+            elif not info["named"]: add("dialog-name", "warn", info["sel"])
+            if not info["focusInside"]: add("dialog-focus", "error", info["sel"])
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(250)
+            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", info["sel"])
+        pg = open_page()   # start clean for the keyboard walk
+    def clean(pg):
+        # a popup that opened by itself has been reported above; set it aside so the page under it gets tested
+        if pg.evaluate(OVERLAYS, True): pg.evaluate(HIDE_PRE)
+        return pg
+    clean(pg)
+    # keyboard walk (transitions off, so a ring that fades in is measured at its end state)
+    pg.add_style_tag(content="*,*::before,*::after{transition:none!important}")
+    pg.evaluate("() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }")
+    walk, invisible, hidden = [], [], []
+    for _ in range(80):
+        pg.keyboard.press("Tab")
+        f = pg.evaluate(FOCUS_NOW)
+        if not f: 
+            if walk: break
+            continue
+        if walk and f["sel"] == walk[0]["sel"]: break
+        if len(walk) >= 3 and all(w["sel"] == f["sel"] for w in walk[-3:]):
+            add("key-trap", "error", f["sel"]); break
+        walk.append(f)
+        if f["hidden"]: hidden.append(f["sel"])
+        elif not f["visibleStyle"]: invisible.append(f["sel"])
+    if invisible: add("focus-invisible", "warn", invisible[0], {"n": len(invisible)})
+    if hidden: add("focus-hidden", "warn", hidden[0], {"n": len(hidden)})
+    # open menus / dialogs from their buttons, with the keyboard first
+    trig = [t for t in pg.evaluate(TRIGGERS) if not DANGER.search(t["text"]) and (t["aria"] or OPEN_HINT.search(t["text"]) or not re.search(r"\w", t["text"]))][:6]
+    for t in trig:
+        pg = clean(open_page())
+        pg.evaluate(TRIGGERS)
+        loc = pg.locator(f'[data-kumi-t="{t["i"]}"]')
+        if not loc.count(): continue
+        exp0 = loc.get_attribute("aria-expanded")
+        u0 = pg.url
+        # focus first and let focus tooltips and running animations settle, so only what Enter opens counts
+        def settled():
+            # watch the area untouched first: live tickers and animations add things by themselves; skip if they never stop
+            for _ in range(3):
+                pg.evaluate(SNAP); pg.wait_for_timeout(350)
+                if not pg.evaluate(APPEARED, t["i"]): return True
+            return False
+        loc.focus(); pg.wait_for_timeout(300)
+        if not settled(): continue
+        pg.keyboard.press("Enter"); pg.wait_for_timeout(350)
+        by_key = pg.evaluate(APPEARED, t["i"]) > 0
+        if not by_key:
+            # hover first: tooltips that follow the mouse are not something the click opened
+            try:
+                loc.hover(timeout=1500); pg.wait_for_timeout(300)
+                if not settled(): continue
+                loc.click(timeout=1500, no_wait_after=True); pg.wait_for_timeout(350)
+            except Exception: continue
+            if pg.evaluate(APPEARED, t["i"]) == 0: continue
+            add("mouse-only", "error", t["sel"])
+        if pg.url.split("#")[0] != u0.split("#")[0]: continue   # it navigated away: not a menu
+        if pg.evaluate(VANISHED) > 0.2: continue                 # it swapped the view (tabs, app navigation): not a menu
+        modal = pg.evaluate(OVERLAYS, True) and pg.evaluate(OVERLAY_INFO)
+        if modal:
+            if not modal["role"]: add("dialog-role", "error", modal["sel"])
+            elif not modal["named"]: add("dialog-name", "warn", modal["sel"])
+            if not modal["focusInside"]: add("dialog-focus", "error", modal["sel"])
+            else:
+                for _ in range(12):
+                    pg.keyboard.press("Tab")
+                    f = pg.evaluate(FOCUS_NOW)
+                    if f and not f["inOverlay"]: add("dialog-leak", "error", modal["sel"]); break
+            pg.keyboard.press("Escape"); pg.wait_for_timeout(300)
+            if pg.evaluate(OVERLAY_INFO): add("dialog-esc", "warn", modal["sel"])
+            elif pg.evaluate("() => !!document.activeElement && document.activeElement.getAttribute('data-kumi-t')") != str(t["i"]): add("dialog-return", "warn", modal["sel"])
+        else:
+            exp1 = loc.get_attribute("aria-expanded")
+            if exp1 != "true" or exp0 == exp1: add("no-expanded", "warn", t["sel"], {"text": t["text"]})
+    return out
+
 def fmt(lang, fid, args):
     what, fix = MSG[lang].get(fid, MSG["en"].get(fid, (fid, "")))
     try: return what.format(**args), fix.format(**args)
@@ -479,7 +714,7 @@ def fmt(lang, fid, args):
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
-    ap.add_argument("--lang", choices=["zh", "en", "ja"], default="zh"); ap.add_argument("--no-mobile", action="store_true")
+    ap.add_argument("--lang", choices=["zh", "en", "ja"], default="zh"); ap.add_argument("--no-mobile", action="store_true"); ap.add_argument("--no-interact", action="store_true")
     a = ap.parse_args()
     L = a.lang
     url = a.target if "://" in a.target else "file://" + os.path.abspath(a.target)
@@ -507,6 +742,13 @@ def main():
         typ = pg.evaluate(TYPE)
         if a.shot: pg.screenshot(path=a.shot, full_page=True, type="jpeg", quality=60)
         mob = [] if a.no_mobile else open_page(390, 844, True).evaluate(MOBILE)
+        if not a.no_mobile:
+            tab = open_page(820, 1180).evaluate("""() => { const W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= W + 2) return [];
+              const w = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+              const s = w ? w.tagName.toLowerCase() + (w.id ? '#' + w.id : w.classList.length ? '.' + [...w.classList].slice(0, 2).join('.') : '') : 'body';
+              return [{ id: 'h-overflow-tablet', level: 'error', where: s, a: { w: document.documentElement.scrollWidth, vw: W } }]; }""")
+            mob += [f for f in tab if not any(m["id"] == "h-overflow" for m in mob)]
+        keys = [] if a.no_interact else interact(lambda: open_page(a.width, 900))
         b.close()
 
     ax = []
@@ -524,12 +766,13 @@ def main():
     for f in probe: push(f, "look" if f["id"] in ("gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "purple", "all-centered", "default-font") else "page")
     for f in typ["findings"]: push(f, "type")
     for f in mob: push(f, "mobile")
+    for f in keys: push(f, "a11y")
     if axr["reviewContrast"]: push({"id": "contrast-review", "level": "warn", "where": axr["reviewWhere"], "a": {"n": axr["reviewContrast"]}}, "a11y")
 
     a11y_nodes = sum(v["nodes"] for v in ax)
     errs = sum(1 for f in findings if f["level"] == "error")
     score = max(0, 100 - min(50, a11y_nodes * 4) - min(40, errs * 8) - min(30, sum(1 for f in findings if f["level"] == "warn") * 3))
-    rep = {"url": url, "lang": L, "score": score, "a11y": ax, "findings": findings, "type": {k: typ[k] for k in ("sizes", "body", "textColors", "maxLine")}, "mobileChecked": not a.no_mobile}
+    rep = {"url": url, "lang": L, "score": score, "a11y": ax, "findings": findings, "type": {k: typ[k] for k in ("sizes", "body", "textColors", "maxLine")}, "mobileChecked": not a.no_mobile, "interactChecked": not a.no_interact}
     if a.json: json.dump(rep, open(a.json, "w"), ensure_ascii=False, indent=1)
     print(f"\n{url}\nscore {score}/100 · a11y {len(ax)} / {a11y_nodes} · findings {len(findings)}\n")
     for v in ax: print(f"  ✗ {v['name']} × {v['nodes']}   {v['where']}")

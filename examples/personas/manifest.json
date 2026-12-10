@@ -1,420 +1,480 @@
 {
-  "p01-saas-landing.html": {
-    "title": "Lovable 风格的 SaaS 官网（英文）",
-    "seeded": [
-      {
-        "id": "gradient-hero",
-        "what": "紫色大渐变首屏",
-        "match": "look:(gradient-hero|purple)"
-      },
-      {
-        "id": "hype",
-        "what": "营销腔（supercharge / unlock / seamless / next-gen）",
-        "match": "look:hype-copy"
-      },
-      {
-        "id": "vague-cta",
-        "what": "笼统按钮 Get started",
-        "match": "vague-cta|TX3"
-      },
-      {
-        "id": "dead-link",
-        "what": "按钮和链接指向 #（点了没反应）",
-        "match": "dead-link"
-      },
-      {
-        "id": "lorem",
-        "what": "Lorem ipsum 占位文字没删",
-        "match": "placeholder-text|lorem"
-      },
-      {
-        "id": "fake-quote",
-        "what": "假证言（John Doe, CEO at Company）",
-        "match": "placeholder-text|fake-testimonial|fake-person"
-      },
-      {
-        "id": "fake-logos",
-        "what": "“客户 logo” 是 Acme / Globex 这类虚构公司",
-        "match": "fake-logos|placeholder-text"
-      },
-      {
-        "id": "img-alt",
-        "what": "截图没有替代文字",
-        "match": "axe:image-alt"
-      },
-      {
-        "id": "link-text",
-        "what": "链接文字 Click here",
-        "match": "link-text|vague-link"
-      },
-      {
-        "id": "contrast",
-        "what": "页脚文字对比度不够",
-        "match": "axe:color-contrast"
-      },
-      {
-        "id": "stale-year",
-        "what": "版权年份是 2023（过期）",
-        "match": "stale-year"
-      },
-      {
-        "id": "no-viewport",
-        "what": "没有 viewport，手机上会缩成一团",
-        "match": "no-viewport|mobile"
-      },
-      {
-        "id": "icon-cards",
-        "what": "三张一样的图标卡片",
-        "match": "look:icon-card-row"
-      }
-    ]
-  },
-  "p02-v0-dashboard.html": {
-    "title": "v0 风格的英文后台",
-    "seeded": [
-      {
-        "id": "icon-btn",
-        "what": "图标按钮没有名字",
-        "match": "axe:button-name"
-      },
-      {
-        "id": "focus",
-        "what": "按钮去掉了焦点框（outline:none）",
-        "match": "focus"
-      },
-      {
-        "id": "small-table",
-        "what": "表格 11px",
-        "match": "type:(tiny-text|body-too-small)"
-      },
-      {
-        "id": "share-sum",
-        "what": "渠道占比加起来 112%",
-        "match": "pct-sum"
-      },
-      {
-        "id": "total-wrong",
-        "what": "表格合计 $2,437 和明细（$2,337）对不上",
-        "match": "total-mismatch"
-      },
-      {
-        "id": "date-mixed",
-        "what": "日期格式混用（2024-01-05 / 01/04/2024 / Jan 3）",
-        "match": "mixed-dates"
-      },
-      {
-        "id": "chart-alt",
-        "what": "图表没有文字说明（svg 无 title）",
-        "match": "svg-img-alt|chart-text|axe:svg"
-      },
-      {
-        "id": "plus-sign",
-        "what": "+2350 这种带加号的总数（是增量还是总量？）",
-        "match": "ambiguous-number"
-      },
-      {
-        "id": "contrast",
-        "what": "卡片标签 #999 对比度不够",
-        "match": "axe:color-contrast"
-      }
-    ]
-  },
-  "p03-cn-ecom-admin.html": {
-    "title": "国内电商后台（中文）",
-    "seeded": [
-      {
-        "id": "emoji",
-        "what": "标题 emoji",
-        "match": "look:emoji-heading|emoji"
-      },
-      {
-        "id": "hype",
-        "what": "营销腔（一站式、赋能、全方位、极致…）",
-        "match": "look:hype-copy"
-      },
-      {
-        "id": "placeholder-label",
-        "what": "搜索框只有占位文字没有标签",
-        "match": "axe:label|placeholder-label"
-      },
-      {
-        "id": "currency-mixed",
-        "what": "同一列金额 ¥ 和 $ 混用",
-        "match": "mixed-currency"
-      },
-      {
-        "id": "date-mixed",
-        "what": "下单时间格式混用",
-        "match": "mixed-dates"
-      },
-      {
-        "id": "negative-rate",
-        "what": "退款率 -3.2%（负的退款率说不通）",
-        "match": "negative-rate"
-      },
-      {
-        "id": "color-only",
-        "what": "订单状态只用颜色圆点表示",
-        "match": "color-only"
-      },
-      {
-        "id": "small-body",
-        "what": "正文 12px",
-        "match": "type:(body-small|body-too-small|tiny-text)"
-      },
-      {
-        "id": "long-line",
-        "what": "说明段一行过长",
-        "match": "type:long-lines"
-      },
-      {
-        "id": "contrast",
-        "what": "白字在 #1677ff 上 / 浅灰说明文字对比度",
-        "match": "axe:color-contrast"
-      }
-    ]
-  },
-  "p04-jp-form.html": {
-    "title": "日本的申込フォーム（日文）",
-    "seeded": [
-      {
-        "id": "lang",
-        "what": "没写页面语言",
-        "match": "axe:html-has-lang"
-      },
-      {
-        "id": "labels",
-        "what": "输入框只有占位文字没有标签",
-        "match": "axe:(label|select-name)|placeholder-label"
-      },
-      {
-        "id": "required",
-        "what": "必填项没有标出来",
-        "match": "required"
-      },
-      {
-        "id": "error-color",
-        "what": "错误只用红框表示，没有文字",
-        "match": "color-only|error-text"
-      },
-      {
-        "id": "disabled-look",
-        "what": "送信按钮灰色看起来像不能点（对比度不够）",
-        "match": "axe:color-contrast"
-      },
-      {
-        "id": "leading",
-        "what": "说明段行高 1.3（日文太挤）",
-        "match": "type:tight-leading"
-      },
-      {
-        "id": "small-links",
-        "what": "页脚链接 11px、点按区域太小",
-        "match": "axe:target-size|type:tiny-text|tap-target"
-      },
-      {
-        "id": "body-13",
-        "what": "正文 13px",
-        "match": "type:(body-small|body-too-small)"
-      }
-    ]
-  },
-  "p05-gov-service.html": {
-    "title": "政府服务表单（英文，做得比较好）",
-    "seeded": [
-      {
-        "id": "skip-link",
-        "what": "没有“跳到正文”链接",
-        "match": "skip-link|axe:bypass|axe:region"
-      },
-      {
-        "id": "footer-contrast",
-        "what": "页脚 #8f8f8f 对比度不够",
-        "match": "axe:color-contrast"
-      },
-      {
-        "id": "reg-autocomplete",
-        "what": "车牌号输入没有提示格式",
-        "match": "hint"
-      }
-    ]
-  },
-  "p06-restaurant-mobile.html": {
-    "title": "代理公司做的餐厅网站（手机为主）",
-    "seeded": [
-      {
-        "id": "no-viewport",
-        "what": "没有 viewport",
-        "match": "no-viewport|mobile"
-      },
-      {
-        "id": "overflow",
-        "what": "手机上横向溢出（1200px 图片、1100px 宽的网格）",
-        "match": "h-overflow|mobile"
-      },
-      {
-        "id": "menu-btn",
-        "what": "菜单按钮只有 ☰ 符号，读屏念不出来",
-        "match": "axe:button-name|icon-only|symbol-button"
-      },
-      {
-        "id": "tap",
-        "what": "Call / Map / Hours 链接太小太挤",
-        "match": "axe:target-size|tap-target|tap-comfort"
-      },
-      {
-        "id": "sticky-small",
-        "what": "底部订位条 12px",
-        "match": "type:tiny-text|tap-target|small-labels"
-      },
-      {
-        "id": "img-size",
-        "what": "首图没有宽高，加载时页面会跳",
-        "match": "img-dimensions|cls"
-      }
-    ]
-  },
-  "p07-good-page.html": {
-    "title": "做得好的页面（对照组：不该报问题）",
-    "seeded": []
-  },
-  "p08-foreign-spec-data.json": {
-    "title": "别家目录的 json-render 页面（带数据）",
-    "seeded": [
-      {
-        "id": "kpi-sum",
-        "what": "Revenue 写 $12,940，数据合计是 $9,936.50",
-        "match": "kpi-mismatch"
-      },
-      {
-        "id": "kpi-count",
-        "what": "Orders 写 6，数据只有 5 笔",
-        "match": "kpi-mismatch"
-      },
-      {
-        "id": "pct-sum",
-        "what": "渠道占比加起来 112%",
-        "match": "pct-sum"
-      },
-      {
-        "id": "negative-rate",
-        "what": "退款率 -2%",
-        "match": "negative-rate"
-      },
-      {
-        "id": "numeric-strings",
-        "what": "金额是字符串（\"1200.00\"），直接求和会出错",
-        "match": "D0|numeric-string"
-      },
-      {
-        "id": "date-mixed",
-        "what": "日期格式混用",
-        "match": "mixed-dates"
-      },
-      {
-        "id": "emoji",
-        "what": "标题 emoji",
-        "match": "TX1"
-      },
-      {
-        "id": "input-label",
-        "what": "搜索框没有标签",
-        "match": "input-label|placeholder-label"
-      }
-    ]
-  },
-  "p09-cn-landing.html": {
-    "title": "国内 SaaS 官网（中文，典型 AI 味）",
-    "seeded": [
-      {
-        "id": "gradient",
-        "what": "紫色渐变首屏",
-        "match": "look:(gradient-hero|purple)"
-      },
-      {
-        "id": "pill",
-        "what": "胶囊标签",
-        "match": "look:pill-eyebrow"
-      },
-      {
-        "id": "emoji",
-        "what": "标题 emoji",
-        "match": "look:emoji-heading"
-      },
-      {
-        "id": "hype",
-        "what": "营销腔（革命性、一键、无缝、赋能…）",
-        "match": "look:hype-copy"
-      },
-      {
-        "id": "glow",
-        "what": "彩色发光阴影",
-        "match": "look:glow"
-      },
-      {
-        "id": "icon-cards",
-        "what": "三张一样的图标卡片",
-        "match": "look:icon-card-row"
-      },
-      {
-        "id": "centered",
-        "what": "全部居中",
-        "match": "look:all-centered"
-      },
-      {
-        "id": "vague-cta",
-        "what": "按钮“立即体验”",
-        "match": "vague-cta|TX3"
-      },
-      {
-        "id": "fake-quote",
-        "what": "“业绩翻了三倍” —— 张总，某科技公司（无法核实的证言）",
-        "match": "fake-testimonial|placeholder-text|fake-person"
-      },
-      {
-        "id": "contrast",
-        "what": "卡片说明 #888 对比度",
-        "match": "axe:color-contrast"
-      }
-    ]
-  },
-  "p10-glass-dashboard.html": {
-    "title": "深色玻璃风格的运维看板",
-    "seeded": [
-      {
-        "id": "glass-cards",
-        "what": "内容卡片用玻璃效果",
-        "match": "look:glass-card"
-      },
-      {
-        "id": "contrast",
-        "what": "卡片小字 #64748b 在深底上对比度不够",
-        "match": "axe:color-contrast|contrast-review"
-      },
-      {
-        "id": "motion",
-        "what": "无限循环动画，没有照顾“减少动态效果”设置",
-        "match": "reduced-motion|motion"
-      },
-      {
-        "id": "scroll-region",
-        "what": "可滚动区域键盘进不去",
-        "match": "axe:scrollable-region-focusable"
-      },
-      {
-        "id": "small-labels",
-        "what": "卡片标签 12px",
-        "match": "type:(tiny-text|body-small)"
-      }
-    ]
-  },
-  "_matchChanges": [
-    "p01-saas-landing.html lorem: placeholder-text → placeholder-text|lorem",
-    "p01-saas-landing.html fake-quote: placeholder-text|fake-testimonial → placeholder-text|fake-testimonial|fake-person",
-    "p09-cn-landing.html fake-quote: fake-testimonial|placeholder-text → fake-testimonial|placeholder-text|fake-person",
-    "p06-restaurant-mobile.html menu-btn: axe:button-name|icon-only → axe:button-name|icon-only|symbol-button",
-    "p10-glass-dashboard.html contrast: axe:color-contrast → axe:color-contrast|contrast-review",
-    "p06 tap: axe:target-size|tap-target → axe:target-size|tap-target|tap-comfort（WCAG AA 合格，但按 AAA / 设计规范算太挤，报为提示）",
-    "p06 sticky-small: type:tiny-text|tap-target → type:tiny-text|tap-target|small-labels（12px 小字由“小字占比”提示抓到）"
+ "p01-saas-landing.html": {
+  "title": "Lovable 风格的 SaaS 官网（英文）",
+  "seeded": [
+   {
+    "id": "gradient-hero",
+    "what": "紫色大渐变首屏",
+    "match": "look:(gradient-hero|purple)"
+   },
+   {
+    "id": "hype",
+    "what": "营销腔（supercharge / unlock / seamless / next-gen）",
+    "match": "look:hype-copy"
+   },
+   {
+    "id": "vague-cta",
+    "what": "笼统按钮 Get started",
+    "match": "vague-cta|TX3"
+   },
+   {
+    "id": "dead-link",
+    "what": "按钮和链接指向 #（点了没反应）",
+    "match": "dead-link"
+   },
+   {
+    "id": "lorem",
+    "what": "Lorem ipsum 占位文字没删",
+    "match": "placeholder-text|lorem"
+   },
+   {
+    "id": "fake-quote",
+    "what": "假证言（John Doe, CEO at Company）",
+    "match": "placeholder-text|fake-testimonial|fake-person"
+   },
+   {
+    "id": "fake-logos",
+    "what": "“客户 logo” 是 Acme / Globex 这类虚构公司",
+    "match": "fake-logos|placeholder-text"
+   },
+   {
+    "id": "img-alt",
+    "what": "截图没有替代文字",
+    "match": "axe:image-alt"
+   },
+   {
+    "id": "link-text",
+    "what": "链接文字 Click here",
+    "match": "link-text|vague-link"
+   },
+   {
+    "id": "contrast",
+    "what": "页脚文字对比度不够",
+    "match": "axe:color-contrast"
+   },
+   {
+    "id": "stale-year",
+    "what": "版权年份是 2023（过期）",
+    "match": "stale-year"
+   },
+   {
+    "id": "no-viewport",
+    "what": "没有 viewport，手机上会缩成一团",
+    "match": "no-viewport|mobile"
+   },
+   {
+    "id": "icon-cards",
+    "what": "三张一样的图标卡片",
+    "match": "look:icon-card-row"
+   }
   ]
+ },
+ "p02-v0-dashboard.html": {
+  "title": "v0 风格的英文后台",
+  "seeded": [
+   {
+    "id": "icon-btn",
+    "what": "图标按钮没有名字",
+    "match": "axe:button-name"
+   },
+   {
+    "id": "focus",
+    "what": "按钮去掉了焦点框（outline:none）",
+    "match": "focus"
+   },
+   {
+    "id": "small-table",
+    "what": "表格 11px",
+    "match": "type:(tiny-text|body-too-small)"
+   },
+   {
+    "id": "share-sum",
+    "what": "渠道占比加起来 112%",
+    "match": "pct-sum"
+   },
+   {
+    "id": "total-wrong",
+    "what": "表格合计 $2,437 和明细（$2,337）对不上",
+    "match": "total-mismatch"
+   },
+   {
+    "id": "date-mixed",
+    "what": "日期格式混用（2024-01-05 / 01/04/2024 / Jan 3）",
+    "match": "mixed-dates"
+   },
+   {
+    "id": "chart-alt",
+    "what": "图表没有文字说明（svg 无 title）",
+    "match": "svg-img-alt|chart-text|axe:svg"
+   },
+   {
+    "id": "plus-sign",
+    "what": "+2350 这种带加号的总数（是增量还是总量？）",
+    "match": "ambiguous-number"
+   },
+   {
+    "id": "contrast",
+    "what": "卡片标签 #999 对比度不够",
+    "match": "axe:color-contrast"
+   }
+  ]
+ },
+ "p03-cn-ecom-admin.html": {
+  "title": "国内电商后台（中文）",
+  "seeded": [
+   {
+    "id": "emoji",
+    "what": "标题 emoji",
+    "match": "look:emoji-heading|emoji"
+   },
+   {
+    "id": "hype",
+    "what": "营销腔（一站式、赋能、全方位、极致…）",
+    "match": "look:hype-copy"
+   },
+   {
+    "id": "placeholder-label",
+    "what": "搜索框只有占位文字没有标签",
+    "match": "axe:label|placeholder-label"
+   },
+   {
+    "id": "currency-mixed",
+    "what": "同一列金额 ¥ 和 $ 混用",
+    "match": "mixed-currency"
+   },
+   {
+    "id": "date-mixed",
+    "what": "下单时间格式混用",
+    "match": "mixed-dates"
+   },
+   {
+    "id": "negative-rate",
+    "what": "退款率 -3.2%（负的退款率说不通）",
+    "match": "negative-rate"
+   },
+   {
+    "id": "color-only",
+    "what": "订单状态只用颜色圆点表示",
+    "match": "color-only"
+   },
+   {
+    "id": "small-body",
+    "what": "正文 12px",
+    "match": "type:(body-small|body-too-small|tiny-text)"
+   },
+   {
+    "id": "long-line",
+    "what": "说明段一行过长",
+    "match": "type:long-lines"
+   },
+   {
+    "id": "contrast",
+    "what": "白字在 #1677ff 上 / 浅灰说明文字对比度",
+    "match": "axe:color-contrast"
+   }
+  ]
+ },
+ "p04-jp-form.html": {
+  "title": "日本的申込フォーム（日文）",
+  "seeded": [
+   {
+    "id": "lang",
+    "what": "没写页面语言",
+    "match": "axe:html-has-lang"
+   },
+   {
+    "id": "labels",
+    "what": "输入框只有占位文字没有标签",
+    "match": "axe:(label|select-name)|placeholder-label"
+   },
+   {
+    "id": "required",
+    "what": "必填项没有标出来",
+    "match": "required"
+   },
+   {
+    "id": "error-color",
+    "what": "错误只用红框表示，没有文字",
+    "match": "color-only|error-text"
+   },
+   {
+    "id": "disabled-look",
+    "what": "送信按钮灰色看起来像不能点（对比度不够）",
+    "match": "axe:color-contrast"
+   },
+   {
+    "id": "leading",
+    "what": "说明段行高 1.3（日文太挤）",
+    "match": "type:tight-leading"
+   },
+   {
+    "id": "small-links",
+    "what": "页脚链接 11px、点按区域太小",
+    "match": "axe:target-size|type:tiny-text|tap-target"
+   },
+   {
+    "id": "body-13",
+    "what": "正文 13px",
+    "match": "type:(body-small|body-too-small)"
+   }
+  ]
+ },
+ "p05-gov-service.html": {
+  "title": "政府服务表单（英文，做得比较好）",
+  "seeded": [
+   {
+    "id": "skip-link",
+    "what": "没有“跳到正文”链接",
+    "match": "skip-link|axe:bypass|axe:region"
+   },
+   {
+    "id": "footer-contrast",
+    "what": "页脚 #8f8f8f 对比度不够",
+    "match": "axe:color-contrast"
+   },
+   {
+    "id": "reg-autocomplete",
+    "what": "车牌号输入没有提示格式",
+    "match": "hint"
+   }
+  ]
+ },
+ "p06-restaurant-mobile.html": {
+  "title": "代理公司做的餐厅网站（手机为主）",
+  "seeded": [
+   {
+    "id": "no-viewport",
+    "what": "没有 viewport",
+    "match": "no-viewport|mobile"
+   },
+   {
+    "id": "overflow",
+    "what": "手机上横向溢出（1200px 图片、1100px 宽的网格）",
+    "match": "h-overflow|mobile"
+   },
+   {
+    "id": "menu-btn",
+    "what": "菜单按钮只有 ☰ 符号，读屏念不出来",
+    "match": "axe:button-name|icon-only|symbol-button"
+   },
+   {
+    "id": "tap",
+    "what": "Call / Map / Hours 链接太小太挤",
+    "match": "axe:target-size|tap-target|tap-comfort"
+   },
+   {
+    "id": "sticky-small",
+    "what": "底部订位条 12px",
+    "match": "type:tiny-text|tap-target|small-labels"
+   },
+   {
+    "id": "img-size",
+    "what": "首图没有宽高，加载时页面会跳",
+    "match": "img-dimensions|cls"
+   }
+  ]
+ },
+ "p07-good-page.html": {
+  "title": "做得好的页面（对照组：不该报问题）",
+  "seeded": []
+ },
+ "p08-foreign-spec-data.json": {
+  "title": "别家目录的 json-render 页面（带数据）",
+  "seeded": [
+   {
+    "id": "kpi-sum",
+    "what": "Revenue 写 $12,940，数据合计是 $9,936.50",
+    "match": "kpi-mismatch"
+   },
+   {
+    "id": "kpi-count",
+    "what": "Orders 写 6，数据只有 5 笔",
+    "match": "kpi-mismatch"
+   },
+   {
+    "id": "pct-sum",
+    "what": "渠道占比加起来 112%",
+    "match": "pct-sum"
+   },
+   {
+    "id": "negative-rate",
+    "what": "退款率 -2%",
+    "match": "negative-rate"
+   },
+   {
+    "id": "numeric-strings",
+    "what": "金额是字符串（\"1200.00\"），直接求和会出错",
+    "match": "D0|numeric-string"
+   },
+   {
+    "id": "date-mixed",
+    "what": "日期格式混用",
+    "match": "mixed-dates"
+   },
+   {
+    "id": "emoji",
+    "what": "标题 emoji",
+    "match": "TX1"
+   },
+   {
+    "id": "input-label",
+    "what": "搜索框没有标签",
+    "match": "input-label|placeholder-label"
+   }
+  ]
+ },
+ "p09-cn-landing.html": {
+  "title": "国内 SaaS 官网（中文，典型 AI 味）",
+  "seeded": [
+   {
+    "id": "gradient",
+    "what": "紫色渐变首屏",
+    "match": "look:(gradient-hero|purple)"
+   },
+   {
+    "id": "pill",
+    "what": "胶囊标签",
+    "match": "look:pill-eyebrow"
+   },
+   {
+    "id": "emoji",
+    "what": "标题 emoji",
+    "match": "look:emoji-heading"
+   },
+   {
+    "id": "hype",
+    "what": "营销腔（革命性、一键、无缝、赋能…）",
+    "match": "look:hype-copy"
+   },
+   {
+    "id": "glow",
+    "what": "彩色发光阴影",
+    "match": "look:glow"
+   },
+   {
+    "id": "icon-cards",
+    "what": "三张一样的图标卡片",
+    "match": "look:icon-card-row"
+   },
+   {
+    "id": "centered",
+    "what": "全部居中",
+    "match": "look:all-centered"
+   },
+   {
+    "id": "vague-cta",
+    "what": "按钮“立即体验”",
+    "match": "vague-cta|TX3"
+   },
+   {
+    "id": "fake-quote",
+    "what": "“业绩翻了三倍” —— 张总，某科技公司（无法核实的证言）",
+    "match": "fake-testimonial|placeholder-text|fake-person"
+   },
+   {
+    "id": "contrast",
+    "what": "卡片说明 #888 对比度",
+    "match": "axe:color-contrast"
+   }
+  ]
+ },
+ "p10-glass-dashboard.html": {
+  "title": "深色玻璃风格的运维看板",
+  "seeded": [
+   {
+    "id": "glass-cards",
+    "what": "内容卡片用玻璃效果",
+    "match": "look:glass-card"
+   },
+   {
+    "id": "contrast",
+    "what": "卡片小字 #64748b 在深底上对比度不够",
+    "match": "axe:color-contrast|contrast-review"
+   },
+   {
+    "id": "motion",
+    "what": "无限循环动画，没有照顾“减少动态效果”设置",
+    "match": "reduced-motion|motion"
+   },
+   {
+    "id": "scroll-region",
+    "what": "可滚动区域键盘进不去",
+    "match": "axe:scrollable-region-focusable"
+   },
+   {
+    "id": "small-labels",
+    "what": "卡片标签 12px",
+    "match": "type:(tiny-text|body-small)"
+   }
+  ]
+ },
+ "p11-ai-store.html": {
+  "title": "Lovable 风格的英文网店（交互问题）",
+  "seeded": [
+   {
+    "id": "popup-role",
+    "what": "自动弹出的订阅弹窗没有 dialog 角色",
+    "match": "dialog-role"
+   },
+   {
+    "id": "popup-focus",
+    "what": "弹窗打开后焦点留在后面",
+    "match": "dialog-focus"
+   },
+   {
+    "id": "popup-esc",
+    "what": "Esc 关不掉弹窗",
+    "match": "dialog-esc"
+   },
+   {
+    "id": "drawer",
+    "what": "购物车抽屉没有 dialog 角色、没管焦点",
+    "match": "aside#cart"
+   },
+   {
+    "id": "menu-state",
+    "what": "菜单按钮不报展开状态",
+    "match": "no-expanded"
+   },
+   {
+    "id": "card-click",
+    "what": "商品卡片只能用鼠标点（div onclick）",
+    "match": "click-only"
+   },
+   {
+    "id": "label-name",
+    "what": "按钮显示 Cart (2)，读屏念 Open shopping bag",
+    "match": "label-content-name-mismatch|label-in-name"
+   },
+   {
+    "id": "focus",
+    "what": "去掉了焦点框",
+    "match": "focus-invisible|no-focus-style"
+   },
+   {
+    "id": "sale",
+    "what": "划线原价读屏分不出",
+    "match": "struck-price"
+   },
+   {
+    "id": "tablet",
+    "what": "平板宽度横向溢出",
+    "match": "h-overflow"
+   }
+  ]
+ },
+ "p12-good-store.html": {
+  "title": "同一个网店，正确做法（对照）",
+  "good": true,
+  "seeded": []
+ },
+ "_matchChanges": [
+  "p01-saas-landing.html lorem: placeholder-text → placeholder-text|lorem",
+  "p01-saas-landing.html fake-quote: placeholder-text|fake-testimonial → placeholder-text|fake-testimonial|fake-person",
+  "p09-cn-landing.html fake-quote: fake-testimonial|placeholder-text → fake-testimonial|placeholder-text|fake-person",
+  "p06-restaurant-mobile.html menu-btn: axe:button-name|icon-only → axe:button-name|icon-only|symbol-button",
+  "p10-glass-dashboard.html contrast: axe:color-contrast → axe:color-contrast|contrast-review",
+  "p06 tap: axe:target-size|tap-target → axe:target-size|tap-target|tap-comfort（WCAG AA 合格，但按 AAA / 设计规范算太挤，报为提示）",
+  "p06 sticky-small: type:tiny-text|tap-target → type:tiny-text|tap-target|small-labels（12px 小字由“小字占比”提示抓到）"
+ ]
 }

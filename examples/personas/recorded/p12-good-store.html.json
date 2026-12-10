@@ -1,0 +1,19 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p12-good-store.html",
+ "lang": "zh",
+ "score": 100,
+ "a11y": [],
+ "findings": [],
+ "type": {
+  "sizes": [
+   17,
+   34,
+   25.5
+  ],
+  "body": 17,
+  "textColors": 3,
+  "maxLine": 0
+ },
+ "mobileChecked": true,
+ "interactChecked": true
+}
