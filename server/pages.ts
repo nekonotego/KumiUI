@@ -10,7 +10,15 @@ import type { PageRunner } from "./app";
 import { checkPage, fixFile } from "../src/check/page/node";
 
 let queue: Promise<unknown> = Promise.resolve();
-const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => { const p = queue.then(job, job); queue = p.catch(() => undefined); return p; };
+let waiting = 0;
+const MAX_WAITING = 3;
+/** one browser job at a time; a short line, not an unbounded one (each job may take minutes) */
+const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
+  if (waiting >= MAX_WAITING) return Promise.reject(new Error("正在检查的页面太多，请过一两分钟再试"));
+  waiting++;
+  const run = () => { waiting--; return job(); };
+  const p = queue.then(run, run); queue = p.catch(() => undefined); return p;
+};
 
 async function inTemp<T>(html: string, job: (dir: string, page: string) => Promise<T>): Promise<T> {
   const dir = mkdtempSync(join(tmpdir(), "kumi-gate-"));

@@ -33,7 +33,8 @@
     "check": "tsx scripts/kumi-check.ts",
     "test:check": "tsx scripts/test/check.test.mts",
     "test:personas": "tsx scripts/persona-study.ts --assert",
-    "test:fix": "tsx scripts/test/fix.test.mts"
+    "test:fix": "tsx scripts/test/fix.test.mts",
+    "test:attack": "tsx scripts/test/attack.test.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

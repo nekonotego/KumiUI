@@ -381,6 +381,9 @@ export function toFixPrompt(r: Report, max = 12): string {
     if (same) { same.what.push(f.what); same.fix.push(f.fix ?? ""); } else items.push({ what: [f.what], where: f.where ?? "", fix: [f.fix ?? ""] });
   }
   const sep = r.lang === "en" ? "; " : "；";
-  const lines = items.slice(0, max).map((f, i) => `${i + 1}. ${f.what.join(sep)}\n   ${t.at}: ${f.where}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`);
+  // the page's own words never reach the builder's prompt: a page could hide instructions in a button label.
+  // Locations keep the tag, id and classes; quoted text and attribute values become “…”.
+  const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/\s+/g, " ").slice(0, 80);
+  const lines = items.slice(0, max).map((f, i) => `${i + 1}. ${f.what.join(sep)}\n   ${t.at}: ${plain(f.where)}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`);
   return [t.head, "", ...lines, ...(items.length > max ? ["", t.more(items.length - max)] : []), "", t.tail].join("\n");
 }

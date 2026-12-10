@@ -28,3 +28,5 @@ jobs:
           npm run harness -- --render
       - name: auto-fix regression (uses the browser installed above)
         run: npm run test:fix
+      - name: attack regressions (uses the browser installed above)
+        run: npm run test:attack

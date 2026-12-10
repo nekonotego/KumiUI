@@ -17,14 +17,19 @@ const publicUrl = (u: string) => { try { const p = new URL(u); return p.protocol
 
 type Source = { url: string } | { html: string };
 
-async function withBrowser<T>(binding: any, job: (b: Browser) => Promise<T>): Promise<T> {
+async function withBrowser<T>(binding: any, job: (b: Browser) => Promise<T>, deadlineMs = 240_000): Promise<T> {
   const b = await launch(binding, { keep_alive: 120_000 });
-  try { return await job(b); } finally { await b.close().catch(() => {}); }
+  // a page can hang its own main thread: past the deadline the browser is closed, which ends the job
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; void b.close().catch(() => {}); }, deadlineMs);
+  try { return await job(b); }
+  catch (e) { if (timedOut) throw new Error("检查超时：页面一直没有响应（可能有死循环），已停止"); throw e; }
+  finally { clearTimeout(timer); await b.close().catch(() => {}); }
 }
 
 function opener(b: Browser, src: Source) {
   return async (w: number, h: number, mobile = false): Promise<PageLike> => {
-    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+    const ctx = await b.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block" });
     const pg = await ctx.newPage();
     await pg.route("**/*", (r) => {
       const u = r.request().url();

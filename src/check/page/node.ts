@@ -13,11 +13,12 @@ import { createRequire } from "node:module";
 import { chromium, type Browser, type Route } from "playwright-core";
 import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
 import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
+import { egressArgs, startEgress } from "./egress";
 
 const require = createRequire(import.meta.url);
 export const axeSource = (): string => require("axe-core").source;
 
-function findChrome(): string | undefined {
+export function findChrome(): string | undefined {
   if (process.env.KUMI_CHROME) return process.env.KUMI_CHROME;
   try { const p = chromium.executablePath(); if (p && existsSync(p)) return p; } catch { /* not installed for this version */ }
   const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/ms-playwright", "/opt/pw-browsers", join(homedir(), ".cache", "ms-playwright"),
@@ -32,10 +33,18 @@ function findChrome(): string | undefined {
   return undefined;   // fall back to an installed Google Chrome (channel "chrome")
 }
 
-export async function launch(): Promise<Browser> {
+/**
+ * egress: send every connection of the browser through the outbound gate (public addresses only). Use it whenever
+ * the page is not your own: uploads, URLs typed by other people (server, MCP over the network, Docker).
+ */
+export async function launch(o: { egress?: boolean } = {}): Promise<Browser> {
   const exe = findChrome();
-  try { return await chromium.launch(exe ? { executablePath: exe } : { channel: "chrome" }); }
-  catch (e) { throw new Error("找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
+  const gate = o.egress ? await startEgress() : null;
+  try {
+    const b = await chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chrome" }), args: gate ? egressArgs(gate.proxy) : [] });
+    if (gate) b.on("disconnected", () => { void gate.close(); });
+    return b;
+  } catch (e) { await gate?.close(); throw new Error("找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
 }
 
 const PRIVATE4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^22[4-9]\./, /^2[3-5]\d\./];
@@ -53,7 +62,7 @@ export async function isPublic(u: string): Promise<boolean> {
   } catch { return false; }
 }
 
-export type NodeCheckOpts = { publicOnly?: boolean; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; sandbox?: boolean; browser?: Browser };
+export type NodeCheckOpts = { publicOnly?: boolean; deadlineMs?: number; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; sandbox?: boolean; browser?: Browser };
 
 /** target: http(s) URL or a local .html path; sandbox: an uploaded file (fake origin + CSP, public assets only) */
 export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<PageReport> {
@@ -65,10 +74,13 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
   if (isUrl && publicOnly && !(await isPublic(target))) throw new Error(`拒绝检查内网或本机地址：${target}`);
   const url = isUrl ? target : pathToFileURL(resolve(target)).href;
   const html = o.sandbox ? readFileSync(target, "utf8") : "";
-  const browser = o.browser ?? (await launch());
+  const browser = o.browser ?? (await launch({ egress: publicOnly || !!o.sandbox }));
+  // a page can hang its own main thread (for(;;){}): past the deadline the browser is closed, which ends the job
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; void browser.close().catch(() => {}); }, o.deadlineMs ?? 240_000);
   try {
     const open = async (w: number, h: number, mobile = false): Promise<PageLike> => {
-      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block" });
       const pg = await ctx.newPage();
       if (o.sandbox) {
         await pg.route("**/*", async (r: Route) => {
@@ -85,7 +97,11 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
     };
     return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource() });
+  } catch (e) {
+    if (timedOut) throw new Error("检查超时：页面一直没有响应（可能有死循环），已停止");
+    throw e;
   } finally {
+    clearTimeout(timer);
     if (!o.browser) await browser.close().catch(() => {});
   }
 }
@@ -93,9 +109,9 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
 /** run one probe (a function's source) in a page at a viewport; same network policy as checkPage */
 export async function scanPage(target: string, width: number, height: number, probe: string, o: { browser?: Browser; sandbox?: boolean } = {}): Promise<any> {
   const html = o.sandbox ? readFileSync(target, "utf8") : "";
-  const browser = o.browser ?? (await launch());
+  const browser = o.browser ?? (await launch({ egress: !!o.sandbox }));
   try {
-    const ctx = await browser.newContext({ viewport: { width, height } });
+    const ctx = await browser.newContext({ viewport: { width, height }, serviceWorkers: "block" });
     const pg = await ctx.newPage();
     if (o.sandbox) await pg.route("**/*", async (r: Route) => {
       const u = r.request().url();
@@ -120,7 +136,9 @@ export async function fixFile(input: string, o: { out?: string; lang?: Lang; san
   const out = o.out ?? input.replace(/(\.html?)$/i, ".fixed$1");
   if (resolve(out) === resolve(input)) throw new Error("输出文件不能和原文件相同（原文件不会被改动）");
   const src = readFileSync(input, "utf8");
-  const browser = o.browser ?? (await launch());
+  const browser = o.browser ?? (await launch({ egress: !!o.sandbox }));
+  let timedOut = false;
+  const timer = setTimeout(() => { timedOut = true; void browser.close().catch(() => {}); }, 600_000);
   try {
     const fileFor = (html: string) => { if (html === src) return input; writeFileSync(out, html); return out; };
     const r = await fixHtml(src, {
@@ -131,5 +149,8 @@ export async function fixFile(input: string, o: { out?: string; lang?: Lang; san
     const diffPath = out.replace(/\.html?$/i, "") + ".diff";
     writeFileSync(diffPath, fixDiff(input.split(/[\\/]/).pop()!, src, r.html, out.split(/[\\/]/).pop()));
     return { ...r, out, diff: diffPath };
-  } finally { if (!o.browser) await browser.close().catch(() => {}); }
+  } catch (e) {
+    if (timedOut) throw new Error("修复超时：页面一直没有响应，已停止");
+    throw e;
+  } finally { clearTimeout(timer); if (!o.browser) await browser.close().catch(() => {}); }
 }

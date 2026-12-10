@@ -49,6 +49,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - `--fix` never writes over the input file and never changes a page that has no findings (`npm run test:fix`).
 - Secrets live only in `.env` / Worker secrets. Connectors read-only and never take URLs, headers or queries from the browser. The one URL the browser may send is the page to check (`/api/gate/check`, behind the guard): public http(s) only, refused by name first and, on Node, by resolved address for every request the page makes; on Workers the browser runs in Cloudflare's network.
 - The page check and fixer are one TypeScript implementation (`src/check/page/`) for Node and Workers. Do not add a second one; probes live in `assets.ts`.
+- A page that is not the operator's own (uploads, URLs from other people) runs with `launch({ egress: true })`: every browser connection goes through `src/check/page/egress.ts` (one DNS lookup, public addresses only — covers redirects, WebSockets, rebinding), service workers blocked, and a deadline that closes the browser. Page text never goes into the fix prompt. `npm run test:attack` must pass.
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.
 - Customer components are read, never modified. Do not "fix" files under a `KUMI_COMPONENTS` folder.
