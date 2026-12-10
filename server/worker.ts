@@ -6,6 +6,7 @@
  *   npx wrangler secret put KUMI_ACCESS_TOKEN     → required: without it every API call except /api/status is refused
  *   Page checks (the “检查页面” view) use Browser Run: the `browser` binding in wrangler.toml, nothing else to set up.
  *   It needs the Workers Paid plan for real use (Free: 10 browser minutes a day, about ten checks).
+ *   Accounts (docs/接入.md): npx wrangler secret put BETTER_AUTH_SECRET, then set KUMI_ACCOUNTS=1 and KUMI_PUBLIC_ORIGIN
  *   npm run build && npm run deploy
  */
 import { createApp } from "./app";

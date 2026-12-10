@@ -1,0 +1,110 @@
+/**
+ * Accounts (KUMI_ACCOUNTS=1): what a signed-up visitor can and cannot reach, quotas, API keys.
+ *   npx tsx scripts/test/accounts.test.mts
+ */
+import { readFileSync } from "node:fs";
+import { createApp } from "../../server/app";
+import { sqliteStore } from "../../server/store";
+
+const schema = readFileSync(new URL("../../server/schema.sql", import.meta.url), "utf8");
+let failed = 0;
+const ok = (cond: boolean, label: string) => { console.log(`${cond ? "✓" : "✗"} ${label}`); if (!cond) failed++; };
+const ORIGIN = "https://check.example";
+const SPEC = JSON.stringify({ root: "p", elements: { p: { type: "Page", props: { title: "t" }, children: [] } } });
+
+let ipSeq = 0;
+async function make(env: Record<string, string>) {
+  const ip = `203.0.113.${++ipSeq}`;   // each test client is a different visitor
+  const store = await sqliteStore(":memory:", schema);
+  const app = createApp({ store, env });
+  let cookie = "";
+  const call = async (path: string, init: RequestInit & { origin?: string | null; keepCookie?: boolean } = {}) => {
+    const headers = new Headers(init.headers);
+    headers.set("host", "check.example");
+    headers.set("cf-connecting-ip", ip);
+    if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
+    if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
+    if (cookie && init.keepCookie !== false) headers.set("cookie", cookie);
+    const r = await app.fetch(new Request(`${ORIGIN}${path}`, { ...init, headers }));
+    const set = r.headers.getSetCookie?.() ?? [];
+    if (set.length) cookie = set.map((c) => c.split(";")[0]).join("; ");
+    return r;
+  };
+  return { call, store, signOutLocal: () => { cookie = ""; } };
+}
+
+const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIGIN, BETTER_AUTH_SECRET: "s".repeat(16) + "0123456789abcdef", KUMI_FREE_DAILY: "2" };
+
+// 1. off by default: no sign-up, nothing opens up
+{
+  const { call } = await make({ KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIGIN });
+  ok((await call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "long-password-1", name: "a" }) })).status === 401, "accounts off: sign-up is behind the access token");
+  ok((await (await call("/api/status")).json()).accounts === false, "accounts off: /api/status says so");
+}
+
+// 2. on: sign up, then only the page check and the own account open
+{
+  const { call, signOutLocal } = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  ok((await (await call("/api/status")).json()).accounts === true, "accounts on: /api/status says so");
+  ok((await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) })).status === 401, "not signed in: page check asks to sign in");
+  ok((await call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "short", name: "a" }) })).status >= 400, "a short password is refused");
+  const up = await call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "long-password-1", name: "a" }) });
+  ok(up.status === 200, `sign-up works (${up.status})`);
+  ok((await call("/api/me")).status === 200, "signed in: own account");
+  ok((await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) })).status === 200, "signed in: page check works");
+  ok((await call("/api/projects")).status === 401, "signed in: projects stay behind the operator token");
+  ok((await call("/api/evaluate", { method: "POST", body: "{}" })).status === 401, "signed in: the model judge stays behind the operator token");
+  ok((await call("/api/connectors")).status === 401, "signed in: data connectors stay behind the operator token");
+  await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) });
+  const over = await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) });
+  ok(over.status === 429, `daily quota (2) is enforced (${over.status})`);
+
+  // API keys: shown once, stored hashed, work for /api/v1/check-page and share the account's quota
+  const k = await (await call("/api/me/keys", { method: "POST", body: JSON.stringify({ name: "ci" }) })).json();
+  ok(/^kumi_[0-9a-f]{48}$/.test(k.key), "a new API key is returned once");
+  const list = await (await call("/api/me")).json();
+  ok(list.keys.length === 1 && !JSON.stringify(list).includes(k.key), "the key list never shows the key itself");
+  signOutLocal();
+  const v1 = await call("/api/v1/check-page", { method: "POST", body: JSON.stringify({ content: SPEC }), headers: { authorization: `Bearer ${k.key}` }, origin: null });
+  ok(v1.status === 429, `the key shares the account's daily quota (${v1.status})`);
+  ok((await call("/api/v1/check-page", { method: "POST", body: JSON.stringify({ content: SPEC }), headers: { authorization: "Bearer kumi_" + "0".repeat(48) }, origin: null })).status === 401, "an unknown key is refused");
+  ok((await call("/api/me")).status === 401, "signed out: own account needs sign-in again");
+
+  // cross-site
+  ok((await call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "long-password-1" }), origin: "https://evil.example" })).status === 403, "sign-in from another site is refused");
+  const inn = await call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "a@b.co", password: "wrong-password-9" }) });
+  ok(inn.status === 401 || inn.status === 400, `a wrong password is refused (${inn.status})`);
+}
+
+// 3. a second account cannot see or delete the first one's keys
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "one@b.co", password: "long-password-1", name: "one" }) });
+  const key = await (await a.call("/api/me/keys", { method: "POST", body: "{}" })).json();
+  a.signOutLocal();
+  const up2 = await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "two@b.co", password: "long-password-2", name: "two" }) });
+  if (up2.status !== 200) console.log("second sign-up:", up2.status, await up2.text());
+  ok((await (await a.call("/api/me")).json()).keys.length === 0, "another account sees none of the first account's keys");
+  ok((await a.call(`/api/me/keys/${key.id}`, { method: "DELETE" })).status === 404, "another account cannot delete them");
+}
+
+// 4. remote MCP with an account's key: the handshake is free, each check counts
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "3" });
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "mcp@b.co", password: "long-password-3", name: "m" }) });
+  const { key } = await (await a.call("/api/me/keys", { method: "POST", body: "{}" })).json();
+  const rpc = (id: number, method: string, params: unknown = {}) => a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false,
+    headers: { authorization: `Bearer ${key}`, accept: "application/json, text/event-stream", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id, method, params }) });
+  const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
+  ok(init.status === 200, `MCP initialize (${init.status})`);
+  const tools = await (await rpc(2, "tools/list")).json();
+  ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,fix_html", "MCP lists check_page and fix_html");
+  ok((await (await a.call("/api/me")).json()).usedToday === 0, "the handshake and the tool list do not count");
+  const res = await (await rpc(3, "tools/call", { name: "check_page", arguments: { html: SPEC, lang: "en" } })).json();
+  ok(!res.result?.isError && /Please fix this page|Check/i.test(res.result?.content?.[0]?.text ?? ""), "check_page returns the report and the fix request");
+  ok((await (await a.call("/api/me")).json()).usedToday === 1, "one check counts once");
+  ok((await a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream" }, body: "{}" })).status === 401, "MCP without a key is refused");
+}
+
+if (failed) { console.log(`\n✗ ${failed} 项失败`); process.exit(1); }
+console.log("\n账号测试全部通过");

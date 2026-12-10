@@ -25,6 +25,7 @@ import { CONNECTORS } from "./connectors";
 import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefused } from "./sources";
 import { samples } from "../src/data/samples";
 import type { Store } from "./store";
+import { accountsOn, getAuth, newApiKey } from "./auth";
 import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
 
 /** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
@@ -62,6 +63,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
    *   every call needs the access token (header x-kumi-token or Authorization: Bearer). No token configured = refuse.
    */
   const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+  const acct = accountsOn(env, store.raw);
+  const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
+  const users = new WeakMap<Request, { id: string; email: string; name: string }>();
+  const FREE_DAILY = Number(env.KUMI_FREE_DAILY ?? 5);
   const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
   app.use("*", async (c, next) => {
     const path = new URL(c.req.url).pathname;
@@ -71,6 +76,14 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
     // behind a reverse proxy the Host can differ: list the public origin in KUMI_PUBLIC_ORIGIN
     const originHost = (() => { try { return origin ? new URL(origin).host : null; } catch { return "invalid"; } })();
     if (origin && originHost !== host && origin !== env.KUMI_PUBLIC_ORIGIN) return c.json({ error: "跨站请求已拒绝", need: "same-origin" }, 403);
+    // accounts (KUMI_ACCOUNTS=1): sign-up / sign-in are Better Auth's (its own origin check and rate limits);
+    // a signed-in visitor reaches only the page check and their own account — everything else needs the token
+    if (acct && path.startsWith("/api/auth/")) return next();
+    if (acct && USER_PATHS.test(path)) {
+      const s = await getAuth(env, store.raw as object).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+      if (s?.user) { users.set(c.req.raw, s.user); return next(); }
+      if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: "请先登录", need: "signin" }, 401);
+    }
     const token = env.KUMI_ACCESS_TOKEN as string | undefined;
     if (!token) {
       if (env.KUMI_LOCAL === "1" && LOOPBACK.test(host)) return next();
@@ -90,17 +103,45 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   const PLANS: Record<string, { daily: number; fixes: boolean }> = { free: { daily: 50, fixes: false }, pro: { daily: 5000, fixes: true } };
   const keys = () => Object.fromEntries((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"]; }));
   type Auth = { err: Response; plan?: undefined } | { err?: undefined; plan: string; lim: { daily: number; fixes: boolean }; used: number; hash: string };
-  const authed = async (c: any): Promise<Auth> => {
+  const authed = async (c: any, count = true): Promise<Auth> => {
     const key = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    const plan = keys()[key];
+    let plan = keys()[key];
+    let h = key ? await sha(key) : "";
+    // a key an account holder created: free plan, counted against that account (shared with the web page)
+    if (key && !plan && acct && key.startsWith("kumi_")) {
+      const owner = await store.keyOwner(h);
+      if (owner) { plan = "free"; h = "user:" + owner; }
+    }
     if (!key || !plan) return { err: c.json({ error: "缺少或无效的 API key（Authorization: Bearer <key>）" }, 401) };
-    const h = await sha(key);
-    const n = await store.countCall(h);
+    const n = count ? await store.countCall(h) : (await store.usage(h)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
     const lim = PLANS[plan] ?? PLANS.free;
     if (n > lim.daily) return { err: c.json({ error: `今天的调用次数已用完（${lim.daily} 次）` }, 429) };
     return { plan, lim, used: n, hash: h };
   };
   const proRule = (rule: string) => /^(ECOM|SAAS|SUP|INV|DATA)\d/.test(rule);
+
+  /** remote MCP for AI builders and coding agents (server/remote-mcp.ts): the handshake is free, each check counts */
+  app.all("/v1/mcp", async (c) => {
+    const a = await authed(c, false);
+    if (a.err) return a.err;
+    const daily = a.hash.startsWith("user:") ? FREE_DAILY : a.lim.daily;
+    const today = async () => (await store.usage(a.hash)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
+    const { handleMcp } = await import("./remote-mcp");
+    return handleMcp(c.req.raw, {
+      gate,
+      quota: async () => ((await today()) >= daily ? `今天的 ${daily} 次检查用完了` : null),
+      spend: async () => { await store.countCall(a.hash); },
+    });
+  });
+
+  /** the page check for connectors (remote MCP, CI, deploy hooks): { url } or { content }, same answer as the web page */
+  app.post("/v1/check-page", async (c) => {
+    const a = await authed(c);
+    if (a.err) return a.err;
+    if (a.hash.startsWith("user:") && a.used > FREE_DAILY) return c.json({ error: `今天的 ${FREE_DAILY} 次检查用完了` }, 429);
+    const r = await gate(await c.req.json<any>().catch(() => null));
+    return c.json(r.body, r.status);
+  });
 
   app.post("/v1/check", async (c) => {
     const a = await authed(c);
@@ -186,7 +227,42 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
    * Behind the access guard like every /api route. Uploaded HTML runs in a locked-down browser: served from a fake
    * origin with a CSP that forbids fetch / XHR / WebSocket / frames; only public-internet images, styles and fonts
    * may load. URLs: public addresses only (checked here by name, and again by resolved address in the runner). */
-  app.post("/gate/check", async (c) => { const r = await gate(await c.req.json<any>().catch(() => null)); return c.json(r.body, r.status); });
+  app.post("/gate/check", async (c) => {
+    const u = users.get(c.req.raw);
+    if (u) {
+      const n = await store.countCall("user:" + u.id);
+      if (n > FREE_DAILY) return c.json({ error: `今天的 ${FREE_DAILY} 次检查用完了，明天再来`, need: "quota" }, 429);
+    }
+    const r = await gate(await c.req.json<any>().catch(() => null));
+    return c.json(r.body, r.status);
+  });
+
+  /* ── accounts: Better Auth handler, the signed-in user's own usage and API keys ─────────────────────────────── */
+  if (acct) {
+    app.on(["GET", "POST"], "/auth/*", (c) => getAuth(env, store.raw as object).handler(c.req.raw));
+    const me = (c: any) => users.get(c.req.raw);
+    app.get("/me", async (c) => {
+      const u = me(c);
+      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
+      const today = (await store.usage("user:" + u.id)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
+      return c.json({ user: { id: u.id, email: u.email, name: u.name }, usedToday: today, daily: FREE_DAILY, keys: await store.listKeys(u.id) });
+    });
+    app.post("/me/keys", async (c) => {
+      const u = me(c);
+      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
+      if ((await store.listKeys(u.id)).length >= 5) return c.json({ error: "最多 5 个 API key，先删掉不用的" }, 400);
+      const name = String((await c.req.json<any>().catch(() => ({})))?.name ?? "").slice(0, 40);
+      const { key, prefix } = newApiKey();
+      const id = crypto.randomUUID();
+      await store.addKey({ id, userId: u.id, hash: await sha(key), prefix, name });
+      return c.json({ id, prefix, name, key });   // the only time the key is shown
+    });
+    app.delete("/me/keys/:id", async (c) => {
+      const u = me(c);
+      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
+      return (await store.deleteKey(u.id, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: "没有这个 key" }, 404);
+    });
+  }
 
   app.get("/v1/usage", async (c) => {
     const a = await authed(c);
@@ -234,7 +310,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   /* ── status ── */
   const status = (c: any) => {
     const m = model();
-    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true });
+    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, github: acct && !!env.GITHUB_CLIENT_ID });
   };
   app.get("/status", status);
   app.post("/status", status);

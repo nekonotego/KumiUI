@@ -1,0 +1,51 @@
+/**
+ * Remote MCP endpoint (Streamable HTTP, stateless) at /api/v1/mcp, for AI builders and coding agents that take a
+ * custom MCP server: Lovable (chat connectors), Replit Agent, Bolt, Cursor, Claude, ChatGPT…
+ * Auth is the same API key as /api/v1 (Authorization: Bearer kumi_…); only tool calls count against the quota.
+ */
+import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
+import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
+import { z } from "zod";
+
+type Gate = (body: any) => Promise<{ status: number; body: any }>;
+const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
+
+/** quota(): an error message when today's checks are used up (nothing counted); spend(): count one finished check */
+export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Promise<string | null>; spend: () => Promise<void> }): Promise<Response> {
+  const server = new McpServer({ name: "kumiui-page-check", version: "1.0.0" });
+  const call = async (body: any) => {
+    const over = await o.quota();
+    if (over) return { err: { ...text(over), isError: true } };
+    const r = await o.gate(body);
+    if (r.status !== 200) return { err: { ...text(r.body?.error ?? `error ${r.status}`), isError: true } };
+    await o.spend();
+    return { body: r.body };
+  };
+  const lang = z.enum(["zh", "en", "ja"]).optional().describe("report language (default zh)");
+
+  server.registerTool("check_page", {
+    description: "Check a web page the way a person would use it: WCAG 2.2 AA (axe), a real keyboard walk (Tab, opening menus and dialogs, Esc), phone and tablet widths, data that does not add up, placeholder content and AI-made-look signals. Give a public URL, or the page's HTML. Returns the fix-first list, every finding with where and how to fix, and a request you can act on directly.",
+    inputSchema: { url: z.string().url().optional().describe("public http(s) address of the page"), html: z.string().max(2_000_000).optional().describe("the page's HTML, when it is not online yet"), lang },
+  }, async ({ url, html, lang: l }) => {
+    if (!url && !html) return { ...text("give url or html"), isError: true };
+    const r = await call(url ? { url, lang: l } : { content: html, name: "page.html", lang: l });
+    if (r.err) return r.err;
+    return text(`${r.body.md}\n\n---\n\n${r.body.prompt}`);
+  });
+
+  server.registerTool("fix_html", {
+    description: "Fix what has one right answer in a page's HTML (dialog roles and focus, aria-expanded, keyboard access for mouse-only elements, labels, focus rings, image sizes, overflow on phones…), re-check it, and return the fixed HTML plus what changed and what still needs a person. Never changes a page that has nothing to fix.",
+    inputSchema: { html: z.string().max(2_000_000).describe("the page's full HTML"), lang },
+  }, async ({ html, lang: l }) => {
+    const r = await call({ content: html, name: "page.html", lang: l, fix: true });
+    if (r.err) return r.err;
+    const f = r.body.fixed;
+    if (!f) return text("nothing to fix automatically");
+    return text([`Before → after: ${f.before.errors}/${f.before.warns} → ${f.after.errors}/${f.after.warns} (errors/warnings)`, "", "Fixed:", ...f.done.map((d: string) => `- ${d}`),
+      ...(f.left?.length ? ["", "Needs a person:", ...f.left.map((x: any) => `- ${x.what}${x.why ? ` — ${x.why}` : ""}`)] : []), "", "```html", f.content, "```"].join("\n"));
+  });
+
+  const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
+  await server.connect(transport);
+  return transport.handleRequest(req);
+}

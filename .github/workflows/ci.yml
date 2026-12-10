@@ -16,6 +16,7 @@ jobs:
       - run: npm run test:judge
       - run: npm run test:tokens
       - run: npm run test:security
+      - run: npm run test:accounts
       - run: npm run test:check
       - run: npm run test:personas
       - name: harness (rules)

@@ -4,6 +4,7 @@
  */
 import { useId, useRef, useState } from "react";
 import { askToken, authHeaders } from "../lib/api";
+import { AccountBar, SignIn, useAccount } from "./AccountPanel";
 
 type Lang = "zh" | "en" | "ja";
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
@@ -23,6 +24,7 @@ function download(name: string, text: string, type: string) {
 }
 
 export function GateView() {
+  const acct = useAccount();
   const [url, setUrl] = useState("");
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
@@ -48,10 +50,13 @@ export function GateView() {
       const body = JSON.stringify(url.trim() ? { url: url.trim(), lang } : { content, name, lang, fix });
       const send = () => fetch("/api/gate/check", { method: "POST", headers: authHeaders(), body });
       let r = await send();
-      if (r.status === 401 && (await r.clone().json().catch(() => ({}))).need === "token" && askToken()) r = await send();
+      const need = r.status === 401 ? (await r.clone().json().catch(() => ({}))).need : null;
+      if (need === "signin") { await acct.reload(); throw new Error("请先登录"); }
+      if (need === "token" && askToken()) r = await send();
       const j = await r.json().catch(() => ({ error: `出错了（${r.status}）` }));
       if (!r.ok) throw new Error(j.error ?? `出错了（${r.status}）`);
       setRes(j);
+      if (acct.on) void acct.reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
     } finally { setBusy(false); }
@@ -68,6 +73,8 @@ export function GateView() {
         输入 AI 做的网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。网址：得到问题清单和一段可以直接贴给 Lovable、v0 等工具的修改要求。文件：还会得到一份改好的文件，原文件不会被改动。
       </p>
 
+      {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
+      {acct.on && !acct.me ? <SignIn github={acct.github} onDone={acct.reload} /> : (
       <div className="gt-form">
         <div className="gt-row">
           <label htmlFor={ids.url}>网址</label>
@@ -96,6 +103,8 @@ export function GateView() {
           <button className="k-btn primary" disabled={busy || (!content.trim() && !url.trim())} onClick={run}>{busy ? "检查中…" : "开始检查"}</button>
         </div>
       </div>
+
+      )}
 
       <p className="gt-status" role="status" aria-live="polite">
         {busy ? `正在检查${fix && !url.trim() ? "并修复" : ""}：大约要 ${fix && !url.trim() ? "40–90" : "20–60"} 秒` : ""}

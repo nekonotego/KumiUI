@@ -34,7 +34,8 @@
     "test:check": "tsx scripts/test/check.test.mts",
     "test:personas": "tsx scripts/persona-study.ts --assert",
     "test:fix": "tsx scripts/test/fix.test.mts",
-    "test:attack": "tsx scripts/test/attack.test.mts"
+    "test:attack": "tsx scripts/test/attack.test.mts",
+    "test:accounts": "tsx scripts/test/accounts.test.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",
@@ -55,6 +56,7 @@
     "@stylexjs/stylex": "0.19.2",
     "@tanstack/react-table": "^8.21.3",
     "axe-core": "^4.14.1",
+    "better-auth": "^1.7.30",
     "clsx": "^2.1.1",
     "diff": "^9.0.0",
     "hono": "^5.0.0",

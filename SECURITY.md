@@ -25,3 +25,9 @@
 `npm run test:security` 覆盖上面这些规则，CI 每次都会跑。
 
 发现漏洞请不要开公开 issue，发邮件到仓库 profile 里的地址。
+
+## 账号（KUMI_ACCOUNTS=1）
+
+- 登录由 Better Auth 处理：密码至少 10 个字符、哈希存储；登录每分钟 5 次、注册每分钟 3 次（按来源地址）。来源地址只取别人改不了的头：Cloudflare 的 `cf-connecting-ip`，或 Node 服务器自己从连接上写入的头（客户端发来的同名头会被覆盖），从不信任 `x-forwarded-for`。
+- 登录后的访客只能用页面检查（每天有次数上限）和自己的账号、API key；其余接口仍要运营者的访问口令。别的网站发来的登录请求会被拒绝。
+- API key 只存 SHA-256，创建时只显示一次；一个账号看不到、也删不了别人的 key。这些都在 `npm run test:accounts` 里。

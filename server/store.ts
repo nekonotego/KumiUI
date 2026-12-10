@@ -3,6 +3,8 @@ export interface ProjectRow { id: string; name: string; intent: string; palette:
 export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
 
 export interface Store {
+  /** the underlying database (node:sqlite DatabaseSync or a D1 binding), for Better Auth */
+  raw?: unknown;
   listProjects(): Promise<ProjectRow[]>;
   getProject(id: string): Promise<(ProjectRow & { latest: VersionRow | null }) | null>;
   createProject(p: { id: string; name: string; intent: string; palette?: string | null }): Promise<void>;
@@ -16,6 +18,11 @@ export interface Store {
   /** hosted check API metering: increments and returns today's count for a key hash */
   countCall(keyHash: string): Promise<number>;
   usage(keyHash: string): Promise<{ day: string; calls: number }[]>;
+  /** per-user API keys (accounts): only hashes are stored */
+  addKey(k: { id: string; userId: string; hash: string; prefix: string; name: string }): Promise<void>;
+  listKeys(userId: string): Promise<{ id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[]>;
+  deleteKey(userId: string, id: string): Promise<boolean>;
+  keyOwner(hash: string): Promise<string | null>;
   addJudgment(j: JudgmentRow): Promise<number>;
   listJudgments(limit?: number): Promise<JudgmentRow[]>;
 }
@@ -63,6 +70,14 @@ function makeStore(x: Exec): Store {
       await x.run("INSERT INTO usage (key_hash, day, calls) VALUES (?, ?, 1) ON CONFLICT(key_hash, day) DO UPDATE SET calls = calls + 1", keyHash, day);
       return (await x.first<{ calls: number }>("SELECT calls FROM usage WHERE key_hash = ? AND day = ?", keyHash, day))?.calls ?? 1;
     },
+    addKey: async (k) => { await x.run("INSERT INTO api_keys (id, user_id, key_hash, prefix, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", k.id, k.userId, k.hash, k.prefix, k.name, new Date().toISOString()); },
+    listKeys: (userId) => x.all("SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE user_id = ? ORDER BY created_at DESC", userId),
+    async deleteKey(userId, id) { const r = await x.first<{ n: number }>("SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ? AND id = ?", userId, id); await x.run("DELETE FROM api_keys WHERE user_id = ? AND id = ?", userId, id); return (r?.n ?? 0) > 0; },
+    async keyOwner(hash) {
+      const r = await x.first<{ user_id: string }>("SELECT user_id FROM api_keys WHERE key_hash = ?", hash);
+      if (r) await x.run("UPDATE api_keys SET last_used_at = ? WHERE key_hash = ?", new Date().toISOString(), hash);
+      return r?.user_id ?? null;
+    },
     usage: (keyHash) => x.all("SELECT day, calls FROM usage WHERE key_hash = ? ORDER BY day DESC LIMIT 31", keyHash),
     async putTaste(json) {
       await x.run("INSERT INTO taste (id, json, updated_at) VALUES ('default', ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at", JSON.stringify(json), now());
@@ -86,18 +101,18 @@ export async function sqliteStore(file = "kumi.db", schema: string): Promise<Sto
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(file);
   db.exec(schema);
-  return makeStore({
+  return Object.assign(makeStore({
     all: async (sql, ...a) => db.prepare(sql).all(...(a as any[])) as any[],
     first: async (sql, ...a) => (db.prepare(sql).get(...(a as any[])) as any) ?? null,
     run: async (sql, ...a) => ({ lastId: Number(db.prepare(sql).run(...(a as any[])).lastInsertRowid) }),
-  });
+  }), { raw: db });
 }
 
 /** Cloudflare: a D1 binding */
 export function d1Store(db: any): Store {
-  return makeStore({
+  return Object.assign(makeStore({
     all: async (sql, ...a) => ((await db.prepare(sql).bind(...a).all()).results ?? []) as any[],
     first: async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) as any) ?? null,
     run: async (sql, ...a) => ({ lastId: (await db.prepare(sql).bind(...a).run()).meta?.last_row_id }),
-  });
+  }), { raw: db });
 }

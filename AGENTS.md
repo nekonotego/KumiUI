@@ -32,6 +32,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Customer components | `scripts/index-components.ts`, `src/custom/`, env `KUMI_COMPONENTS` | README v0.11 |
 | Page check (any site; runs on Node and on Workers) | `src/check/page/run.ts` (probes in `assets.ts`), Node runner `src/check/page/node.ts`, MCP `check_url` | `docs/检查关卡.md` |
 | Auto-fix for HTML | `src/check/page/fix.ts` (parse5 source offsets), `check --fix` | `docs/检查关卡.md` |
+| Accounts, API keys, remote MCP | `server/auth.ts`, `server/remote-mcp.ts`, `src/views/AccountPanel.tsx` | `docs/接入.md` |
 | Web page check (URL or upload) | `src/views/GateView.tsx`, `/api/gate/check`, runners `server/pages.ts` (Node) and `server/worker-pages.ts` (Workers + Browser Run) | `docs/检查关卡.md` |
 | Style presets (material/surface/motion) | `src/theme/surface.ts` | README v0.11 |
 | Form write-back | `server/sources.ts` `writeForm`, route `/api/forms/:source/:form` | `kumi.sources.example.json` |
@@ -44,7 +45,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - No gradients-as-decoration, emoji headings, "一键 / 革命性 / 赋能" copy. The linter will flag them; do not whitelist to pass.
 - Every interactive component: keyboard reachable, visible focus, labelled for screen readers. Scroll regions get `tabIndex={0}` + `role="region"` + label.
 - Motion respects `prefers-reduced-motion`. Glass/frosted surfaces only on floating layers (nav, overlays, popovers), never on content cards, and must keep 4.5:1 text contrast; fallback when `backdrop-filter` is unsupported or `prefers-reduced-transparency`.
-- Every `/api` route goes through the access guard in `server/app.ts` (local-only by default, `KUMI_ACCESS_TOKEN` otherwise); only `/api/status` and the key-checked `/api/v1/*` are outside it. Never add a route before the guard or exempt one; `npm run test:security` must pass.
+- Every `/api` route goes through the access guard in `server/app.ts` (local-only by default, `KUMI_ACCESS_TOKEN` otherwise); only `/api/status` and the key-checked `/api/v1/*` (incl. the remote MCP `/api/v1/mcp`) are outside it. With `KUMI_ACCOUNTS=1` (accounts, `server/auth.ts`): `/api/auth/*` (Better Auth) is open, and a signed-in session reaches only `/api/gate/check` and `/api/me/*`, with a daily quota. Never widen that list or add another exemption; `npm run test:security` and `npm run test:accounts` must pass.
 - Uploaded pages only ever run with `--sandbox` (fake origin + CSP: no fetch/XHR/WebSocket/frames, public-internet assets only). Never load an upload from file:// or fetch a URL on the server's behalf.
 - `--fix` never writes over the input file and never changes a page that has no findings (`npm run test:fix`).
 - Secrets live only in `.env` / Worker secrets. Connectors read-only and never take URLs, headers or queries from the browser. The one URL the browser may send is the page to check (`/api/gate/check`, behind the guard): public http(s) only, refused by name first and, on Node, by resolved address for every request the page makes; on Workers the browser runs in Cloudflare's network.
