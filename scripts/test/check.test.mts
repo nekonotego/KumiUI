@@ -41,7 +41,7 @@ const ok = (cond: boolean, label: string) => { console.log(`${cond ? "✓" : "�
   ok(r.skipped.some((x) => x.includes("VendorChart")), "A2UI：无法对应的组件被列出来，不是悄悄丢掉");
 }
 
-// 4. a rendered page (recorded check_url.py output of examples/check/sloppy.html)
+// 4. a rendered page (recorded page-check output of examples/check/sloppy.html)
 {
   const r = fromRendered(read("sloppy.rendered.json"));
   const cats = r.summary.byCategory;

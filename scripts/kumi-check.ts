@@ -10,15 +10,13 @@
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
  *   --lang zh|en|ja           report language (default zh)
+ *   --prompt                  print a request to paste into the AI builder (Lovable, v0…) instead of the report
  *   --fix [out.html]          local .html only: write a fixed copy + .diff (the original is never changed), check it again, report before → after
  *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
  *   --fail-on error|warn      exit 1 when anything at that level or worse is found (default: error)
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
@@ -29,6 +27,8 @@ const html = opt("html");
 const lang = (opt("lang") ?? "zh") as Lang;
 if (!["zh", "en", "ja"].includes(lang)) { console.error("--lang 只能是 zh、en、ja"); process.exit(2); }
 const failOn = (opt("fail-on") ?? "error") as "error" | "warn";
+const promptAt = args.indexOf("--prompt");
+if (promptAt >= 0) args.splice(promptAt, 1);
 const fixAt = args.indexOf("--fix");
 let fixOut: string | undefined;
 if (fixAt >= 0) { const nx = args[fixAt + 1]; fixOut = nx && !nx.startsWith("--") && /\.html?$/i.test(nx) && args.filter((a) => /\.html?$/i.test(a)).length > 1 ? nx : undefined; args.splice(fixAt, fixOut ? 2 : 1); }
@@ -38,13 +38,18 @@ if (!target) { console.error("用法：npm run check -- <页面文件 | A2UI 文
 
 if (fixAt >= 0) {
   if (!/\.html?$/i.test(target) || /^https?:/i.test(target)) { console.error("--fix 只能修本机 .html 文件；网址先用 check 看问题"); process.exit(2); }
-  const dir = mkdtempSync(join(tmpdir(), "kumi-fix-")), res = join(dir, "fix.json");
-  try {
-    execFileSync("python3", [new URL("./fix_html.py", import.meta.url).pathname, target, "--lang", lang, "--json", res, ...(fixOut ? ["--out", fixOut] : [])], { stdio: ["ignore", "inherit", "inherit"], timeout: 900_000 });
-  } catch { console.error("修复没能运行：需要 Python 3 和 Playwright"); process.exit(2); }
-  const r = JSON.parse(readFileSync(res, "utf8"));
+  const { fixFile } = await import("../src/check/page/node");
+  let r;
+  try { r = await fixFile(target, { out: fixOut, lang }); }
+  catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(2); }
+  const H = { zh: ["改好了", "前后对比", "需要人来改", "错误", "警告", "没有可以自动改的地方"], en: ["Fixed", "Before → after", "Needs a person", "errors", "warnings", "Nothing to fix automatically"],
+    ja: ["直したもの", "修正前 → 修正後", "人が直すもの", "エラー", "警告", "自動で直せる箇所はありません"] }[lang];
+  console.log(`\n${r.out}  (${r.diff})\n\n${r.done.length ? H[0] + ":" : H[5]}`);
+  for (const d of r.done) console.log(`  ✓ ${d}`);
+  console.log(`\n${H[1]}: ${r.before.error} ${H[3]} · ${r.before.warn} ${H[4]}  →  ${r.after.error} ${H[3]} · ${r.after.warn} ${H[4]}`);
+  if (r.left.length) { console.log(`\n${H[2]}:`); for (const x of r.left) console.log(`  · ${x.what}` + (x.why ? ` — ${x.why}` : "")); }
   // reports describe the fixed page
-  const after = fromRendered(r.afterReport, r.out);
+  const after = fromRendered(r.afterReport as any, r.out);
   if (md) writeFileSync(md, toMarkdown(after));
   if (json) writeFileSync(json, JSON.stringify(after, null, 1));
   if (html) writeFileSync(html, toHTML(after));
@@ -57,16 +62,12 @@ await import("../src/packs").catch(() => {});
 let report: Report;
 const isPage = /^https?:\/\//i.test(target) || /\.html?$/i.test(target);
 if (isPage) {
-  const dir = mkdtempSync(join(tmpdir(), "kumi-check-"));
-  const out = join(dir, "r.json"), shotFile = join(dir, "shot.jpg");
+  const { checkPage } = await import("../src/check/page/node");
+  let rep;
   try {
-    execFileSync("python3", [new URL("./check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, ...(html ? ["--shot", shotFile] : []), ...flags, "--", target], { stdio: ["ignore", "ignore", "inherit"], timeout: 300_000 });
-  } catch {
-    console.error("网址检查没能运行：需要 Python 3 和 Playwright（pip install playwright && python -m playwright install chromium）");
-    process.exit(2);
-  }
-  const shot = html && existsSync(shotFile) ? `data:image/jpeg;base64,${readFileSync(shotFile).toString("base64")}` : undefined;
-  report = fromRendered(JSON.parse(readFileSync(out, "utf8")), target, shot);
+    rep = await checkPage(target, { lang, shot: !!html, noMobile: flags.includes("--no-mobile"), noInteract: flags.includes("--no-interact") });
+  } catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(2); }
+  report = fromRendered(rep, target, rep.shot);
 } else {
   if (!existsSync(target)) { console.error(`找不到文件：${target}`); process.exit(2); }
   const data = JSON.parse(readFileSync(target, "utf8"));
@@ -76,6 +77,7 @@ if (isPage) {
   else { console.error("认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组"); process.exit(2); }
 }
 
+if (promptAt >= 0) { console.log(toFixPrompt(report)); process.exit(0); }
 console.log(toText(report));
 if (md) writeFileSync(md, toMarkdown(report) + "\n");
 if (json) writeFileSync(json, JSON.stringify({ ...report, shot: undefined }, null, 1));

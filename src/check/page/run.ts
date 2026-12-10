@@ -1,0 +1,219 @@
+/**
+ * The page check, runtime-agnostic: the same code runs on Cloudflare Workers (Browser Run) and on Node
+ * (CLI, server, Docker). The caller supplies `open`, which creates a page at a viewport, applies its network
+ * policy (public-only / sandbox) and navigates; everything else happens here.
+ * Ported from the former scripts/check_url.py; the output format is unchanged (src/check/report.ts fromRendered reads it).
+ */
+import * as A from "./assets";
+
+export type Lang = "zh" | "en" | "ja";
+
+/** the part of a Playwright Page we use (playwright-core and @cloudflare/playwright both satisfy it) */
+export interface PageLike {
+  evaluate(expression: string): Promise<any>;
+  keyboard: { press(key: string): Promise<void> };
+  locator(selector: string): {
+    count(): Promise<number>; focus(): Promise<void>; getAttribute(name: string): Promise<string | null>;
+    hover(o?: { timeout?: number }): Promise<void>; click(o?: { timeout?: number; noWaitAfter?: boolean }): Promise<void>;
+  };
+  url(): string;
+  addStyleTag(o: { content: string }): Promise<unknown>;
+  addScriptTag(o: { content: string }): Promise<unknown>;
+  screenshot(o: { fullPage?: boolean; type?: "jpeg"; quality?: number }): Promise<Uint8Array>;
+  waitForTimeout(ms: number): Promise<void>;
+  close(): Promise<void>;
+}
+export type Opener = (width: number, height: number, mobile?: boolean) => Promise<PageLike>;
+
+export type RawFinding = { id: string; level: "error" | "warn" | "note"; where: string; a?: Record<string, any>; fx?: any };
+export type PageReport = {
+  url: string; lang: Lang; score: number; a11y: any[]; findings: any[]; type: any;
+  mobileChecked: boolean; interactChecked: boolean; shot?: string;
+};
+
+/** call a probe (a function's source) inside the page with a JSON argument */
+const ev = (pg: PageLike, src: string, arg?: unknown) => pg.evaluate(`(${src})(${arg === undefined ? "" : JSON.stringify(arg)})`);
+const sleep = (pg: PageLike, ms: number) => pg.waitForTimeout(ms);
+const WORDISH = /[\p{L}\p{N}_]/u;
+const LOOK = new Set(["gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "purple", "all-centered", "default-font"]);
+
+export function standards(scs: string[], levelHint?: string): string[] {
+  return scs.map((sc) => {
+    const lv = A.SC_LEVEL[sc] ?? levelHint ?? "";
+    const parts = [`WCAG 2.2 ${sc}` + (lv ? ` (${lv})` : "")];
+    if (!A.WCAG22.has(sc) && (lv === "A" || lv === "AA")) parts.push(`EN 301 549 9.${sc}`);
+    if (!A.WCAG21.has(sc) && !A.WCAG22.has(sc) && (lv === "A" || lv === "AA")) parts.push(`JIS X 8341-3 ${sc}`);
+    return parts.join(" · ");
+  });
+}
+
+function fmt(lang: Lang, id: string, args: Record<string, any> = {}): [string, string] {
+  const [what, fix] = A.MSG[lang]?.[id] ?? A.MSG.en?.[id] ?? [id, ""];
+  const fill = (s: string) => s.replace(/\{(\w+)\}/g, (m, k) => (k in args ? String(args[k]) : m));
+  return [fill(what), fill(fix)];
+}
+
+const TABLET = `() => { const W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= W + 2) return [];
+  const w = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+  const s = w ? w.tagName.toLowerCase() + (w.id ? '#' + w.id : w.classList.length ? '.' + [...w.classList].slice(0, 2).join('.') : '') : 'body';
+  return [{ id: 'h-overflow-tablet', level: 'error', where: s, a: { w: document.documentElement.scrollWidth, vw: W } }]; }`;
+
+/** the interaction pass: press Tab, open popups and menus, press Esc (each guard against false positives is commented where it applies) */
+export async function interact(open: () => Promise<PageLike>): Promise<RawFinding[]> {
+  const out: RawFinding[] = [];
+  const seen = new Set<string>();
+  const add = (id: string, level: RawFinding["level"], where: string, a?: Record<string, any>, fx?: any) => {
+    const k = id + "\u0000" + where;
+    if (seen.has(k)) return;   // the same problem on another popup still counts: it is another place to fix
+    seen.add(k); out.push({ id, level, where, a: a ?? {}, ...(fx ? { fx } : {}) });
+  };
+  const pages: PageLike[] = [];
+  const fresh = async () => { const p = await open(); pages.push(p); while (pages.length > 2) await pages.shift()!.close().catch(() => {}); return p; };
+  const clean = async (pg: PageLike) => { if (await ev(pg, A.OVERLAYS, true)) await ev(pg, A.HIDE_PRE); return pg; };
+  try {
+    let pg = await fresh();
+    for (const f of (await ev(pg, A.STATIC_KEYS)) as RawFinding[]) { out.push(f); seen.add(f.id + "\u0000" + f.where); }
+    // a popup that opens by itself (newsletter, cookie wall)
+    if (await ev(pg, A.OVERLAYS, true)) {
+      const info = await ev(pg, A.OVERLAY_INFO);
+      if (info) {
+        if (!info.role) add("dialog-role", "error", info.sel, undefined, info.fx);
+        else if (!info.named) add("dialog-name", "warn", info.sel, undefined, info.fx);
+        if (!info.focusInside) add("dialog-focus", "error", info.sel, undefined, info.fx);
+        await pg.keyboard.press("Escape"); await sleep(pg, 250);
+        if (await ev(pg, A.OVERLAY_INFO)) add("dialog-esc", "warn", info.sel, undefined, info.fx);
+      }
+      pg = await fresh();
+    }
+    await clean(pg);
+    // keyboard walk (transitions off, so a ring that fades in is measured at its end state)
+    await pg.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
+    await ev(pg, "() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }");
+    const walk: any[] = [], invisible: string[] = [], hidden: string[] = [];
+    for (let i = 0; i < 80; i++) {
+      await pg.keyboard.press("Tab");
+      const f = await ev(pg, A.FOCUS_NOW);
+      if (!f) { if (walk.length) break; continue; }
+      if (walk.length && f.sel === walk[0].sel) break;
+      if (walk.length >= 3 && walk.slice(-3).every((w) => w.sel === f.sel)) { add("key-trap", "error", f.sel); break; }
+      walk.push(f);
+      if (f.hidden) hidden.push(f.sel); else if (!f.visibleStyle) invisible.push(f.sel);
+    }
+    if (invisible.length) add("focus-invisible", "warn", invisible[0], { n: invisible.length });
+    if (hidden.length) add("focus-hidden", "warn", hidden[0], { n: hidden.length });
+
+    // open menus / dialogs from their buttons, with the keyboard first
+    const trig = ((await ev(pg, A.TRIGGERS)) as any[])
+      .filter((t) => !A.DANGER.test(t.text) && (t.aria || A.OPEN_HINT.test(t.text) || !WORDISH.test(t.text))).slice(0, 6);
+    for (const t of trig) {
+      pg = await clean(await fresh());
+      await ev(pg, A.TRIGGERS);
+      const sel = `[data-kumi-t="${t.i}"]`;
+      const loc = pg.locator(sel);
+      if (!(await loc.count())) continue;
+      const exp0 = await loc.getAttribute("aria-expanded");
+      const tpath = await ev(pg, `(s) => (${A.PATH_JS})(document.querySelector(s))`, sel);
+      const u0 = pg.url();
+      // watch the area untouched first: live tickers and animations add things by themselves; skip if they never stop
+      const settled = async () => {
+        for (let k = 0; k < 3; k++) { await ev(pg, A.SNAP); await sleep(pg, 350); if (!(await ev(pg, A.APPEARED, t.i))) return true; }
+        return false;
+      };
+      await loc.focus(); await sleep(pg, 300);
+      if (!(await settled())) continue;
+      await pg.keyboard.press("Enter"); await sleep(pg, 350);
+      if (!((await ev(pg, A.APPEARED, t.i)) > 0)) {
+        // hover first: tooltips that follow the mouse are not something the click opened
+        try {
+          await loc.hover({ timeout: 1500 }); await sleep(pg, 300);
+          if (!(await settled())) continue;
+          await loc.click({ timeout: 1500, noWaitAfter: true }); await sleep(pg, 350);
+        } catch { continue; }
+        if (!(await ev(pg, A.APPEARED, t.i))) continue;
+        add("mouse-only", "error", t.sel, undefined, { btn: tpath });
+      }
+      if (pg.url().split("#")[0] !== u0.split("#")[0]) continue;   // it navigated away: not a menu
+      if ((await ev(pg, A.VANISHED)) > 0.2) continue;               // it swapped the view (tabs, app navigation): not a menu
+      const modal = (await ev(pg, A.OVERLAYS, true)) ? await ev(pg, A.OVERLAY_INFO) : null;
+      if (modal) {
+        if (!modal.role) add("dialog-role", "error", modal.sel, undefined, modal.fx);
+        else if (!modal.named) add("dialog-name", "warn", modal.sel, undefined, modal.fx);
+        if (!modal.focusInside) add("dialog-focus", "error", modal.sel, undefined, modal.fx);
+        else {
+          for (let k = 0; k < 12; k++) {
+            await pg.keyboard.press("Tab");
+            const f = await ev(pg, A.FOCUS_NOW);
+            if (f && !f.inOverlay) { add("dialog-leak", "error", modal.sel, undefined, modal.fx); break; }
+          }
+        }
+        await pg.keyboard.press("Escape"); await sleep(pg, 300);
+        if (await ev(pg, A.OVERLAY_INFO)) add("dialog-esc", "warn", modal.sel, undefined, modal.fx);
+        else if ((await ev(pg, "() => !!document.activeElement && document.activeElement.getAttribute('data-kumi-t')")) !== String(t.i)) add("dialog-return", "warn", modal.sel, undefined, modal.fx);
+      } else {
+        const exp1 = await loc.getAttribute("aria-expanded");
+        if (exp1 !== "true" || exp0 === exp1) {
+          await ev(pg, "() => { window.__kumiWantPath = true; }");
+          const tgt = await ev(pg, A.APPEARED, t.i);
+          await ev(pg, "() => { window.__kumiWantPath = false; }");
+          add("no-expanded", "warn", t.sel, { text: t.text }, { btn: tpath, tgt });
+        }
+      }
+    }
+  } finally {
+    for (const p of pages) await p.close().catch(() => {});
+  }
+  return out;
+}
+
+const toBase64 = (b: Uint8Array) => {
+  if (typeof Buffer !== "undefined") return Buffer.from(b).toString("base64");
+  let s = ""; for (let i = 0; i < b.length; i += 0x8000) s += String.fromCharCode(...b.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+/** run every check on one page */
+export async function collectPage(open: Opener, o: {
+  url: string; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; axeSource: string;
+}): Promise<PageReport> {
+  const L: Lang = o.lang ?? "zh", width = o.width ?? 1440;
+  const year = new Date().getFullYear();
+  const main = await open(width, 900);
+  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined;
+  try {
+    await main.addScriptTag({ content: o.axeSource });
+    axr = await ev(main, A.AXE_RUN);
+    probe = await ev(main, A.PROBE, year);
+    typ = await ev(main, A.TYPE);
+    if (o.shot) shot = "data:image/jpeg;base64," + toBase64(await main.screenshot({ fullPage: true, type: "jpeg", quality: 60 }));
+  } finally { await main.close().catch(() => {}); }
+  let mob: RawFinding[] = [];
+  if (!o.noMobile) {
+    const m = await open(390, 844, true);
+    try { mob = await ev(m, A.MOBILE); } finally { await m.close().catch(() => {}); }
+    const t = await open(820, 1180);
+    try { const tab: RawFinding[] = await ev(t, TABLET); if (!mob.some((f) => f.id === "h-overflow")) mob.push(...tab); } finally { await t.close().catch(() => {}); }
+  }
+  const keys = o.noInteract ? [] : await interact(() => open(width, 900));
+
+  const ax = (axr.violations as any[]).map((v) => {
+    const scs = [...new Set((v.tags as string[]).filter((t) => /^wcag\d{3,4}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, "$1.$2.$3")))].sort();
+    const lvl = v.tags.includes("wcag2aa") || v.tags.includes("wcag21aa") || v.tags.includes("wcag22aa") ? "AA" : v.tags.includes("wcag2a") || v.tags.includes("wcag21a") ? "A" : "";
+    return { ...v, name: A.AXE_NAME[L]?.[v.id] ?? v.help, fixText: A.AXE_FIX[L]?.[v.id] ?? v.fix, standards: standards(scs, lvl) };
+  });
+  const findings: any[] = [];
+  const push = (f: RawFinding, group: string) => {
+    const [what, fix] = fmt(L, f.id, f.a);
+    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, standards: standards(A.OWN_SC[f.id] ?? []), ...(f.fx ? { fx: f.fx } : {}) });
+  };
+  for (const f of probe) push(f, LOOK.has(f.id) ? "look" : "page");
+  for (const f of typ.findings) push(f, "type");
+  for (const f of mob) push(f, "mobile");
+  for (const f of keys) push(f, "a11y");
+  if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
+
+  const nodes = ax.reduce((n, v) => n + v.nodes, 0);
+  const errs = findings.filter((f) => f.level === "error").length, warns = findings.filter((f) => f.level === "warn").length;
+  const score = Math.max(0, 100 - Math.min(50, nodes * 4) - Math.min(40, errs * 8) - Math.min(30, warns * 3));
+  return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: typ.sizes, body: typ.body, textColors: typ.textColors, maxLine: typ.maxLine },
+    mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(shot ? { shot } : {}) };
+}

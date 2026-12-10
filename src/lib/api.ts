@@ -12,7 +12,7 @@ export function authHeaders(): Record<string, string> {
   const t = readToken();
   return t ? { "content-type": "application/json", "x-kumi-token": t } : { "content-type": "application/json" };
 }
-function askToken(): boolean {
+export function askToken(): boolean {
   const t = typeof window !== "undefined" ? window.prompt("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：") : null;
   if (!t) return false;
   try { sessionStorage.setItem(TOKEN_KEY, t.trim()); } catch { return false; }

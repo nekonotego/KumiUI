@@ -4,6 +4,15 @@ main = "server/worker.ts"
 compatibility_date = "2026-11-01"
 compatibility_flags = ["nodejs_compat"]
 
+# Browser Run: the hosted browser used by the page check (Workers Paid plan for more than ~10 checks a day)
+browser = { binding = "BROWSER" }
+
+# axe-core is injected into the checked page as text
+[[rules]]
+type = "Text"
+globs = ["**/axe.min.js"]
+fallthrough = true
+
 [assets]
 directory = "./dist"
 binding = "ASSETS"

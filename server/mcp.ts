@@ -112,13 +112,8 @@ server.registerTool(
     if (a2ui) return text(toMarkdown(checkA2UI(a2ui as any, { intent, name: "a2ui", lang })));
     if (url) {
       if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
-      const { execFileSync } = await import("node:child_process");
-      const { mkdtempSync, readFileSync } = await import("node:fs");
-      const { join } = await import("node:path");
-      const { tmpdir } = await import("node:os");
-      const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
-      execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--lang", lang, "--", url], { stdio: "ignore", timeout: 300_000 });
-      return text(toMarkdown(fromRendered(JSON.parse(readFileSync(out, "utf8")), url)));
+      const { checkPage } = await import("../src/check/page/node");
+      return text(toMarkdown(fromRendered(await checkPage(url.replace(/^file:\/\//i, ""), { lang }), url)));
     }
     return text({ error: "给 spec、a2ui 或 url 其中一个" });
   },
@@ -126,17 +121,11 @@ server.registerTool(
 
 server.registerTool(
   "check_url",
-  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Python + Playwright on the machine running this server.", inputSchema: { url: z.string() } },
+  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`).", inputSchema: { url: z.string() } },
   async ({ url }) => {
-    const { execFileSync } = await import("node:child_process");
-    const { mkdtempSync, readFileSync } = await import("node:fs");
-    const { join } = await import("node:path");
-    const { tmpdir } = await import("node:os");
-    const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
-    // a web page or a local file path only; "--" stops the URL from being read as one of the script's own options
     if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
-    execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--", url], { stdio: "ignore", timeout: 300_000 });
-    return text(JSON.parse(readFileSync(out, "utf8")));
+    const { checkPage } = await import("../src/check/page/node");
+    return text(await checkPage(url.replace(/^file:\/\//i, "")));
   },
 );
 

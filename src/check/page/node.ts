@@ -1,0 +1,135 @@
+/**
+ * Node runner for the page check (CLI, Node server, Docker): local Chromium via playwright-core.
+ *   KUMI_CHROME=/path/to/chrome   use this browser (otherwise: Playwright's browsers, then an installed Chrome)
+ *   KUMI_URLCHECK_PUBLIC_ONLY=1   refuse local files and every request to a private / loopback / link-local address
+ */
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { lookup } from "node:dns/promises";
+import { isIP } from "node:net";
+import { homedir } from "node:os";
+import { join, resolve } from "node:path";
+import { pathToFileURL } from "node:url";
+import { createRequire } from "node:module";
+import { chromium, type Browser, type Route } from "playwright-core";
+import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
+import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
+
+const require = createRequire(import.meta.url);
+export const axeSource = (): string => require("axe-core").source;
+
+function findChrome(): string | undefined {
+  if (process.env.KUMI_CHROME) return process.env.KUMI_CHROME;
+  try { const p = chromium.executablePath(); if (p && existsSync(p)) return p; } catch { /* not installed for this version */ }
+  const roots = [process.env.PLAYWRIGHT_BROWSERS_PATH, "/ms-playwright", "/opt/pw-browsers", join(homedir(), ".cache", "ms-playwright"),
+    join(homedir(), "AppData", "Local", "ms-playwright"), join(homedir(), "Library", "Caches", "ms-playwright")].filter(Boolean) as string[];
+  const bins = ["chrome-linux64/chrome", "chrome-linux/chrome", "chrome-win/chrome.exe", "chrome-win64/chrome.exe",
+    "chrome-mac/Chromium.app/Contents/MacOS/Chromium", "chrome-mac-arm64/Chromium.app/Contents/MacOS/Chromium"];
+  for (const r of roots) {
+    if (!existsSync(r)) continue;
+    for (const d of readdirSync(r).filter((x) => /^chromium-\d+$/.test(x)).sort().reverse())
+      for (const b of bins) if (existsSync(join(r, d, b))) return join(r, d, b);
+  }
+  return undefined;   // fall back to an installed Google Chrome (channel "chrome")
+}
+
+export async function launch(): Promise<Browser> {
+  const exe = findChrome();
+  try { return await chromium.launch(exe ? { executablePath: exe } : { channel: "chrome" }); }
+  catch (e) { throw new Error("找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
+}
+
+const PRIVATE4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^22[4-9]\./, /^2[3-5]\d\./];
+const privateIP = (a: string) => isIP(a) === 6 ? /^(::1?$|f[cd]|fe[89ab]|::ffff:(0|10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168)\.)/i.test(a) : PRIVATE4.some((r) => r.test(a));
+
+/** true when every address the URL's host resolves to is public */
+export async function isPublic(u: string): Promise<boolean> {
+  try {
+    const p = new URL(u);
+    if (p.protocol === "data:" || p.protocol === "blob:") return true;
+    if (p.protocol !== "http:" && p.protocol !== "https:") return false;
+    const host = p.hostname.replace(/^\[|\]$/g, "");
+    const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map((x) => x.address);
+    return addrs.length > 0 && !addrs.some(privateIP);
+  } catch { return false; }
+}
+
+export type NodeCheckOpts = { publicOnly?: boolean; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; sandbox?: boolean; browser?: Browser };
+
+/** target: http(s) URL or a local .html path; sandbox: an uploaded file (fake origin + CSP, public assets only) */
+export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<PageReport> {
+  const isUrl = /^https?:\/\//i.test(target);
+  const publicOnly = o.publicOnly || process.env.KUMI_URLCHECK_PUBLIC_ONLY === "1";
+  if (!isUrl && /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target)) throw new Error(`只检查 http(s) 网页或本机 HTML 文件：${target}`);
+  if (!isUrl && publicOnly && !o.sandbox) throw new Error("对外开放时不检查本机文件");
+  if (isUrl && o.sandbox) throw new Error("sandbox 只用于上传的文件");
+  if (isUrl && publicOnly && !(await isPublic(target))) throw new Error(`拒绝检查内网或本机地址：${target}`);
+  const url = isUrl ? target : pathToFileURL(resolve(target)).href;
+  const html = o.sandbox ? readFileSync(target, "utf8") : "";
+  const browser = o.browser ?? (await launch());
+  try {
+    const open = async (w: number, h: number, mobile = false): Promise<PageLike> => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile });
+      const pg = await ctx.newPage();
+      if (o.sandbox) {
+        await pg.route("**/*", async (r: Route) => {
+          const u = r.request().url();
+          if (u.split("#")[0] === SANDBOX_URL) return r.fulfill({ status: 200, body: html, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": SANDBOX_CSP } });
+          return (await isPublic(u)) ? r.continue() : r.abort();
+        });
+      } else if (publicOnly) {
+        await pg.route("**/*", async (r: Route) => ((await isPublic(r.request().url())) ? r.continue() : r.abort()));
+      }
+      await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
+      await pg.waitForTimeout(1500);
+      const close = pg.close.bind(pg);
+      return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
+    };
+    return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource() });
+  } finally {
+    if (!o.browser) await browser.close().catch(() => {});
+  }
+}
+
+/** run one probe (a function's source) in a page at a viewport; same network policy as checkPage */
+export async function scanPage(target: string, width: number, height: number, probe: string, o: { browser?: Browser; sandbox?: boolean } = {}): Promise<any> {
+  const html = o.sandbox ? readFileSync(target, "utf8") : "";
+  const browser = o.browser ?? (await launch());
+  try {
+    const ctx = await browser.newContext({ viewport: { width, height } });
+    const pg = await ctx.newPage();
+    if (o.sandbox) await pg.route("**/*", async (r: Route) => {
+      const u = r.request().url();
+      if (u.split("#")[0] === SANDBOX_URL) return r.fulfill({ status: 200, body: html, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": SANDBOX_CSP } });
+      return (await isPublic(u)) ? r.continue() : r.abort();
+    });
+    await pg.goto(o.sandbox ? SANDBOX_URL : pathToFileURL(resolve(target)).href, { waitUntil: "load", timeout: 60_000 });
+    await pg.waitForTimeout(600);
+    const r = await pg.evaluate(`(${probe})()`);
+    await ctx.close();
+    return r;
+  } finally { if (!o.browser) await browser.close().catch(() => {}); }
+}
+
+/**
+ * fix a local HTML file: input stays untouched; the fixed copy and its .diff are written next to it
+ * (so relative images and styles still load when the copy is checked again)
+ */
+export async function fixFile(input: string, o: { out?: string; lang?: Lang; sandbox?: boolean; browser?: Browser } = {}) {
+  const { fixHtml, fixDiff } = await import("./fix");
+  const { writeFileSync } = await import("node:fs");
+  const out = o.out ?? input.replace(/(\.html?)$/i, ".fixed$1");
+  if (resolve(out) === resolve(input)) throw new Error("输出文件不能和原文件相同（原文件不会被改动）");
+  const src = readFileSync(input, "utf8");
+  const browser = o.browser ?? (await launch());
+  try {
+    const fileFor = (html: string) => { if (html === src) return input; writeFileSync(out, html); return out; };
+    const r = await fixHtml(src, {
+      check: (html) => checkPage(fileFor(html), { browser, lang: o.lang, sandbox: o.sandbox }),
+      scan: (html, w, h, probe) => scanPage(fileFor(html), w, h, probe, { browser, sandbox: o.sandbox }),
+    }, o.lang);
+    writeFileSync(out, r.html);
+    const diffPath = out.replace(/\.html?$/i, "") + ".diff";
+    writeFileSync(diffPath, fixDiff(input.split(/[\\/]/).pop()!, src, r.html, out.split(/[\\/]/).pop()));
+    return { ...r, out, diff: diffPath };
+  } finally { if (!o.browser) await browser.close().catch(() => {}); }
+}

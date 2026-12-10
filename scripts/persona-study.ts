@@ -6,8 +6,7 @@
  * Recall is measured (seeded issue caught or not). "Useful" is the share of a persona's stated needs the gate
  * meets, plus whether their dealbreaker is hit. Personas are simulated; this is not user research.
  */
-import { execFileSync } from "node:child_process";
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { checkSpec, fromRendered, type Report, CAPABILITIES } from "../src/check/report";
 import "../src/packs";
@@ -19,18 +18,20 @@ mkdirSync(CACHE, { recursive: true });
 const manifest = JSON.parse(readFileSync(join(DIR, "manifest.json"), "utf8"));
 const { personas, _needs } = JSON.parse(readFileSync(join(DIR, "personas.json"), "utf8"));
 
-function run(page: string): Report {
+const { checkPage, launch } = await import("../src/check/page/node");
+const browser = fresh || readdirSync(DIR).some((f) => f.endsWith(".html") && !existsSync(join(CACHE, f + ".json"))) ? await launch() : null;
+async function run(page: string): Promise<Report> {
   const file = join(DIR, page);
   if (page.endsWith(".json")) { const spec = JSON.parse(readFileSync(file, "utf8")); return checkSpec(spec, { name: page }); }
   const out = join(CACHE, page + ".json");
-  if (fresh || !existsSync(out)) execFileSync("python3", ["scripts/check_url.py", "--json", out, "--", file], { stdio: "ignore", timeout: 300_000 });
+  if (fresh || !existsSync(out)) writeFileSync(out, JSON.stringify(await checkPage(file, { browser: browser! }), null, 1));
   return fromRendered(JSON.parse(readFileSync(out, "utf8")), page);
 }
 
 const pages: Record<string, { title: string; caught: string[]; missed: { id: string; what: string }[]; extra: string[]; total: number; report: Report }> = {};
 for (const [page, m] of Object.entries<any>(manifest)) {
   if (page.startsWith("_")) continue;
-  const r = run(page);
+  const r = await run(page);
   const text = (f: any) => `${f.id} ${f.what} ${f.where ?? ""}`;
   const caught: string[] = [], missed: { id: string; what: string }[] = [];
   const used = new Set<number>();
@@ -43,6 +44,7 @@ for (const [page, m] of Object.entries<any>(manifest)) {
   pages[page] = { title: m.title, caught, missed, extra, total: m.seeded.length, report: r };
 }
 
+await browser?.close();
 const goodPages = Object.keys(pages).filter((k) => k === "p07-good-page.html" || manifest[k]?.good);
 const goodFP = goodPages.reduce((n, k) => n + pages[k].report.findings.filter((f) => f.level !== "note").length, 0);
 const cap = new Set<string>(CAPABILITIES);

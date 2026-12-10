@@ -194,7 +194,7 @@
    "group": "mobile",
    "level": "error",
    "where": "div",
-   "what": "手机宽度下页面横向溢出（内容宽 468px，屏幕 390px）",
+   "what": "手机宽度下页面横向溢出（内容宽 487px，屏幕 390px）",
    "fix": "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto",
    "standards": [
     "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"

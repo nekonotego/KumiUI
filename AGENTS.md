@@ -30,9 +30,9 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | A2UI export | `scripts/a2ui.ts`, `src/engine/a2ui.ts` | README |
 | Harness | `scripts/harness.ts`, `scripts/harness_render.py` | this file |
 | Customer components | `scripts/index-components.ts`, `src/custom/`, env `KUMI_COMPONENTS` | README v0.11 |
-| URL checker (any site) | `scripts/check_url.py`, MCP `check_url` | README v0.11 |
-| Auto-fix for local HTML | `scripts/fix_html.py`, `check --fix` | `docs/检查关卡.md` |
-| Web page check (upload) | `src/views/GateView.tsx`, `/api/gate/check`, `server/pages.ts` | `docs/检查关卡.md` |
+| Page check (any site; runs on Node and on Workers) | `src/check/page/run.ts` (probes in `assets.ts`), Node runner `src/check/page/node.ts`, MCP `check_url` | `docs/检查关卡.md` |
+| Auto-fix for HTML | `src/check/page/fix.ts` (parse5 source offsets), `check --fix` | `docs/检查关卡.md` |
+| Web page check (URL or upload) | `src/views/GateView.tsx`, `/api/gate/check`, runners `server/pages.ts` (Node) and `server/worker-pages.ts` (Workers + Browser Run) | `docs/检查关卡.md` |
 | Style presets (material/surface/motion) | `src/theme/surface.ts` | README v0.11 |
 | Form write-back | `server/sources.ts` `writeForm`, route `/api/forms/:source/:form` | `kumi.sources.example.json` |
 | Public split | `scripts/split-public.mjs` | private docs |
@@ -47,7 +47,8 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - Every `/api` route goes through the access guard in `server/app.ts` (local-only by default, `KUMI_ACCESS_TOKEN` otherwise); only `/api/status` and the key-checked `/api/v1/*` are outside it. Never add a route before the guard or exempt one; `npm run test:security` must pass.
 - Uploaded pages only ever run with `--sandbox` (fake origin + CSP: no fetch/XHR/WebSocket/frames, public-internet assets only). Never load an upload from file:// or fetch a URL on the server's behalf.
 - `--fix` never writes over the input file and never changes a page that has no findings (`npm run test:fix`).
-- Secrets live only in `.env` / Worker secrets. Connectors read-only. The browser never sends URLs, headers or queries to the server (no SSRF surface).
+- Secrets live only in `.env` / Worker secrets. Connectors read-only and never take URLs, headers or queries from the browser. The one URL the browser may send is the page to check (`/api/gate/check`, behind the guard): public http(s) only, refused by name first and, on Node, by resolved address for every request the page makes; on Workers the browser runs in Cloudflare's network.
+- The page check and fixer are one TypeScript implementation (`src/check/page/`) for Node and Workers. Do not add a second one; probes live in `assets.ts`.
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.
 - Customer components are read, never modified. Do not "fix" files under a `KUMI_COMPONENTS` folder.

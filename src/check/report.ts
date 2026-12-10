@@ -3,7 +3,7 @@
  * messages, and rendered pages (a URL or an HTML file, e.g. made with Lovable or v0). This is the "quality gate":
  * the same findings format whatever produced the page, so it can sit in CI, an MCP client or the hosted API.
  *
- * Pure (no Node, no browser). Rendered checks come from scripts/check_url.py and are merged with fromRendered().
+ * Pure (no Node, no browser). Rendered checks come from src/check/page/run.ts and are merged with fromRendered().
  * Who it is for (docs/proof/persona-study.md): teams that ship AI-made UI and want a gate before merge, and people
  * who build pages for clients and have to hand over proof. Reports in zh / en / ja.
  */
@@ -267,7 +267,7 @@ export function checkA2UI(messages: A2UIMessage[], opts: { intent?: string; name
   return r;
 }
 
-/** the JSON scripts/check_url.py writes, as findings (its wording is already in rep.lang) */
+/** the page check's JSON (src/check/page/run.ts), as findings (its wording is already in rep.lang) */
 const GROUP_CAT: Record<string, Category> = { look: "aiTell", type: "design", mobile: "mobile", a11y: "a11y" };
 const ID_CAT: Record<string, Category> = {
   "hype-copy": "copy", "emoji-heading": "copy", "vague-cta": "copy",
@@ -284,7 +284,7 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes });
   const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
   for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, fix: f.fix, standards: f.standards?.length ? f.standards : undefined });
-  // older check_url.py output (aiLook / type.findings), kept so recorded reports still load
+  // older page-check output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
   for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
   const skipped = [t.skip.renderedData, t.skip.renderedPattern, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []), t.skip.manual];
@@ -356,4 +356,31 @@ ${r.good.length ? `<h2>${h(t.good)}</h2><ul>${r.good.map((g) => `<li>${h(g)}</li
 ${r.skipped.length ? `<h2>${h(t.skipped)}</h2><ul>${r.skipped.filter(Boolean).map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
 ${r.shot ? `<h2>${h(r.input.name)}</h2><img class="shot" src="${r.shot}" alt="${h(t.title)}: ${h(r.input.name)}">` : ""}
 </main></body></html>`;
+}
+
+/* ── a prompt to paste into the AI builder (Lovable, v0, Bolt…) when you only have the URL, not the source ──── */
+const PROMPT = {
+  zh: { head: "请修改这个页面。只改下面列出的问题，其余的设计、文案和功能保持不变：", at: "位置", how: "改法",
+        tail: "改完请确认：用键盘按 Tab 能走到每个可以操作的东西，并且看得见焦点在哪里；弹窗打开时焦点在弹窗里，按 Esc 能关；手机宽度（390px）下页面不会横向滚动。",
+        more: (n: number) => `另外还有 ${n} 个较小的问题，先改完这些再检查一次。` },
+  en: { head: "Please fix this page. Change only the problems listed below and keep the rest of the design, copy and behaviour as it is:", at: "Where", how: "Fix",
+        tail: "When done, make sure: Tab reaches every control and the focus is always visible; when a popup opens, focus is inside it and Esc closes it; at phone width (390px) the page does not scroll sideways.",
+        more: (n: number) => `There are ${n} smaller issues as well; fix these first, then check again.` },
+  ja: { head: "このページを修正してください。以下の問題だけを直し、それ以外のデザイン・文言・動作は変えないでください：", at: "場所", how: "直し方",
+        tail: "修正後に確認してください：Tab キーで操作できるすべての要素に移動でき、フォーカスが常に見えること。ポップアップを開くとフォーカスが中に入り、Esc で閉じること。スマホ幅（390px）で横スクロールしないこと。",
+        more: (n: number) => `ほかに小さな問題が ${n} 件あります。まずこれらを直してから、もう一度チェックしてください。` },
+};
+
+/** the findings as a request an AI page builder can act on (warnings and errors only, most important first) */
+export function toFixPrompt(r: Report, max = 12): string {
+  const t = PROMPT[r.lang ?? "zh"];
+  // everything wrong with one popup becomes one request, so the builder fixes the dialog as a whole
+  const items: { what: string[]; where: string; fix: string[] }[] = [];
+  for (const f of r.findings.filter((x) => x.level !== "note")) {
+    const same = /dialog-/.test(f.id) ? items.find((x) => x.where === f.where && x.what.length) : undefined;
+    if (same) { same.what.push(f.what); same.fix.push(f.fix ?? ""); } else items.push({ what: [f.what], where: f.where ?? "", fix: [f.fix ?? ""] });
+  }
+  const sep = r.lang === "en" ? "; " : "；";
+  const lines = items.slice(0, max).map((f, i) => `${i + 1}. ${f.what.join(sep)}\n   ${t.at}: ${f.where}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`);
+  return [t.head, "", ...lines, ...(items.length > max ? ["", t.more(items.length - max)] : []), "", t.tail].join("\n");
 }

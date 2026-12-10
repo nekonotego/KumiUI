@@ -4,15 +4,18 @@
  *   npx wrangler d1 execute kumiui --file server/schema.sql --remote
  *   npx wrangler secret put ANTHROPIC_API_KEY
  *   npx wrangler secret put KUMI_ACCESS_TOKEN     → required: without it every API call except /api/status is refused
+ *   Page checks (the “检查页面” view) use Browser Run: the `browser` binding in wrangler.toml, nothing else to set up.
+ *   It needs the Workers Paid plan for real use (Free: 10 browser minutes a day, about ten checks).
  *   npm run build && npm run deploy
  */
 import { createApp } from "./app";
 import { d1Store } from "./store";
+import { workerPageRunner } from "./worker-pages";
 
 export default {
   async fetch(req: Request, env: Record<string, any>) {
     const url = new URL(req.url);
-    if (url.pathname.startsWith("/api/")) return createApp({ store: d1Store(env.DB), env }).fetch(req);
+    if (url.pathname.startsWith("/api/")) return createApp({ store: d1Store(env.DB), env, pages: env.BROWSER ? workerPageRunner(env.BROWSER) : undefined }).fetch(req);
     return env.ASSETS.fetch(req);
   },
 };

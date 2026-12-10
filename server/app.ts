@@ -25,11 +25,13 @@ import { CONNECTORS } from "./connectors";
 import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefused } from "./sources";
 import { samples } from "../src/data/samples";
 import type { Store } from "./store";
-import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toMarkdown, type Lang } from "../src/check/report";
+import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
 
 /** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
 export type PageRunner = {
   check(html: string, lang: Lang): Promise<{ rep: any; shot?: string }>;
+  /** a public web page (private, loopback and link-local addresses are refused, redirects and sub-resources included) */
+  checkUrl(url: string, lang: Lang): Promise<{ rep: any; shot?: string }>;
   fix(html: string, lang: Lang): Promise<{ fixed: string; diff: string; done: string[]; before: any; after: any; left: any[]; afterRep: any }>;
 };
 
@@ -49,7 +51,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const app = new Hono().basePath("/api");
 
-  app.onError((e, c) => c.json({ error: e.message }, 500));
+  // one line only: stack traces and file paths stay in the server log
+  app.onError((e, c) => { console.error(e); return c.json({ error: String(e.message ?? e).split("\n")[0].slice(0, 300) }, 500); });
 
   /* ── access guard (everything except /status and the paid /v1 API, which has its own keys) ──────────────────
    * local mode  (server/node.ts bound to loopback, sets KUMI_LOCAL=1, no KUMI_ACCESS_TOKEN):
@@ -134,18 +137,29 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
    * no URLs to the server). Uploaded HTML runs in a locked-down browser: served from a fake origin with a CSP that
    * forbids fetch / XHR / WebSocket / frames, and only public-internet images, styles and fonts may load. */
   const MAX = 2_000_000;
-  app.post("/gate/check", async (c) => {
-    const b = await c.req.json<any>().catch(() => null);
-    const content = typeof b?.content === "string" ? b.content : "";
+  const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|\[|metadata)/i;
+  async function gate(b: any) {
     const lang: Lang = ["zh", "en", "ja"].includes(b?.lang) ? b.lang : "zh";
     const name = String(b?.name ?? "page").replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 80) || "page";
-    if (!content.trim()) return c.json({ error: "没有内容：上传一个 .html 或 .json 文件，或者粘贴进来" }, 400);
-    if (content.length > MAX) return c.json({ error: "文件太大（上限 2 MB）" }, 413);
+    const out = (report: any, fixed?: any) => ({ status: 200 as const, body: { report, html: toHTML(report), md: toMarkdown(report), prompt: toFixPrompt(report), fixed } });
+    const fail = (status: 400 | 413 | 501, error: string) => ({ status, body: { error } });
+    // a live page by its address: report + a request to paste into the builder (its source is not ours to change)
+    if (typeof b?.url === "string" && b.url.trim()) {
+      let u: URL;
+      try { u = new URL(b.url.trim()); } catch { return fail(400, "网址不对：要以 https:// 或 http:// 开头"); }
+      if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) return fail(400, "只检查公网上的网页（不查本机和内网地址）");
+      if (!opts.pages) return fail(501, "这台服务器没有浏览器，不能检查网页");
+      const { rep, shot } = await opts.pages.checkUrl(u.href, lang);
+      return out(fromRendered(rep, u.hostname + u.pathname, shot));
+    }
+    const content = typeof b?.content === "string" ? b.content : "";
+    if (!content.trim()) return fail(400, "没有内容：输入网址，或上传一个 .html / .json 文件，或者粘贴进来");
+    if (content.length > MAX) return fail(413, "文件太大（上限 2 MB）");
     let json: any = null;
     try { json = JSON.parse(content); } catch { /* not JSON: treat as HTML */ }
     if (json !== null) {
       const kind = detect(json);
-      if (!kind) return c.json({ error: "认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组" }, 400);
+      if (!kind) return fail(400, "认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组");
       const report = kind === "spec" ? checkSpec(json, { intent: b?.intent, name, lang }) : checkA2UI(json, { intent: b?.intent, name, lang });
       let fixed: any;
       if (b?.fix && kind === "spec") {
@@ -153,10 +167,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
         const after = checkSpec(r.spec, { intent: b?.intent, name, lang });
         fixed = { content: JSON.stringify(r.spec, null, 2), ext: "json", done: r.applied.map((x: any) => x.label ?? x.title ?? String(x)), before: report.summary, after: after.summary, afterReport: after, afterHtml: toHTML(after) };
       }
-      return c.json({ report, html: toHTML(report), md: toMarkdown(report), fixed });
+      return out(report, fixed);
     }
-    if (!/<(html|body|div|main|section|p|h1|!doctype)/i.test(content)) return c.json({ error: "看起来不是 HTML 页面" }, 400);
-    if (!opts.pages) return c.json({ error: "这台服务器上没有浏览器检查（Cloudflare Workers 不支持）。请用本机或 Docker 版：npm run server" }, 501);
+    if (!/<(html|body|div|main|section|p|h1|!doctype)/i.test(content)) return fail(400, "看起来不是 HTML 页面");
+    if (!opts.pages) return fail(501, "这台服务器上没有浏览器检查。请用本机或 Docker 版：npm run server");
     const { rep, shot } = await opts.pages.check(content, lang);
     const report = fromRendered(rep, name, shot);
     let fixed: any;
@@ -165,8 +179,14 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
       const after = fromRendered(f.afterRep, name);
       fixed = { content: f.fixed, ext: "html", diff: f.diff, done: f.done, left: f.left, before: report.summary, after: after.summary, afterReport: after, afterHtml: toHTML(after) };
     }
-    return c.json({ report, html: toHTML(report), md: toMarkdown(report), fixed });
-  });
+    return out(report, fixed);
+  }
+
+  /* ── quality gate for people who don't use a terminal: a URL, or an uploaded / pasted page ────────────────────
+   * Behind the access guard like every /api route. Uploaded HTML runs in a locked-down browser: served from a fake
+   * origin with a CSP that forbids fetch / XHR / WebSocket / frames; only public-internet images, styles and fonts
+   * may load. URLs: public addresses only (checked here by name, and again by resolved address in the runner). */
+  app.post("/gate/check", async (c) => { const r = await gate(await c.req.json<any>().catch(() => null)); return c.json(r.body, r.status); });
 
   app.get("/v1/usage", async (c) => {
     const a = await authed(c);

@@ -19,7 +19,7 @@
 
 ## 网址检查
 
-- `scripts/check_url.py` 和 MCP 的 `check_url` 只接受 http(s) 网页和本机 HTML 文件；传进来的网址不会被当成脚本参数。
+- 页面检查（`src/check/page/`，命令行、MCP 的 `check_url`、网页版）只接受 http(s) 网页和本机 HTML 文件。上传的页面只在沙盒里打开（假地址 + 内容安全策略：不能 fetch、XHR、WebSocket、iframe，图片样式字体只能来自公网）。网页版输入的网址只接受公网地址：先按名字拒绝本机和内网，Node 上再按解析出的地址检查页面发出的每个请求。
 - 让别人也能用这个检查时（比如放到服务器上），设置 `KUMI_URLCHECK_PUBLIC_ONLY=1`：本机文件、内网、本机和链路本地地址全部拒绝，跳转和页面里加载的子资源也一样。
 
 `npm run test:security` 覆盖上面这些规则，CI 每次都会跑。

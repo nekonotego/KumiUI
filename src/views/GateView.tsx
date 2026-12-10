@@ -3,12 +3,13 @@
  * Talks to POST /api/gate/check (Node server only; the browser checks run in a locked-down headless browser).
  */
 import { useId, useRef, useState } from "react";
+import { askToken, authHeaders } from "../lib/api";
 
 type Lang = "zh" | "en" | "ja";
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
 type Report = { summary: { errors: number; warns: number; notes: number }; top: Finding[]; findings: Finding[]; skipped: string[]; good: string[] };
 type Result = {
-  report: Report; html: string; md: string;
+  report: Report; html: string; md: string; prompt: string;
   fixed?: { content: string; ext: "html" | "json"; diff?: string; done: string[]; left?: { what: string; why: string }[]; before: Report["summary"]; after: Report["summary"]; afterHtml: string };
 };
 
@@ -22,6 +23,8 @@ function download(name: string, text: string, type: string) {
 }
 
 export function GateView() {
+  const [url, setUrl] = useState("");
+  const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
   const [lang, setLang] = useState<Lang>("zh");
@@ -31,19 +34,22 @@ export function GateView() {
   const [res, setRes] = useState<Result | null>(null);
   const [showAfter, setShowAfter] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const ids = { file: useId(), paste: useId(), lang: useId(), fix: useId() };
+  const ids = { url: useId(), file: useId(), paste: useId(), lang: useId(), fix: useId(), prompt: useId() };
 
   const onFile = async (f?: File | null) => {
     if (!f) return;
     if (f.size > 2_000_000) { setErr("文件太大（上限 2 MB）"); return; }
-    setErr(""); setName(f.name); setContent(await f.text());
+    setErr(""); setUrl(""); setName(f.name); setContent(await f.text());
   };
 
   const run = async () => {
-    setBusy(true); setErr(""); setRes(null); setShowAfter(false);
+    setBusy(true); setErr(""); setRes(null); setShowAfter(false); setCopied(false);
     try {
-      const r = await fetch("/api/gate/check", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ content, name, lang, fix }) });
-      const j = await r.json();
+      const body = JSON.stringify(url.trim() ? { url: url.trim(), lang } : { content, name, lang, fix });
+      const send = () => fetch("/api/gate/check", { method: "POST", headers: authHeaders(), body });
+      let r = await send();
+      if (r.status === 401 && (await r.clone().json().catch(() => ({}))).need === "token" && askToken()) r = await send();
+      const j = await r.json().catch(() => ({ error: `出错了（${r.status}）` }));
       if (!r.ok) throw new Error(j.error ?? `出错了（${r.status}）`);
       setRes(j);
     } catch (e) {
@@ -51,24 +57,30 @@ export function GateView() {
     } finally { setBusy(false); }
   };
 
-  const base = name.replace(/\.(html?|json)$/i, "") || "page";
+  const base = url.trim() ? (() => { try { return new URL(url.trim()).hostname; } catch { return "page"; } })() : name.replace(/\.(html?|json)$/i, "") || "page";
+  const copy = async () => { try { await navigator.clipboard.writeText(res?.prompt ?? ""); setCopied(true); } catch { setCopied(false); } };
   const s = res?.report.summary;
   const f = res?.fixed;
   return (
     <div className="gt">
       <h1 className="gt-h1">检查 AI 做的页面</h1>
       <p className="pg-note">
-        上传 AI 做的页面（Lovable、v0 导出的 .html，或 json-render / A2UI 的 .json），得到问题清单和一份改好的文件。检查会真的按 Tab、打开菜单和弹窗。原文件不会被改动；已经上线的网站，在浏览器里“另存为网页”再上传。
+        输入 AI 做的网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。网址：得到问题清单和一段可以直接贴给 Lovable、v0 等工具的修改要求。文件：还会得到一份改好的文件，原文件不会被改动。
       </p>
 
       <div className="gt-form">
+        <div className="gt-row">
+          <label htmlFor={ids.url}>网址</label>
+          <input id={ids.url} type="url" inputMode="url" autoComplete="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
+        </div>
+        <p className="gt-or">或者</p>
         <div className="gt-row">
           <label htmlFor={ids.file}>页面文件</label>
           <input id={ids.file} ref={fileRef} type="file" accept=".html,.htm,.json,text/html,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
         <div className="gt-row">
           <label htmlFor={ids.paste}>或者粘贴进来</label>
-          <textarea id={ids.paste} rows={6} value={content} spellCheck={false} placeholder="<!doctype html> …" onChange={(e) => { setContent(e.target.value); if (!fileRef.current?.files?.length) setName(e.target.value.trim().startsWith("{") || e.target.value.trim().startsWith("[") ? "page.json" : "page.html"); }} />
+          <textarea id={ids.paste} rows={6} value={content} spellCheck={false} placeholder="<!doctype html> …" onChange={(e) => { setContent(e.target.value); setUrl(""); if (!fileRef.current?.files?.length) setName(e.target.value.trim().startsWith("{") || e.target.value.trim().startsWith("[") ? "page.json" : "page.html"); }} />
         </div>
         <div className="gt-opts">
           <span className="gt-row gt-inline">
@@ -78,15 +90,15 @@ export function GateView() {
             </select>
           </span>
           <span className="gt-inline">
-            <input id={ids.fix} type="checkbox" checked={fix} onChange={(e) => setFix(e.target.checked)} />
-            <label htmlFor={ids.fix}>顺便修好能自动修的</label>
+            <input id={ids.fix} type="checkbox" checked={fix} disabled={!!url.trim()} onChange={(e) => setFix(e.target.checked)} />
+            <label htmlFor={ids.fix}>顺便修好能自动修的（只对上传的文件）</label>
           </span>
-          <button className="k-btn primary" disabled={busy || !content.trim()} onClick={run}>{busy ? "检查中…" : "开始检查"}</button>
+          <button className="k-btn primary" disabled={busy || (!content.trim() && !url.trim())} onClick={run}>{busy ? "检查中…" : "开始检查"}</button>
         </div>
       </div>
 
       <p className="gt-status" role="status" aria-live="polite">
-        {busy ? `正在检查${fix ? "并修复" : ""}：HTML 页面大约要 ${fix ? "40–90" : "20–40"} 秒（会在手机、平板和电脑三种宽度下看，并实际操作一遍）` : ""}
+        {busy ? `正在检查${fix && !url.trim() ? "并修复" : ""}：大约要 ${fix && !url.trim() ? "40–90" : "20–60"} 秒` : ""}
       </p>
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
 
@@ -105,6 +117,18 @@ export function GateView() {
             {f ? <button className="k-btn primary" onClick={() => download(`${base}.fixed.${f.ext}`, f.content, f.ext === "html" ? "text/html" : "application/json")}>下载改好的文件</button> : null}
             {f?.diff ? <button className="k-btn" onClick={() => download(`${base}.fix.diff`, f.diff!, "text/plain")}>下载改动清单</button> : null}
           </div>
+
+          {res.prompt && res.report.summary.errors + res.report.summary.warns > 0 ? (
+            <div className="gt-prompt">
+              <h2 id={ids.prompt}>贴给 AI 的修改要求</h2>
+              <p className="gt-muted">用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。</p>
+              <textarea aria-labelledby={ids.prompt} readOnly rows={10} value={res.prompt} />
+              <div className="gt-actions">
+                <button className="k-btn primary" onClick={copy}>复制修改要求</button>
+                <span className="gt-muted" role="status">{copied ? "已复制" : ""}</span>
+              </div>
+            </div>
+          ) : null}
 
           {f ? (
             <div className="gt-cols">

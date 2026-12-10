@@ -20,8 +20,8 @@
    ],
    "fix": "Text inside the element is not included in the accessible name",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/label-content-name-mismatch?application=axeAPI",
-   "name": "Elements must have their visible text as part of their accessible name",
-   "fixText": "Text inside the element is not included in the accessible name",
+   "name": "按钮上看得见的文字不在它的读屏名字里（语音控制会找不到）",
+   "fixText": "让 aria-label 以看得见的文字开头，或者去掉 aria-label",
    "standards": [
     "WCAG 2.2 2.5.3 (A) · EN 301 549 9.2.5.3"
    ]
@@ -88,7 +88,74 @@
    "fix": "改成 <button> 或 <a href>；非要用 div 就加 tabindex=\"0\"、role=\"button\" 和 Enter / 空格键处理",
    "standards": [
     "WCAG 2.2 2.1.1 (A) · EN 301 549 9.2.1.1 · JIS X 8341-3 2.1.1"
-   ]
+   ],
+   "fx": {
+    "els": [
+     {
+      "path": [
+       [
+        "body",
+        1
+       ],
+       [
+        "main",
+        3
+       ],
+       [
+        "div",
+        3
+       ],
+       [
+        "div",
+        0
+       ]
+      ],
+      "onclick": "location.href='/p/mug'"
+     },
+     {
+      "path": [
+       [
+        "body",
+        1
+       ],
+       [
+        "main",
+        3
+       ],
+       [
+        "div",
+        3
+       ],
+       [
+        "div",
+        1
+       ]
+      ],
+      "onclick": "location.href='/p/bowl'"
+     },
+     {
+      "path": [
+       [
+        "body",
+        1
+       ],
+       [
+        "main",
+        3
+       ],
+       [
+        "div",
+        3
+       ],
+       [
+        "div",
+        2
+       ]
+      ],
+      "onclick": "location.href='/p/plate'"
+     }
+    ]
+   }
   },
   {
    "id": "struck-price",
@@ -99,7 +166,63 @@
    "fix": "在原价前加读屏能念的文字，例如 <span class=\"sr-only\">原价</span>，或用 aria-label",
    "standards": [
     "WCAG 2.2 1.3.1 (A) · EN 301 549 9.1.3.1 · JIS X 8341-3 1.3.1"
-   ]
+   ],
+   "fx": {
+    "els": [
+     [
+      [
+       "body",
+       1
+      ],
+      [
+       "main",
+       3
+      ],
+      [
+       "div",
+       3
+      ],
+      [
+       "div",
+       0
+      ],
+      [
+       "p",
+       1
+      ],
+      [
+       "span",
+       0
+      ]
+     ],
+     [
+      [
+       "body",
+       1
+      ],
+      [
+       "main",
+       3
+      ],
+      [
+       "div",
+       3
+      ],
+      [
+       "div",
+       1
+      ],
+      [
+       "p",
+       1
+      ],
+      [
+       "span",
+       0
+      ]
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-role",
@@ -110,7 +233,55 @@
    "fix": "用 <dialog> 并以 showModal() 打开，或加 role=\"dialog\" aria-modal=\"true\"",
    "standards": [
     "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
-   ]
+   ],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "button",
+      4
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-focus",
@@ -121,7 +292,55 @@
    "fix": "打开时把焦点移进弹窗（第一个输入框或关闭按钮）；<dialog>.showModal() 会自动做",
    "standards": [
     "WCAG 2.2 2.4.3 (A) · EN 301 549 9.2.4.3 · JIS X 8341-3 2.4.3"
-   ]
+   ],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "button",
+      4
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-esc",
@@ -130,7 +349,55 @@
    "where": "div#nl",
    "what": "按 Esc 关不掉弹窗",
    "fix": "按 Esc 关闭弹窗（<dialog> 自带）",
-   "standards": []
+   "standards": [],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "div",
+      4
+     ],
+     [
+      "div",
+      0
+     ],
+     [
+      "button",
+      4
+     ]
+    ]
+   }
   },
   {
    "id": "focus-invisible",
@@ -152,7 +419,33 @@
    "fix": "按钮加 aria-expanded，打开时设 true、关上时设 false",
    "standards": [
     "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
-   ]
+   ],
+   "fx": {
+    "btn": [
+     [
+      "body",
+      1
+     ],
+     [
+      "header",
+      0
+     ],
+     [
+      "button",
+      0
+     ]
+    ],
+    "tgt": [
+     [
+      "body",
+      1
+     ],
+     [
+      "nav",
+      1
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-role",
@@ -163,7 +456,47 @@
    "fix": "用 <dialog> 并以 showModal() 打开，或加 role=\"dialog\" aria-modal=\"true\"",
    "standards": [
     "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
-   ]
+   ],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "button",
+      2
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-focus",
@@ -174,7 +507,47 @@
    "fix": "打开时把焦点移进弹窗（第一个输入框或关闭按钮）；<dialog>.showModal() 会自动做",
    "standards": [
     "WCAG 2.2 2.4.3 (A) · EN 301 549 9.2.4.3 · JIS X 8341-3 2.4.3"
-   ]
+   ],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "button",
+      2
+     ]
+    ]
+   }
   },
   {
    "id": "dialog-esc",
@@ -183,7 +556,47 @@
    "where": "aside#cart",
    "what": "按 Esc 关不掉弹窗",
    "fix": "按 Esc 关闭弹窗（<dialog> 自带）",
-   "standards": []
+   "standards": [],
+   "fx": {
+    "dlg": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ]
+    ],
+    "heading": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "h2",
+      0
+     ]
+    ],
+    "close": [
+     [
+      "body",
+      1
+     ],
+     [
+      "aside",
+      2
+     ],
+     [
+      "button",
+      2
+     ]
+    ]
+   }
   }
  ],
  "type": {
