@@ -5,10 +5,27 @@
 let noServer = false;
 export const isDemo = () => noServer;
 
+/** access token for a KumiUI server that is not local-only; kept for this browser tab only */
+const TOKEN_KEY = "kumi.accessToken";
+const readToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) ?? ""; } catch { return ""; } };
+export function authHeaders(): Record<string, string> {
+  const t = readToken();
+  return t ? { "content-type": "application/json", "x-kumi-token": t } : { "content-type": "application/json" };
+}
+function askToken(): boolean {
+  const t = typeof window !== "undefined" ? window.prompt("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：") : null;
+  if (!t) return false;
+  try { sessionStorage.setItem(TOKEN_KEY, t.trim()); } catch { return false; }
+  return true;
+}
+
 export async function api<T = any>(path: string, body?: unknown, method: "GET" | "POST" | "PUT" | "PATCH" | "DELETE" = "POST"): Promise<T> {
   if (!noServer) {
     try {
-      const res = await fetch(path, { method, headers: { "content-type": "application/json" }, body: method === "GET" ? undefined : JSON.stringify(body ?? {}) });
+      let res = await fetch(path, { method, headers: authHeaders(), body: method === "GET" ? undefined : JSON.stringify(body ?? {}) });
+      if (res.status === 401 && (await res.clone().json().catch(() => ({}))).need === "token" && askToken()) {
+        res = await fetch(path, { method, headers: authHeaders(), body: method === "GET" ? undefined : JSON.stringify(body ?? {}) });
+      }
       const ct = res.headers.get("content-type") ?? "";
       if (res.ok && ct.includes("json")) {
         const j = await res.json();

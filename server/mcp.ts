@@ -108,7 +108,9 @@ server.registerTool(
     const { join } = await import("node:path");
     const { tmpdir } = await import("node:os");
     const out = join(mkdtempSync(join(tmpdir(), "kumi-check-")), "r.json");
-    execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, url, "--json", out], { stdio: "ignore", timeout: 90_000 });
+    // a web page or a local file path only; "--" stops the URL from being read as one of the script's own options
+    if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
+    execFileSync("python3", [new URL("../scripts/check_url.py", import.meta.url).pathname, "--json", out, "--", url], { stdio: "ignore", timeout: 90_000 });
     return text(JSON.parse(readFileSync(out, "utf8")));
   },
 );

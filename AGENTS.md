@@ -42,6 +42,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - No gradients-as-decoration, emoji headings, "一键 / 革命性 / 赋能" copy. The linter will flag them; do not whitelist to pass.
 - Every interactive component: keyboard reachable, visible focus, labelled for screen readers. Scroll regions get `tabIndex={0}` + `role="region"` + label.
 - Motion respects `prefers-reduced-motion`. Glass/frosted surfaces only on floating layers (nav, overlays, popovers), never on content cards, and must keep 4.5:1 text contrast; fallback when `backdrop-filter` is unsupported or `prefers-reduced-transparency`.
+- Every `/api` route goes through the access guard in `server/app.ts` (local-only by default, `KUMI_ACCESS_TOKEN` otherwise); only `/api/status` and the key-checked `/api/v1/*` are outside it. Never add a route before the guard or exempt one; `npm run test:security` must pass.
 - Secrets live only in `.env` / Worker secrets. Connectors read-only. The browser never sends URLs, headers or queries to the server (no SSRF surface).
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.

@@ -69,13 +69,34 @@ AXE_ZH = {
     "region": "内容不在地标区域里", "target-size": "点按区域太小（小于 24px）", "heading-order": "标题层级跳级", "landmark-one-main": "缺少 main 区域", "page-has-heading-one": "没有一级标题",
 }
 
+def _public(u):
+    """True when every address the URL's host resolves to is a public one"""
+    import ipaddress, socket, urllib.parse
+    try:
+        pr = urllib.parse.urlsplit(u)
+        if pr.scheme not in ("http", "https") or not pr.hostname: return pr.scheme in ("data", "blob")
+        addrs = {ai[4][0] for ai in socket.getaddrinfo(pr.hostname, pr.port or (443 if pr.scheme == "https" else 80))}
+        return all(ipaddress.ip_address(x.split("%")[0]).is_global for x in addrs)
+    except Exception:
+        return False
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
     a = ap.parse_args()
     url = a.target if "://" in a.target else "file://" + os.path.abspath(a.target)
+    scheme = url.split("://", 1)[0].lower()
+    # web pages and local files only; KUMI_URLCHECK_PUBLIC_ONLY=1 (set this whenever the checker is reachable by
+    # other people) also refuses local files and every request to a private, loopback or link-local address,
+    # including redirects and sub-resources
+    public_only = os.environ.get("KUMI_URLCHECK_PUBLIC_ONLY") == "1"
+    if scheme not in ("http", "https", "file") or (public_only and scheme == "file"):
+        sys.exit(f"只检查 http(s) 网页{'' if public_only else '或本机 HTML 文件'}：{url}")
     with sync_playwright() as p:
         b = p.chromium.launch(); pg = b.new_page(viewport={"width": a.width, "height": 900})
+        if public_only:
+            pg.route("**/*", lambda route: route.abort() if not _public(route.request.url) else route.continue_())
+            if not _public(url): sys.exit(f"拒绝检查内网或本机地址：{url}")
         pg.goto(url, wait_until="load"); pg.wait_for_timeout(1800)
         pg.add_script_tag(path=AXE)
         ax = pg.evaluate("""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help}))}""")

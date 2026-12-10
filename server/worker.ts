@@ -3,6 +3,7 @@
  *   npx wrangler d1 create kumiui            → put the id into wrangler.toml
  *   npx wrangler d1 execute kumiui --file server/schema.sql --remote
  *   npx wrangler secret put ANTHROPIC_API_KEY
+ *   npx wrangler secret put KUMI_ACCESS_TOKEN     → required: without it every API call except /api/status is refused
  *   npm run build && npm run deploy
  */
 import { createApp } from "./app";

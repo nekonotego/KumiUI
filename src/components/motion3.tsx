@@ -6,6 +6,7 @@
  * Same motion rules (answers input or real progress; no bounce; reduced motion respected) and built to pass WCAG 2.2 AA:
  * real buttons, labels, aria-live for streamed text, Esc/focus handling for overlays.
  */
+import { authHeaders } from "../lib/api";
 import type React from "react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
@@ -481,7 +482,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
                     setBusy(true);
                     setErr(null);
                     try {
-                      const r = await fetch(`./api/forms/${props.action}`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(values) });
+                      const r = await fetch(`./api/forms/${props.action}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(values) });
                       const j = await r.json().catch(() => ({}));
                       if (!r.ok) throw new Error(j.error ?? `${r.status}`);
                       setSent(`已写入 ${j.wrote ?? ""}`);

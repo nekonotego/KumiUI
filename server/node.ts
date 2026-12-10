@@ -13,8 +13,12 @@ if (existsSync(".env")) process.loadEnvFile(".env");
 import("../src/custom/node").then((m) => m.loadCustomFromEnv());
 const store = await sqliteStore(process.env.KUMI_DB ?? "kumi.db", readFileSync(new URL("./schema.sql", import.meta.url), "utf8"));
 const root = new Hono();
-root.route("/", createApp({ store, env: process.env }));
+// only this machine by default; KUMI_HOST=0.0.0.0 opens it to the network and then KUMI_ACCESS_TOKEN is required
+const hostname = process.env.KUMI_HOST ?? "127.0.0.1";
+const local = ["127.0.0.1", "localhost", "::1"].includes(hostname);
+if (!local && !process.env.KUMI_ACCESS_TOKEN) console.warn(`注意：服务对网络开放（${hostname}），但没有设置 KUMI_ACCESS_TOKEN，除 /api/status 外的接口都会拒绝。`);
+root.route("/", createApp({ store, env: { ...process.env, KUMI_LOCAL: local ? "1" : "" } }));
 root.use("/*", serveStatic({ root: "./dist" }));
 const port = Number(process.env.PORT ?? 8787);
-serve({ fetch: root.fetch, port });
-console.log(`KumiUI → http://localhost:${port}   数据库：${process.env.KUMI_DB ?? "kumi.db"}   模型：${process.env.ANTHROPIC_API_KEY || process.env.KUMI_PRESET ? "已配置" : "未配置（只有规则功能）"}`);
+serve({ fetch: root.fetch, port, hostname });
+console.log(`KumiUI → http://${local ? "localhost" : hostname}:${port}  （${local ? "只限本机" : "对网络开放，需要访问口令"}）   数据库：${process.env.KUMI_DB ?? "kumi.db"}   模型：${process.env.ANTHROPIC_API_KEY || process.env.KUMI_PRESET ? "已配置" : "未配置（只有规则功能）"}`);

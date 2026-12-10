@@ -4,4 +4,24 @@
 - 连接器默认只读；写回需要在 `kumi.sources.json` 声明表单和允许的列，并设置 `KUMI_ALLOW_WRITES=1`。
 - 浏览器只能按 id 选择数据源，不能传地址、请求头或查询语句。
 
+## 谁能调用服务端
+
+| 运行方式 | 默认 | 需要什么 |
+| --- | --- | --- |
+| `npm run server`（本机） | 只监听 127.0.0.1。只接受发给 localhost 的请求，并拒绝其他网站发来的跨站请求，所以恶意网页跨站提交和 DNS rebinding 都打不进来 | 不需要口令 |
+| `KUMI_HOST=0.0.0.0`（局域网 / 服务器） | 除 `/api/status` 外全部拒绝，直到设置访问口令 | `KUMI_ACCESS_TOKEN`；前端第一次会提示输入，只存在当前标签页 |
+| Cloudflare Workers | 同上：没有口令就全部拒绝 | `npx wrangler secret put KUMI_ACCESS_TOKEN` |
+| 付费检查接口 `/api/v1/*` | 一直按 API key 计费和限流 | `KUMI_API_KEYS` |
+
+- 反向代理改写了 Host 时，把对外地址写进 `KUMI_PUBLIC_ORIGIN`（例如 `https://kumi.example.com`）。
+- 访问口令按 SHA-256 比较，不写进数据库，也不出现在日志里。
+- 人工判断是校准评审的唯一依据，所以写判断的接口和其他接口一样受口令保护。
+
+## 网址检查
+
+- `scripts/check_url.py` 和 MCP 的 `check_url` 只接受 http(s) 网页和本机 HTML 文件；传进来的网址不会被当成脚本参数。
+- 让别人也能用这个检查时（比如放到服务器上），设置 `KUMI_URLCHECK_PUBLIC_ONLY=1`：本机文件、内网、本机和链路本地地址全部拒绝，跳转和页面里加载的子资源也一样。
+
+`npm run test:security` 覆盖上面这些规则，CI 每次都会跑。
+
 发现漏洞请不要开公开 issue，发邮件到仓库 profile 里的地址。

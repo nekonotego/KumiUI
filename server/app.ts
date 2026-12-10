@@ -39,9 +39,37 @@ export function createApp(opts: { store: Store; env: Env }) {
   /** taste: request body wins (unsaved edits), else the stored profile */
   const tasteOf = async (t?: Taste): Promise<Taste> => t ?? ({ ...DEFAULT_TASTE, ...((await store.getTaste()) as object | null) } as Taste);
 
+  const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   const app = new Hono().basePath("/api");
 
   app.onError((e, c) => c.json({ error: e.message }, 500));
+
+  /* ── access guard (everything except /status and the paid /v1 API, which has its own keys) ──────────────────
+   * local mode  (server/node.ts bound to loopback, sets KUMI_LOCAL=1, no KUMI_ACCESS_TOKEN):
+   *   open, but only for requests addressed to localhost from localhost pages — blocks DNS rebinding
+   *   (Host must be a loopback name) and cross-site requests from other tabs (Origin must match Host).
+   * anything else (bound to a LAN/public address, Cloudflare Workers, or a token is set):
+   *   every call needs the access token (header x-kumi-token or Authorization: Bearer). No token configured = refuse.
+   */
+  const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
+  const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
+  app.use("*", async (c, next) => {
+    const path = new URL(c.req.url).pathname;
+    if (path === "/api/status" || path.startsWith("/api/v1/")) return next();
+    const host = c.req.header("host") ?? "";
+    const origin = c.req.header("origin");
+    // behind a reverse proxy the Host can differ: list the public origin in KUMI_PUBLIC_ORIGIN
+    const originHost = (() => { try { return origin ? new URL(origin).host : null; } catch { return "invalid"; } })();
+    if (origin && originHost !== host && origin !== env.KUMI_PUBLIC_ORIGIN) return c.json({ error: "跨站请求已拒绝", need: "same-origin" }, 403);
+    const token = env.KUMI_ACCESS_TOKEN as string | undefined;
+    if (!token) {
+      if (env.KUMI_LOCAL === "1" && LOOPBACK.test(host)) return next();
+      return c.json({ error: "这个 KumiUI 服务不是只在本机运行，但没有设置访问口令 KUMI_ACCESS_TOKEN，已拒绝。", need: "server-token" }, 403);
+    }
+    const given = c.req.header("x-kumi-token") ?? (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (!given || !(await sameBytes(given, token))) return c.json({ error: "需要访问口令", need: "token" }, 401);
+    return next();
+  });
 
 
   /* ── hosted design check API (paid tier) ──────────────────────────────────────────────
@@ -51,7 +79,6 @@ export function createApp(opts: { store: Store; env: Env }) {
    */
   const PLANS: Record<string, { daily: number; fixes: boolean }> = { free: { daily: 50, fixes: false }, pro: { daily: 5000, fixes: true } };
   const keys = () => Object.fromEntries((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"]; }));
-  const sha = async (s: string) => [...new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(s)))].map((b) => b.toString(16).padStart(2, "0")).join("");
   type Auth = { err: Response; plan?: undefined } | { err?: undefined; plan: string; lim: { daily: number; fixes: boolean }; used: number; hash: string };
   const authed = async (c: any): Promise<Auth> => {
     const key = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
