@@ -309,6 +309,7 @@ export function App() {
         </div>
       ) : null}
 
+      <main id="main">
       {view === "home" && (
         <Home
           datasets={samples}
@@ -452,6 +453,7 @@ export function App() {
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}
       {view === "prompt" && <pre className="pg-pre">{prompt}</pre>}
+      </main>
       {view === "a2ui" && (
         <div className="pg-lint">
           <p className="pg-note">当前页面导出为 Google A2UI v1.0 消息（每行一条）。别的 Agent 可以直接发这些消息让任何 A2UI 客户端渲染；也可以把别人发来的消息贴到下面导入。</p>

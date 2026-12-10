@@ -1,0 +1,58 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p05-gov-service.html",
+ "lang": "zh",
+ "score": 96,
+ "a11y": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "footer",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 3.23 (foreground color: #8f8f8f, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "no-skip-link",
+   "group": "page",
+   "level": "note",
+   "where": "body",
+   "what": "没有“跳到正文”链接",
+   "fix": "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有",
+   "standards": [
+    "WCAG 2.2 2.4.1 (A) · EN 301 549 9.2.4.1 · JIS X 8341-3 2.4.1"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   19,
+   14,
+   38,
+   16
+  ],
+  "body": 19,
+  "textColors": 5,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

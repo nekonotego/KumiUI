@@ -1,0 +1,237 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p03-cn-ecom-admin.html",
+ "lang": "zh",
+ "score": 20,
+ "a11y": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 2,
+   "where": "header",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 4.1 (foreground color: #ffffff, background color: #1677ff, font size: 12.0pt (16px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Page should contain a level-one heading",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Page must have a level-one heading",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+   "name": "没有一级标题",
+   "fixText": "每页一个 <h1>",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 4,
+   "where": "input",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "emoji-heading",
+   "group": "page",
+   "level": "warn",
+   "where": "header",
+   "what": "标题里有 emoji：🚀 智能订单中心 · 一站式赋能您的电商业务",
+   "fix": "去掉 emoji，标题直接说用户能得到什么",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": "header",
+   "what": "营销腔用词：一站式",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": "p.note",
+   "what": "营销腔用词：助力",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "negative-rate",
+   "group": "page",
+   "level": "warn",
+   "where": "div > b",
+   "what": "比率是负数：-3.2%",
+   "fix": "检查算法；负的退款率、转化率通常是算错了",
+   "standards": []
+  },
+  {
+   "id": "mixed-dates",
+   "group": "page",
+   "level": "warn",
+   "where": "table",
+   "what": "「下单时间」这一列日期格式混用：YYYY-MM-DD / MM/DD / YYYY年M月D日",
+   "fix": "同一列统一一种格式，例如 2026-12-01",
+   "standards": []
+  },
+  {
+   "id": "mixed-currency",
+   "group": "page",
+   "level": "error",
+   "where": "table",
+   "what": "「金额」这一列混用了币种：¥ / $",
+   "fix": "统一币种，或单独加一列币种并分开合计",
+   "standards": []
+  },
+  {
+   "id": "color-only",
+   "group": "page",
+   "level": "error",
+   "where": "tr > td.st-ok",
+   "what": "状态只用颜色圆点表示",
+   "fix": "在圆点旁边加文字（例如“已发货”），色弱和读屏用户才分得清",
+   "standards": [
+    "WCAG 2.2 1.4.1 (A) · EN 301 549 9.1.4.1 · JIS X 8341-3 1.4.1"
+   ]
+  },
+  {
+   "id": "placeholder-label",
+   "group": "page",
+   "level": "warn",
+   "where": ".bar > input",
+   "what": "输入框只有占位文字「搜索订单号/手机号」，没有标签",
+   "fix": "加 <label for> 或 aria-label；占位文字一输入就消失，不能代替标签",
+   "standards": [
+    "WCAG 2.2 3.3.2 (A) · EN 301 549 9.3.3.2 · JIS X 8341-3 3.3.2",
+    "WCAG 2.2 1.3.1 (A) · EN 301 549 9.1.3.1 · JIS X 8341-3 1.3.1"
+   ]
+  },
+  {
+   "id": "no-skip-link",
+   "group": "page",
+   "level": "note",
+   "where": "body",
+   "what": "没有“跳到正文”链接",
+   "fix": "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有",
+   "standards": [
+    "WCAG 2.2 2.4.1 (A) · EN 301 549 9.2.4.1 · JIS X 8341-3 2.4.1"
+   ]
+  },
+  {
+   "id": "body-small",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "正文主字号 12px",
+   "fix": "工具界面 14px、官网和长文 16px 更好读",
+   "standards": []
+  },
+  {
+   "id": "long-lines-cjk",
+   "group": "type",
+   "level": "warn",
+   "where": "p.note",
+   "what": "段落一行约 120 个字",
+   "fix": "中文一行 40 字以内（最多 48）：给段落设 max-width: 40em",
+   "standards": [
+    "WCAG 2.2 1.4.8 (AAA)"
+   ]
+  },
+  {
+   "id": "h-overflow",
+   "group": "mobile",
+   "level": "error",
+   "where": "div",
+   "what": "手机宽度下页面横向溢出（内容宽 468px，屏幕 390px）",
+   "fix": "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "tap-comfort",
+   "group": "mobile",
+   "level": "note",
+   "where": "input",
+   "what": "手机上 2 个可点的东西又小又挤，容易点错",
+   "fix": "常用操作做到 44×44px，相邻的之间留 8px 以上",
+   "standards": [
+    "WCAG 2.2 2.5.5 (AAA)"
+   ]
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": "tr:nth-child(2) > .st-ok",
+   "what": "3 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   12,
+   16,
+   22
+  ],
+  "body": 12,
+  "textColors": 3,
+  "maxLine": 120
+ },
+ "mobileChecked": true
+}

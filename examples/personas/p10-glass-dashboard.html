@@ -1,0 +1,14 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Pulse</title>
+<style>body{margin:0;font-family:system-ui,sans-serif;background:#0f172a url(bg.jpg);color:#e2e8f0}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:20px;padding:32px}
+.card{backdrop-filter:blur(16px);background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.15);border-radius:20px;padding:24px;min-height:160px}
+.card small{color:#64748b;font-size:12px}.big{font-size:36px;font-weight:700}
+@keyframes pulse{0%{transform:scale(1)}50%{transform:scale(1.05)}100%{transform:scale(1)}}.live{animation:pulse 1s infinite;display:inline-block}
+.region{height:120px;overflow:auto;border:1px solid #334155;padding:8px;font-size:13px}</style></head><body>
+<main><div class="grid">
+<div class="card"><small>Uptime</small><div class="big">99.98%</div><span class="live">● live</span></div>
+<div class="card"><small>Requests / min</small><div class="big">12.4k</div></div>
+<div class="card"><small>Error rate</small><div class="big">0.4%</div></div>
+</div>
+<div style="padding:0 32px"><h2>Event log</h2><div class="region"><p>12:01 deploy #812 started</p><p>12:03 deploy #812 finished</p><p>12:09 alert: p95 latency 840ms</p><p>12:11 alert resolved</p><p>12:20 deploy #813 started</p><p>12:22 deploy #813 finished</p></div></div></main>
+</body></html>

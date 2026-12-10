@@ -1,0 +1,32 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p07-good-page.html",
+ "lang": "zh",
+ "score": 100,
+ "a11y": [],
+ "findings": [
+  {
+   "id": "no-skip-link",
+   "group": "page",
+   "level": "note",
+   "where": "body",
+   "what": "没有“跳到正文”链接",
+   "fix": "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有",
+   "standards": [
+    "WCAG 2.2 2.4.1 (A) · EN 301 549 9.2.4.1 · JIS X 8341-3 2.4.1"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   17,
+   20,
+   44,
+   15,
+   25.5
+  ],
+  "body": 17,
+  "textColors": 5,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

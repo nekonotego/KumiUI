@@ -3,7 +3,7 @@
  *   npx tsx scripts/test/check.test.mts
  */
 import { readFileSync } from "node:fs";
-import { checkA2UI, checkSpec, detect, fromRendered, toMarkdown } from "../../src/check/report";
+import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toMarkdown } from "../../src/check/report";
 import "../../src/packs";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../../examples/check/${f}`, import.meta.url), "utf8"));
@@ -48,11 +48,29 @@ const ok = (cond: boolean, label: string) => { console.log(`${cond ? "✓" : "�
   ok((cats.a11y ?? 0) >= 3 && r.summary.errors >= 3, "网页：无障碍错误（对比度、语言、图片替代文字）");
   ok((cats.aiTell ?? 0) >= 4, "网页：AI 味信号（渐变、发光、胶囊标签、三张同样的卡片）");
   ok((cats.copy ?? 0) >= 3, "网页：文案问题（emoji 标题、营销腔）");
-  ok(r.findings.some((f) => f.id === "type:long-lines"), "网页：中文段落一行太长");
+  ok(r.findings.some((f) => f.id === "type:long-lines-cjk"), "网页：中文段落一行太长");
+  ok(r.findings.some((f) => f.id === "mobile:no-viewport"), "网页：手机宽度检查（没有 viewport）");
   ok(r.findings.some((f) => f.id === "type:tiny-text" || f.id === "type:body-too-small"), "网页：字太小");
+  const contrast = r.findings.find((f) => f.id === "axe:color-contrast");
+  ok(!!contrast?.standards?.some((x) => x.includes("WCAG 2.2 1.4.3") && x.includes("EN 301 549 9.1.4.3") && x.includes("JIS X 8341-3 1.4.3")), "网页：无障碍问题对应到 WCAG / EN 301 549 / JIS 条款");
+  ok(r.top.length === 3 && r.top[0].level === "error", "网页：报告开头列出最该先修的 3 条，从错误开始");
+  const order = r.findings.map((f) => ["error", "warn", "note"].indexOf(f.level));
+  ok(order.every((x, i) => i === 0 || x >= order[i - 1]), "网页：问题按级别排序（错误 → 警告 → 提示）");
   ok(r.skipped.some((x) => x.includes("数据")), "网页：明说渲染后看不到数据口径");
   const md = toMarkdown(r);
   ok(md.includes("| 级别 |") && !/<html>/.test(md), "Markdown 报告可以直接贴进 PR（表格、HTML 已转义）");
+  const html = toHTML(r);
+  ok(html.startsWith("<!doctype html>") && html.includes('lang="zh-CN"') && !/<script/i.test(html), "HTML 报告：单个文件、标了语言、不含脚本");
+}
+
+// 5. reports in three languages, and data checks that work on a foreign catalog
+{
+  const foreign = JSON.parse(readFileSync(new URL("../../examples/personas/p08-foreign-spec-data.json", import.meta.url), "utf8"));
+  const en = checkSpec(foreign, { lang: "en" }), ja = checkSpec(foreign, { lang: "ja" });
+  ok(en.findings.some((f) => f.id === "kpi-mismatch" && f.what.includes("the data gives")), "英文报告：KPI 和数据对不上");
+  ok(ja.findings.some((f) => f.id === "pct-sum" && f.what.includes("割合の合計")), "日文报告：占比加起来超过 100%");
+  ok(en.findings.filter((f) => f.id === "kpi-mismatch").length === 2, "陌生目录：两个写错的 KPI 都被重新算出来（$12,940 / 6 笔）");
+  ok(en.findings.some((f) => f.id === "numeric-string") && en.findings.some((f) => f.id === "mixed-dates"), "陌生目录：数据里数字是字符串、日期格式混用");
 }
 
 if (failed) { console.log(`\n${failed} 项失败`); process.exit(1); }

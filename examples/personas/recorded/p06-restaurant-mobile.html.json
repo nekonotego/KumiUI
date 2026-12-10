@@ -1,0 +1,157 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p06-restaurant-mobile.html",
+ "lang": "zh",
+ "score": 45,
+ "a11y": [
+  {
+   "id": "heading-order",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": ".dish:nth-child(1) > h3",
+   "help": "Heading levels should only increase by one",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Heading order invalid",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+   "name": "标题层级跳级",
+   "fixText": "标题不要跳级（h2 下面接 h3，不要直接 h4）",
+   "standards": []
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 5,
+   "where": ".hero",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "symbol-button",
+   "group": "page",
+   "level": "error",
+   "where": "nav > button.menu",
+   "what": "按钮只有符号“☰”，读屏会念成符号名",
+   "fix": "加 aria-label 写清作用，例如 aria-label=\"打开菜单\"",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2",
+    "WCAG 2.2 2.4.6 (AA) · EN 301 549 9.2.4.6 · JIS X 8341-3 2.4.6"
+   ]
+  },
+  {
+   "id": "no-skip-link",
+   "group": "page",
+   "level": "note",
+   "where": "body",
+   "what": "没有“跳到正文”链接",
+   "fix": "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有",
+   "standards": [
+    "WCAG 2.2 2.4.1 (A) · EN 301 549 9.2.4.1 · JIS X 8341-3 2.4.1"
+   ]
+  },
+  {
+   "id": "img-dimensions",
+   "group": "page",
+   "level": "note",
+   "where": ".hero > img",
+   "what": "1 张图片没有设宽高，加载时页面会跳",
+   "fix": "给 img 写 width 和 height（或 CSS aspect-ratio）",
+   "standards": []
+  },
+  {
+   "id": "small-labels",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "11% 的文字是 12px 的小字",
+   "fix": "标签和说明至少 12px，关键标签用正文字号",
+   "standards": []
+  },
+  {
+   "id": "no-viewport",
+   "group": "mobile",
+   "level": "error",
+   "where": "head",
+   "what": "没有 viewport 设置，手机上会缩成一小块",
+   "fix": "在 <head> 里加 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "h-overflow",
+   "group": "mobile",
+   "level": "error",
+   "where": "img",
+   "what": "手机宽度下页面横向溢出（内容宽 1200px，屏幕 980px）",
+   "fix": "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "tap-comfort",
+   "group": "mobile",
+   "level": "note",
+   "where": "a",
+   "what": "手机上 3 个可点的东西又小又挤，容易点错",
+   "fix": "常用操作做到 44×44px，相邻的之间留 8px 以上",
+   "standards": [
+    "WCAG 2.2 2.5.5 (AAA)"
+   ]
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": "button",
+   "what": "1 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   14,
+   18.5,
+   32,
+   12,
+   16
+  ],
+  "body": 14,
+  "textColors": 4,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

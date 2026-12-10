@@ -1,73 +1,183 @@
 """
-Check ANY page (your Lovable / v0 / hand-made site, or a local file) for accessibility and the usual AI-made look.
-No KumiUI components needed: it reads the rendered page like a reviewer would.
+Check ANY page (your Lovable / v0 / hand-made site, or a local file). No KumiUI components needed: it reads the
+rendered page like a reviewer would, at desktop width and again at phone width.
 
-  python3 scripts/check_url.py https://your-site.example            → report in the terminal
-  python3 scripts/check_url.py ./page.html --json out.json --shot out.png
+  python3 scripts/check_url.py https://your-site.example                 → report in the terminal
+  python3 scripts/check_url.py --json out.json --shot out.jpg --lang en -- ./page.html
 
-1. axe-core, WCAG 2.2 AA (the same engine as the editor's 无障碍检查)
-2. AI-look signals from computed styles and text (no LLM): gradient hero, gradient text, glow shadows, glass cards,
-   pill eyebrows, emoji headings, three look-alike icon cards, hype copy, centered-everything, one overused font,
-   purple/indigo dominance
-Each finding says what it is, where (a CSS selector), and what to do instead.
+What it checks (no LLM):
+ 1. accessibility: axe-core, WCAG 2.2 AA; every finding mapped to WCAG / EN 301 549 (EAA) / JIS X 8341-3 clauses.
+    Contrast that axe cannot compute (text on images or translucent layers) is reported for a human to confirm.
+ 2. phone width (390px): viewport tag, sideways scrolling, tap targets, text size
+ 3. numbers that do not add up: shares over 100%, a table total that differs from its rows, mixed date formats or
+    currencies in one column, negative rates
+ 4. left-over placeholders: lorem ipsum, John Doe-style quotes, made-up customer logos, links to "#", stale years,
+    "click here" links, vague buttons
+ 5. forms and interaction: errors shown only by colour, status shown only by a coloured dot, focus outline removed,
+    endless animation without a reduced-motion alternative, charts with no text, images without a size
+ 6. typography: number of sizes, body size, tiny text, characters per line (CJK and Latin), line height, text colours
+ 7. the usual AI-made look: gradient hero, gradient text, glow, glass content cards, pill eyebrows, emoji headings,
+    three look-alike icon cards, hype copy, centred everything, purple dominance, one overused font
+Messages in zh (default), en or ja (--lang). Each finding: what, where (CSS selector), how to fix, standard clause.
 """
-import argparse, json, os, sys
+import argparse, datetime, json, os, re, sys
 from playwright.sync_api import sync_playwright
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 AXE = os.path.join(ROOT, "node_modules", "axe-core", "axe.min.js")
 
-SIGNALS = r"""
-() => {
+# ── browser probes: return {id, level, where, a:{args}}; all wording happens in Python (MSG) ─────────────────────
+PROBE = r"""
+(year) => {
   const out = [];
-  const sel = (el) => { let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.'); const p = el.parentElement; return p && p !== document.body ? (p.classList[0] ? '.' + p.classList[0] + ' > ' : '') + s : s; };
-  const add = (id, level, where, what, fix) => out.push({ id, level, where, what, fix });
+  const sel = (el) => { let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.'); const p = el.parentElement; return p && p !== document.body ? (p.classList[0] ? '.' + p.classList[0] + ' > ' : p.tagName.toLowerCase() + ' > ') + s : s; };
+  const add = (id, level, where, a = {}) => out.push({ id, level, where, a });
   const cv = document.createElement('canvas'); cv.width = cv.height = 1; const cx = cv.getContext('2d', { willReadFrequently: true });
   const rgb = (c) => { cx.clearRect(0,0,1,1); cx.fillStyle = '#000'; cx.fillStyle = c; cx.fillRect(0,0,1,1); return [...cx.getImageData(0,0,1,1).data]; };
   const hue = ([r,g,b]) => { r/=255; g/=255; b/=255; const mx = Math.max(r,g,b), mn = Math.min(r,g,b); if (mx - mn < .12) return null; let h = mx === r ? (g-b)/(mx-mn) : mx === g ? 2 + (b-r)/(mx-mn) : 4 + (r-g)/(mx-mn); return (h * 60 + 360) % 360; };
-  const vis = [...document.body.querySelectorAll('*')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0; });
+  const vis = [...document.body.querySelectorAll('*')].filter((el) => { const r = el.getBoundingClientRect(); return r.width > 0 && r.height > 0 && !el.closest('[aria-hidden="true"],[inert],script,style,noscript'); });
+  const ownText = (el) => [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ').trim();
   const vw = innerWidth;
+  const EMOJI = /\p{Extended_Pictographic}/u;
+  const HYPE = /\b(revolutioni[sz]e|supercharge|seamless(ly)?|unlock (your|the)|elevate|game[- ]chang|effortless(ly)?|cutting[- ]edge|next[- ]gen|empower|blazing[- ]fast|unleash)\b|革命性|颠覆|赋能|一键|无缝|极致|重新定义|全方位|一站式|助力|革新的|シームレス|次世代/i;
+  const VAGUE_CTA = /^(get started|start now|try (it )?(now|free)|learn more|立即体验|开始使用|了解更多|立即试用|今すぐ始める|はじめる|詳しく)$/i;
+  const VAGUE_LINK = /^(click here|here|read more|more|learn more|点击这里|点这里|这里|了解更多|こちら|ここ|詳しくはこちら)$/i;
   let purpleArea = 0, colorArea = 0, centered = 0, blocks = 0;
   const fonts = new Map();
-  const HYPE = /\b(revolutioni[sz]e|supercharge|seamless(ly)?|unlock (your|the)|elevate|game[- ]chang|effortless(ly)?|cutting[- ]edge|next[- ]gen|empower|blazing[- ]fast|unleash)\b|革命性|颠覆|赋能|一键|无缝|极致|重新定义|全方位|一站式/i;
+
+  // ── look + copy ──
   for (const el of vis) {
-    const cs = getComputedStyle(el), r = el.getBoundingClientRect();
-    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join(' ');
-    if (own) fonts.set(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(), (fonts.get(cs.fontFamily.split(',')[0].replace(/["']/g, '').trim()) || 0) + own.length);
-    if (/gradient/.test(cs.backgroundImage) && r.width > vw * .6 && r.height > 200) add('gradient-hero', 'warn', sel(el), '整块大面积渐变背景', '用一个实色区块，把强调色留给按钮和关键数字');
-    if (/gradient/.test(cs.backgroundImage) && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) add('gradient-text', 'warn', sel(el), '渐变文字', '标题用正常实色文字，靠字号和字重分主次');
+    const cs = getComputedStyle(el), r = el.getBoundingClientRect(), own = ownText(el);
+    if (own) { const f = cs.fontFamily.split(',')[0].replace(/["']/g, '').trim(); fonts.set(f, (fonts.get(f) || 0) + own.length); }
+    if (/gradient/.test(cs.backgroundImage) && r.width > vw * .6 && r.height > 200) add('gradient-hero', 'warn', sel(el));
+    if (/gradient/.test(cs.backgroundImage) && (cs.backgroundClip === 'text' || cs.webkitBackgroundClip === 'text')) add('gradient-text', 'warn', sel(el));
     const sh = cs.boxShadow;
-    if (sh && sh !== 'none') { const m = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i); const blur = (sh.match(/(\d+)px/g) || []).map(parseFloat); const c = m ? rgb(m[0]) : [0,0,0]; if (Math.max(...c.slice(0,3)) - Math.min(...c.slice(0,3)) > 60 && Math.max(...blur) >= 20) add('glow', 'warn', sel(el), '彩色发光阴影', '去掉发光；需要层次时用很淡的灰色阴影或一条细边线'); }
-    if (cs.backdropFilter && cs.backdropFilter !== 'none' && cs.position !== 'fixed' && cs.position !== 'sticky' && r.height > 120) add('glass-card', 'note', sel(el), '内容卡片用了玻璃/磨砂效果', '玻璃只留给导航和弹层这种浮在上面的东西，内容卡片用实色');
-    if (own && parseFloat(cs.borderRadius) >= 99 && cs.textTransform === 'uppercase' && r.top < 900) add('pill-eyebrow', 'note', sel(el), '首屏标题上方的全大写胶囊标签', '删掉，或改成一句具体的话放进副标题');
-    if (/^H[1-3]$/.test(el.tagName) && /\p{Extended_Pictographic}/u.test(el.textContent)) add('emoji-heading', 'warn', sel(el), '标题里有 emoji：' + el.textContent.trim().slice(0, 30), '去掉 emoji，标题直接说用户能得到什么');
-    if (own && HYPE.test(own)) add('hype-copy', 'warn', sel(el), '营销腔用词：' + own.match(HYPE)[0], '换成具体的事实，例如“导入 3 万行只要 2 秒”');
+    if (sh && sh !== 'none') { const m = sh.match(/rgba?\([^)]*\)|#[0-9a-f]{3,8}/i); const blur = (sh.match(/(\d+)px/g) || []).map(parseFloat); const c = m ? rgb(m[0]) : [0,0,0]; if (Math.max(...c.slice(0,3)) - Math.min(...c.slice(0,3)) > 60 && Math.max(...blur) >= 20) add('glow', 'warn', sel(el)); }
+    if (cs.backdropFilter && cs.backdropFilter !== 'none' && cs.position !== 'fixed' && cs.position !== 'sticky' && r.height > 120) add('glass-card', 'note', sel(el));
+    if (own && parseFloat(cs.borderRadius) >= 99 && (cs.textTransform === 'uppercase' || parseFloat(cs.letterSpacing) >= 1) && r.top < 900 && own.length < 40) add('pill-eyebrow', 'note', sel(el));
+    const headingish = /^H[1-6]$/.test(el.tagName) || el.getAttribute('role') === 'heading' || el.tagName === 'HEADER' || (own && parseFloat(cs.fontSize) >= 20 && parseInt(cs.fontWeight) >= 600);
+    if (headingish && own && EMOJI.test(own)) add('emoji-heading', 'warn', sel(el), { text: own.slice(0, 30) });
+    if (own && HYPE.test(own)) add('hype-copy', 'warn', sel(el), { word: own.match(HYPE)[0] });
+    if ((el.tagName === 'BUTTON' || (el.tagName === 'A' && /btn|button|cta/i.test(el.className))) && VAGUE_CTA.test(el.textContent.trim())) add('vague-cta', 'note', sel(el), { text: el.textContent.trim() });
     const area = r.width * r.height, bg = rgb(cs.backgroundColor);
     if (bg[3] > 200 && area > 20000) { const h = hue(bg); if (h !== null) { colorArea += area; if (h >= 240 && h <= 290) purpleArea += area; } }
-    if (['SECTION', 'HEADER', 'MAIN', 'DIV'].includes(el.tagName) && r.width > vw * .8 && r.height > 150 && el.children.length) { blocks++; if (cs.textAlign === 'center') centered++; }
+    if (['SECTION', 'HEADER', 'MAIN', 'DIV', 'FOOTER'].includes(el.tagName) && r.width > vw * .8 && r.height > 60 && el.children.length) { blocks++; if (cs.textAlign === 'center') centered++; }
   }
-  // three (or more) look-alike siblings: icon + heading + short paragraph, same size
   for (const p of vis) {
     const kids = [...p.children].filter((k) => k.querySelector('svg,img,i') && k.querySelector('h2,h3,h4') && k.querySelector('p'));
     if (kids.length >= 3 && kids.length <= 4 && kids.length === p.children.length) {
       const w = kids.map((k) => Math.round(k.getBoundingClientRect().width));
-      if (Math.max(...w) - Math.min(...w) < 8) add('icon-card-row', 'warn', sel(p), kids.length + ' 张一样的“图标 + 标题 + 一句话”卡片', '改成一个主要卖点配真实截图，其余写成带细线分隔的列表');
+      if (Math.max(...w) - Math.min(...w) < 8) add('icon-card-row', 'warn', sel(p), { n: kids.length });
     }
   }
-  if (colorArea && purpleArea / colorArea > .4) add('purple', 'warn', 'body', '大面积紫色/靛蓝（' + Math.round(100 * purpleArea / colorArea) + '% 的彩色面积）', '选一个和行业有关的主色；紫蓝渐变是最常见的 AI 默认配色');
-  if (blocks >= 3 && centered / blocks > .7) add('all-centered', 'note', 'body', '大部分区块居中对齐', '正文和列表左对齐，只把少数短标题居中');
+  if (colorArea && purpleArea / colorArea > .4) add('purple', 'warn', 'body', { pct: Math.round(100 * purpleArea / colorArea) });
+  if ((blocks >= 3 && centered / blocks > .7) || getComputedStyle(document.body).textAlign === 'center') add('all-centered', 'note', 'body');
   const top = [...fonts.entries()].sort((a, b) => b[1] - a[1])[0];
-  if (top && /^(Inter|Geist|Poppins|Space Grotesk)$/i.test(top[0])) add('default-font', 'note', 'body', '主字体是 ' + top[0], '可以用，但配一个有性格的标题字体，或者换掉');
-  // de-duplicate by id + where
+  if (top && /^(Inter|Geist|Poppins|Space Grotesk)$/i.test(top[0])) add('default-font', 'note', 'body', { font: top[0] });
+
+  // ── left-over placeholders ──
+  const bodyText = document.body.innerText;
+  for (const el of vis) {
+    const own = ownText(el); if (!own) continue;
+    if (/lorem ipsum|dolor sit amet/i.test(own)) add('lorem', 'error', sel(el));
+    if (/\b(John|Jane) (Doe|Smith)\b|\b(CEO|CTO|Founder) (at|of) (Company|Acme)\b|某(科技|互联网)?公司|张总|李总|王总|山田太郎|田中太郎/i.test(own)) add('fake-person', 'warn', sel(el), { text: own.slice(0, 40) });
+  }
+  const FAKE_CO = /^(acme( corp)?|globex|initech|umbrella( corp)?|contoso|hooli|stark industries|wayne enterprises|cyberdyne|example (inc|corp))$/i;
+  const fakeCos = vis.filter((el) => { const t = ownText(el); return t && FAKE_CO.test(t); });
+  if (fakeCos.length >= 2) add('fake-logos', 'warn', sel(fakeCos[0].parentElement || fakeCos[0]), { names: fakeCos.slice(0, 4).map((e) => ownText(e)).join(', ') });
+  const dead = vis.filter((el) => el.tagName === 'A' && /^(#|javascript:(void\(0\))?;?)$/i.test((el.getAttribute('href') || '').trim()));
+  if (dead.length) add('dead-link', 'warn', sel(dead[0]), { n: dead.length });
+  const ym = bodyText.match(/(?:©|\(c\)|copyright)\s*(?:\d{4}\s*[-–]\s*)?(\d{4})/i);
+  if (ym && +ym[1] < year - 1) add('stale-year', 'note', 'footer', { y: ym[1] });
+  for (const el of vis) if (el.tagName === 'A' && VAGUE_LINK.test(el.textContent.trim()) && !el.getAttribute('aria-label')) { add('vague-link', 'warn', sel(el), { text: el.textContent.trim() }); break; }
+
+  // ── numbers that do not add up ──
+  const num = (s) => { const m = String(s).replace(/[,\s]/g, '').match(/-?\d+(\.\d+)?/); return m ? parseFloat(m[0]) : NaN; };
+  const PCT_RE = /(\d+(?:\.\d+)?)\s*%/g;
+  const SHARE_WORD = /share|by channel|breakdown|split|mix|占比|构成|分布|内訳|割合|構成/i;
+  for (const el of vis) {
+    const own = ownText(el); if (!own) continue;
+    const ps = [...own.matchAll(PCT_RE)].map((m) => +m[1]);
+    const ctx = (el.previousElementSibling?.textContent || '') + ' ' + (el.parentElement?.firstElementChild?.textContent || '');
+    if (ps.length >= 3 && SHARE_WORD.test(ctx + own)) { const s = ps.reduce((a, b) => a + b, 0); if (s > 101.5) add('pct-sum', 'error', sel(el), { sum: Math.round(s * 10) / 10 }); }
+    if (/(rate|ratio|率|比率)/i.test(el.parentElement?.textContent.slice(0, 40) || '') && /^-\d+(\.\d+)?\s*%$/.test(own)) add('negative-rate', 'warn', sel(el), { v: own });
+  }
+  const DATE_FMT = [[/^\d{4}-\d{2}-\d{2}/, 'YYYY-MM-DD'], [/^\d{1,2}\/\d{1,2}\/\d{4}/, 'MM/DD/YYYY'], [/^\d{1,2}\/\d{1,2}(\s|$)/, 'MM/DD'], [/^\d{4}年\d{1,2}月\d{1,2}日/, 'YYYY年M月D日'], [/^(Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)[a-z]* \d{1,2},? \d{4}/i, 'Mon D, YYYY'], [/^\d{1,2}\.\d{1,2}\.\d{4}/, 'DD.MM.YYYY']];
+  const CUR = /^[-+]?\s*([$¥€£₩]|US\$|RMB|JPY|USD|CNY)/;
+  for (const t of document.querySelectorAll('table')) {
+    const rows = [...t.rows].map((r) => [...r.cells].map((c) => c.textContent.trim()));
+    if (rows.length < 3) continue;
+    const width = Math.max(...rows.map((r) => r.length));
+    for (let c = 0; c < width; c++) {
+      const col = rows.slice(1).map((r) => r[c]).filter((x) => x);
+      const fmts = new Set(col.map((v) => (DATE_FMT.find(([re]) => re.test(v)) || [])[1]).filter(Boolean));
+      if (fmts.size >= 2) add('mixed-dates', 'warn', sel(t), { col: rows[0][c] || c + 1, fmts: [...fmts].join(' / ') });
+      const curs = new Set(col.map((v) => (v.match(CUR) || [])[1]).filter(Boolean).map((x) => x.replace('US$', '$')));
+      if (curs.size >= 2) add('mixed-currency', 'error', sel(t), { col: rows[0][c] || c + 1, curs: [...curs].join(' / ') });
+    }
+    const ti = rows.findIndex((r) => r.some((x) => /^(total|sum|合计|总计|合計|小計)$/i.test(x)));
+    if (ti > 1) {
+      const last = rows[ti].length - 1, stated = num(rows[ti][last]);
+      const items = rows.slice(1, ti).map((r) => num(r[r.length - 1])).filter((x) => !isNaN(x));
+      const s = items.reduce((a, b) => a + b, 0);
+      if (!isNaN(stated) && items.length >= 2 && Math.abs(s - stated) > Math.max(0.01, Math.abs(stated) * 0.005)) add('total-mismatch', 'error', sel(t), { stated: rows[ti][last], sum: s.toLocaleString('en-US', { maximumFractionDigits: 2 }) });
+    }
+  }
+
+  // ── forms, status, focus, motion, charts, images ──
+  for (const el of vis) {
+    const cs = getComputedStyle(el);
+    if (['INPUT', 'SELECT', 'TEXTAREA'].includes(el.tagName)) {
+      const c = rgb(cs.borderTopColor), h = hue(c);
+      if (h !== null && (h < 15 || h > 345) && c[0] > 150 && el.getAttribute('aria-invalid') !== 'true' && !el.getAttribute('aria-describedby')) add('error-color-only', 'error', sel(el));
+    }
+  }
+  for (const el of vis) {
+    if ((el.tagName === 'BUTTON' || el.getAttribute('role') === 'button') && /^[☰≡×✕✖⋮⋯…→←↑↓+\-<>›‹»«]$/.test(el.textContent.trim()) && !el.getAttribute('aria-label') && !el.getAttribute('aria-labelledby') && !el.getAttribute('title')) { add('symbol-button', 'error', sel(el), { text: el.textContent.trim() }); break; }
+  }
+  for (const el of vis) {
+    const own = ownText(el);
+    if (own && /^[●•■◆▲]$/.test(own) && !el.getAttribute('aria-label') && !el.getAttribute('title') && hue(rgb(getComputedStyle(el).color)) !== null) { add('color-only', 'error', sel(el)); break; }
+  }
+  // placeholder used as the only label (axe accepts a placeholder as a name, but it disappears once you type)
+  for (const el of vis) {
+    if (!['INPUT', 'TEXTAREA'].includes(el.tagName) || !el.getAttribute('placeholder') || ['hidden', 'submit', 'button'].includes(el.type)) continue;
+    const labelled = el.getAttribute('aria-label') || el.getAttribute('aria-labelledby') || el.closest('label') || (el.id && document.querySelector(`label[for="${CSS.escape(el.id)}"]`)) || el.getAttribute('title');
+    if (!labelled) { add('placeholder-label', 'warn', sel(el), { v: el.getAttribute('placeholder').slice(0, 20) }); }
+  }
+  // a big headline number starting with "+": a total or a change? (e.g. "+2350" under "Subscriptions")
+  for (const el of vis) {
+    const own = ownText(el);
+    if (own && /^\+\s?\d[\d,.]*[kKmM万]?$/.test(own) && parseFloat(getComputedStyle(el).fontSize) >= 20) { add('ambiguous-number', 'note', sel(el), { v: own }); break; }
+  }
+  // skip link: recommended for public-service sites (GOV.UK); WCAG 2.4.1 is already met by a <main> landmark
+  const firstLinks = [...document.querySelectorAll('a[href^="#"]')].slice(0, 3);
+  if (document.querySelector('nav, header') && !firstLinks.some((a) => /skip|跳到|跳过|本文へ|スキップ|main|content/i.test(a.textContent + a.getAttribute('href')))) add('no-skip-link', 'note', 'body');
+  let focusRemoved = false, focusVisible = false, reduced = false;
+  for (const sh of document.styleSheets) { let rules; try { rules = sh.cssRules; } catch { continue; }
+    const walk = (rs) => { for (const r of rs) {
+      if (r.media && /prefers-reduced-motion/.test(r.media.mediaText)) reduced = true;
+      if (r.cssRules) walk(r.cssRules);
+      if (r.selectorText && /:focus(?!-visible|-within)/.test(r.selectorText) && /outline(-style)?\s*:\s*(none|0)/.test(r.cssText)) focusRemoved = true;
+      if (r.selectorText && /:focus-visible/.test(r.selectorText) && /(outline|box-shadow)\s*:/.test(r.cssText)) focusVisible = true;
+    } }; walk(rules); }
+  if (focusRemoved && !focusVisible) add('no-focus-style', 'error', 'css :focus');
+  const endless = document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations === Infinity);
+  if (endless.length && !reduced) add('motion', 'warn', endless[0].effect.target ? sel(endless[0].effect.target) : 'page', { n: endless.length });
+  for (const s of vis.filter((e) => e.tagName === 'svg')) {
+    const r = s.getBoundingClientRect();
+    if (r.width >= 200 && r.height >= 80 && s.querySelectorAll('rect,path,circle,line,polyline').length >= 3 && !s.querySelector('title,desc') && !s.getAttribute('aria-label') && !s.getAttribute('aria-labelledby')) { add('chart-text', 'error', sel(s)); break; }
+  }
+  const noSize = vis.filter((e) => e.tagName === 'IMG' && !e.getAttribute('width') && !e.getAttribute('height') && getComputedStyle(e).aspectRatio === 'auto');
+  if (noSize.length) add('img-dimensions', 'note', sel(noSize[0]), { n: noSize.length });
   const seen = new Set(); return out.filter((f) => { const k = f.id + f.where; if (seen.has(k)) return false; seen.add(k); return true; });
 }
 """
 
-# typography measured on the rendered page (docs/设计规范.md): how many sizes, the body size, the smallest text
-# people actually read, characters per line (CJK counts 1em per char, Latin about 0.5em), and text colors
+# typography (docs/设计规范.md): sizes, body size, tiny text, characters per line, line height, text colours
 TYPE = r"""
 () => {
-  const sizes = new Map(), colors = new Map(); let total = 0, maxLine = 0, maxWhere = '', tight = 0;
+  const sizes = new Map(), colors = new Map(); let total = 0, maxLine = 0, maxCjk = false, maxWhere = '', tight = 0;
   const sel = (el) => el.tagName.toLowerCase() + (el.classList[0] ? '.' + el.classList[0] : '');
   for (const el of document.body.querySelectorAll('*')) {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent.trim()).join('');
@@ -77,10 +187,10 @@ TYPE = r"""
     const cs = getComputedStyle(el), fs = Math.round(parseFloat(cs.fontSize) * 2) / 2, n = own.length;
     sizes.set(fs, (sizes.get(fs) || 0) + n); colors.set(cs.color, (colors.get(cs.color) || 0) + n); total += n;
     if (el.tagName === 'P' && el.textContent.trim().length >= 60) {
-      const cjk = (el.textContent.match(/[\u3040-\u30ff\u3400-\u9fff\uac00-\ud7af]/g) || []).length / el.textContent.length > 0.3;
+      const cjk = (el.textContent.match(/[぀-ヿ㐀-鿿가-힯]/g) || []).length / el.textContent.length > 0.3;
       const per = Math.round(r.width / (parseFloat(cs.fontSize) * (cjk ? 1 : 0.5)));
       const limit = cjk ? 48 : 90;
-      if (per > limit && per / limit > maxLine / (maxWhere.startsWith('cjk') ? 48 : 90)) { maxLine = per; maxWhere = (cjk ? 'cjk ' : 'latin ') + sel(el); }
+      if (per > limit && per / limit > maxLine / (maxCjk ? 48 : 90)) { maxLine = per; maxCjk = cjk; maxWhere = sel(el); }
       const lh = parseFloat(cs.lineHeight) / parseFloat(cs.fontSize); if (lh && lh < 1.4) tight++;
     }
   }
@@ -88,24 +198,261 @@ TYPE = r"""
   const share = (m) => [...m.entries()].filter(([, v]) => v / total >= 0.02).sort((a, b) => b[1] - a[1]);
   const S = share(sizes), C = share(colors);
   const body = S.length ? S[0][0] : 0;
-  if (S.length > 8) out.push({ id: 'too-many-sizes', level: 'warn', what: `用了 ${S.length} 种字号（${S.map(([k]) => k).join(' / ')}px）`, fix: '收成 5–6 级的字号阶梯，靠大小和粗细分主次' });
-  else if (S.length > 6) out.push({ id: 'many-sizes', level: 'note', what: `用了 ${S.length} 种字号`, fix: '5–6 级通常就够了' });
-  if (body && body < 12) out.push({ id: 'body-too-small', level: 'warn', what: `正文主字号只有 ${body}px`, fix: '桌面正文 14–16px（密集工具界面最小 13px）' });
-  else if (body && body < 14) out.push({ id: 'body-small', level: 'note', what: `正文主字号 ${body}px`, fix: '工具界面 14px、官网和长文 16px 更好读' });
+  if (S.length > 8) out.push({ id: 'too-many-sizes', level: 'warn', where: 'page', a: { n: S.length, list: S.map(([k]) => k).join(' / ') } });
+  else if (S.length > 6) out.push({ id: 'many-sizes', level: 'note', where: 'page', a: { n: S.length } });
+  if (body && body < 12) out.push({ id: 'body-too-small', level: 'warn', where: 'page', a: { px: body } });
+  else if (body && body < 14) out.push({ id: 'body-small', level: 'note', where: 'page', a: { px: body } });
   const tiny = [...sizes.entries()].filter(([k, v]) => k < 12 && v / total >= 0.05).reduce((a, [, v]) => a + v, 0);
-  if (tiny) out.push({ id: 'tiny-text', level: 'warn', what: `${Math.round(100 * tiny / total)}% 的文字小于 12px`, fix: '最小用 12px，只给时间、单位这类辅助信息' });
-  if (maxLine) out.push({ id: 'long-lines', level: 'warn', where: maxWhere.split(' ')[1], what: `段落一行约 ${maxLine} 个${maxWhere.startsWith('cjk') ? '字' : '字符'}`, fix: maxWhere.startsWith('cjk') ? '中文一行 40 字以内（最多 48）：给段落设 max-width: 40em' : '英文一行 50–75 个字符：给段落设 max-width: 65ch' });
-  if (tight) out.push({ id: 'tight-leading', level: 'note', what: `${tight} 段正文行高小于 1.4`, fix: '正文行高 1.5–1.7' });
-  if (C.length > 6) out.push({ id: 'many-text-colors', level: 'note', what: `正文用了 ${C.length} 种文字颜色`, fix: '每种底色上 3 种文字色（主、次、弱）加 1 种强调色' });
+  if (tiny) out.push({ id: 'tiny-text', level: 'warn', where: 'page', a: { pct: Math.round(100 * tiny / total) } });
+  const small = [...sizes.entries()].filter(([k, v]) => k <= 12 && v / total >= 0.08).reduce((a, [, v]) => a + v, 0);
+  if (!tiny && small && body >= 14) out.push({ id: 'small-labels', level: 'note', where: 'page', a: { pct: Math.round(100 * small / total) } });
+  if (maxLine) out.push({ id: maxCjk ? 'long-lines-cjk' : 'long-lines', level: 'warn', where: maxWhere, a: { n: maxLine } });
+  if (tight) out.push({ id: 'tight-leading', level: 'note', where: 'page', a: { n: tight } });
+  if (C.length > 6) out.push({ id: 'many-text-colors', level: 'note', where: 'page', a: { n: C.length } });
   return { sizes: S.map(([k]) => k), body, textColors: C.length, maxLine, findings: out };
 }
 """
 
-AXE_ZH = {
-    "color-contrast": "文字和背景对比度不够", "image-alt": "图片没有替代文字", "button-name": "按钮没有名字（读屏念不出来）",
-    "label": "输入框没有标签", "link-name": "链接没有名字", "html-has-lang": "页面没写语言", "document-title": "页面没有标题",
-    "region": "内容不在地标区域里", "target-size": "点按区域太小（小于 24px）", "heading-order": "标题层级跳级", "landmark-one-main": "缺少 main 区域", "page-has-heading-one": "没有一级标题",
+# phone width (390 px)
+MOBILE = r"""
+() => {
+  const out = [];
+  const sel = (el) => { let s = el.tagName.toLowerCase(); if (el.id) return s + '#' + el.id; if (el.classList.length) s += '.' + [...el.classList].slice(0, 2).join('.'); return s; };
+  if (!document.querySelector('meta[name="viewport"]')) out.push({ id: 'no-viewport', level: 'error', where: 'head', a: {} });
+  const W = document.documentElement.clientWidth;
+  if (document.documentElement.scrollWidth > W + 2) {
+    const wide = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed');
+    const worst = wide.sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
+    out.push({ id: 'h-overflow', level: 'error', where: worst ? sel(worst) : 'body', a: { w: document.documentElement.scrollWidth, vw: W } });
+  }
+  // only what a finger can actually hit: skip inert / hidden previews and things that ignore pointer events
+  const targets = [...document.querySelectorAll('a[href],button,[role=button],input:not([type=hidden]),select')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height && !e.closest('[inert],[aria-hidden="true"]') && getComputedStyle(e).pointerEvents !== 'none' && getComputedStyle(e).visibility !== 'hidden'; });
+  const center = (r) => [r.left + r.width / 2, r.top + r.height / 2];
+  const distToRect = ([x, y], r) => Math.hypot(Math.max(r.left - x, 0, x - r.right), Math.max(r.top - y, 0, y - r.bottom));
+  const undersized = targets.filter((e) => {
+    const r = e.getBoundingClientRect();
+    // WCAG 2.5.8 inline exception: a link inside a sentence (its parent has text of its own around it)
+    const p = e.parentElement; const inline = p && [...p.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent));
+    return !inline && (r.height < 24 || r.width < 24);
+  });
+  // WCAG 2.5.8 spacing exception: a 24px circle on the target's centre must not touch another target (or another
+  // undersized target's circle); an isolated small link passes
+  const small = undersized.filter((e) => {
+    const c = center(e.getBoundingClientRect());
+    return targets.some((o) => o !== e && (distToRect(c, o.getBoundingClientRect()) < 12 || (undersized.includes(o) && Math.hypot(c[0] - center(o.getBoundingClientRect())[0], c[1] - center(o.getBoundingClientRect())[1]) < 24)));
+  });
+  if (small.length) out.push({ id: 'tap-target', level: 'warn', where: sel(small[0]), a: { n: small.length } });
+  // comfort (not a WCAG AA failure): targets under 32px that sit within 8px of another one are easy to mis-tap
+  const cramped = targets.filter((e) => !small.includes(e) && (() => { const r = e.getBoundingClientRect(); if (r.height >= 32 && r.width >= 32) return false;
+    const p = e.parentElement; if (p && [...p.childNodes].some((n) => n.nodeType === 3 && /[\p{L}\p{N}]/u.test(n.textContent))) return false;
+    return targets.some((o) => o !== e && distToRect(center(r), o.getBoundingClientRect()) < Math.max(r.width, r.height) / 2 + 8); })());
+  if (cramped.length >= 2) out.push({ id: 'tap-comfort', level: 'note', where: sel(cramped[0]), a: { n: cramped.length } });
+  return out;
 }
+"""
+
+# ── wording ──────────────────────────────────────────────────────────────────────────────────────────────────────
+MSG = {
+ "zh": {
+  "gradient-hero": ("整块大面积渐变背景", "用一个实色区块，把强调色留给按钮和关键数字"),
+  "gradient-text": ("渐变文字", "标题用正常实色文字，靠字号和字重分主次"),
+  "glow": ("彩色发光阴影", "去掉发光；需要层次时用很淡的灰色阴影或一条细边线"),
+  "glass-card": ("内容卡片用了玻璃/磨砂效果", "玻璃只留给导航和弹层这种浮在上面的东西，内容卡片用实色"),
+  "pill-eyebrow": ("首屏标题上方的胶囊标签", "删掉，或改成一句具体的话放进副标题"),
+  "emoji-heading": ("标题里有 emoji：{text}", "去掉 emoji，标题直接说用户能得到什么"),
+  "hype-copy": ("营销腔用词：{word}", "换成具体的事实，例如“导入 3 万行只要 2 秒”"),
+  "vague-cta": ("按钮文字太笼统：{text}", "写清楚点了会发生什么，例如“导入第一份数据”"),
+  "icon-card-row": ("{n} 张一样的“图标 + 标题 + 一句话”卡片", "改成一个主要卖点配真实截图，其余写成带细线分隔的列表"),
+  "purple": ("大面积紫色/靛蓝（{pct}% 的彩色面积）", "选一个和行业有关的主色；紫蓝渐变是最常见的 AI 默认配色"),
+  "all-centered": ("大部分区块居中对齐", "正文和列表左对齐，只把少数短标题居中"),
+  "default-font": ("主字体是 {font}", "可以用，但配一个有性格的标题字体，或者换掉"),
+  "lorem": ("占位文字 Lorem ipsum 还没删", "换成真实内容；没有内容就先删掉这一块"),
+  "fake-person": ("像是编出来的证言或人名：{text}", "用真实客户的名字和可以核实的数字，或者先不放证言"),
+  "fake-logos": ("“客户 logo” 是虚构公司：{names}", "只放真的客户；没有就删掉这一行"),
+  "dead-link": ("{n} 个链接或按钮指向 #，点了没反应", "填上真实地址，或者先去掉"),
+  "stale-year": ("版权年份停在 {y}", "改成当前年份，或用自动生成的年份"),
+  "vague-link": ("链接文字“{text}”看不出去哪里", "链接文字写清楚目的地，例如“查看价格”"),
+  "pct-sum": ("占比加起来是 {sum}%", "检查数据：互斥的分类加起来应该是 100%；如果可以重叠，要写明"),
+  "negative-rate": ("比率是负数：{v}", "检查算法；负的退款率、转化率通常是算错了"),
+  "mixed-dates": ("「{col}」这一列日期格式混用：{fmts}", "同一列统一一种格式，例如 2026-12-01"),
+  "mixed-currency": ("「{col}」这一列混用了币种：{curs}", "统一币种，或单独加一列币种并分开合计"),
+  "total-mismatch": ("合计写的是 {stated}，明细加起来是 {sum}", "合计用公式从明细算出来，不要手填"),
+  "error-color-only": ("输入框只用红色边框表示出错", "在输入框旁边写出错误原因，并设 aria-invalid"),
+  "symbol-button": ("按钮只有符号“{text}”，读屏会念成符号名", "加 aria-label 写清作用，例如 aria-label=\"打开菜单\""),
+  "placeholder-label": ("输入框只有占位文字「{v}」，没有标签", "加 <label for> 或 aria-label；占位文字一输入就消失，不能代替标签"),
+  "ambiguous-number": ("大号数字「{v}」带加号，看不出是总数还是增量", "写清楚：总数不加号；增量写成“比上月 +2,350”"),
+  "no-skip-link": ("没有“跳到正文”链接", "在页首加一个“跳到正文”链接（键盘用户不用每页都按过导航）；公共服务网站通常要求有"),
+  "tap-comfort": ("手机上 {n} 个可点的东西又小又挤，容易点错", "常用操作做到 44×44px，相邻的之间留 8px 以上"),
+  "color-only": ("状态只用颜色圆点表示", "在圆点旁边加文字（例如“已发货”），色弱和读屏用户才分得清"),
+  "no-focus-style": ("去掉了焦点框（:focus 设成 outline: none），又没有补 :focus-visible", "保留焦点框，或用 :focus-visible 画一个清楚的焦点样式"),
+  "motion": ("{n} 个无限循环的动画，没有照顾“减少动态效果”设置", "加 @media (prefers-reduced-motion: reduce) 关掉动画，或让动画几秒后停下"),
+  "chart-text": ("图表没有文字说明，读屏用户拿不到数据", "给 svg 加 role=\"img\" 和 aria-label，或在图下放一句结论 / 数据表"),
+  "img-dimensions": ("{n} 张图片没有设宽高，加载时页面会跳", "给 img 写 width 和 height（或 CSS aspect-ratio）"),
+  "no-viewport": ("没有 viewport 设置，手机上会缩成一小块", "在 <head> 里加 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"),
+  "h-overflow": ("手机宽度下页面横向溢出（内容宽 {w}px，屏幕 {vw}px）", "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto"),
+  "tap-target": ("手机上 {n} 个可点的东西太小（小于 24px）", "点按区域至少 24×24px，常用操作做到 44×44px，并拉开间距"),
+  "too-many-sizes": ("用了 {n} 种字号（{list}px）", "收成 5–6 级的字号阶梯，靠大小和粗细分主次"),
+  "many-sizes": ("用了 {n} 种字号", "5–6 级通常就够了"),
+  "body-too-small": ("正文主字号只有 {px}px", "桌面正文 14–16px（密集工具界面最小 13px）"),
+  "body-small": ("正文主字号 {px}px", "工具界面 14px、官网和长文 16px 更好读"),
+  "tiny-text": ("{pct}% 的文字小于 12px", "最小用 12px，只给时间、单位这类辅助信息"),
+  "small-labels": ("{pct}% 的文字是 12px 的小字", "标签和说明至少 12px，关键标签用正文字号"),
+  "long-lines-cjk": ("段落一行约 {n} 个字", "中文一行 40 字以内（最多 48）：给段落设 max-width: 40em"),
+  "long-lines": ("段落一行约 {n} 个字符", "英文一行 50–75 个字符：给段落设 max-width: 65ch"),
+  "tight-leading": ("{n} 段正文行高小于 1.4", "正文行高 1.5–1.7，中日文 1.7 左右更好读"),
+  "many-text-colors": ("正文用了 {n} 种文字颜色", "每种底色上 3 种文字色（主、次、弱）加 1 种强调色"),
+  "contrast-review": ("{n} 处文字压在图片或半透明底上，自动工具算不出对比度", "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色"),
+ },
+ "en": {
+  "gradient-hero": ("Large gradient background block", "Use one solid colour block and keep the accent colour for buttons and key numbers"),
+  "gradient-text": ("Gradient text", "Use solid text; build hierarchy with size and weight"),
+  "glow": ("Coloured glow shadow", "Remove the glow; for depth use a faint grey shadow or a thin border"),
+  "glass-card": ("Glass / frosted effect on a content card", "Keep glass for floating layers (navigation, popovers); content cards should be solid"),
+  "pill-eyebrow": ("Pill-shaped eyebrow label above the headline", "Remove it, or turn it into a concrete sentence in the subheading"),
+  "emoji-heading": ("Emoji in a heading: {text}", "Drop the emoji; say what the user gets"),
+  "hype-copy": ("Hype wording: {word}", "Replace with a concrete fact, e.g. “imports 30,000 rows in 2 seconds”"),
+  "vague-cta": ("Vague button text: {text}", "Say what happens on click, e.g. “Import your first file”"),
+  "icon-card-row": ("{n} look-alike “icon + heading + one line” cards", "Lead with one main point and a real screenshot; list the rest with thin separators"),
+  "purple": ("Purple / indigo dominates ({pct}% of the coloured area)", "Pick a colour that fits the business; purple-blue gradients are the most common AI default"),
+  "all-centered": ("Most blocks are centre-aligned", "Left-align body text and lists; centre only a few short headings"),
+  "default-font": ("Main font is {font}", "Fine, but pair it with a heading font with character, or replace it"),
+  "lorem": ("Lorem ipsum placeholder text left in", "Replace with real content, or remove the block until you have it"),
+  "fake-person": ("Looks like a made-up testimonial or name: {text}", "Use a real customer and a number that can be checked, or leave testimonials out"),
+  "fake-logos": ("“Customer logos” are fictional companies: {names}", "Show real customers only, or remove the row"),
+  "dead-link": ("{n} links or buttons point to # and do nothing", "Add the real destination or remove them"),
+  "stale-year": ("Copyright year is {y}", "Use the current year (or generate it)"),
+  "vague-link": ("Link text “{text}” does not say where it goes", "Name the destination, e.g. “See pricing”"),
+  "pct-sum": ("Shares add up to {sum}%", "Check the data: exclusive categories must add up to 100%; say so if they overlap"),
+  "negative-rate": ("Negative rate: {v}", "Check the formula; a negative refund or conversion rate is usually a bug"),
+  "mixed-dates": ("Column “{col}” mixes date formats: {fmts}", "Use one format per column, e.g. 2026-12-01"),
+  "mixed-currency": ("Column “{col}” mixes currencies: {curs}", "Use one currency, or add a currency column and total each separately"),
+  "total-mismatch": ("Total says {stated}, the rows add up to {sum}", "Compute the total from the rows instead of typing it"),
+  "error-color-only": ("An input shows an error only with a red border", "Write the error next to the field and set aria-invalid"),
+  "symbol-button": ("Button text is only the symbol “{text}”; screen readers read the symbol's name", "Add an aria-label that says what it does, e.g. aria-label=\"Open menu\""),
+  "placeholder-label": ("Input has only the placeholder “{v}” as its label", "Add a <label for> or aria-label; placeholders vanish once you type"),
+  "ambiguous-number": ("Big number “{v}” has a plus sign: total or change?", "Make it explicit: no sign for totals; write changes as “+2,350 vs last month”"),
+  "no-skip-link": ("No “skip to main content” link", "Add one at the top so keyboard users can jump past the navigation; public-service sites usually require it"),
+  "tap-comfort": ("{n} tap targets on phones are small and close together; easy to mis-tap", "Make common actions 44×44px with at least 8px between them"),
+  "color-only": ("Status is shown only by a coloured dot", "Add a word next to the dot (e.g. “Shipped”) for colour-blind and screen-reader users"),
+  "no-focus-style": ("Focus outline removed (:focus { outline: none }) with no :focus-visible replacement", "Keep the outline, or draw a clear :focus-visible style"),
+  "motion": ("{n} endless animations ignore the “reduce motion” setting", "Add @media (prefers-reduced-motion: reduce) to stop them, or let them stop after a few seconds"),
+  "chart-text": ("Chart has no text alternative; screen-reader users get no data", "Give the svg role=\"img\" and an aria-label, or put a one-line takeaway / data table under it"),
+  "img-dimensions": ("{n} images have no width/height; the page jumps while loading", "Set width and height on img (or CSS aspect-ratio)"),
+  "no-viewport": ("No viewport meta tag; the page shrinks to a tiny block on phones", "Add <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> to <head>"),
+  "h-overflow": ("Scrolls sideways at phone width (content {w}px, screen {vw}px)", "Give the widest element max-width: 100%; images width: 100%; height: auto"),
+  "tap-target": ("{n} tap targets are too small on phones (under 24px)", "At least 24×24px, 44×44px for common actions, with space between them"),
+  "too-many-sizes": ("{n} font sizes in use ({list}px)", "Reduce to a 5–6 step scale; build hierarchy with size and weight"),
+  "many-sizes": ("{n} font sizes in use", "5–6 steps are usually enough"),
+  "body-too-small": ("Body text is only {px}px", "14–16px on desktop (13px minimum for dense tools)"),
+  "body-small": ("Body text is {px}px", "14px for tools, 16px for sites and long reading is easier"),
+  "tiny-text": ("{pct}% of the text is under 12px", "12px minimum, and only for meta information like times and units"),
+  "small-labels": ("{pct}% of the text is small 12px type", "Labels and help text at least 12px; key labels at body size"),
+  "long-lines-cjk": ("Paragraph lines run to about {n} characters", "Keep CJK lines within 40 characters (48 max): max-width: 40em"),
+  "long-lines": ("Paragraph lines run to about {n} characters", "Keep lines at 50–75 characters: max-width: 65ch"),
+  "tight-leading": ("{n} paragraphs have a line height under 1.4", "Use 1.5–1.7 for body text (about 1.7 for CJK)"),
+  "many-text-colors": ("{n} text colours in use", "Three text colours per background (primary, secondary, muted) plus one accent"),
+  "contrast-review": ("{n} pieces of text sit on an image or translucent layer; contrast cannot be computed automatically", "Check by eye for at least 4.5:1; safest is a solid backing behind the text"),
+ },
+ "ja": {
+  "gradient-hero": ("大きなグラデーション背景", "単色のブロックにし、アクセントカラーはボタンと重要な数字だけに使う"),
+  "gradient-text": ("グラデーション文字", "見出しは単色にし、大きさと太さで強弱をつける"),
+  "glow": ("色付きの発光する影", "発光をやめ、奥行きは薄いグレーの影か細い線で"),
+  "glass-card": ("コンテンツのカードにすりガラス効果", "ガラスはナビやポップオーバーなど浮いている要素だけに。カードは単色で"),
+  "pill-eyebrow": ("見出しの上のピル型ラベル", "削除するか、具体的な一文にしてサブ見出しへ"),
+  "emoji-heading": ("見出しに絵文字：{text}", "絵文字を外し、ユーザーが得られることを直接書く"),
+  "hype-copy": ("誇大な言い回し：{word}", "具体的な事実に置き換える（例：「3万行を2秒で取り込み」）"),
+  "vague-cta": ("ボタンの文言があいまい：{text}", "押すと何が起きるかを書く（例：「最初のファイルを取り込む」）"),
+  "icon-card-row": ("同じ形の「アイコン＋見出し＋一文」カードが {n} 枚", "主な価値を1つ、実際の画面と一緒に。残りは区切り線つきのリストに"),
+  "purple": ("紫・藍色が大部分（色面積の {pct}%）", "業種に合った色を選ぶ。紫〜青のグラデーションはAIの定番配色"),
+  "all-centered": ("ほとんどのブロックが中央揃え", "本文とリストは左揃え、中央揃えは短い見出しだけに"),
+  "default-font": ("主なフォントは {font}", "使ってもよいが、個性のある見出し用フォントと組み合わせるか変更する"),
+  "lorem": ("ダミーテキスト（Lorem ipsum）が残っている", "実際の内容に置き換えるか、ブロックごと外す"),
+  "fake-person": ("架空と思われる推薦文・人名：{text}", "実在の顧客と確認できる数字を使う。なければ載せない"),
+  "fake-logos": ("「導入企業ロゴ」が架空の会社：{names}", "実際の顧客だけを載せる。なければ行ごと削除"),
+  "dead-link": ("{n} 個のリンク・ボタンが # を指していて何も起きない", "正しいリンク先を入れるか、外す"),
+  "stale-year": ("著作権表示の年が {y} のまま", "今年に直すか、自動で出す"),
+  "vague-link": ("リンク文字「{text}」では行き先がわからない", "行き先を書く（例：「料金を見る」）"),
+  "pct-sum": ("割合の合計が {sum}%", "データを確認。重ならない区分なら合計は100%。重なるならそう明記する"),
+  "negative-rate": ("率がマイナス：{v}", "計算式を確認。マイナスの返品率・転換率はたいてい計算ミス"),
+  "mixed-dates": ("「{col}」列で日付の形式が混在：{fmts}", "列ごとに形式を統一（例：2026-12-01）"),
+  "mixed-currency": ("「{col}」列で通貨が混在：{curs}", "通貨を統一するか、通貨列を分けて別々に合計"),
+  "total-mismatch": ("合計は {stated}、明細の合計は {sum}", "合計は手入力せず明細から計算する"),
+  "error-color-only": ("入力欄のエラーを赤枠だけで示している", "欄の近くにエラー内容を文字で書き、aria-invalid を付ける"),
+  "symbol-button": ("ボタンが記号「{text}」だけで、読み上げでは記号名になる", "aria-label で役割を書く（例：aria-label=\"メニューを開く\"）"),
+  "placeholder-label": ("入力欄がプレースホルダー「{v}」だけでラベルがない", "<label for> か aria-label を付ける。プレースホルダーは入力すると消える"),
+  "ambiguous-number": ("大きな数字「{v}」にプラス記号：合計か増減か不明", "合計なら記号なし、増減なら「前月比 +2,350」のように書く"),
+  "no-skip-link": ("「本文へスキップ」リンクがない", "先頭に置くと、キーボード利用者が毎回ナビを飛ばせる。公共サービスのサイトでは通常必須"),
+  "tap-comfort": ("スマホでタップできる要素が {n} 個、小さく密集していて押し間違えやすい", "よく使う操作は 44×44px、隣との間隔は 8px 以上"),
+  "color-only": ("状態を色の丸だけで示している", "丸の横に文字（例：「発送済み」）を添える"),
+  "no-focus-style": ("フォーカス枠を消している（:focus { outline: none }）のに :focus-visible の代わりがない", "フォーカス枠を残すか、:focus-visible ではっきりした枠を描く"),
+  "motion": ("無限ループのアニメーションが {n} 個、「視差効果を減らす」設定に対応していない", "@media (prefers-reduced-motion: reduce) で止めるか、数秒で止まるようにする"),
+  "chart-text": ("グラフに代替テキストがなく、読み上げではデータが伝わらない", "svg に role=\"img\" と aria-label を付けるか、下に結論の一文か表を置く"),
+  "img-dimensions": ("{n} 枚の画像に幅・高さがなく、読み込み中にレイアウトがずれる", "img に width と height（または CSS の aspect-ratio）を指定"),
+  "no-viewport": ("viewport の指定がなく、スマホでは小さく縮んで表示される", "<head> に <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> を追加"),
+  "h-overflow": ("スマホ幅で横にはみ出す（内容 {w}px、画面 {vw}px）", "一番広い要素に max-width: 100%、画像は width: 100%; height: auto"),
+  "tap-target": ("スマホでタップできる要素が {n} 個小さすぎる（24px 未満）", "24×24px 以上、よく使う操作は 44×44px、間隔も空ける"),
+  "too-many-sizes": ("文字サイズが {n} 種類（{list}px）", "5〜6段階のスケールにまとめ、大きさと太さで強弱をつける"),
+  "many-sizes": ("文字サイズが {n} 種類", "5〜6段階で十分なことが多い"),
+  "body-too-small": ("本文の文字サイズが {px}px しかない", "デスクトップの本文は 14〜16px（密度の高い業務画面でも 13px 以上）"),
+  "body-small": ("本文の文字サイズは {px}px", "業務画面は 14px、サイトや長文は 16px が読みやすい"),
+  "tiny-text": ("文字の {pct}% が 12px 未満", "最小 12px。時刻や単位などの補助情報だけに"),
+  "small-labels": ("文字の {pct}% が 12px の小さな文字", "ラベルや説明は 12px 以上、大事なラベルは本文サイズで"),
+  "long-lines-cjk": ("段落の1行が約 {n} 文字", "日本語は1行40字以内（最大48字）：max-width: 40em"),
+  "long-lines": ("段落の1行が約 {n} 文字", "英文は1行50〜75文字：max-width: 65ch"),
+  "tight-leading": ("{n} 段落の行間が 1.4 未満", "本文の行間は 1.5〜1.7、日本語は 1.7 前後が読みやすい"),
+  "many-text-colors": ("文字色が {n} 色", "背景ごとに文字色3色（主・副・弱）＋アクセント1色"),
+  "contrast-review": ("{n} か所の文字が画像や半透明の上にあり、コントラストを自動計算できない", "4.5:1 以上かを目視で確認。文字の下に単色の帯を敷くのが確実"),
+ },
+}
+# axe rule names in zh / ja (English uses axe's own help text)
+AXE_NAME = {
+ "zh": {"color-contrast": "文字和背景对比度不够", "image-alt": "图片没有替代文字", "button-name": "按钮没有名字（读屏念不出来）", "label": "输入框没有标签",
+        "select-name": "下拉框没有标签", "link-name": "链接没有名字", "html-has-lang": "页面没写语言", "document-title": "页面没有标题", "region": "内容不在地标区域里",
+        "target-size": "点按区域太小（小于 24px）", "heading-order": "标题层级跳级", "landmark-one-main": "缺少 main 区域", "page-has-heading-one": "没有一级标题",
+        "scrollable-region-focusable": "可滚动区域键盘进不去", "bypass": "没有“跳到正文”的方式", "list": "列表结构不对", "listitem": "列表项不在列表里"},
+ "ja": {"color-contrast": "文字と背景のコントラスト不足", "image-alt": "画像に代替テキストがない", "button-name": "ボタンに名前がない（読み上げられない）", "label": "入力欄にラベルがない",
+        "select-name": "セレクトにラベルがない", "link-name": "リンクに名前がない", "html-has-lang": "ページの言語が指定されていない", "document-title": "ページにタイトルがない", "region": "ランドマークの外にある内容",
+        "target-size": "タップ領域が小さい（24px 未満）", "heading-order": "見出しレベルが飛んでいる", "landmark-one-main": "main 領域がない", "page-has-heading-one": "h1 がない",
+        "scrollable-region-focusable": "スクロール領域にキーボードで入れない", "bypass": "本文へスキップする手段がない", "list": "リスト構造が正しくない", "listitem": "リスト項目がリストの外にある"},
+}
+AXE_FIX = {
+ "en": {"color-contrast": "Raise the contrast between text and background to at least 4.5:1 (3:1 for large text)", "image-alt": "Give the img an alt that says what it shows; use alt=\"\" for decoration",
+        "button-name": "Give the button visible text or an aria-label", "label": "Pair the input with a <label for> or add an aria-label; a placeholder is not a label",
+        "select-name": "Pair the select with a <label for>", "link-name": "Give the link text or an aria-label", "html-has-lang": "Set the page language: <html lang=\"en\"> (ja, zh-CN …)",
+        "scrollable-region-focusable": "Give the scrolling area tabindex=\"0\", role=\"region\" and an aria-label", "target-size": "Make the tap area at least 24×24px",
+        "bypass": "Add a “skip to main content” link, or mark the content with <main>", "region": "Put the content inside landmarks such as header, main and footer",
+        "heading-order": "Do not skip heading levels (h2 → h3, not h2 → h4)", "landmark-one-main": "Wrap the main content in <main>", "page-has-heading-one": "Give the page one <h1>"},
+ "zh": {"color-contrast": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）", "image-alt": "给 img 写 alt：说明图片内容；装饰图写 alt=\"\"", "button-name": "给按钮加文字或 aria-label",
+        "label": "给输入框配 <label for>，或加 aria-label；占位文字不能代替标签", "select-name": "给下拉框配 <label for>", "link-name": "给链接加文字或 aria-label",
+        "html-has-lang": "<html lang=\"zh-CN\">（日文 ja、英文 en）", "scrollable-region-focusable": "给可滚动区域加 tabindex=\"0\"、role=\"region\" 和 aria-label",
+        "target-size": "点按区域至少 24×24px", "bypass": "在页首加“跳到正文”链接，或用 <main> 标出正文", "region": "把内容放进 header / main / footer 等地标里",
+        "heading-order": "标题不要跳级（h2 下面接 h3，不要直接 h4）", "landmark-one-main": "用 <main> 包住正文", "page-has-heading-one": "每页一个 <h1>"},
+ "ja": {"color-contrast": "コントラストを 4.5:1 以上に（大きな文字は 3:1）", "image-alt": "img に alt を書く。装飾画像は alt=\"\"", "button-name": "ボタンに文字か aria-label を付ける",
+        "label": "入力欄に <label for> か aria-label を付ける。プレースホルダーはラベルの代わりにならない", "select-name": "セレクトに <label for> を付ける", "link-name": "リンクに文字か aria-label を付ける",
+        "html-has-lang": "<html lang> でページの言語を指定（日本語なら ja、英語なら en）", "scrollable-region-focusable": "スクロール領域に tabindex=\"0\"・role=\"region\"・aria-label を付ける",
+        "target-size": "タップ領域を 24×24px 以上に", "bypass": "先頭に「本文へスキップ」リンクを置くか、<main> で本文を示す", "region": "内容を header / main / footer などのランドマークに入れる",
+        "heading-order": "見出しレベルを飛ばさない（h2 の次は h3）", "landmark-one-main": "本文を <main> で囲む", "page-has-heading-one": "ページに h1 を1つ"},
+}
+
+# WCAG success criteria for our own checks (axe findings carry their own tags)
+OWN_SC = {"tap-comfort": ["2.5.5"], "no-skip-link": ["2.4.1"], "placeholder-label": ["3.3.2", "1.3.1"], "symbol-button": ["4.1.2", "2.4.6"], "error-color-only": ["3.3.1", "1.4.1"], "color-only": ["1.4.1"], "no-focus-style": ["2.4.7"], "motion": ["2.2.2"], "chart-text": ["1.1.1"],
+          "no-viewport": ["1.4.10"], "h-overflow": ["1.4.10"], "tap-target": ["2.5.8"], "vague-link": ["2.4.4"], "contrast-review": ["1.4.3"],
+          "long-lines": ["1.4.8"], "long-lines-cjk": ["1.4.8"]}
+SC_LEVEL = {"1.1.1": "A", "1.3.1": "A", "1.4.1": "A", "1.4.3": "AA", "1.4.4": "AA", "1.4.8": "AAA", "1.4.10": "AA", "1.4.11": "AA", "1.4.12": "AA",
+            "2.1.1": "A", "2.2.2": "A", "2.4.1": "A", "2.4.2": "A", "2.4.4": "A", "2.4.6": "AA", "2.4.7": "AA", "2.5.5": "AAA", "2.5.8": "AA", "3.1.1": "A", "3.3.1": "A", "3.3.2": "A", "4.1.2": "A"}
+WCAG21 = {"1.3.4", "1.3.5", "1.3.6", "1.4.10", "1.4.11", "1.4.12", "1.4.13", "2.1.4", "2.2.6", "2.3.3", "2.5.1", "2.5.2", "2.5.3", "2.5.4", "2.5.5", "2.5.6", "4.1.3"}
+WCAG22 = {"2.4.11", "2.4.12", "2.4.13", "2.5.7", "2.5.8", "3.2.6", "3.3.7", "3.3.8", "3.3.9"}
+
+def standards(scs, level_hint=None):
+    """WCAG 2.2 SC → also EN 301 549 v3.2.1 clause 9.x (EAA, = WCAG 2.1 A/AA) and JIS X 8341-3:2016 (= WCAG 2.0)"""
+    out = []
+    for sc in scs:
+        lv = SC_LEVEL.get(sc, level_hint or "")
+        parts = [f"WCAG 2.2 {sc}" + (f" ({lv})" if lv else "")]
+        if sc not in WCAG22 and lv in ("A", "AA"): parts.append(f"EN 301 549 9.{sc}")
+        if sc not in WCAG21 and sc not in WCAG22 and lv in ("A", "AA"): parts.append(f"JIS X 8341-3 {sc}")
+        out.append(" · ".join(parts))
+    return out
 
 def _public(u):
     """True when every address the URL's host resolves to is a public one"""
@@ -118,10 +465,23 @@ def _public(u):
     except Exception:
         return False
 
+AXE_RUN = r"""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice']},rules:{'region':{enabled:true},'bypass':{enabled:true}}});
+ const pick=(v)=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help,tags:v.tags,fix:(v.nodes[0].failureSummary||'').replace(/^Fix (any|all) of the following:\s*/,'').split('\n')[0].trim(),helpUrl:v.helpUrl});
+ return {violations:r.violations.filter(v=>v.tags.some(t=>/^wcag/.test(t))||['region','bypass','landmark-one-main','page-has-heading-one','heading-order','scrollable-region-focusable'].includes(v.id)).map(pick),
+         reviewContrast:(r.incomplete.find(v=>v.id==='color-contrast')||{nodes:[]}).nodes.length,
+         reviewWhere:((r.incomplete.find(v=>v.id==='color-contrast')||{nodes:[{target:['']}]}).nodes[0]||{target:['']}).target.join(' ')}}"""
+
+def fmt(lang, fid, args):
+    what, fix = MSG[lang].get(fid, MSG["en"].get(fid, (fid, "")))
+    try: return what.format(**args), fix.format(**args)
+    except (KeyError, IndexError): return what, fix
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("target"); ap.add_argument("--json"); ap.add_argument("--shot"); ap.add_argument("--width", type=int, default=1440)
+    ap.add_argument("--lang", choices=["zh", "en", "ja"], default="zh"); ap.add_argument("--no-mobile", action="store_true")
     a = ap.parse_args()
+    L = a.lang
     url = a.target if "://" in a.target else "file://" + os.path.abspath(a.target)
     scheme = url.split("://", 1)[0].lower()
     # web pages and local files only; KUMI_URLCHECK_PUBLIC_ONLY=1 (set this whenever the checker is reachable by
@@ -130,32 +490,50 @@ def main():
     public_only = os.environ.get("KUMI_URLCHECK_PUBLIC_ONLY") == "1"
     if scheme not in ("http", "https", "file") or (public_only and scheme == "file"):
         sys.exit(f"只检查 http(s) 网页{'' if public_only else '或本机 HTML 文件'}：{url}")
+    year = datetime.date.today().year
     with sync_playwright() as p:
-        b = p.chromium.launch(); pg = b.new_page(viewport={"width": a.width, "height": 900})
-        if public_only:
-            pg.route("**/*", lambda route: route.abort() if not _public(route.request.url) else route.continue_())
-            if not _public(url): sys.exit(f"拒绝检查内网或本机地址：{url}")
-        pg.goto(url, wait_until="load"); pg.wait_for_timeout(1800)
+        b = p.chromium.launch()
+        def open_page(w, h, mobile=False):
+            pg = b.new_page(viewport={"width": w, "height": h}, is_mobile=mobile, has_touch=mobile)
+            if public_only:
+                pg.route("**/*", lambda route: route.abort() if not _public(route.request.url) else route.continue_())
+            pg.goto(url, wait_until="load"); pg.wait_for_timeout(1500)
+            return pg
+        if public_only and not _public(url): sys.exit(f"拒绝检查内网或本机地址：{url}")
+        pg = open_page(a.width, 900)
         pg.add_script_tag(path=AXE)
-        ax = pg.evaluate(r"""async()=>{const r=await axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa']}});return r.violations.map(v=>({id:v.id,impact:v.impact,nodes:v.nodes.length,where:v.nodes[0].target.join(' '),help:v.help,fix:(v.nodes[0].failureSummary||'').replace(/^Fix (any|all) of the following:\s*/,'').split('\n')[0].trim(),helpUrl:v.helpUrl}))}""")
-        sig = pg.evaluate(SIGNALS)
+        axr = pg.evaluate(AXE_RUN)
+        probe = pg.evaluate(PROBE, year)
         typ = pg.evaluate(TYPE)
-        if a.shot: pg.screenshot(path=a.shot, full_page=True)
+        if a.shot: pg.screenshot(path=a.shot, full_page=True, type="jpeg", quality=60)
+        mob = [] if a.no_mobile else open_page(390, 844, True).evaluate(MOBILE)
         b.close()
+
+    ax = []
+    for v in axr["violations"]:
+        scs = sorted({re.sub(r"^wcag(\d)(\d)(\d+)$", r"\1.\2.\3", t) for t in v["tags"] if re.match(r"^wcag\d{3,4}$", t)})
+        lvl = "AA" if "wcag2aa" in v["tags"] or "wcag21aa" in v["tags"] or "wcag22aa" in v["tags"] else ("A" if any(t in v["tags"] for t in ("wcag2a", "wcag21a")) else "")
+        v["name"] = AXE_NAME.get(L, {}).get(v["id"], v["help"])
+        v["fixText"] = AXE_FIX.get(L, {}).get(v["id"], v["fix"])
+        v["standards"] = standards(scs, lvl)
+        ax.append(v)
+    findings = []
+    def push(f, group):
+        what, fix = fmt(L, f["id"], f.get("a", {}))
+        findings.append({"id": f["id"], "group": group, "level": f["level"], "where": f.get("where", "page"), "what": what, "fix": fix, "standards": standards(OWN_SC.get(f["id"], []))})
+    for f in probe: push(f, "look" if f["id"] in ("gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "purple", "all-centered", "default-font") else "page")
+    for f in typ["findings"]: push(f, "type")
+    for f in mob: push(f, "mobile")
+    if axr["reviewContrast"]: push({"id": "contrast-review", "level": "warn", "where": axr["reviewWhere"], "a": {"n": axr["reviewContrast"]}}, "a11y")
+
     a11y_nodes = sum(v["nodes"] for v in ax)
-    look = [s for s in sig if s["level"] == "warn"]
-    score = max(0, 100 - min(50, a11y_nodes * 4) - min(50, len(look) * 7) - min(10, (len(sig) - len(look)) * 2))
-    for v in ax: v["zh"] = AXE_ZH.get(v["id"], v["help"])
-    rep = {"url": url, "score": score, "a11y": ax, "aiLook": sig, "type": typ}
+    errs = sum(1 for f in findings if f["level"] == "error")
+    score = max(0, 100 - min(50, a11y_nodes * 4) - min(40, errs * 8) - min(30, sum(1 for f in findings if f["level"] == "warn") * 3))
+    rep = {"url": url, "lang": L, "score": score, "a11y": ax, "findings": findings, "type": {k: typ[k] for k in ("sizes", "body", "textColors", "maxLine")}, "mobileChecked": not a.no_mobile}
     if a.json: json.dump(rep, open(a.json, "w"), ensure_ascii=False, indent=1)
-    print(f"\n{url}\n得分 {score}/100 · 无障碍问题 {len(ax)} 类 {a11y_nodes} 处 · AI 味信号 {len(sig)} 个\n")
-    if ax:
-        print("无障碍（WCAG 2.2 AA，axe-core）")
-        for v in ax: print(f"  ✗ {AXE_ZH.get(v['id'], v['help'])} × {v['nodes']}   {v['where']}")
-    if sig:
-        print("\nAI 味（看渲染后的样式和文字，不靠模型）")
-        for s in sig: print(f"  {'✗' if s['level']=='warn' else '·'} {s['what']}   {s['where']}\n      → {s['fix']}")
-    if not ax and not sig: print("没发现问题。自动检查只能查出一部分问题，读屏和键盘操作仍需要真人测。")
+    print(f"\n{url}\nscore {score}/100 · a11y {len(ax)} / {a11y_nodes} · findings {len(findings)}\n")
+    for v in ax: print(f"  ✗ {v['name']} × {v['nodes']}   {v['where']}")
+    for f in findings: print(f"  {'✗' if f['level'] == 'error' else '!' if f['level'] == 'warn' else '·'} {f['what']}   {f['where']}")
 
 if __name__ == "__main__":
     main()

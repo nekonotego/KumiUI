@@ -1,0 +1,260 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p04-jp-form.html",
+ "lang": "zh",
+ "score": 26,
+ "a11y": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "button",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 2.28 (foreground color: #999999, background color: #e6e6e6, font size: 10.0pt (13.3333px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "html-has-lang",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "html",
+   "help": "<html> element must have a lang attribute",
+   "tags": [
+    "cat.language",
+    "wcag2a",
+    "wcag311",
+    "TTv5",
+    "TT11.a",
+    "EN-301-549",
+    "EN-9.3.1.1",
+    "ACT",
+    "RGAAv4",
+    "RGAA-8.3.1"
+   ],
+   "fix": "The <html> element does not have a lang attribute",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI",
+   "name": "页面没写语言",
+   "fixText": "<html lang=\"zh-CN\">（日文 ja、英文 en）",
+   "standards": [
+    "WCAG 2.2 3.1.1 (A) · EN 301 549 9.3.1.1 · JIS X 8341-3 3.1.1"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 7,
+   "where": "h1",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  },
+  {
+   "id": "select-name",
+   "impact": "critical",
+   "nodes": 1,
+   "where": "select",
+   "help": "Select element must have an accessible name",
+   "tags": [
+    "cat.forms",
+    "wcag2a",
+    "wcag412",
+    "section508",
+    "section508.22.n",
+    "TTv5",
+    "TT5.c",
+    "EN-301-549",
+    "EN-9.4.1.2",
+    "ACT",
+    "RGAAv4",
+    "RGAA-11.1.1"
+   ],
+   "fix": "Element does not have an implicit (wrapped) <label>",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/select-name?application=axeAPI",
+   "name": "下拉框没有标签",
+   "fixText": "给下拉框配 <label for>",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
+   ]
+  },
+  {
+   "id": "target-size",
+   "impact": "serious",
+   "nodes": 1,
+   "where": "a:nth-child(1)",
+   "help": "All touch targets must be 24px large, or leave sufficient space",
+   "tags": [
+    "cat.sensory-and-visual-cues",
+    "wcag22aa",
+    "wcag258",
+    "EN-301-549v4",
+    "EN-9.2.5.8"
+   ],
+   "fix": "Target has insufficient size (52px by 20px, should be at least 24px by 24px)",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/target-size?application=axeAPI",
+   "name": "点按区域太小（小于 24px）",
+   "fixText": "点按区域至少 24×24px",
+   "standards": [
+    "WCAG 2.2 2.5.8 (AA)"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "dead-link",
+   "group": "page",
+   "level": "warn",
+   "where": ".btns > a",
+   "what": "3 个链接或按钮指向 #，点了没反应",
+   "fix": "填上真实地址，或者先去掉",
+   "standards": []
+  },
+  {
+   "id": "error-color-only",
+   "group": "page",
+   "level": "error",
+   "where": "form > input.err",
+   "what": "输入框只用红色边框表示出错",
+   "fix": "在输入框旁边写出错误原因，并设 aria-invalid",
+   "standards": [
+    "WCAG 2.2 3.3.1 (A) · EN 301 549 9.3.3.1 · JIS X 8341-3 3.3.1",
+    "WCAG 2.2 1.4.1 (A) · EN 301 549 9.1.4.1 · JIS X 8341-3 1.4.1"
+   ]
+  },
+  {
+   "id": "placeholder-label",
+   "group": "page",
+   "level": "warn",
+   "where": "form > input",
+   "what": "输入框只有占位文字「お名前」，没有标签",
+   "fix": "加 <label for> 或 aria-label；占位文字一输入就消失，不能代替标签",
+   "standards": [
+    "WCAG 2.2 3.3.2 (A) · EN 301 549 9.3.3.2 · JIS X 8341-3 3.3.2",
+    "WCAG 2.2 1.3.1 (A) · EN 301 549 9.1.3.1 · JIS X 8341-3 1.3.1"
+   ]
+  },
+  {
+   "id": "placeholder-label",
+   "group": "page",
+   "level": "warn",
+   "where": "form > input.err",
+   "what": "输入框只有占位文字「メールアドレス」，没有标签",
+   "fix": "加 <label for> 或 aria-label；占位文字一输入就消失，不能代替标签",
+   "standards": [
+    "WCAG 2.2 3.3.2 (A) · EN 301 549 9.3.3.2 · JIS X 8341-3 3.3.2",
+    "WCAG 2.2 1.3.1 (A) · EN 301 549 9.1.3.1 · JIS X 8341-3 1.3.1"
+   ]
+  },
+  {
+   "id": "body-small",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "正文主字号 13px",
+   "fix": "工具界面 14px、官网和长文 16px 更好读",
+   "standards": []
+  },
+  {
+   "id": "tiny-text",
+   "group": "type",
+   "level": "warn",
+   "where": "page",
+   "what": "9% 的文字小于 12px",
+   "fix": "最小用 12px，只给时间、单位这类辅助信息",
+   "standards": []
+  },
+  {
+   "id": "long-lines-cjk",
+   "group": "type",
+   "level": "warn",
+   "where": "p.lead",
+   "what": "段落一行约 74 个字",
+   "fix": "中文一行 40 字以内（最多 48）：给段落设 max-width: 40em",
+   "standards": [
+    "WCAG 2.2 1.4.8 (AAA)"
+   ]
+  },
+  {
+   "id": "tight-leading",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "1 段正文行高小于 1.4",
+   "fix": "正文行高 1.5–1.7，中日文 1.7 左右更好读",
+   "standards": []
+  },
+  {
+   "id": "tap-target",
+   "group": "mobile",
+   "level": "warn",
+   "where": "a",
+   "what": "手机上 1 个可点的东西太小（小于 24px）",
+   "fix": "点按区域至少 24×24px，常用操作做到 44×44px，并拉开间距",
+   "standards": [
+    "WCAG 2.2 2.5.8 (AA)"
+   ]
+  },
+  {
+   "id": "tap-comfort",
+   "group": "mobile",
+   "level": "note",
+   "where": "input",
+   "what": "手机上 6 个可点的东西又小又挤，容易点错",
+   "fix": "常用操作做到 44×44px，相邻的之间留 8px 以上",
+   "standards": [
+    "WCAG 2.2 2.5.5 (AAA)"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   13,
+   11,
+   26
+  ],
+  "body": 13,
+  "textColors": 2,
+  "maxLine": 74
+ },
+ "mobileChecked": true
+}

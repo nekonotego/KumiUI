@@ -1,6 +1,7 @@
 {
  "url": "examples/check/sloppy.html",
- "score": 16,
+ "lang": "zh",
+ "score": 12,
  "a11y": [
   {
    "id": "color-contrast",
@@ -8,9 +9,41 @@
    "nodes": 5,
    "where": "div:nth-child(1) > p",
    "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
    "fix": "Element has insufficient color contrast of 3.96 (foreground color: #777777, background color: #151530, font size: 8.3pt (11px), font weight: normal). Expected contrast ratio of 4.5:1",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
-   "zh": "文字和背景对比度不够"
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "heading-order",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "div:nth-child(1) > h3",
+   "help": "Heading levels should only increase by one",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Heading order invalid",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+   "name": "标题层级跳级",
+   "fixText": "标题不要跳级（h2 下面接 h3，不要直接 h4）",
+   "standards": []
   },
   {
    "id": "html-has-lang",
@@ -18,9 +51,25 @@
    "nodes": 1,
    "where": "html",
    "help": "<html> element must have a lang attribute",
+   "tags": [
+    "cat.language",
+    "wcag2a",
+    "wcag311",
+    "TTv5",
+    "TT11.a",
+    "EN-301-549",
+    "EN-9.3.1.1",
+    "ACT",
+    "RGAAv4",
+    "RGAA-8.3.1"
+   ],
    "fix": "The <html> element does not have a lang attribute",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/html-has-lang?application=axeAPI",
-   "zh": "页面没写语言"
+   "name": "页面没写语言",
+   "fixText": "<html lang=\"zh-CN\">（日文 ja、英文 en）",
+   "standards": [
+    "WCAG 2.2 3.1.1 (A) · EN 301 549 9.3.1.1 · JIS X 8341-3 3.1.1"
+   ]
   },
   {
    "id": "image-alt",
@@ -28,102 +77,250 @@
    "nodes": 1,
    "where": "img",
    "help": "Images must have alternative text",
+   "tags": [
+    "cat.text-alternatives",
+    "wcag2a",
+    "wcag111",
+    "section508",
+    "section508.22.a",
+    "TTv5",
+    "TT7.a",
+    "TT7.b",
+    "EN-301-549",
+    "EN-9.1.1.1",
+    "ACT",
+    "RGAAv4",
+    "RGAA-1.1.1"
+   ],
    "fix": "Element does not have an alt attribute",
    "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI",
-   "zh": "图片没有替代文字"
+   "name": "图片没有替代文字",
+   "fixText": "给 img 写 alt：说明图片内容；装饰图写 alt=\"\"",
+   "standards": [
+    "WCAG 2.2 1.1.1 (A) · EN 301 549 9.1.1.1 · JIS X 8341-3 1.1.1"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 10,
+   "where": "span",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
   }
  ],
- "aiLook": [
+ "findings": [
   {
    "id": "gradient-hero",
+   "group": "look",
    "level": "warn",
    "where": "section.hero",
    "what": "整块大面积渐变背景",
-   "fix": "用一个实色区块，把强调色留给按钮和关键数字"
+   "fix": "用一个实色区块，把强调色留给按钮和关键数字",
+   "standards": []
   },
   {
    "id": "pill-eyebrow",
+   "group": "look",
    "level": "note",
    "where": ".hero > span.pill",
-   "what": "首屏标题上方的全大写胶囊标签",
-   "fix": "删掉，或改成一句具体的话放进副标题"
+   "what": "首屏标题上方的胶囊标签",
+   "fix": "删掉，或改成一句具体的话放进副标题",
+   "standards": []
   },
   {
    "id": "gradient-text",
+   "group": "look",
    "level": "warn",
    "where": ".hero > h1",
    "what": "渐变文字",
-   "fix": "标题用正常实色文字，靠字号和字重分主次"
+   "fix": "标题用正常实色文字，靠字号和字重分主次",
+   "standards": []
   },
   {
    "id": "emoji-heading",
+   "group": "page",
    "level": "warn",
    "where": ".hero > h1",
    "what": "标题里有 emoji：🚀 Supercharge your workflow",
-   "fix": "去掉 emoji，标题直接说用户能得到什么"
+   "fix": "去掉 emoji，标题直接说用户能得到什么",
+   "standards": []
   },
   {
    "id": "hype-copy",
+   "group": "page",
    "level": "warn",
    "where": ".hero > h1",
    "what": "营销腔用词：Supercharge",
-   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
   },
   {
    "id": "hype-copy",
+   "group": "page",
    "level": "warn",
    "where": ".hero > p",
    "what": "营销腔用词：Unlock your",
-   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "vague-cta",
+   "group": "page",
+   "level": "note",
+   "where": ".hero > button",
+   "what": "按钮文字太笼统：Get started",
+   "fix": "写清楚点了会发生什么，例如“导入第一份数据”",
+   "standards": []
   },
   {
    "id": "glow",
+   "group": "look",
    "level": "warn",
    "where": ".cards > div.card",
    "what": "彩色发光阴影",
-   "fix": "去掉发光；需要层次时用很淡的灰色阴影或一条细边线"
+   "fix": "去掉发光；需要层次时用很淡的灰色阴影或一条细边线",
+   "standards": []
   },
   {
    "id": "emoji-heading",
+   "group": "page",
    "level": "warn",
    "where": ".card > h3",
    "what": "标题里有 emoji：✨ Seamless",
-   "fix": "去掉 emoji，标题直接说用户能得到什么"
+   "fix": "去掉 emoji，标题直接说用户能得到什么",
+   "standards": []
   },
   {
    "id": "hype-copy",
+   "group": "page",
    "level": "warn",
    "where": ".card > h3",
    "what": "营销腔用词：Seamless",
-   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
   },
   {
    "id": "hype-copy",
+   "group": "page",
    "level": "warn",
    "where": ".card > p",
    "what": "营销腔用词：Effortlessly",
-   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”"
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
   },
   {
    "id": "icon-card-row",
+   "group": "look",
    "level": "warn",
    "where": "section.cards",
    "what": "3 张一样的“图标 + 标题 + 一句话”卡片",
-   "fix": "改成一个主要卖点配真实截图，其余写成带细线分隔的列表"
+   "fix": "改成一个主要卖点配真实截图，其余写成带细线分隔的列表",
+   "standards": []
   },
   {
    "id": "all-centered",
+   "group": "look",
    "level": "note",
    "where": "body",
    "what": "大部分区块居中对齐",
-   "fix": "正文和列表左对齐，只把少数短标题居中"
+   "fix": "正文和列表左对齐，只把少数短标题居中",
+   "standards": []
   },
   {
    "id": "default-font",
+   "group": "look",
    "level": "note",
    "where": "body",
    "what": "主字体是 Inter",
-   "fix": "可以用，但配一个有性格的标题字体，或者换掉"
+   "fix": "可以用，但配一个有性格的标题字体，或者换掉",
+   "standards": []
+  },
+  {
+   "id": "many-sizes",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "用了 7 种字号",
+   "fix": "5–6 级通常就够了",
+   "standards": []
+  },
+  {
+   "id": "body-too-small",
+   "group": "type",
+   "level": "warn",
+   "where": "page",
+   "what": "正文主字号只有 11px",
+   "fix": "桌面正文 14–16px（密集工具界面最小 13px）",
+   "standards": []
+  },
+  {
+   "id": "tiny-text",
+   "group": "type",
+   "level": "warn",
+   "where": "page",
+   "what": "30% 的文字小于 12px",
+   "fix": "最小用 12px，只给时间、单位这类辅助信息",
+   "standards": []
+  },
+  {
+   "id": "long-lines-cjk",
+   "group": "type",
+   "level": "warn",
+   "where": "p.wide",
+   "what": "段落一行约 111 个字",
+   "fix": "中文一行 40 字以内（最多 48）：给段落设 max-width: 40em",
+   "standards": [
+    "WCAG 2.2 1.4.8 (AAA)"
+   ]
+  },
+  {
+   "id": "no-viewport",
+   "group": "mobile",
+   "level": "error",
+   "where": "head",
+   "what": "没有 viewport 设置，手机上会缩成一小块",
+   "fix": "在 <head> 里加 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": "h1",
+   "what": "2 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
   }
  ],
  "type": {
@@ -138,33 +335,7 @@
   ],
   "body": 11,
   "textColors": 6,
-  "maxLine": 111,
-  "findings": [
-   {
-    "id": "many-sizes",
-    "level": "note",
-    "what": "用了 7 种字号",
-    "fix": "5–6 级通常就够了"
-   },
-   {
-    "id": "body-too-small",
-    "level": "warn",
-    "what": "正文主字号只有 11px",
-    "fix": "桌面正文 14–16px（密集工具界面最小 13px）"
-   },
-   {
-    "id": "tiny-text",
-    "level": "warn",
-    "what": "30% 的文字小于 12px",
-    "fix": "最小用 12px，只给时间、单位这类辅助信息"
-   },
-   {
-    "id": "long-lines",
-    "level": "warn",
-    "where": "p.wide",
-    "what": "段落一行约 111 个字",
-    "fix": "中文一行 40 字以内（最多 48）：给段落设 max-width: 40em"
-   }
-  ]
- }
+  "maxLine": 111
+ },
+ "mobileChecked": true
 }

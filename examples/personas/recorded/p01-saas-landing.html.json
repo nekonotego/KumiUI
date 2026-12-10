@@ -1,0 +1,290 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p01-saas-landing.html",
+ "lang": "zh",
+ "score": 4,
+ "a11y": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 8,
+   "where": "span:nth-child(1)",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 2.53 (foreground color: #9ca3af, background color: #ffffff, font size: 10.5pt (14px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "heading-order",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": ".f:nth-child(1) > h3",
+   "help": "Heading levels should only increase by one",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Heading order invalid",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+   "name": "标题层级跳级",
+   "fixText": "标题不要跳级（h2 下面接 h3，不要直接 h4）",
+   "standards": []
+  },
+  {
+   "id": "image-alt",
+   "impact": "critical",
+   "nodes": 1,
+   "where": "img",
+   "help": "Images must have alternative text",
+   "tags": [
+    "cat.text-alternatives",
+    "wcag2a",
+    "wcag111",
+    "section508",
+    "section508.22.a",
+    "TTv5",
+    "TT7.a",
+    "TT7.b",
+    "EN-301-549",
+    "EN-9.1.1.1",
+    "ACT",
+    "RGAAv4",
+    "RGAA-1.1.1"
+   ],
+   "fix": "Element does not have an alt attribute",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/image-alt?application=axeAPI",
+   "name": "图片没有替代文字",
+   "fixText": "给 img 写 alt：说明图片内容；装饰图写 alt=\"\"",
+   "standards": [
+    "WCAG 2.2 1.1.1 (A) · EN 301 549 9.1.1.1 · JIS X 8341-3 1.1.1"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 10,
+   "where": ".hero",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "gradient-hero",
+   "group": "look",
+   "level": "warn",
+   "where": "section.hero",
+   "what": "整块大面积渐变背景",
+   "fix": "用一个实色区块，把强调色留给按钮和关键数字",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "营销腔用词：Supercharge",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > p",
+   "what": "营销腔用词：seamless",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "vague-cta",
+   "group": "page",
+   "level": "note",
+   "where": ".hero > a.btn",
+   "what": "按钮文字太笼统：Get started",
+   "fix": "写清楚点了会发生什么，例如“导入第一份数据”",
+   "standards": []
+  },
+  {
+   "id": "icon-card-row",
+   "group": "look",
+   "level": "warn",
+   "where": "section.features",
+   "what": "3 张一样的“图标 + 标题 + 一句话”卡片",
+   "fix": "改成一个主要卖点配真实截图，其余写成带细线分隔的列表",
+   "standards": []
+  },
+  {
+   "id": "default-font",
+   "group": "look",
+   "level": "note",
+   "where": "body",
+   "what": "主字体是 Inter",
+   "fix": "可以用，但配一个有性格的标题字体，或者换掉",
+   "standards": []
+  },
+  {
+   "id": "lorem",
+   "group": "page",
+   "level": "error",
+   "where": ".f > p",
+   "what": "占位文字 Lorem ipsum 还没删",
+   "fix": "换成真实内容；没有内容就先删掉这一块",
+   "standards": []
+  },
+  {
+   "id": "fake-person",
+   "group": "page",
+   "level": "warn",
+   "where": "div.quote",
+   "what": "像是编出来的证言或人名：\"Flowly changed how our team works.\" — J",
+   "fix": "用真实客户的名字和可以核实的数字，或者先不放证言",
+   "standards": []
+  },
+  {
+   "id": "fake-logos",
+   "group": "page",
+   "level": "warn",
+   "where": "div.logos",
+   "what": "“客户 logo” 是虚构公司：Acme Corp, Globex, Initech, Umbrella",
+   "fix": "只放真的客户；没有就删掉这一行",
+   "standards": []
+  },
+  {
+   "id": "dead-link",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > a.btn",
+   "what": "2 个链接或按钮指向 #，点了没反应",
+   "fix": "填上真实地址，或者先去掉",
+   "standards": []
+  },
+  {
+   "id": "stale-year",
+   "group": "page",
+   "level": "note",
+   "where": "footer",
+   "what": "版权年份停在 2023",
+   "fix": "改成当前年份，或用自动生成的年份",
+   "standards": []
+  },
+  {
+   "id": "vague-link",
+   "group": "page",
+   "level": "warn",
+   "where": "p > a",
+   "what": "链接文字“Click here”看不出去哪里",
+   "fix": "链接文字写清楚目的地，例如“查看价格”",
+   "standards": [
+    "WCAG 2.2 2.4.4 (A) · EN 301 549 9.2.4.4 · JIS X 8341-3 2.4.4"
+   ]
+  },
+  {
+   "id": "many-sizes",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "用了 7 种字号",
+   "fix": "5–6 级通常就够了",
+   "standards": []
+  },
+  {
+   "id": "long-lines",
+   "group": "type",
+   "level": "warn",
+   "where": "p",
+   "what": "段落一行约 139 个字符",
+   "fix": "英文一行 50–75 个字符：给段落设 max-width: 65ch",
+   "standards": [
+    "WCAG 2.2 1.4.8 (AAA)"
+   ]
+  },
+  {
+   "id": "many-text-colors",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "正文用了 8 种文字颜色",
+   "fix": "每种底色上 3 种文字色（主、次、弱）加 1 种强调色",
+   "standards": []
+  },
+  {
+   "id": "no-viewport",
+   "group": "mobile",
+   "level": "error",
+   "where": "head",
+   "what": "没有 viewport 设置，手机上会缩成一小块",
+   "fix": "在 <head> 里加 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": "h1",
+   "what": "2 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   15,
+   18,
+   20,
+   13,
+   16,
+   52,
+   14
+  ],
+  "body": 15,
+  "textColors": 8,
+  "maxLine": 139
+ },
+ "mobileChecked": true
+}

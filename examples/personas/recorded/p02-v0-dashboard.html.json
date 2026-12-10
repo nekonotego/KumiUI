@@ -1,0 +1,233 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p02-v0-dashboard.html",
+ "lang": "zh",
+ "score": 1,
+ "a11y": [
+  {
+   "id": "button-name",
+   "impact": "critical",
+   "nodes": 2,
+   "where": "button:nth-child(1)",
+   "help": "Buttons must have discernible text",
+   "tags": [
+    "cat.name-role-value",
+    "wcag2a",
+    "wcag412",
+    "section508",
+    "section508.22.a",
+    "TTv5",
+    "TT6.a",
+    "EN-301-549",
+    "EN-9.4.1.2",
+    "ACT",
+    "RGAAv4",
+    "RGAA-11.9.1"
+   ],
+   "fix": "Element does not have inner text that is visible to screen readers",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/button-name?application=axeAPI",
+   "name": "按钮没有名字（读屏念不出来）",
+   "fixText": "给按钮加文字或 aria-label",
+   "standards": [
+    "WCAG 2.2 4.1.2 (A) · EN 301 549 9.4.1.2 · JIS X 8341-3 4.1.2"
+   ]
+  },
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 4,
+   "where": ".card:nth-child(1) > .l",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 2.84 (foreground color: #999999, background color: #ffffff, font size: 9.0pt (12px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Page should contain a level-one heading",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Page must have a level-one heading",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+   "name": "没有一级标题",
+   "fixText": "每页一个 <h1>",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 6,
+   "where": "strong",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "default-font",
+   "group": "look",
+   "level": "note",
+   "where": "body",
+   "what": "主字体是 Geist",
+   "fix": "可以用，但配一个有性格的标题字体，或者换掉",
+   "standards": []
+  },
+  {
+   "id": "pct-sum",
+   "group": "page",
+   "level": "error",
+   "where": ".share > p",
+   "what": "占比加起来是 112%",
+   "fix": "检查数据：互斥的分类加起来应该是 100%；如果可以重叠，要写明",
+   "standards": []
+  },
+  {
+   "id": "mixed-dates",
+   "group": "page",
+   "level": "warn",
+   "where": "table",
+   "what": "「Date」这一列日期格式混用：YYYY-MM-DD / MM/DD/YYYY / Mon D, YYYY",
+   "fix": "同一列统一一种格式，例如 2026-12-01",
+   "standards": []
+  },
+  {
+   "id": "total-mismatch",
+   "group": "page",
+   "level": "error",
+   "where": "table",
+   "what": "合计写的是 $2,437.00，明细加起来是 2,337",
+   "fix": "合计用公式从明细算出来，不要手填",
+   "standards": []
+  },
+  {
+   "id": "ambiguous-number",
+   "group": "page",
+   "level": "note",
+   "where": ".card > div.v",
+   "what": "大号数字「+2350」带加号，看不出是总数还是增量",
+   "fix": "写清楚：总数不加号；增量写成“比上月 +2,350”",
+   "standards": []
+  },
+  {
+   "id": "no-focus-style",
+   "group": "page",
+   "level": "error",
+   "where": "css :focus",
+   "what": "去掉了焦点框（:focus 设成 outline: none），又没有补 :focus-visible",
+   "fix": "保留焦点框，或用 :focus-visible 画一个清楚的焦点样式",
+   "standards": [
+    "WCAG 2.2 2.4.7 (AA) · EN 301 549 9.2.4.7 · JIS X 8341-3 2.4.7"
+   ]
+  },
+  {
+   "id": "chart-text",
+   "group": "page",
+   "level": "error",
+   "where": ".share > svg",
+   "what": "图表没有文字说明，读屏用户拿不到数据",
+   "fix": "给 svg 加 role=\"img\" 和 aria-label，或在图下放一句结论 / 数据表",
+   "standards": [
+    "WCAG 2.2 1.1.1 (A) · EN 301 549 9.1.1.1 · JIS X 8341-3 1.1.1"
+   ]
+  },
+  {
+   "id": "body-too-small",
+   "group": "type",
+   "level": "warn",
+   "where": "page",
+   "what": "正文主字号只有 11px",
+   "fix": "桌面正文 14–16px（密集工具界面最小 13px）",
+   "standards": []
+  },
+  {
+   "id": "tiny-text",
+   "group": "type",
+   "level": "warn",
+   "where": "page",
+   "what": "50% 的文字小于 12px",
+   "fix": "最小用 12px，只给时间、单位这类辅助信息",
+   "standards": []
+  },
+  {
+   "id": "h-overflow",
+   "group": "mobile",
+   "level": "error",
+   "where": "svg",
+   "what": "手机宽度下页面横向溢出（内容宽 632px，屏幕 390px）",
+   "fix": "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "tap-comfort",
+   "group": "mobile",
+   "level": "note",
+   "where": "button.icon",
+   "what": "手机上 2 个可点的东西又小又挤，容易点错",
+   "fix": "常用操作做到 44×44px，相邻的之间留 8px 以上",
+   "standards": [
+    "WCAG 2.2 2.5.5 (AAA)"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   11,
+   16,
+   12,
+   24,
+   28
+  ],
+  "body": 11,
+  "textColors": 2,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

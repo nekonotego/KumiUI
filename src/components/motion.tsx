@@ -433,6 +433,7 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
                 <input
                   autoFocus
                   value={q}
+                  aria-label={props.placeholder ?? "搜索或跳转"}
                   placeholder={props.placeholder ?? "搜索或跳转"}
                   onChange={(e) => setQ(e.target.value)}
                   onKeyDown={(e) => {

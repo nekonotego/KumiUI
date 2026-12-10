@@ -31,7 +31,8 @@
     "test:tokens": "node scripts/check-tokens.mjs",
     "test:security": "tsx scripts/test/security.test.mts",
     "check": "tsx scripts/kumi-check.ts",
-    "test:check": "tsx scripts/test/check.test.mts"
+    "test:check": "tsx scripts/test/check.test.mts",
+    "test:personas": "tsx scripts/persona-study.ts --assert"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

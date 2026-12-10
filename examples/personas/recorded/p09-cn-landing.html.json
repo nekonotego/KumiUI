@@ -1,0 +1,237 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p09-cn-landing.html",
+ "lang": "zh",
+ "score": 20,
+ "a11y": [
+  {
+   "id": "color-contrast",
+   "impact": "serious",
+   "nodes": 3,
+   "where": "div:nth-child(1) > p",
+   "help": "Elements must meet minimum color contrast ratio thresholds",
+   "tags": [
+    "cat.color",
+    "wcag2aa",
+    "wcag143",
+    "TTv5",
+    "TT13.c",
+    "EN-301-549",
+    "EN-9.1.4.3",
+    "ACT",
+    "RGAAv4",
+    "RGAA-3.2.1"
+   ],
+   "fix": "Element has insufficient color contrast of 3.54 (foreground color: #888888, background color: #ffffff, font size: 9.8pt (13px), font weight: normal). Expected contrast ratio of 4.5:1",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/color-contrast?application=axeAPI",
+   "name": "文字和背景对比度不够",
+   "fixText": "文字和背景对比度提高到 4.5:1 以上（大字 3:1）",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  },
+  {
+   "id": "heading-order",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "div:nth-child(1) > h3",
+   "help": "Heading levels should only increase by one",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Heading order invalid",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/heading-order?application=axeAPI",
+   "name": "标题层级跳级",
+   "fixText": "标题不要跳级（h2 下面接 h3，不要直接 h4）",
+   "standards": []
+  },
+  {
+   "id": "landmark-one-main",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Document should have one main landmark",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Document does not have a main landmark",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/landmark-one-main?application=axeAPI",
+   "name": "缺少 main 区域",
+   "fixText": "用 <main> 包住正文",
+   "standards": []
+  },
+  {
+   "id": "region",
+   "impact": "moderate",
+   "nodes": 10,
+   "where": "span",
+   "help": "All page content should be contained by landmarks",
+   "tags": [
+    "cat.keyboard",
+    "best-practice",
+    "RGAAv4",
+    "RGAA-9.2.1"
+   ],
+   "fix": "Some page content is not contained by landmarks",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/region?application=axeAPI",
+   "name": "内容不在地标区域里",
+   "fixText": "把内容放进 header / main / footer 等地标里",
+   "standards": []
+  }
+ ],
+ "findings": [
+  {
+   "id": "gradient-hero",
+   "group": "look",
+   "level": "warn",
+   "where": "section.hero",
+   "what": "整块大面积渐变背景",
+   "fix": "用一个实色区块，把强调色留给按钮和关键数字",
+   "standards": []
+  },
+  {
+   "id": "pill-eyebrow",
+   "group": "look",
+   "level": "note",
+   "where": ".hero > span.tag",
+   "what": "首屏标题上方的胶囊标签",
+   "fix": "删掉，或改成一句具体的话放进副标题",
+   "standards": []
+  },
+  {
+   "id": "emoji-heading",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "标题里有 emoji：✨ 革命性的智能 CRM，一键开启增长新纪元",
+   "fix": "去掉 emoji，标题直接说用户能得到什么",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > h1",
+   "what": "营销腔用词：革命性",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": ".hero > p",
+   "what": "营销腔用词：无缝",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "vague-cta",
+   "group": "page",
+   "level": "note",
+   "where": ".hero > button",
+   "what": "按钮文字太笼统：立即体验",
+   "fix": "写清楚点了会发生什么，例如“导入第一份数据”",
+   "standards": []
+  },
+  {
+   "id": "glow",
+   "group": "look",
+   "level": "warn",
+   "where": ".cards > div.c",
+   "what": "彩色发光阴影",
+   "fix": "去掉发光；需要层次时用很淡的灰色阴影或一条细边线",
+   "standards": []
+  },
+  {
+   "id": "emoji-heading",
+   "group": "page",
+   "level": "warn",
+   "where": ".c > h3",
+   "what": "标题里有 emoji：🎯 精准获客",
+   "fix": "去掉 emoji，标题直接说用户能得到什么",
+   "standards": []
+  },
+  {
+   "id": "hype-copy",
+   "group": "page",
+   "level": "warn",
+   "where": ".c > p",
+   "what": "营销腔用词：全方位",
+   "fix": "换成具体的事实，例如“导入 3 万行只要 2 秒”",
+   "standards": []
+  },
+  {
+   "id": "icon-card-row",
+   "group": "look",
+   "level": "warn",
+   "where": "section.cards",
+   "what": "3 张一样的“图标 + 标题 + 一句话”卡片",
+   "fix": "改成一个主要卖点配真实截图，其余写成带细线分隔的列表",
+   "standards": []
+  },
+  {
+   "id": "all-centered",
+   "group": "look",
+   "level": "note",
+   "where": "body",
+   "what": "大部分区块居中对齐",
+   "fix": "正文和列表左对齐，只把少数短标题居中",
+   "standards": []
+  },
+  {
+   "id": "fake-person",
+   "group": "page",
+   "level": "warn",
+   "where": "section > p",
+   "what": "像是编出来的证言或人名：“用了之后业绩翻了三倍！” —— 张总，某科技公司",
+   "fix": "用真实客户的名字和可以核实的数字，或者先不放证言",
+   "standards": []
+  },
+  {
+   "id": "many-sizes",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "用了 7 种字号",
+   "fix": "5–6 级通常就够了",
+   "standards": []
+  },
+  {
+   "id": "small-labels",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "9% 的文字是 12px 的小字",
+   "fix": "标签和说明至少 12px，关键标签用正文字号",
+   "standards": []
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": "span",
+   "what": "3 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   16,
+   13,
+   32,
+   18.5,
+   12,
+   13.5,
+   24
+  ],
+  "body": 16,
+  "textColors": 4,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

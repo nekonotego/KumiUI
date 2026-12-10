@@ -27,7 +27,7 @@ export function FilterBar({ props }: Ctx<{ periods?: string[] | null; search?: b
         <span />
       )}
       {props.search ? (
-        <input className="k-search" value={query ?? ""} placeholder={props.placeholder ?? "搜索"} onChange={(e) => setQuery(e.target.value)} />
+        <input className="k-search" type="search" aria-label={props.placeholder ?? "搜索"} value={query ?? ""} placeholder={props.placeholder ?? "搜索"} onChange={(e) => setQuery(e.target.value)} />
       ) : null}
     </div>
   );

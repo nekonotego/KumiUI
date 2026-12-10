@@ -1,0 +1,117 @@
+{
+ "url": "file:///home/claude/kumiui/examples/personas/p10-glass-dashboard.html",
+ "lang": "zh",
+ "score": 78,
+ "a11y": [
+  {
+   "id": "page-has-heading-one",
+   "impact": "moderate",
+   "nodes": 1,
+   "where": "html",
+   "help": "Page should contain a level-one heading",
+   "tags": [
+    "cat.semantics",
+    "best-practice"
+   ],
+   "fix": "Page must have a level-one heading",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/page-has-heading-one?application=axeAPI",
+   "name": "没有一级标题",
+   "fixText": "每页一个 <h1>",
+   "standards": []
+  },
+  {
+   "id": "scrollable-region-focusable",
+   "impact": "serious",
+   "nodes": 1,
+   "where": ".region",
+   "help": "Scrollable region must have keyboard access",
+   "tags": [
+    "cat.keyboard",
+    "wcag2a",
+    "wcag211",
+    "wcag213",
+    "TTv5",
+    "TT4.a",
+    "EN-301-549",
+    "EN-9.2.1.1",
+    "EN-9.2.1.3",
+    "RGAAv4",
+    "RGAA-7.3.2"
+   ],
+   "fix": "Element should have focusable content",
+   "helpUrl": "https://dequeuniversity.com/rules/axe/4.14/scrollable-region-focusable?application=axeAPI",
+   "name": "可滚动区域键盘进不去",
+   "fixText": "给可滚动区域加 tabindex=\"0\"、role=\"region\" 和 aria-label",
+   "standards": [
+    "WCAG 2.2 2.1.1 (A) · EN 301 549 9.2.1.1 · JIS X 8341-3 2.1.1",
+    "WCAG 2.2 2.1.3 (A) · EN 301 549 9.2.1.3 · JIS X 8341-3 2.1.3"
+   ]
+  }
+ ],
+ "findings": [
+  {
+   "id": "glass-card",
+   "group": "look",
+   "level": "note",
+   "where": ".grid > div.card",
+   "what": "内容卡片用了玻璃/磨砂效果",
+   "fix": "玻璃只留给导航和弹层这种浮在上面的东西，内容卡片用实色",
+   "standards": []
+  },
+  {
+   "id": "motion",
+   "group": "page",
+   "level": "warn",
+   "where": ".card > span.live",
+   "what": "1 个无限循环的动画，没有照顾“减少动态效果”设置",
+   "fix": "加 @media (prefers-reduced-motion: reduce) 关掉动画，或让动画几秒后停下",
+   "standards": [
+    "WCAG 2.2 2.2.2 (A) · EN 301 549 9.2.2.2 · JIS X 8341-3 2.2.2"
+   ]
+  },
+  {
+   "id": "body-small",
+   "group": "type",
+   "level": "note",
+   "where": "page",
+   "what": "正文主字号 13px",
+   "fix": "工具界面 14px、官网和长文 16px 更好读",
+   "standards": []
+  },
+  {
+   "id": "h-overflow",
+   "group": "mobile",
+   "level": "error",
+   "where": "div.card",
+   "what": "手机宽度下页面横向溢出（内容宽 554px，屏幕 390px）",
+   "fix": "给最宽的元素设 max-width: 100%，图片用 width: 100%; height: auto",
+   "standards": [
+    "WCAG 2.2 1.4.10 (AA) · EN 301 549 9.1.4.10"
+   ]
+  },
+  {
+   "id": "contrast-review",
+   "group": "a11y",
+   "level": "warn",
+   "where": ".card:nth-child(1) > small",
+   "what": "14 处文字压在图片或半透明底上，自动工具算不出对比度",
+   "fix": "人工确认对比度 ≥ 4.5:1；稳妥的做法是在文字下面垫一层实色",
+   "standards": [
+    "WCAG 2.2 1.4.3 (AA) · EN 301 549 9.1.4.3 · JIS X 8341-3 1.4.3"
+   ]
+  }
+ ],
+ "type": {
+  "sizes": [
+   13,
+   12,
+   36,
+   24,
+   16
+  ],
+  "body": 13,
+  "textColors": 2,
+  "maxLine": 0
+ },
+ "mobileChecked": true
+}

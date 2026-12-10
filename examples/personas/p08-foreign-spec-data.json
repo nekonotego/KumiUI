@@ -1,0 +1,21 @@
+{
+  "root": "page",
+  "elements": {
+    "page": { "type": "AppPage", "props": { "title": "Sales overview" }, "children": ["kpis", "share", "search", "table"] },
+    "kpis": { "type": "KpiRow", "props": { "items": [
+      { "label": "Revenue (this month)", "value": "$12,940", "source": "orders", "field": "amount", "agg": "sum" },
+      { "label": "Orders", "value": "6", "source": "orders", "agg": "count" },
+      { "label": "Refund rate", "value": "-2%" }
+    ] } },
+    "share": { "type": "ShareBar", "props": { "title": "Revenue by channel", "parts": [ { "label": "Online", "pct": 64 }, { "label": "Retail", "pct": 30 }, { "label": "Partners", "pct": 18 } ] } },
+    "search": { "type": "TextInput", "props": { "placeholder": "Search orders" } },
+    "table": { "type": "OrdersTable", "props": { "title": "🔥 Hot orders", "source": "orders", "columns": ["id", "date", "amount"] } }
+  },
+  "state": { "data": { "orders": [
+    { "id": "A1", "date": "2026-11-02", "amount": "1200.00" },
+    { "id": "A2", "date": "2026-11-05", "amount": "830.50" },
+    { "id": "A3", "date": "2026-11-09", "amount": "2410.00" },
+    { "id": "A4", "date": "11/12/2026", "amount": "96.00" },
+    { "id": "A5", "date": "2026-11-20", "amount": "5400.00" }
+  ] } }
+}

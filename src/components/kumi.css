@@ -377,7 +377,7 @@
 .k-cmp-face { position: absolute; inset: 0; overflow: hidden; }
 .k-cmp-face > img { width: 100%; height: 100%; object-fit: cover; object-position: top left; pointer-events: none; }
 .k-cmp-face > .k-frame, .k-cmp-face > section { height: 100%; border: 0; border-radius: 0; }
-.k-cmp-tag { position: absolute; top: 10px; font-size: var(--fs-xs); padding: 2px 8px; border-radius: 3px; background: color-mix(in oklab, var(--c-ink) 82%, transparent); color: var(--inv-1); pointer-events: none; }
+.k-cmp-tag { position: absolute; top: 10px; font-size: var(--fs-xs); padding: 2px 8px; border-radius: 3px; background: var(--c-ink); color: var(--inv-1); pointer-events: none; }
 .k-cmp-tag.l { left: 10px; } .k-cmp-tag.r { right: 10px; }
 .k-cmp-line { position: absolute; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: var(--c-surface); box-shadow: 0 0 0 1px color-mix(in oklab, var(--c-ink) 25%, transparent); }
 .k-cmp-knob { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); display: flex; gap: 0; align-items: center; justify-content: center; width: 36px; height: 36px; border-radius: 50%; background: var(--c-surface); color: var(--text-1); border: 1px solid var(--n-200); box-shadow: 0 4px 14px -6px rgb(0 0 0 / .35); }

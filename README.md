@@ -17,6 +17,7 @@
 
 ```bash
 npm run check -- https://your-site.example --md report.md       # Lovable、v0 或自己写的网页
+npm run check -- https://your-site.example --html report.html --lang en   # 带截图的单文件报告，中/英/日
 npm run check -- page.spec.json --intent "给老板看的周报"          # json-render 页面（任何组件目录）
 npm run check -- a2ui-messages.json                              # A2UI 1.0 消息
 ```
