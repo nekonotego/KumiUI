@@ -26,6 +26,7 @@ import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefus
 import { samples } from "../src/data/samples";
 import type { Store } from "./store";
 import { accountsOn, getAuth, newApiKey } from "./auth";
+import { mailer, type Mailer } from "./email";
 import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
 
 /** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
@@ -40,7 +41,7 @@ type Env = Record<string, string | undefined>;
 const lean = (s: Spec) => ({ ...s, state: { ...(s.state ?? {}), data: undefined } });
 const newId = () => Math.random().toString(36).slice(2, 10);
 
-export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) {
+export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; mail?: Mailer }) {
   const { store, env } = opts;
   const model = () => {
     const cfg = fromEnv(env);
@@ -66,7 +67,11 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   const acct = accountsOn(env, store.raw);
   const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
   const users = new WeakMap<Request, { id: string; email: string; name: string }>();
-  const FREE_DAILY = Number(env.KUMI_FREE_DAILY ?? 5);
+  const mail = opts.mail ?? mailer(env);
+  // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
+  const PLAN_DAILY: Record<string, number> = { free: Number(env.KUMI_FREE_DAILY ?? 5), pro: Number(env.KUMI_PRO_DAILY ?? 100) };
+  const dailyOf = async (userId: string) => PLAN_DAILY[await store.planOf(userId)] ?? PLAN_DAILY.free;
+  const todayOf = async (key: string) => (await store.usage(key)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
   const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
   app.use("*", async (c, next) => {
     const path = new URL(c.req.url).pathname;
@@ -80,7 +85,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
     // a signed-in visitor reaches only the page check and their own account — everything else needs the token
     if (acct && path.startsWith("/api/auth/")) return next();
     if (acct && USER_PATHS.test(path)) {
-      const s = await getAuth(env, store.raw as object).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+      const s = await getAuth(env, store.raw as object, mail).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
       if (s?.user) { users.set(c.req.raw, s.user); return next(); }
       if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: "请先登录", need: "signin" }, 401);
     }
@@ -124,8 +129,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   app.all("/v1/mcp", async (c) => {
     const a = await authed(c, false);
     if (a.err) return a.err;
-    const daily = a.hash.startsWith("user:") ? FREE_DAILY : a.lim.daily;
-    const today = async () => (await store.usage(a.hash)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
+    const daily = a.hash.startsWith("user:") ? await dailyOf(a.hash.slice(5)) : a.lim.daily;
+    const today = () => todayOf(a.hash);
     const { handleMcp } = await import("./remote-mcp");
     return handleMcp(c.req.raw, {
       gate,
@@ -138,7 +143,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   app.post("/v1/check-page", async (c) => {
     const a = await authed(c);
     if (a.err) return a.err;
-    if (a.hash.startsWith("user:") && a.used > FREE_DAILY) return c.json({ error: `今天的 ${FREE_DAILY} 次检查用完了` }, 429);
+    if (a.hash.startsWith("user:")) { const d = await dailyOf(a.hash.slice(5)); if (a.used > d) return c.json({ error: `今天的 ${d} 次检查用完了` }, 429); }
     const r = await gate(await c.req.json<any>().catch(() => null));
     return c.json(r.body, r.status);
   });
@@ -230,22 +235,36 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   app.post("/gate/check", async (c) => {
     const u = users.get(c.req.raw);
     if (u) {
+      const daily = await dailyOf(u.id);
       const n = await store.countCall("user:" + u.id);
-      if (n > FREE_DAILY) return c.json({ error: `今天的 ${FREE_DAILY} 次检查用完了，明天再来`, need: "quota" }, 429);
+      if (n > daily) return c.json({ error: `今天的 ${daily} 次检查用完了，明天再来`, need: "quota" }, 429);
     }
     const r = await gate(await c.req.json<any>().catch(() => null));
     return c.json(r.body, r.status);
   });
 
+  /* ── operator only (behind the access token like every route outside USER_PATHS) ─────────────────────────────── */
+  app.post("/admin/plan", async (c) => {
+    if (!acct) return c.json({ error: "账号功能没有打开" }, 400);
+    const b = await c.req.json<any>().catch(() => ({}));
+    if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: "需要 { email, plan: free | pro }" }, 400);
+    return (await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200))) ? c.json({ ok: true }) : c.json({ error: "没有这个邮箱的账号" }, 404);
+  });
+  app.get("/admin/stats", async (c) => {
+    if (!acct) return c.json({ error: "账号功能没有打开" }, 400);
+    return c.json({ accounts: await store.accountStats(), checksByDay: await store.usageByDay("user:", 14), plans: PLAN_DAILY, mail: mail.real });
+  });
+
   /* ── accounts: Better Auth handler, the signed-in user's own usage and API keys ─────────────────────────────── */
   if (acct) {
-    app.on(["GET", "POST"], "/auth/*", (c) => getAuth(env, store.raw as object).handler(c.req.raw));
+    app.on(["GET", "POST"], "/auth/*", (c) => getAuth(env, store.raw as object, mail).handler(c.req.raw));
     const me = (c: any) => users.get(c.req.raw);
     app.get("/me", async (c) => {
       const u = me(c);
       if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
-      const today = (await store.usage("user:" + u.id)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
-      return c.json({ user: { id: u.id, email: u.email, name: u.name }, usedToday: today, daily: FREE_DAILY, keys: await store.listKeys(u.id) });
+      const plan = await store.planOf(u.id);
+      return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
+        keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });
     });
     app.post("/me/keys", async (c) => {
       const u = me(c);
@@ -310,7 +329,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner }) 
   /* ── status ── */
   const status = (c: any) => {
     const m = model();
-    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, github: acct && !!env.GITHUB_CLIENT_ID });
+    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null });
   };
   app.get("/status", status);
   app.post("/status", status);

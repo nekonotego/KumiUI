@@ -26,6 +26,9 @@ import { Editor } from "./editor/Editor";
 import { Review } from "./views/Review";
 import { TasteView } from "./views/TasteView";
 import { GateView } from "./views/GateView";
+import { Landing } from "./views/Landing";
+import { PricingView } from "./views/PricingView";
+import { UsageView } from "./views/UsageView";
 import { PacksView } from "./views/PacksView";
 import { Gallery } from "./views/Gallery";
 import { Projects } from "./views/Projects";
@@ -43,8 +46,8 @@ import { learn } from "./taste/learn";
 import aiIsh from "../examples/ai-ish.spec.json";
 
 const EXAMPLES = ["AI 助手应用", "排班日程", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "做一个产品官网，带价格和常见问题", "导入数据的分步页面", "记账 + 客户 + 量化，做成一个工作台", "看销售转化漏斗", "电商订单后台", "SaaS 订阅指标", "客服工单", "项目任务看板", "库存和补货"];
-type View = "gate" | "home" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
-const VIEW_LABEL: Record<View, string> = { gate: "检查页面", home: "首页", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" };
+type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
+const VIEW_LABEL: Record<View, string> = { gate: "检查页面", home: "首页", make: "生成页面", pricing: "价格", usage: "用法", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" };
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
@@ -79,7 +82,11 @@ export function App() {
   );
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [intent, setIntent] = useState(EXAMPLES[0]);
-  const [view, setView] = useState<View>("home");
+  // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
+  const [view, setView] = useState<View>(() => {
+    const v = new URLSearchParams(location.search).get("view");
+    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
+  });
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
   const stored = <T extends string>(k: string, d: T): T => {
@@ -203,6 +210,7 @@ export function App() {
 
   return (
     <div>
+      <a className="skip-link" href="#main">跳到正文</a>
       <header className="tb">
         <button className="tb-brand" onClick={() => setView("home")} aria-label="组UI 首页">
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
@@ -215,15 +223,15 @@ export function App() {
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
         <nav className="tb-nav" aria-label="主要视图">
-          {(["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"] as View[]).map((v) => (
+          {(["home", "gate", "pricing", "usage", "make", "gallery"] as View[]).map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
             </button>
           ))}
           <details className="tb-more">
-            <summary aria-current={!["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) || undefined}>{["home", "gate", "import", "page", "studio", "edit", "gallery", "projects"].includes(view) ? "更多" : VIEW_LABEL[view]}</summary>
+            <summary aria-current={!["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) || undefined}>{["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) ? "更多" : VIEW_LABEL[view]}</summary>
             <div className="tb-pop">
-              {(["review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"] as View[]).map((v) => (
+              {(["page", "studio", "edit", "import", "projects", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"] as View[]).map((v) => (
                 <button
                   key={v}
                   onClick={(e) => {
@@ -242,7 +250,7 @@ export function App() {
           onSubmit={(e) => {
             e.preventDefault();
             run(intent);
-            if (view === "home") setView("page");
+            if (view === "home" || view === "make") setView("page");
           }}
         >
           <Icon name="search" size={15} />
@@ -256,7 +264,7 @@ export function App() {
                   type="button"
                   onClick={(e) => {
                     run(x);
-                    if (view === "home") setView("page");
+                    if (view === "home" || view === "make") setView("page");
                     (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
                   }}
                 >
@@ -268,7 +276,7 @@ export function App() {
                 className="tb-ex-ai"
                 onClick={(e) => {
                   run("对照", true);
-                  if (view === "home") setView("page");
+                  if (view === "home" || view === "make") setView("page");
                   (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
                 }}
               >
@@ -311,7 +319,10 @@ export function App() {
       ) : null}
 
       <main id="main">
-      {view === "home" && (
+      {view === "home" && <Landing onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
+      {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
+      {view === "usage" && <UsageView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
+      {view === "make" && (
         <Home
           datasets={samples}
           themeStyle={themeStyle}

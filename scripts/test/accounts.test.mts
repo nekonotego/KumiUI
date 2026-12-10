@@ -13,10 +13,12 @@ const ORIGIN = "https://check.example";
 const SPEC = JSON.stringify({ root: "p", elements: { p: { type: "Page", props: { title: "t" }, children: [] } } });
 
 let ipSeq = 0;
-async function make(env: Record<string, string>) {
+type Sent = { to: string; subject: string; text: string };
+async function make(env: Record<string, string>, outbox?: Sent[]) {
   const ip = `203.0.113.${++ipSeq}`;   // each test client is a different visitor
   const store = await sqliteStore(":memory:", schema);
-  const app = createApp({ store, env });
+  const mail = outbox ? { real: true, send: async (m: Sent) => { outbox.push(m); } } : undefined;
+  const app = createApp({ store, env, mail });
   let cookie = "";
   const call = async (path: string, init: RequestInit & { origin?: string | null; keepCookie?: boolean } = {}) => {
     const headers = new Headers(init.headers);
@@ -104,6 +106,42 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(!res.result?.isError && /Please fix this page|Check/i.test(res.result?.content?.[0]?.text ?? ""), "check_page returns the report and the fix request");
   ok((await (await a.call("/api/me")).json()).usedToday === 1, "one check counts once");
   ok((await a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream" }, body: "{}" })).status === 401, "MCP without a key is refused");
+}
+
+// 5. with a mail provider: the address is confirmed before the first sign-in; password reset works
+{
+  const outbox: Sent[] = [];
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" }, outbox);
+  const up = await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4", name: "v" }) });
+  ok(up.status === 200 && outbox.length === 1 && /确认/.test(outbox[0].subject), "sign-up sends a confirmation email");
+  ok((await a.call("/api/me")).status === 401, "not confirmed yet: no session");
+  const signIn = await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4" }) });
+  ok(signIn.status === 403, `not confirmed yet: sign-in is refused (${signIn.status})`);
+  const link = new URL(outbox[0].text.match(/https?:\/\/\S+/)![0]);
+  const verify = await a.call(link.pathname + link.search, { method: "GET", origin: null });
+  ok(verify.status < 400, `the confirmation link works (${verify.status})`);
+  ok((await a.call("/api/me")).status === 200, "confirmed: signed in");
+  a.signOutLocal();
+
+  const req = await a.call("/api/auth/request-password-reset", { method: "POST", body: JSON.stringify({ email: "v@b.co", redirectTo: "/?view=gate" }) });
+  ok(req.status === 200 && outbox.length >= 2 && /重设密码/.test(outbox.at(-1)!.subject), "password reset sends an email");
+  const r1 = new URL(outbox.at(-1)!.text.match(/https?:\/\/\S+/)![0]);
+  const hop = await a.call(r1.pathname + r1.search, { method: "GET", origin: null, redirect: "manual" });
+  const token = new URL(hop.headers.get("location") ?? "", ORIGIN).searchParams.get("token");
+  ok(!!token, "the reset link hands a token to the page");
+  ok((await a.call("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ newPassword: "new-password-55", token }) })).status === 200, "a new password can be set");
+  ok((await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4" }) })).status === 401, "the old password no longer works");
+  ok((await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "new-password-55" }) })).status === 200, "the new password works");
+  ok((await a.call("/api/auth/request-password-reset", { method: "POST", body: JSON.stringify({ email: "nobody@b.co", redirectTo: "/" }) })).status === 200, "reset for an unknown address answers the same (no account probing)");
+
+  // plans: only the operator can upgrade; the account then gets the pro quota
+  ok((await a.call("/api/admin/plan", { method: "POST", body: JSON.stringify({ email: "v@b.co", plan: "pro" }) })).status === 401, "a signed-in visitor cannot change plans");
+  const op = { headers: { "x-kumi-token": "operator-token-123" } };
+  ok((await a.call("/api/admin/plan", { method: "POST", body: JSON.stringify({ email: "v@b.co", plan: "pro", note: "invoice 1" }), ...op })).status === 200, "the operator upgrades a plan");
+  const me = await (await a.call("/api/me")).json();
+  ok(me.plan === "pro" && me.daily === 100, `pro quota applies (${me.plan}, ${me.daily})`);
+  const st = await (await a.call("/api/admin/stats", op)).json();
+  ok(st.accounts?.users === 1 && st.accounts?.pro === 1, "operator stats count accounts and plans");
 }
 
 if (failed) { console.log(`\n✗ ${failed} 项失败`); process.exit(1); }

@@ -23,6 +23,11 @@ export interface Store {
   listKeys(userId: string): Promise<{ id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[]>;
   deleteKey(userId: string, id: string): Promise<boolean>;
   keyOwner(hash: string): Promise<string | null>;
+  /** accounts: plan per user, and counts for the operator */
+  planOf(userId: string): Promise<string>;
+  setPlan(email: string, plan: string, note: string): Promise<boolean>;
+  accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number }>;
+  usageByDay(prefix: string, days: number): Promise<{ day: string; calls: number; who: number }[]>;
   addJudgment(j: JudgmentRow): Promise<number>;
   listJudgments(limit?: number): Promise<JudgmentRow[]>;
 }
@@ -78,6 +83,19 @@ function makeStore(x: Exec): Store {
       if (r) await x.run("UPDATE api_keys SET last_used_at = ? WHERE key_hash = ?", new Date().toISOString(), hash);
       return r?.user_id ?? null;
     },
+    async planOf(userId) { return (await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", userId))?.plan ?? "free"; },
+    async setPlan(email, plan, note) {
+      const u = await x.first<{ id: string }>('SELECT id FROM "user" WHERE email = ?', email.toLowerCase());
+      if (!u) return false;
+      await x.run("INSERT INTO user_plan (user_id, plan, updated_at, note) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at, note = excluded.note", u.id, plan, new Date().toISOString(), note);
+      return true;
+    },
+    async accountStats() {
+      const n = async (sql: string) => (await x.first<{ n: number }>(sql))?.n ?? 0;
+      return { users: await n('SELECT COUNT(*) AS n FROM "user"'), verified: await n('SELECT COUNT(*) AS n FROM "user" WHERE "emailVerified" = 1'),
+        pro: await n("SELECT COUNT(*) AS n FROM user_plan WHERE plan = 'pro'"), keys: await n("SELECT COUNT(*) AS n FROM api_keys") };
+    },
+    usageByDay: (prefix, days) => x.all("SELECT day, SUM(calls) AS calls, COUNT(*) AS who FROM usage WHERE key_hash LIKE ? AND day >= ? GROUP BY day ORDER BY day DESC", prefix + "%", new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10)),
     usage: (keyHash) => x.all("SELECT day, calls FROM usage WHERE key_hash = ? ORDER BY day DESC LIMIT 31", keyHash),
     async putTaste(json) {
       await x.run("INSERT INTO taste (id, json, updated_at) VALUES ('default', ?, ?) ON CONFLICT(id) DO UPDATE SET json = excluded.json, updated_at = excluded.updated_at", JSON.stringify(json), now());

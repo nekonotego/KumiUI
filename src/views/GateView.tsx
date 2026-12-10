@@ -74,7 +74,7 @@ export function GateView() {
       </p>
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
-      {acct.on && !acct.me ? <SignIn github={acct.github} onDone={acct.reload} /> : (
+      {acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
       <div className="gt-form">
         <div className="gt-row">
           <label htmlFor={ids.url}>网址</label>

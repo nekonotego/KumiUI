@@ -13,6 +13,7 @@
  *   GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET    (optional: "sign in with GitHub")
  */
 import { betterAuth } from "better-auth";
+import { linkMail, type Mailer } from "./email";
 
 type Env = Record<string, string | undefined>;
 /** the two calls we use (Better Auth's own types depend on the exact options and do not widen) */
@@ -23,7 +24,7 @@ export const accountsOn = (env: Env, raw: unknown) => env.KUMI_ACCOUNTS === "1" 
 const cache = new WeakMap<object, Auth>();
 
 /** one Better Auth instance per database handle (Workers create the app per request, the binding is stable) */
-export function getAuth(env: Env, raw: object): Auth {
+export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
   const hit = cache.get(raw);
   if (hit) return hit;
   const origin = env.KUMI_PUBLIC_ORIGIN;
@@ -33,7 +34,17 @@ export function getAuth(env: Env, raw: object): Auth {
     baseURL: origin ?? "http://localhost:8787",
     basePath: "/api/auth",
     trustedOrigins: origin ? [origin] : ["http://localhost:8787"],
-    emailAndPassword: { enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true },
+    // with a real mail provider: confirm the address before the first sign-in, and allow password reset
+    emailAndPassword: {
+      enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true,
+      requireEmailVerification: !!mail?.real,
+      resetPasswordTokenExpiresIn: 60 * 60,
+      ...(mail?.real ? { sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => { await mail.send(linkMail("reset", user.email, url)); } } : {}),
+    },
+    emailVerification: mail?.real ? {
+      sendOnSignUp: true, autoSignInAfterVerification: true, expiresIn: 60 * 60 * 24,
+      sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => { await mail.send(linkMail("verify", user.email, url)); },
+    } : undefined,
     socialProviders: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } } : undefined,
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     // brute force: a few sign-in / sign-up attempts per minute per address

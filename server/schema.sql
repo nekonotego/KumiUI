@@ -62,3 +62,11 @@ CREATE TABLE IF NOT EXISTS api_keys (
   last_used_at TEXT
 );
 CREATE INDEX IF NOT EXISTS api_keys_user ON api_keys(user_id);
+
+-- plan per account (free unless the operator upgrades it: POST /api/admin/plan, behind the access token)
+CREATE TABLE IF NOT EXISTS user_plan (
+  user_id TEXT PRIMARY KEY REFERENCES "user"("id") ON DELETE CASCADE,
+  plan TEXT NOT NULL DEFAULT 'free',   -- free | pro
+  updated_at TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);

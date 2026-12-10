@@ -12,7 +12,7 @@
 .pg-why { display: flex; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
 .pg-pal { display: inline-flex; align-items: center; gap: 6px; font-size: var(--fs-sm); color: var(--text-2); }
 .pg-pal select { width: 170px; }
-.pg-note { color: var(--text-2); font-size: var(--fs-sm); max-width: 70em; margin-bottom: 10px; }
+.pg-note { color: var(--text-2); font-size: var(--fs-sm); max-width: 40em; margin-bottom: 10px; }
 .pg-box { border: var(--hairline); border-radius: var(--radius); background: var(--n-0); max-height: 50vh; overflow: auto; margin-bottom: 10px; }
 .pg-toast { position: fixed; bottom: 16px; left: 50%; transform: translateX(-50%) translateY(20px); opacity: 0; background: var(--n-900); color: var(--n-0); padding: 8px 14px; border-radius: var(--radius); font-size: var(--fs-sm); transition: opacity .2s, transform .2s; pointer-events: none; z-index: 99; }
 .pg-toast[data-on] { opacity: 1; transform: translateX(-50%); }
@@ -491,3 +491,54 @@ code { font-family: var(--font-num); font-size: .95em; background: var(--n-100);
 .gt-fresh { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--c-acc); border-radius: var(--radius); }
 .gt-fresh p { margin: 0; }
 .gt-fresh code, .gt-keys code { font-size: var(--fs-sm); word-break: break-all; }
+
+/* ── product site: 首页 / 价格 / 用法 (lp-*) ── */
+.lp { max-width: 1040px; margin: 0 auto; padding: 0 0 48px; color: var(--text-1); }
+.lp-hero { padding: 40px 0 32px; border-bottom: var(--hairline); }
+.lp-hero h1 { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.25; font-weight: 600; letter-spacing: -0.01em; }
+.lp-hero > p { margin-top: 12px; max-width: 36em; color: var(--text-2); font-size: var(--fs-md); line-height: 1.75; }
+.lp-hero-s { padding: 28px 0 20px; }
+.lp-cta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 20px; }
+.lp-big { height: 40px; padding: 0 16px; font-size: var(--fs-md); }
+.lp-small { margin-top: 12px; color: var(--text-3); font-size: var(--fs-sm); }
+.lp-sec { margin-top: 32px; }
+.lp-sec > h2 { font-size: var(--fs-lg); font-weight: 600; margin-bottom: 12px; }
+.lp-sec > p { max-width: 36em; margin-bottom: 12px; color: var(--text-2); line-height: 1.75; }
+.lp-sec > .k-btn { margin-top: 16px; }
+.lp-alt { padding: 20px; border: var(--hairline); border-radius: var(--radius); background: var(--c-surface); }
+.lp-grid { list-style: none; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 12px; }
+.lp-card { display: flex; flex-direction: column; gap: 4px; padding: 16px; border: var(--hairline); border-radius: var(--radius); background: var(--c-surface); }
+.lp-card b, .lp-steps b { font-size: var(--fs-md); }
+.lp-card span, .lp-steps span { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.7; }
+.lp-steps { list-style: none; counter-reset: s; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 12px; }
+.lp-steps li { counter-increment: s; display: flex; flex-direction: column; gap: 4px; padding: 16px 16px 16px 48px; position: relative; border: var(--hairline); border-radius: var(--radius); }
+.lp-steps li::before { content: counter(s); position: absolute; left: 16px; top: 16px; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: var(--fs-xs); background: var(--c-sec); color: var(--on-sec-1); }
+.lp-list { list-style: disc; padding-left: 20px; display: flex; flex-direction: column; gap: 4px; color: var(--text-2); line-height: 1.7; max-width: 36em; }
+.lp-ol { list-style: decimal; }
+.lp-list b { color: var(--text-1); }
+.lp-price { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; margin-top: 24px; }
+.lp-plan { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: var(--hairline); border-radius: var(--radius); background: var(--c-surface); }
+.lp-plan h2 { font-size: var(--fs-lg); font-weight: 600; }
+.lp-plan .lp-list { flex: 1; }
+.lp-plan > .k-btn { align-self: flex-start; }
+.lp-amt { color: var(--text-2); font-size: var(--fs-sm); }
+.lp-amt b { font-family: var(--font-display); font-size: var(--fs-2xl); color: var(--text-1); margin-right: 4px; }
+.lp-faq { display: grid; grid-template-columns: minmax(0, 14em) minmax(0, 1fr); gap: 8px 24px; max-width: 48em; }
+.lp-faq dt { font-weight: 600; }
+.lp-faq dd { color: var(--text-2); line-height: 1.7; }
+.lp-table { border-collapse: collapse; margin: 12px 0; font-size: var(--fs-sm); }
+.lp-table caption { text-align: left; margin-bottom: 4px; }
+.lp-table th, .lp-table td { text-align: left; padding: 8px 12px; border-bottom: var(--hairline); }
+.lp-table th { color: var(--text-2); font-weight: 600; }
+.lp-code { margin: 12px 0; border: var(--hairline); border-radius: var(--radius); overflow: hidden; max-width: 48em; }
+.lp-code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 12px; font-size: var(--fs-sm); color: var(--text-2); border-bottom: var(--hairline); background: var(--c-surface); }
+.lp-code pre { margin: 0; padding: 12px; overflow-x: auto; font-family: var(--font-num); font-size: var(--fs-sm); line-height: 1.6; background: var(--n-0); }
+.lp-sec code, .lp-hero code { font-family: var(--font-num); font-size: 0.92em; }
+.gt-note { color: var(--text-2); font-size: var(--fs-sm); padding: 8px 12px; border-left: 4px solid var(--c-sec); background: var(--c-surface); }
+@media (max-width: 640px) { .lp-faq { grid-template-columns: 1fr; } .lp-faq dd { margin-bottom: 8px; } }
+.skip-link { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; border-radius: var(--radius); background: var(--n-0); color: var(--text-1); box-shadow: 0 0 0 2px var(--c-acc); }
+.skip-link:focus { top: 8px; }
+@media (max-width: 640px) { .tb-brand, .tb-nav > button, .tb-more > summary { min-height: 44px; } .tb-nav { gap: 8px; } }
+.gt-inline input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
+.gt-row input[type="url"], .gt-row input[type="email"], .gt-row input[type="password"], .gt-row input:not([type]), .gt-row select { min-height: 40px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: var(--radius); font-size: var(--fs-md); }
+.gt-row input[type="file"] { min-height: 40px; }

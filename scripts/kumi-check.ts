@@ -2,7 +2,7 @@
  * One command for every kind of page:
  *   npm run check -- page.spec.json                 a json-render spec (ours or any catalog)
  *   npm run check -- a2ui-messages.json             A2UI 1.0 messages
- *   npm run check -- https://example.com            a live page (Lovable, v0, anything) — needs Python + Playwright
+ *   npm run check -- https://example.com            a live page (Lovable, v0, anything) — needs a local Chrome
  *   npm run check -- ./dist/index.html              a local HTML file
  * Options:
  *   --intent "给老板看的周报"   what the page is for (picks the good-page patterns to compare against)

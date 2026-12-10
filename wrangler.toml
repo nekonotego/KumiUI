@@ -7,6 +7,13 @@ compatibility_flags = ["nodejs_compat"]
 # Browser Run: the hosted browser used by the page check (Workers Paid plan for more than ~10 checks a day)
 browser = { binding = "BROWSER" }
 
+# Email (account confirmation, password reset): Cloudflare Email Service. Turn on only after the sending domain is
+# onboarded (dashboard → Email Service → Onboard Domain), otherwise sign-ups wait for mail that never leaves.
+# Also set MAIL_FROM = "KumiUI <noreply@your-domain>" below. Alternative: a RESEND_API_KEY secret.
+# [[send_email]]
+# name = "EMAIL"
+# allowed_sender_addresses = ["noreply@your-domain"]
+
 # axe-core is injected into the checked page as text
 [[rules]]
 type = "Text"
@@ -17,6 +24,15 @@ fallthrough = true
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+
+[vars]
+# Accounts (sign-up, API keys, remote MCP). Needs the BETTER_AUTH_SECRET secret; without it accounts stay off.
+KUMI_ACCOUNTS = "1"
+KUMI_PUBLIC_ORIGIN = "https://kumiui.REPLACE.workers.dev"
+KUMI_FREE_DAILY = "5"
+KUMI_PRO_DAILY = "100"
+# MAIL_FROM = "KumiUI <noreply@your-domain>"
+# KUMI_PRO_CHECKOUT_URL = "https://buy.stripe.com/..."
 
 [[d1_databases]]
 binding = "DB"

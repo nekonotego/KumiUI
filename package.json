@@ -35,7 +35,8 @@
     "test:personas": "tsx scripts/persona-study.ts --assert",
     "test:fix": "tsx scripts/test/fix.test.mts",
     "test:attack": "tsx scripts/test/attack.test.mts",
-    "test:accounts": "tsx scripts/test/accounts.test.mts"
+    "test:accounts": "tsx scripts/test/accounts.test.mts",
+    "deploy:cf": "node scripts/deploy-cloudflare.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",
