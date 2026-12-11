@@ -651,7 +651,7 @@ export function WeekCalendar({ props }: Ctx<{ title: string; days?: string[] | n
   const cur = sel === null ? null : props.events[sel];
   return (
     <Frame title={props.title} meta={cur ? `${days[cur.day]} ${fmtH(cur.start)}–${fmtH(cur.end)} · ${cur.title}${cur.who ? ` · ${cur.who}` : ""}` : "点一个日程看详情"}>
-      <div className="k-cal k-scroll" tabIndex={0} role="region" aria-label="本周日程">
+      <div className="k-cal k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "本周日程"}（可横向滚动）`}>
         <div className="k-cal-head" style={{ gridTemplateColumns: `44px repeat(${days.length}, minmax(90px, 1fr))` }}>
           <span />
           {days.map((d, i) => (

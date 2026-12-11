@@ -1,5 +1,6 @@
 /**
  * 定制 (studio): the guided path from a generated page to a published one.
+ *   0 方向   three whole directions far apart (arrangement + palette + surface + density), pick one or mix two
  *   1 模板   3–4 rule-made arrangements, each scored, with what changes vs the current one
  *   2 配色   4 palettes rendered on this page, with contrast/fit problems stated
  *   3 功能   components you can add or remove; each shows its consequence before and after you click
@@ -9,6 +10,7 @@
 import { useMemo, useState, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
+import { directionsFor, mix, type Direction } from "../engine/directions";
 import { coach, fixAll } from "../editor/coach";
 import { insert, remove } from "../editor/ops";
 import { defaultProps } from "../editor/defaults";
@@ -26,7 +28,7 @@ import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandIm
 import { encodeShare, shareUrl } from "../lib/share";
 import { lean } from "../lib/api";
 
-const STEPS = ["模板", "配色", "功能", "质检与发布"] as const;
+const STEPS = ["方向", "模板", "配色", "功能", "质检与发布"] as const;
 const EXTRA = ["ChatThread", "AgentRun", "PromptBox", "Checklist", "NotificationCenter", "SlideOver", "WeekCalendar", "FeatureTabs", "Heatmap", "ProgressList", "GoalRing", "LiveFeed", "Ticker", "SortableList", "Inbox", "TabBar", "CommandMenu", "Upload", "ExpandGrid", "PeriodCompare", "Forecast", "Pivot", "Anomalies", "Waterfall", "SlaBoard"];
 
 function Effects({ items, empty }: { items: Effect[]; empty?: string }) {
@@ -59,6 +61,7 @@ export function Studio(p: {
   setMotionLevel: (m: MotionLevel) => void;
   surface: Surface;
   setSurface: (m: Surface) => void;
+  setDensity: (d: "compact" | "comfortable") => void;
   toast: (m: string) => void;
   onEdit: () => void;
   setTaste: (t: Taste) => void;
@@ -81,6 +84,20 @@ export function Studio(p: {
   const [lastFx, setLastFx] = useState<{ title: string; items: Effect[] } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const style = (pal: Palette) => paletteVars(pal) as CSSProperties;
+
+  // 0 方向
+  const dirs = useMemo(() => directionsFor(p.spec, p.intent, p.kind, p.taste, p.palette), [p.spec, p.intent, p.kind, p.taste, p.palette]);
+  const [mixA, setMixA] = useState<Direction["id"]>("steady");
+  const [mixB, setMixB] = useState<Direction["id"]>("distinct");
+  const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
+  const useDirection = (d: Direction) => {
+    if (d.layout.id !== "current") p.onChange(d.layout.spec);
+    p.setPaletteId(d.palette.id);
+    p.setMaterial(d.preset.material); p.setSurface(d.preset.surface); p.setMotionLevel(d.preset.motion);
+    p.setDensity(d.density);
+    setLastFx({ title: `用「${d.name}」`, items: [{ tone: "note", text: d.pitch }, ...d.costs.map((t) => ({ tone: "bad" as const, text: t }))] });
+    setStep(1);
+  };
 
   // 1 模板
   const templates = useMemo(() => {
@@ -156,6 +173,39 @@ export function Studio(p: {
           {step === 0 ? (
             <>
               <header className="st-h">
+                <h2>先挑一个方向</h2>
+                <p>同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。</p>
+              </header>
+              <div className="st-grid st-dirs">
+                {dirs.map((d) => (
+                  <article key={d.id} className="st-card">
+                    <button className="st-thumb" aria-label={`用「${d.name}」这个方向`} onClick={() => useDirection(d)}>
+                      <div inert aria-hidden>
+                        <Thumb spec={d.layout.spec} style={dirLook(d)} density={d.density} width={300} height={200} pageWidth={1100} />
+                      </div>
+                    </button>
+                    <div className="st-card-h"><b>{d.name}</b><span className="st-why">适合：{d.forWhom}</span></div>
+                    <p className="st-why">{d.pitch}</p>
+                    <Effects items={d.costs.map((t) => ({ tone: "bad" as const, text: t }))} empty="没有明显的代价。" />
+                    <button className="k-btn" onClick={() => useDirection(d)}>用这个方向</button>
+                  </article>
+                ))}
+              </div>
+              <div className="st-mix">
+                <label>排法取自
+                  <select value={mixA} onChange={(e) => setMixA(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+                </label>
+                <label>外观取自
+                  <select value={mixB} onChange={(e) => setMixB(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+                </label>
+                <button className="k-btn" onClick={() => useDirection(mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!))}>拼起来用</button>
+              </div>
+            </>
+          ) : null}
+
+          {step === 1 ? (
+            <>
+              <header className="st-h">
                 <h2>选一个布局</h2>
                 <p>都是同一份数据按规则排出来的。分数是检查器打的，下面写的是换过去会发生什么。</p>
               </header>
@@ -189,7 +239,7 @@ export function Studio(p: {
             </>
           ) : null}
 
-          {step === 1 ? (
+          {step === 2 ? (
             <>
               <header className="st-h">
                 <h2>选一套配色</h2>
@@ -331,7 +381,7 @@ export function Studio(p: {
             </>
           ) : null}
 
-          {step === 2 ? (
+          {step === 3 ? (
             <div className="st-feat">
               <div>
                 <header className="st-h">
@@ -367,7 +417,7 @@ export function Studio(p: {
             </div>
           ) : null}
 
-          {step === 3 ? (
+          {step === 4 ? (
             <div className="st-pub">
               <div>
                 <header className="st-h">

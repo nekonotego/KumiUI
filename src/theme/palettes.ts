@@ -212,7 +212,11 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--secondary": s.tint,
     "--secondary-foreground": d.ink,
     "--muted": mix(6),
-    "--muted-foreground": textRoles(p).t3,
+    // borrowed components put paragraphs (alert descriptions) in muted-foreground: that is reading text, so t2
+    "--muted-foreground": textRoles(p).t2,
+    // text on status fills (count badges): white on the darker status colors of light palettes, the page ink on the
+    // lighter ones dark palettes use
+    "--on-status": contrast("#ffffff", m.neg) >= 4.5 ? "#ffffff" : contrast(d.bg, m.neg) >= contrast(d.ink, m.neg) ? d.bg : d.ink,
     "--accent": mix(6),
     "--accent-foreground": d.ink,
     "--destructive": m.neg,

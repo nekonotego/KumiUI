@@ -144,7 +144,7 @@ code { font-family: var(--font-num); font-size: .95em; background: var(--n-100);
 .gl-nav button:hover { background: var(--n-100); }
 .gl-nav button[aria-current] { background: var(--n-100); color: var(--n-900); font-weight: 600; }
 .gl-nav .num { color: var(--text-3); font-size: var(--fs-xs); }
-.gl-main { padding: 16px 24px 48px; display: grid; grid-template-columns: repeat(auto-fill, minmax(440px, 1fr)); gap: 18px; align-content: start; }
+.gl-main { padding: 16px 24px 48px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(440px, 100%), 1fr)); gap: 18px; align-content: start; }
 .gl-card { border: var(--hairline); border-radius: calc(var(--radius) + 1px); background: var(--n-0); display: flex; flex-direction: column; min-width: 0; }
 .gl-card.wide { grid-column: 1 / -1; }
 .gl-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 12px 14px 6px; }
@@ -542,3 +542,9 @@ code { font-family: var(--font-num); font-size: .95em; background: var(--n-100);
 .gt-inline input[type="checkbox"] { width: 24px; height: 24px; margin: 0; }
 .gt-row input[type="url"], .gt-row input[type="email"], .gt-row input[type="password"], .gt-row input:not([type]), .gt-row select { min-height: 40px; padding: 0 12px; border: 1px solid var(--n-300); border-radius: var(--radius); font-size: var(--fs-md); }
 .gt-row input[type="file"] { min-height: 40px; }
+.st-mix { display: flex; flex-wrap: wrap; align-items: end; gap: 12px; margin-top: 16px; padding: 12px; border: var(--hairline); border-radius: var(--radius); }
+.st-mix label { display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.st-mix select { min-height: 40px; padding: 0 8px; border: 1px solid var(--n-300); border-radius: var(--radius); font-size: var(--fs-md); }
+.st-dirs .st-card > .k-btn { align-self: flex-start; margin-top: 4px; }
+/* gallery on a phone: the group list goes above the components instead of beside them */
+@media (max-width: 760px) { .gl { grid-template-columns: 1fr; } .gl-nav { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: var(--hairline); } .gl-main { padding: 16px 12px 48px; } }

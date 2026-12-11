@@ -25,6 +25,7 @@ export function LineChart({ props }: { props: Props }) {
     const groups = new Map<string, typeof rows>();
     rows.forEach((r) => {
       const k = bucketKey(String(r[props.x]), bucket);
+      if (!k) return;
       groups.set(k, [...(groups.get(k) ?? []), r]);
     });
     const keys = [...groups.keys()].sort();

@@ -50,8 +50,9 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
 
   return (
     <div className="gl">
+      <h1 className="k-sr">组件</h1>
       <aside className="gl-nav">
-        <input className="k-search" style={{ width: "100%" }} placeholder="搜组件或用途" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="k-search" style={{ width: "100%" }} aria-label="搜组件或用途" placeholder="搜组件或用途" value={q} onChange={(e) => setQ(e.target.value)} />
         {GROUPS.filter(([g]) => counts[g]).map(([g, label]) => (
           <button key={g} aria-current={!q && group === g ? "page" : undefined} onClick={() => (setGroup(g), setQ(""))}>
             <span>{label}</span>

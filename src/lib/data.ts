@@ -110,7 +110,13 @@ export function aggregate(rows: Row[], field: string | null | undefined, agg: Ag
   }
 }
 
+export const isDateLike = (v: unknown): boolean => (typeof v === "string" && v.trim() !== "" ? !Number.isNaN(Date.parse(v.replace(" ", "T"))) : false);
+/** text for a cell value: missing values become "—", never "null" / "undefined" */
+export const txt = (v: unknown, empty = "—"): string => (v == null || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? empty : String(v));
+
+/** "" for a missing or unparseable date: callers skip those rows instead of plotting "null" or throwing */
 export function bucketKey(date: string, bucket: "day" | "week" | "month" | "none"): string {
+  if (!isDateLike(date)) return "";
   if (bucket === "month") return date.slice(0, 7);
   if (bucket === "week") {
     const d = new Date(date.slice(0, 10) + "T00:00:00Z");

@@ -3,7 +3,7 @@
  * every movement answers an input (drag, hover, click, key) or a real data change (Ticker, LiveFeed);
  * springs settle without bounce; transform/opacity only; prefers-reduced-motion respected by MotionRoot.
  */
-import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from "react";
 import { AnimatePresence, LayoutGroup, Reorder, animate, motion, useDragControls, useMotionValue, useSpring, useTransform, type MotionValue } from "motion/react";
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
@@ -506,6 +506,7 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
     const n = list[i + 1] ?? list[i - 1];
     if (n) open(n.id);
   };
+  const paneId = useId();
   return (
     <Frame title={props.title} meta={`${list.filter((m) => !read.has(m.id)).length} 封未读 · J/K 上下 · E 归档`} flush>
       <div className="k-inbox" tabIndex={0} onKeyDown={(e) => (e.key === "j" ? move(1) : e.key === "k" ? move(-1) : e.key === "e" ? archive() : null)}>
@@ -514,7 +515,7 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
             <AnimatePresence initial={false}>
               {list.map((m) => (
                 <motion.li key={m.id} layout exit={{ opacity: 0, x: -40, transition: { duration: 0.2 } }} transition={SPRING}>
-                  <button onClick={() => open(m.id)} data-on={m.id === cur?.id || undefined} data-unread={!read.has(m.id) || undefined}>
+                  <button onClick={() => open(m.id)} aria-controls={paneId} aria-current={m.id === cur?.id ? "true" : undefined} data-on={m.id === cur?.id || undefined} data-unread={!read.has(m.id) || undefined}>
                     {m.id === cur?.id ? <motion.span layoutId="inbox-sel" className="k-inbox-sel" transition={SPRING} /> : null}
                     <span className="k-inbox-top">
                       <b>{m.from}</b>
@@ -528,7 +529,7 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
             </AnimatePresence>
           </LayoutGroup>
         </ul>
-        <div className="k-inbox-detail">
+        <div className="k-inbox-detail" id={paneId} aria-live="polite">
           <AnimatePresence mode="wait" initial={false}>
             {cur ? (
               <motion.article key={cur.id} initial={{ opacity: 0, x: 12 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -8 }} transition={{ duration: 0.18 }}>

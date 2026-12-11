@@ -285,6 +285,18 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
           ],
           cta: "选这个方案",
         }),
+        b.el("CompareTable", {
+          title: "三档差在哪",
+          options: [{ name: "开源" }, { name: "团队", note: "多数团队" }, { name: "企业" }],
+          rows: [
+            { feature: "检查页面（规则、无障碍、交互）", values: [true, true, true] },
+            { feature: "按团队判断校准的评审", values: [false, true, true] },
+            { feature: "共享设计规范和回归基线", values: [false, true, true] },
+            { feature: "私有部署", values: [true, false, true] },
+            { feature: "审计日志", values: [false, false, true] },
+          ],
+          highlight: 1,
+        }),
       ]),
     );
     kids.push(
@@ -735,4 +747,27 @@ export const schedule: Recipe<{}> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding];
+
+// ───────────────────────── 表单页：报名 / 联系 / 申请 ─────────────────────────
+export const formPage: Recipe<Record<string, never>> = {
+  id: "form",
+  label: "表单",
+  icon: "edit",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(报名|联系我们|表单|问卷|申请|注册页|留言|反馈表|signup|sign-up|contact|form|survey|apply|申し込み|お問い合わせ|アンケート)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const survey = /(问卷|调查|survey|アンケート|反馈)/i.test(intent);
+    const fields = survey
+      ? [{ label: "你主要用它做什么", kind: "radio", options: ["日常工作", "偶尔查一下", "还在试用"], required: true }, { label: "满意程度（1–10）", kind: "number", min: 1, max: 10, required: true }, { label: "最想改进的一点", kind: "textarea", hint: "一两句话就够" }, { label: "可以联系我追问", kind: "checkbox" }, { label: "邮箱", kind: "email", hint: "只在勾选上面一项时需要" }]
+      : [{ label: "称呼", required: true }, { label: "邮箱", kind: "email", required: true }, { label: "公司或团队" }, { label: "想聊什么", kind: "select", options: ["了解产品", "报价", "技术支持", "合作"], required: true }, { label: "详细说明", kind: "textarea" }, { label: "同意按隐私政策处理这些信息", kind: "checkbox", required: true }];
+    const form = b.el("Form", { title: survey ? "使用反馈" : "联系我们", description: survey ? "大约 2 分钟。" : "工作日 24 小时内回复。", fields, submit: survey ? "提交反馈" : "发送", success: survey ? "收到了，谢谢。" : "收到了，我们会尽快回复。" });
+    const side = b.el("KeyValue", { title: survey ? "关于这份问卷" : "其他联系方式", items: survey ? [{ label: "用途", value: "只用于改进产品" }, { label: "匿名", value: "不留邮箱就是匿名" }] : [{ label: "邮箱", value: "hello@example.com" }, { label: "回复时间", value: "工作日 24 小时内" }] });
+    return b.el("Page", { title: survey ? "使用反馈" : "联系我们" }, [b.row([8, form], [4, side])]);
+  },
+};
+
+export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage];

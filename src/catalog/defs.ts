@@ -211,6 +211,32 @@ const own = {
     meta: { group: "detail", useWhen: "a handful of fixed facts", avoidWhen: "numbers that should be computed from data", span: { min: 3, ideal: 4 } },
   },
 
+  Form: {
+    props: z.object({
+      title: z.string(), description: z.string().nullish(),
+      fields: z.array(z.object({ label: z.string(), name: z.string().nullish(), kind: z.enum(["text", "email", "number", "textarea", "select", "radio", "checkbox", "date", "tel"]).nullish(), required: z.boolean().nullish(), hint: z.string().nullish(), options: z.array(z.string()).max(12).nullish(), min: z.number().nullish(), max: z.number().nullish(), placeholder: z.string().nullish() })).min(1).max(12),
+      submit: z.string().nullish(), success: z.string().nullish(),
+      action: z.string().regex(/^[\w-]+\/[\w-]+$/).nullish().describe("<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"),
+    }),
+    description: "Inline form that validates on submit: an error summary that takes focus and links to each field, the message next to the field, a success state, and a retry that keeps what was typed.",
+    meta: { group: "control", useWhen: "sign-up, contact, booking, settings that need several fields at once", avoidWhen: "one or two fields (use Input/Switch in a Panel); create/edit without leaving a list (use SlideOver)", span: { min: 4, ideal: 6 } },
+  },
+  Breadcrumb: {
+    props: z.object({ items: z.array(z.string()).min(2).max(5) }),
+    description: "Where this page sits (top level → … → this page). The last item is the current page.",
+    meta: { group: "layout", useWhen: "detail pages two or more levels deep", avoidWhen: "top-level pages; marketing pages", span: { min: 6, ideal: 12 } },
+  },
+  CompareTable: {
+    props: z.object({
+      title: z.string(),
+      options: z.array(z.object({ name: z.string(), note: z.string().nullish() })).min(2).max(4),
+      rows: z.array(z.object({ feature: z.string(), values: z.array(z.union([z.string(), z.boolean(), z.null()])) })).min(2).max(16),
+      highlight: z.number().int().nullish().describe("index of the option to mark as recommended"),
+    }),
+    description: "Options × features as a real table (row and column headers), scrolls sideways inside its own region on a phone.",
+    meta: { group: "site", useWhen: "comparing plans or products on several features", avoidWhen: "one option; prices only (use PlanPicker)", span: { min: 8, ideal: 12 } },
+  },
+
   // ───────── interaction (motion) ─────────
   Upload: {
     props: z.object({ title: z.string(), label: z.string().nullish(), accept: z.string().nullish(), maxSizeMB: z.number().nullish(), multiple: z.boolean().nullish(), hint: z.string().nullish() }),

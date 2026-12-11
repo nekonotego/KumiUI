@@ -82,7 +82,7 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
 /* ───────── recommendation: rules first, then the person's own past verdicts ───────── */
 export interface StylePreset { id: string; name: string; material: Material; surface: Surface; motion: MotionLevel; why: string }
 
-const PRESETS: StylePreset[] = [
+export const PRESETS: StylePreset[] = [
   { id: "tool", name: "清爽工具", material: "solid", surface: "flat", motion: "quiet", why: "数字和表格最清楚，天天用不累" },
   { id: "report", name: "纸感报表", material: "solid", surface: "paper", motion: "quiet", why: "像打印的报表，适合财务和周报" },
   { id: "app", name: "柔和应用", material: "frosted", surface: "soft", motion: "standard", why: "像手机应用，适合 AI 助手和面向普通用户的界面" },

@@ -121,7 +121,7 @@
   --secondary: var(--n-100);
   --secondary-foreground: var(--n-800);
   --muted: var(--n-100);
-  --muted-foreground: var(--text-3);
+  --muted-foreground: var(--text-2); /* borrowed components put paragraphs here: reading text, not a caption */
   --accent: var(--n-100);
   --accent-foreground: var(--n-900);
   --destructive: var(--neg);

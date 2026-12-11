@@ -1,6 +1,6 @@
 import { Fragment, useMemo, useState } from "react";
 import { useStateBinding } from "@json-render/react";
-import { aggregate, fmt, matchWhere, type Agg, type Format, type Where } from "../lib/data";
+import { aggregate, fmt, isDateLike, matchWhere, txt, type Agg, type Format, type Where } from "../lib/data";
 import { Empty, Frame, useRows } from "./shared";
 import { AnimatedNumber } from "./motion";
 import { metricById, metricForLabel } from "../engine/metrics";
@@ -113,7 +113,7 @@ export function BarList({
   const items = useMemo(() => {
     const groups = new Map<string, typeof rows>();
     rows.filter((r) => matchWhere(r, props.where)).forEach((r) => {
-      const k = String(r[props.category] ?? "其他");
+      const k = txt(r[props.category], "其他");
       groups.set(k, [...(groups.get(k) ?? []), r]);
     });
     const list = [...groups].map(([k, rs]) => {
@@ -156,6 +156,7 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
   const { years, cell, yearTotal, maxAbs } = useMemo(() => {
     const by = new Map<string, typeof rows>();
     rows.forEach((r) => {
+      if (!isDateLike(r[props.date])) return;
       const k = String(r[props.date]).slice(0, 7);
       by.set(k, [...(by.get(k) ?? []), r]);
     });
@@ -181,7 +182,7 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
   return (
     <Frame title={props.title} meta={props.format === "percent" ? "单位 %" : undefined} flush>
       {years.length ? (
-        <div className="k-scroll" tabIndex={0} role="region" aria-label="表格，可横向滚动">
+        <div className="k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "月度格子"}（可横向滚动）`}>
           <table className="k-table k-grid">
             <thead>
               <tr>
@@ -222,7 +223,7 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
 export function Timeline({ props }: Ctx<{ title: string; source: string; date: string; label: string; detail?: string | null; actor?: string | null; limit?: number | null }>) {
   const { rows } = useRows(props.source);
   const [limit, setLimit] = useState(props.limit ?? 8);
-  const sorted = useMemo(() => [...rows].sort((a, b) => String(b[props.date]).localeCompare(String(a[props.date]))), [rows, props.date]);
+  const sorted = useMemo(() => rows.filter((r) => isDateLike(r[props.date])).sort((a, b) => String(b[props.date]).localeCompare(String(a[props.date]))), [rows, props.date]);
   const shown = sorted.slice(0, limit);
   const days: [string, typeof rows][] = [];
   shown.forEach((r) => {
@@ -241,7 +242,7 @@ export function Timeline({ props }: Ctx<{ title: string; source: string; date: s
               {rs.map((r, i) => (
                 <div className="k-tl-item" key={i}>
                   <div>
-                    <div>{String(r[props.label] ?? "")}</div>
+                    <div>{txt(r[props.label])}</div>
                     {props.detail || props.actor ? (
                       <div className="k-tl-detail">{[props.detail && r[props.detail], props.actor && r[props.actor]].filter(Boolean).join(" · ")}</div>
                     ) : null}
@@ -335,7 +336,8 @@ export function ProgressList({ props }: Ctx<{ title: string; source: string; lab
   const items = useMemo(
     () =>
       rows
-        .map((r) => ({ label: String(r[props.label]), v: Number(r[props.value]) || 0, t: Number(r[props.target]) || 0, s: props.status ? String(r[props.status]) : "" }))
+        .filter((r) => r[props.label] != null && r[props.target] != null)
+        .map((r, i) => ({ key: `${String(r[props.label])}-${i}`, label: txt(r[props.label]), v: Number(r[props.value]) || 0, t: Number(r[props.target]) || 0, s: props.status ? txt(r[props.status], "") : "" }))
         .sort((a, b) => a.v / (a.t || 1) - b.v / (b.t || 1))
         .slice(0, props.limit ?? 8),
     [rows, props],
@@ -348,7 +350,7 @@ export function ProgressList({ props }: Ctx<{ title: string; source: string; lab
             const pct = it.t ? Math.min(1, it.v / (it.t * 2)) : 0; // target sits at the middle line
             const low = it.v < it.t;
             return (
-              <li key={it.label}>
+              <li key={it.key}>
                 <span className="k-prog-l">{it.label}</span>
                 <span className="k-prog-bar" aria-hidden>
                   <span style={{ width: `${pct * 100}%`, background: low ? "var(--neg)" : "var(--c-sec)" }} />

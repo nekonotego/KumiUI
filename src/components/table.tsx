@@ -55,7 +55,7 @@ export function DataTable({ props }: { props: Props }) {
     <Frame title={props.title} meta={`${rows.length} 条`} flush>
       {rows.length ? (
         <>
-          <div className="k-scroll" tabIndex={0} role="region" aria-label="表格，可横向滚动">
+          <div className="k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "明细表"}（可横向滚动）`}>
             <table className="k-table">
               <thead>
                 {table.getHeaderGroups().map((hg) => (

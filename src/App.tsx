@@ -376,6 +376,7 @@ export function App() {
           setMotionLevel={setMotionLevel}
           surface={surface}
           setSurface={setSurface}
+          setDensity={setDensity}
           toast={toast}
           onEdit={() => setView("edit")}
           setTaste={setTaste}

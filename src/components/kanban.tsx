@@ -1,5 +1,6 @@
 import { useMemo } from "react";
 import { aggregate, fmt, type Format } from "../lib/data";
+import { txt } from "../lib/data";
 import { Frame, useRows } from "./shared";
 
 type Props = { title: string; source: string; stage: string; stages?: string[] | null; cardTitle: string; cardMeta?: string[] | null; value?: string | null; format?: Format | null; currency?: string | null };
@@ -7,9 +8,10 @@ type Props = { title: string; source: string; stage: string; stages?: string[] |
 export function Kanban({ props }: { props: Props }) {
   const { rows } = useRows(props.source);
   const cols = useMemo(() => {
-    const order = props.stages ?? [...new Set(rows.map((r) => String(r[props.stage])))];
+    // rows without a stage go to their own column at the end instead of a column called "null"
+    const order = props.stages ?? [...new Set(rows.map((r) => txt(r[props.stage], "未分类")))];
     return order.map((s) => {
-      const items = rows.filter((r) => String(r[props.stage]) === s);
+      const items = rows.filter((r) => txt(r[props.stage], "未分类") === s);
       return { s, items, total: props.value ? aggregate(items, props.value, "sum") : NaN };
     });
   }, [rows, props]);
@@ -28,7 +30,7 @@ export function Kanban({ props }: { props: Props }) {
             </div>
             {c.items.slice(0, 6).map((r, i) => (
               <div className="k-card" key={i}>
-                <div className="k-card-title">{String(r[props.cardTitle] ?? "")}</div>
+                <div className="k-card-title">{txt(r[props.cardTitle])}</div>
                 <div className="k-card-meta">
                   <span>{(props.cardMeta ?? []).map((m) => r[m]).filter(Boolean).join(" · ")}</span>
                   {props.value ? <span className="num">{fmt(r[props.value], props.format ?? "currency", props.currency ?? undefined)}</span> : null}

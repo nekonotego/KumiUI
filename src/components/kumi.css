@@ -12,7 +12,7 @@
 @container kumi (max-width: 860px) { .k-shell { grid-template-columns: 1fr; } .k-side { position: static; height: auto; border-right: 0; border-bottom: var(--hairline); } .k-nav { display: flex; gap: 4px; flex-wrap: wrap; } .k-nav button { width: auto; } }
 
 /* ── page ── */
-.k-page { display: flex; flex-direction: column; gap: var(--gap); padding-bottom: var(--sp-8); }
+.k-page { display: flex; flex-direction: column; gap: var(--gap); padding-bottom: var(--sp-8); overflow-x: clip; /* the sticky filter row paints a full-bleed band with a pseudo-element; clip keeps it from adding a sideways scroll (clip, unlike hidden, keeps position: sticky working) */ }
 .k-page-body { padding: 0 var(--sp-6); max-width: 1320px; width: 100%; display: flex; flex-direction: column; gap: var(--gap); }
 /* the 30%: a structural band behind the page header */
 .k-page-band { background: var(--c-sec); color: var(--on-sec-1); padding: var(--sp-6) var(--sp-6) var(--sp-5); }
@@ -87,7 +87,8 @@
 .k-grid td.cell { text-align: right; padding: 0 8px; }
 .k-grid th { padding: 0 8px; text-align: right; }
 .k-grid th:first-child, .k-grid td:first-child { text-align: left; padding-left: var(--pad); }
-.k-scroll { overflow-x: auto; }
+/* position: relative so screen-reader-only text inside cells is clipped by the scroller instead of widening the page */
+.k-scroll { overflow-x: auto; position: relative; }
 
 /* ── kanban ── */
 .k-kanban { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(168px, 1fr); gap: var(--sp-3); overflow-x: auto; }
@@ -141,7 +142,7 @@
 .k-file-fill[data-done] { background: var(--pos); }
 
 /* tab bar */
-.k-tabbar { display: flex; gap: 2px; border-bottom: var(--hairline); }
+.k-tabbar { display: flex; gap: 2px; border-bottom: var(--hairline); overflow-x: auto; scrollbar-width: thin; }
 .k-tab { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 8px 12px 12px; color: var(--text-3); font-size: var(--fs-md); }
 .k-tab[aria-selected="true"] { color: var(--text-1); font-weight: 500; }
 .k-tab:hover { color: var(--text-1); }
@@ -152,7 +153,8 @@
 .k-tabbar.bottom .k-tab-ind { top: -1px; bottom: auto; }
 
 /* cover flow */
-.k-coverflow { outline: none; }
+.k-coverflow { outline: none; contain: paint; /* side covers are 3D-transformed out to the edges; paint containment keeps them from widening the page (plain overflow clipping does not catch preserve-3d children) */ }
+.k-coverflow:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 4px; border-radius: var(--radius); }
 .k-cf-stage { position: relative; height: 230px; display: flex; align-items: center; justify-content: center; perspective: 1000px; cursor: grab; touch-action: pan-y; }
 .k-cf-stage:active { cursor: grabbing; }
 .k-cf-item { position: absolute; width: 190px; height: 190px; border-radius: var(--radius); overflow: hidden; background: var(--c-sec); color: var(--on-sec-1); border: 1px solid color-mix(in oklab, var(--c-ink) 12%, transparent); transform-style: preserve-3d; }
@@ -356,6 +358,7 @@
 
 /* SwipeDeck */
 .k-deck { outline: none; display: flex; flex-direction: column; gap: 16px; }
+.k-deck:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 4px; border-radius: var(--radius); }
 .k-deck-stage { position: relative; height: 300px; display: grid; place-items: center; }
 .k-deck-card { position: absolute; width: min(280px, 90%); background: var(--c-surface); border: 1px solid var(--n-200); border-radius: calc(var(--radius) + 4px); overflow: hidden; cursor: grab; touch-action: pan-y; box-shadow: 0 10px 30px -18px rgb(0 0 0 / .4); }
 .k-deck-card:active { cursor: grabbing; }
@@ -385,11 +388,13 @@
 
 /* Dock */
 .k-dock-wrap { display: flex; justify-content: center; padding: 36px 0 8px; }
-.k-dock { display: flex; align-items: flex-end; gap: 8px; height: 64px; padding: 0 12px 8px; border-radius: 16px; background: color-mix(in oklab, var(--c-sec) 92%, transparent); border: 1px solid color-mix(in oklab, var(--c-ink) 10%, transparent); }
+.k-dock { display: flex; align-items: flex-end; gap: 8px; height: 64px; max-width: 100%; padding: 0 12px 8px; border-radius: 16px; background: color-mix(in oklab, var(--c-sec) 92%, transparent); border: 1px solid color-mix(in oklab, var(--c-ink) 10%, transparent); }
 .k-dock-item { position: relative; display: grid; place-items: center; border-radius: 12px; background: var(--c-surface); color: var(--text-1); flex-shrink: 0; }
 .k-dock-item[data-on] { color: var(--text-accent); }
 .k-dock-badge { position: absolute; top: -4px; right: -4px; min-width: 16px; height: 16px; padding: 0 4px; border-radius: 8px; background: var(--neg); color: var(--on-status); font-size: var(--fs-xs); line-height: 16px; }
 .k-dock-tip { position: absolute; bottom: calc(100% + 8px); left: 50%; white-space: nowrap; font-size: var(--fs-xs); padding: 4px 8px; border-radius: 4px; background: var(--c-ink); color: var(--inv-1); pointer-events: none; }
+/* on a phone the icons shrink to fit instead of pushing the page sideways (no scrolling: it would clip the hover tips) */
+@media (max-width: 600px) { .k-dock { gap: 4px; padding: 0 8px 8px; } .k-dock-item { flex-shrink: 1; min-width: 0; } }
 .k-dock-dot { position: absolute; bottom: -6px; width: 4px; height: 4px; border-radius: 50%; background: var(--c-sec-ink, var(--c-surface)); }
 
 /* Ticker */
@@ -481,8 +486,10 @@
 .k-stat-delta[data-inverse][data-dir="down"] { color: var(--pos); }
 /* metric definition hint */
 .k-def { position: relative; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 4px; border-radius: 50%; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); border: 1px solid var(--n-300); cursor: help; vertical-align: 1px; }
-.k-def > span { position: absolute; left: -8px; bottom: calc(100% + 8px); transform: translateY(4px); width: max-content; max-width: 240px; padding: 8px 12px; border-radius: 6px; background: var(--c-ink); color: var(--inv-1); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20; white-space: normal; }
-.k-def:hover > span, .k-def:focus-visible > span { opacity: 1; transform: none; }
+.k-def > span { display: none; position: absolute; left: -8px; bottom: calc(100% + 8px); transform: translateY(4px); width: max-content; max-width: min(240px, 70vw); padding: 8px 12px; border-radius: 6px; background: var(--c-ink); color: var(--inv-1); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20; white-space: normal; }
+.k-def:hover > span, .k-def:focus-visible > span { display: block; opacity: 1; transform: none; }
+/* the definition tip stays inside the screen when the "?" sits near the right edge */
+.k-stat:last-child .k-def > span { left: auto; right: -8px; }
 
 .k-scroll:focus-visible, .k-kanban:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 .k-sort-handle:focus-visible { outline: 2px solid var(--c-acc); border-radius: 3px; }
@@ -567,6 +574,9 @@
 @container kumi (max-width: 760px) { .k-ft-grid { grid-template-columns: 1fr; } .k-ft-list { flex-direction: row; overflow-x: auto; } .k-ft-tab span { display: none; } }
 
 /* sticky story */
+/* the active step nudges right and the visual is absolutely placed: clip (not hidden, so position: sticky still works) keeps either from adding a sideways scroll */
+.k-story { overflow-x: clip; }
+@media (prefers-reduced-motion: reduce) { .k-story-step, .k-story-step[data-on] { transform: none; transition: none; } }
 .k-story-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; }
 .k-story-step { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; gap: 8px; transition: color .3s, transform .3s; transform: translateX(0); }
 .k-story-step:not([data-on]) h3, .k-story-step:not([data-on]) .k-story-n { color: var(--text-2); }
@@ -593,10 +603,11 @@
 .k-side[data-mini] .k-side-tog { margin-left: 0; }
 .k-side-sec { display: flex; flex-direction: column; gap: 2px; }
 .k-side-st { font-size: var(--fs-xs); opacity: .7; padding: 8px 12px 4px; }
-.k-side-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; color: inherit; opacity: .8; }
+/* dim with color, not opacity: opacity also fades the count badge below 4.5:1 */
+.k-side-item { position: relative; display: flex; align-items: center; gap: 12px; padding: 8px 12px; border-radius: 8px; color: var(--on-sec-2); }
 .k-side-item > * { position: relative; }
-.k-side-item:hover { opacity: 1; background: color-mix(in oklab, var(--c-sec-ink) 8%, transparent); }
-.k-side-item[aria-current] { opacity: 1; font-weight: 500; }
+.k-side-item:hover { color: var(--on-sec-1); background: color-mix(in oklab, var(--c-sec-ink) 8%, transparent); }
+.k-side-item[aria-current] { color: var(--on-sec-1); font-weight: 500; }
 .k-side-ind { position: absolute !important; inset: 0; border-radius: 8px; background: color-mix(in oklab, var(--c-sec-ink) 14%, transparent); }
 .k-side-badge { margin-left: auto; font-size: var(--fs-xs); padding: 0 8px; border-radius: 9px; background: var(--c-acc); color: var(--c-acc-ink); }
 .k-side-user { margin-top: auto; display: flex; align-items: center; gap: 8px; padding: 8px 8px; border-top: 1px solid color-mix(in oklab, var(--c-sec-ink) 15%, transparent); font-size: var(--fs-sm); }
@@ -706,7 +717,9 @@
 .k-evid li { display: flex; flex-direction: column; gap: 8px; padding-top: var(--sp-4); border-top: 2px solid var(--c-acc); }
 .k-evid li b { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1; font-weight: 600; letter-spacing: -0.02em; }
 .k-evid li span { line-height: 1.6; max-width: 26em; }
-.k-evid li small { color: var(--on-sec-2); font-size: var(--fs-sm); }
+.k-evid li small { color: var(--text-2); font-size: var(--fs-sm); }
+/* on a secondary band the source line uses the band's own text role; elsewhere the page's (it used to assume a band) */
+.k-band .k-evid li small { color: var(--on-sec-2); }
 .k-evid li small a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
 
 /* ── card surface (src/theme/surface.ts SURFACES) ── */
@@ -722,3 +735,66 @@
 .k-cmdsnip code { font-family: var(--font-mono, ui-monospace, monospace); font-size: var(--fs-sm); white-space: pre-wrap; word-break: break-all; color: var(--inv-1); background: none; }
 .k-cmdsnip .k-iconbtn { color: var(--inv-2); }
 .k-cmdsnip small { grid-column: 2 / -1; color: var(--inv-2); font-size: var(--fs-sm); }
+
+/* ── Form ── */
+.k-form { display: flex; flex-direction: column; gap: 16px; max-width: 40em; }
+.k-form-desc { color: var(--text-2); font-size: var(--fs-sm); margin-bottom: 12px; max-width: 40em; }
+.k-form-f { display: flex; flex-direction: column; gap: 4px; border: 0; padding: 0; margin: 0; min-width: 0; }
+.k-form-f > label, .k-form-f legend { font-size: var(--fs-sm); color: var(--text-1); font-weight: 600; padding: 0; }
+.k-form-req { color: var(--text-2); font-weight: 400; }
+.k-form-f input:not([type="checkbox"]):not([type="radio"]), .k-form-f select, .k-form-f textarea { min-height: 40px; padding: 8px 12px; border: 1px solid var(--n-300); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; font-size: var(--fs-md); width: 100%; }
+.k-form-f textarea { resize: vertical; }
+.k-form-f [aria-invalid="true"] { border-color: var(--neg); box-shadow: 0 0 0 1px var(--neg); }
+.k-form-f small { color: var(--text-2); font-size: var(--fs-sm); }
+.k-form-f .k-form-err, .k-form .k-form-err { color: var(--neg); font-size: var(--fs-sm); }
+.k-form-opt, .k-form-check > label { display: flex; align-items: center; gap: 8px; min-height: 32px; font-size: var(--fs-md); color: var(--text-1); font-weight: 400; }
+.k-form-opt input, .k-form-check input { width: 20px; height: 20px; margin: 0; accent-color: var(--c-acc); }
+.k-form-sum { padding: 12px 16px; border: 2px solid var(--neg); border-radius: var(--radius); color: var(--text-1); }
+.k-form-sum:focus { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.k-form-sum ul { margin: 4px 0 0; padding-left: 20px; }
+.k-form-sum a { color: var(--text-1); text-decoration: underline; }
+.k-form-foot { display: flex; gap: 8px; }
+.k-form-done { display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 16px; border: var(--hairline); border-radius: var(--radius); }
+/* ── Breadcrumb ── */
+.k-crumb ol { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+.k-crumb li:not(:last-child)::after { content: "/"; margin-left: 4px; color: var(--text-3); }
+.k-crumb [aria-current] { color: var(--text-1); font-weight: 600; }
+/* ── CompareTable ── */
+.k-cmpt-wrap { overflow-x: auto; position: relative; }
+.k-cmpt-wrap:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.k-cmpt { border-collapse: collapse; width: 100%; min-width: 480px; font-size: var(--fs-sm); }
+.k-cmpt th, .k-cmpt td { padding: 8px 12px; border-bottom: var(--hairline); text-align: left; color: var(--text-1); }
+.k-cmpt thead th { font-weight: 600; vertical-align: bottom; }
+.k-cmpt thead th small { display: block; font-weight: 400; color: var(--text-2); font-size: var(--fs-xs); }
+.k-cmpt tbody th { font-weight: 400; color: var(--text-2); position: sticky; left: 0; background: var(--c-surface); }
+.k-cmpt [data-on] { background: var(--c-acc-weak); }
+/* long unbroken text (URLs, order numbers, SKUs, e-mail addresses) wraps instead of pushing the page sideways */
+.k-theme { overflow-wrap: anywhere; }
+.k-theme .num, .k-theme code, .k-theme pre, .k-theme kbd { overflow-wrap: normal; }
+.k-broken { padding: 12px 16px; border: 1px dashed var(--n-300); border-radius: var(--radius); color: var(--text-2); font-size: var(--fs-sm); }
+/* ── Tabs (own) ── */
+.k-tabs2-list { display: inline-flex; gap: 4px; padding: 4px; border-radius: var(--radius); background: var(--c-sec-tint); }
+.k-tabs2-list [role="tab"] { min-height: 32px; padding: 0 12px; border-radius: calc(var(--radius) - 2px); font-size: var(--fs-sm); color: var(--text-1); }
+.k-tabs2-list [aria-selected="true"] { background: var(--c-surface); font-weight: 600; box-shadow: 0 1px 2px rgb(0 0 0 / .08); }
+.k-tabs2-list [role="tab"]:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.k-tabs2 [role="tabpanel"] { margin-top: 12px; }
+/* borrowed Button / Badge: long labels wrap instead of widening the page */
+.k-theme [data-slot="badge"], .k-theme [data-slot="button"] { white-space: normal; max-width: 100%; height: auto; min-height: var(--ctl-h, 32px); text-align: left; overflow-wrap: anywhere; }
+.k-theme [data-slot="badge"] { min-height: 0; }
+/* ── Switch (own) ── */
+.k-switch { display: flex; align-items: center; gap: 12px; min-height: 40px; }
+.k-switch > button { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--n-300); transition: background .15s; }
+.k-switch > button > span { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--n-0); transition: transform .15s; }
+.k-switch > button[aria-checked="true"] { background: var(--c-acc); }
+.k-switch > button[aria-checked="true"] > span { transform: translateX(16px); }
+.k-switch > button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.k-switch > label { font-size: var(--fs-md); color: var(--text-1); }
+@media (prefers-reduced-motion: reduce) { .k-switch > button, .k-switch > button > span { transition: none; } }
+/* ── Alert (own): status color tints the surface, text keeps the page's text roles ── */
+.k-alert { display: flex; flex-direction: column; gap: 4px; padding: 12px 16px; border-radius: var(--radius); border: 1px solid color-mix(in oklab, var(--st) 45%, var(--c-surface)); border-left-width: 4px; border-left-color: var(--st); background: color-mix(in oklab, var(--st) 10%, var(--c-surface)); color: var(--text-1); --st: var(--c-acc); }
+.k-alert[data-type="success"] { --st: var(--pos); }
+.k-alert[data-type="warning"] { --st: var(--warn); }
+.k-alert[data-type="error"] { --st: var(--neg); }
+.k-alert b { font-size: var(--fs-md); }
+.k-alert p { font-size: var(--fs-sm); color: var(--text-1); line-height: 1.6; max-width: 40em; }
+.k-inbox:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }

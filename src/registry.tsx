@@ -1,9 +1,10 @@
-import type { ComponentType } from "react";
+import { Component, type ComponentType, type ReactNode } from "react";
 import { defineRegistry } from "@json-render/react";
 import { shadcnComponents as sc } from "@json-render/shadcn";
 import { getCatalog } from "./catalog";
 import { kitVersion, packImpls } from "./kit";
 import { Page, Panel, Row, Shell } from "./components/layout";
+import { Alert as KAlert, Breadcrumb, CompareTable, Form, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
 import { BarList, FilterBar, Heatmap, KeyValue, MonthGrid, ProgressList, StatGroup, Timeline } from "./components/data";
 import { LineChart } from "./components/charts";
 import { DataTable } from "./components/table";
@@ -19,6 +20,7 @@ import { EditFrame } from "./editor/EditFrame";
 export const components: Record<string, ComponentType<any>> = {
   // ours
   Shell, Page, Row, Panel,
+  Form, Breadcrumb, CompareTable,
   FilterBar, StatGroup, LineChart, BarList, MonthGrid, Heatmap, ProgressList, DataTable, Kanban, Timeline, KeyValue,
   Upload, TabBar, CoverFlow, TiltCard, PlanPicker, Accordion, Stepper, CommandMenu,
   SortableList, SwipeDeck, CompareSlider, Dock, Ticker, GoalRing, LiveFeed, Inbox, ExpandGrid, SettingsList,
@@ -27,8 +29,22 @@ export const components: Record<string, ComponentType<any>> = {
   // borrowed from Astryx (Meta) — themed through the same palette variables
   AxEmptyState, AxSegmented, AxMetadata, AxDateRange,
   // borrowed from @json-render/shadcn (re-themed by tokens.css + palette)
-  Alert: sc.Alert, Badge: sc.Badge, Button: sc.Button, Input: sc.Input, Select: sc.Select, Switch: sc.Switch, Tabs: sc.Tabs,
+  Alert: KAlert, Badge: sc.Badge, Button: sc.Button, Input: KInput, Select: KSelect, Switch: KSwitch, Tabs: KTabs,
 };
+
+/**
+ * One broken block must not take the page with it, and must not vanish silently either: a component that throws
+ * (an AI-written spec missing a list, data in a shape it did not expect) renders a short note in its place.
+ */
+class Guard extends Component<{ type: string; children: ReactNode }, { broken: boolean }> {
+  state = { broken: false };
+  static getDerivedStateFromError() { return { broken: true }; }
+  componentDidCatch(e: unknown) { console.warn(`[kumi] ${this.props.type} 没能显示`, e); }
+  render() { return this.state.broken ? <div className="k-broken" role="note">这一块没能显示：参数或数据不完整（{this.props.type}）。</div> : this.props.children; }
+}
+function guarded(map: Record<string, ComponentType<any>>) {
+  return Object.fromEntries(Object.entries(map).map(([type, C]) => [type, (ctx: any) => <Guard type={type}><C {...ctx} /></Guard>]));
+}
 
 function wrapForEditor(map: Record<string, ComponentType<any>>) {
   return Object.fromEntries(
@@ -47,7 +63,7 @@ function wrapForEditor(map: Record<string, ComponentType<any>>) {
 let cached: { v: number; registry: any; editRegistry: any } | null = null;
 export function getRegistries() {
   if (!cached || cached.v !== kitVersion()) {
-    const all = { ...components, ...packImpls };
+    const all = guarded({ ...components, ...packImpls });
     cached = {
       v: kitVersion(),
       registry: defineRegistry(getCatalog(), { components: all as any }).registry,

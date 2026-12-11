@@ -39,6 +39,12 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       const t = ps.find((p) => has(p, "date") && has(p, "text"));
       return t ? { title: "最近", source: t.name, date: pick(t, "date"), label: pick(t, "text"), limit: 8 } : {};
     }
+    case "Form":
+      return { title: "联系我们", fields: [{ label: "称呼", required: true }, { label: "邮箱", kind: "email", required: true }, { label: "想聊什么", kind: "textarea" }], submit: "发送" };
+    case "Breadcrumb":
+      return { items: ["首页", "订单", "订单详情"] };
+    case "CompareTable":
+      return { title: "方案对比", options: [{ name: "基础" }, { name: "专业" }], rows: [{ feature: "成员数", values: ["3", "不限"] }, { feature: "导出", values: [false, true] }], highlight: 1 };
     case "FilterBar":
       return { periods: ["30d", "90d", "all"], search: true };
     case "KeyValue":
@@ -66,6 +72,10 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
     case "Section":
     case "Band":
       return { title: "小节标题" };
+    case "CommandSnippet":
+      return { title: "三条命令跑起来", lines: [{ cmd: "npm install", note: "装依赖" }, { cmd: "npm run dev", note: "本地打开" }, { cmd: "npm run check -- https://example.com", note: "检查任何网页" }] };
+    case "EvidenceStrip":
+      return { title: "为什么要查", items: [{ value: "55", label: "AI 做的页面平均无障碍问题数", source: "AudioEye 2026" }, { value: "81%", label: "开发者以为 AI 写的代码已经合规", source: "AudioEye 2026" }] };
     case "FeatureList":
       return { lead: { title: "主要能力", body: "具体说明。" }, items: [{ title: "能力二", body: "说明" }, { title: "能力三", body: "说明" }] };
     case "Quote":

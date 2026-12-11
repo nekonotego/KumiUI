@@ -134,6 +134,8 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       }
       if (pg.url().split("#")[0] !== u0.split("#")[0]) continue;   // it navigated away: not a menu
       if ((await ev(pg, A.VANISHED)) > 0.2) continue;               // it swapped the view (tabs, app navigation): not a menu
+      // picking an item in a list that fills a detail pane (mail, master–detail) is a selection, not a disclosure
+      if ((await loc.getAttribute("aria-current")) || (await loc.getAttribute("aria-selected")) === "true") continue;
       const modal = (await ev(pg, A.OVERLAYS, true)) ? await ev(pg, A.OVERLAY_INFO) : null;
       if (modal) {
         if (!modal.role) add("dialog-role", "error", modal.sel, undefined, modal.fx);

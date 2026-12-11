@@ -97,16 +97,16 @@ type Feat = { title: string; body: string; icon?: string | null };
 export function FeatureList({ props }: Ctx<{ lead: Feat; items: Feat[] }>) {
   return (
     <div className="k-feat">
-      <div className="k-feat-lead">
+      {props.lead ? <div className="k-feat-lead">
         <div className="k-feat-title">
           <Icon name={props.lead.icon} size={18} />
           <h3>{props.lead.title}</h3>
         </div>
         <p>{props.lead.body}</p>
-      </div>
+      </div> : null}
       <ul className="k-feat-list">
-        {props.items.map((f) => (
-          <li key={f.title}>
+        {(props.items ?? []).map((f, i) => (
+          <li key={`${f.title}-${i}`}>
             <div className="k-feat-title">
               <Icon name={f.icon} />
               <h3>{f.title}</h3>
@@ -138,7 +138,7 @@ export function CommandSnippet({ props }: Ctx<{ title?: string | null; lines: { 
     <div className="k-cmdsnip">
       {props.title ? <h3 className="k-evid-t">{props.title}</h3> : null}
       <ol>
-        {props.lines.map((l, i) => (
+        {(props.lines ?? []).map((l, i) => (
           <li key={i}>
             <code>{l.cmd}</code>
             <button
@@ -166,8 +166,8 @@ export function EvidenceStrip({ props }: Ctx<{ title?: string | null; items: { v
     <div className="k-evid">
       {props.title ? <h3 className="k-evid-t">{props.title}</h3> : null}
       <ul>
-        {props.items.map((it) => (
-          <li key={it.label}>
+        {(props.items ?? []).map((it, i) => (
+          <li key={`${it.label}-${i}`}>
             <b className="num">{it.value}</b>
             <span>{it.label}</span>
             <small>

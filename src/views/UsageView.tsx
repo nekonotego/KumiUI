@@ -39,6 +39,11 @@ export function UsageView({ onGo }: { onGo: Go }) {
       -d "{\\"url\\": \\"\${{ steps.deploy.outputs.url }}\\"}")
     echo "$r" | jq -r .md >> $GITHUB_STEP_SUMMARY
     test "$(echo "$r" | jq .report.summary.errors)" = "0"`;
+  const localMcp = `{
+  "mcpServers": {
+    "kumiui-local": { "command": "npx", "args": ["tsx", "server/mcp.ts"], "cwd": "KumiUI 所在的文件夹" }
+  }
+}`;
   const local = `git clone https://github.com/nekonotego/KumiUI
 cd KumiUI && npm install
 npm run check -- https://example.com      # 查一个网址
@@ -88,6 +93,13 @@ npm run check -- page.html --fix          # 查本地文件并自动修复`;
         <h2 id="us-4">4. 不想注册：在自己电脑上跑</h2>
         <p>需要 Node 20 以上和一个 Chrome。不限次数，什么都不上传。</p>
         <Code label="本地运行" text={local} />
+      </section>
+
+      <section className="lp-sec" aria-labelledby="us-4b">
+        <h2 id="us-4b">5. 页面还在 localhost 上</h2>
+        <p>远程检查只能打开公开网址，碰不到你电脑上的开发服务器。在 Cursor、Claude Code 里加一个本机 MCP，就能直接查 <code>http://localhost:3000</code>，也能查本机的 HTML 文件。不用账号，不算次数。</p>
+        <Code label="本机 MCP 配置" text={localMcp} />
+        <p>连上后会多出 <code>check_url</code>：给它 localhost 地址或文件路径。</p>
       </section>
 
       <section className="lp-sec" aria-labelledby="us-5">
