@@ -143,10 +143,10 @@ export function TabBar({ props }: Ctx<{ items: TabItem[]; statePath?: string | n
   };
   return (
     <div className={`k-tabbar ${props.variant === "bottom" ? "bottom" : ""}`} role="tablist" onKeyDown={onKey}>
-      {props.items.map((t) => {
+      {props.items.map((t, _i) => {
         const on = t.value === current;
         return (
-          <button key={t.value} role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className="k-tab" onClick={() => setValue(t.value)}>
+          <button key={`${t.value}-${_i}`} role="tab" aria-selected={on} tabIndex={on ? 0 : -1} className="k-tab" onClick={() => setValue(t.value)}>
             <Icon name={t.icon} size={props.variant === "bottom" ? 20 : 15} />
             <span>{t.label}</span>
             {t.count != null ? <span className="k-tab-count num">{t.count}</span> : null}
@@ -276,8 +276,8 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
         {props.title ? <h2 className="k-section-title">{props.title}</h2> : <span />}
         {hasYearly ? (
           <div className="k-period" role="radiogroup" aria-label="计费周期">
-            {(["monthly", "yearly"] as const).map((p) => (
-              <button key={p} role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}>
+            {(["monthly", "yearly"] as const).map((p, _i) => (
+              <button key={`${p}-${_i}`} role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}>
                 {period === p ? <motion.span layoutId={`period-${id}`} className="k-period-thumb" transition={SPRING} /> : null}
                 <span className="k-period-label">{p === "monthly" ? "按月" : props.yearlyLabel ?? "按年"}</span>
               </button>
@@ -286,11 +286,11 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
         ) : null}
       </div>
       <div className="k-plan-grid" role="radiogroup" aria-label="选择方案" onKeyDown={onKey}>
-        {props.plans.map((p) => {
+        {props.plans.map((p, _i) => {
           const on = p.id === selected;
           const price = period === "yearly" && p.yearly ? p.yearly / 12 : p.monthly;
           return (
-            <button key={p.id} role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="k-plan" data-on={on || undefined} onClick={() => setSel(p.id)}>
+            <button key={`${p.id}-${_i}`} role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="k-plan" data-on={on || undefined} onClick={() => setSel(p.id)}>
               <div className="k-plan-top">
                 <span className="k-plan-name">{p.name}</span>
                 {p.recommended ? <span className="k-plan-rec">推荐</span> : null}
@@ -301,8 +301,8 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
               </div>
               {p.note ? <div className="k-plan-note">{p.note}</div> : null}
               <ul className="k-plan-feat">
-                {p.features.map((f) => (
-                  <li key={f}>
+                {(p.features ?? []).map((f, _i) => (
+                  <li key={`${f}-${_i}`}>
                     <Icon name="check" size={14} />
                     {f}
                   </li>
@@ -330,7 +330,7 @@ export function Accordion({ props }: Ctx<{ title?: string | null; items: { q: st
       {props.items.map((it, i) => {
         const on = open.includes(i);
         return (
-          <div className="k-acc-item" key={it.q}>
+          <div className="k-acc-item" key={`${it.q}-${i}`}>
             <button className="k-acc-q" aria-expanded={on} onClick={() => toggle(i)}>
               <span>{it.q}</span>
               <motion.span animate={{ rotate: on ? 180 : 0 }} transition={EASE} style={{ display: "inline-flex" }}>
@@ -361,7 +361,7 @@ export function Stepper({ props }: Ctx<{ steps: { label: string; detail?: string
       <div className="k-stepper">
         <ol className="k-steps">
           {props.steps.map((s, i) => (
-            <li key={s.label} data-state={i < cur ? "done" : i === cur ? "current" : "todo"}>
+            <li key={`${s.label}-${i}`} data-state={i < cur ? "done" : i === cur ? "current" : "todo"}>
               <span className="k-step-dot num">{i < cur ? <Icon name="check" size={13} /> : i + 1}</span>
               <span className="k-step-text">
                 <b>{s.label}</b>
@@ -446,7 +446,7 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
               <ul className="k-cmd-list" role="listbox">
                 {list.length === 0 ? <li className="k-empty" style={{ padding: 12 }}>没有匹配的命令</li> : null}
                 {list.map((c, i) => (
-                  <li key={c.label} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => run(c)}>
+                  <li key={`${c.label}-${i}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => run(c)}>
                     <Icon name={c.icon} />
                     <span>{c.label}</span>
                     {c.group ? <span className="k-cmd-group">{c.group}</span> : null}

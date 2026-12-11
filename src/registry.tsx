@@ -4,7 +4,7 @@ import { shadcnComponents as sc } from "@json-render/shadcn";
 import { getCatalog } from "./catalog";
 import { kitVersion, packImpls } from "./kit";
 import { Page, Panel, Row, Shell } from "./components/layout";
-import { Alert as KAlert, Breadcrumb, CompareTable, Form, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
+import { Alert as KAlert, BookingSlots, Breadcrumb, CompareTable, FileList, Form, PeopleList, RecordHeader, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
 import { BarList, FilterBar, Heatmap, KeyValue, MonthGrid, ProgressList, StatGroup, Timeline } from "./components/data";
 import { LineChart } from "./components/charts";
 import { DataTable } from "./components/table";
@@ -20,7 +20,7 @@ import { EditFrame } from "./editor/EditFrame";
 export const components: Record<string, ComponentType<any>> = {
   // ours
   Shell, Page, Row, Panel,
-  Form, Breadcrumb, CompareTable,
+  Form, Breadcrumb, CompareTable, BookingSlots, RecordHeader, FileList, PeopleList,
   FilterBar, StatGroup, LineChart, BarList, MonthGrid, Heatmap, ProgressList, DataTable, Kanban, Timeline, KeyValue,
   Upload, TabBar, CoverFlow, TiltCard, PlanPicker, Accordion, Stepper, CommandMenu,
   SortableList, SwipeDeck, CompareSlider, Dock, Ticker, GoalRing, LiveFeed, Inbox, ExpandGrid, SettingsList,

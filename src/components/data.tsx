@@ -17,8 +17,8 @@ export function FilterBar({ props }: Ctx<{ periods?: string[] | null; search?: b
     <div className="k-filter">
       {periods.length ? (
         <div className="k-seg" role="group">
-          {periods.map((p) => (
-            <button key={p} aria-pressed={p === active} onClick={() => setPeriod(p)}>
+          {periods.map((p, _i) => (
+            <button key={`${p}-${_i}`} aria-pressed={p === active} onClick={() => setPeriod(p)}>
               {PERIOD_LABEL[p] ?? p}
             </button>
           ))}
@@ -56,7 +56,8 @@ export function StatGroup({ props }: Ctx<{ source: string; currency?: string | n
       return { spark, delta };
     });
   }, [rows, dateField, props.items]);
-  const lead = props.items.length >= 3;
+  // the lead layout (first number bigger) only for a handful of numbers; more than four simply wrap
+  const lead = props.items.length >= 3 && props.items.length <= 4;
   return (
     <section className="k-frame">
       <div className="k-stats" data-lead={lead || undefined} style={lead ? { gridTemplateColumns: `1.5fr repeat(${props.items.length - 1}, minmax(0, 1fr))` } : undefined}>
@@ -68,7 +69,7 @@ export function StatGroup({ props }: Ctx<{ source: string; currency?: string | n
           const sp = tr?.spark.map(Math.abs);
           const max = sp ? Math.max(...sp, 0) : 0;
           return (
-            <div className="k-stat" key={it.label}>
+            <div className="k-stat" key={`${it.label}-${i}`}>
               <div className="k-stat-label">
                 {it.label}
                 {def ? (
@@ -129,8 +130,8 @@ export function BarList({
     <Frame title={props.title}>
       {items.length ? (
         <div className="k-bars">
-          {items.map((x) => (
-            <div key={x.k}>
+          {items.map((x, _i) => (
+            <div key={`${x.k}-${_i}`}>
               <div className="k-bar-top">
                 <span>{x.k}</span>
                 <span>
@@ -194,8 +195,8 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
               </tr>
             </thead>
             <tbody>
-              {years.map((y) => (
-                <tr key={y}>
+              {years.map((y, _i) => (
+                <tr key={`${y}-${_i}`}>
                   <td className="num">{y}</td>
                   {Array.from({ length: 12 }, (_, i) => {
                     const v = cell.get(`${y}-${String(i + 1).padStart(2, "0")}`);
@@ -236,8 +237,8 @@ export function Timeline({ props }: Ctx<{ title: string; source: string; date: s
     <Frame title={props.title} meta={`${rows.length} 条`}>
       {days.length ? (
         <div>
-          {days.map(([d, rs]) => (
-            <div key={d}>
+          {days.map(([d, rs], _i) => (
+            <div key={`${d}-${_i}`}>
               <div className="k-tl-day num">{d}</div>
               {rs.map((r, i) => (
                 <div className="k-tl-item" key={i}>
@@ -268,7 +269,7 @@ export function KeyValue({ props }: Ctx<{ title: string; items: { label: string;
   return (
     <Frame title={props.title}>
       <dl className="k-kv">
-        {props.items.map((it) => [<dt key={it.label + "l"}>{it.label}</dt>, <dd key={it.label + "v"} className="num">{it.value}</dd>])}
+        {props.items.map((it, _i) => [<dt key={`${it.label + "l"}-${_i}`}>{it.label}</dt>, <dd key={`${it.label}v-${_i}`} className="num">{it.value}</dd>])}
       </dl>
     </Frame>
   );
@@ -278,7 +279,9 @@ const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
 /** Weekday × hour grid: when things happen (orders, tickets, logins). One hue, depth = amount. */
 export function Heatmap({ props }: Ctx<{ title: string; source: string; time: string; value?: string | null; agg: "count" | "sum"; hours?: [number, number] | null; format?: Format | null }>) {
   const { rows } = useRows(props.source);
-  const [h0, h1] = props.hours ?? [0, 23];
+  // hours are clock hours: anything outside 0–23 (or reversed) is clamped instead of building a huge grid
+  const clampH = (h: unknown, d: number) => (Number.isFinite(Number(h)) ? Math.min(23, Math.max(0, Math.round(Number(h)))) : d);
+  const h0 = clampH(props.hours?.[0], 0), h1 = Math.max(h0, clampH(props.hours?.[1], 23));
   const { grid, max } = useMemo(() => {
     const grid = Array.from({ length: 7 }, () => Array(24).fill(0) as number[]);
     rows.forEach((r) => {
@@ -296,8 +299,8 @@ export function Heatmap({ props }: Ctx<{ title: string; source: string; time: st
       {max ? (
         <div className="k-heat" style={{ gridTemplateColumns: `20px repeat(${hours.length}, minmax(0, 1fr))` }}>
           <span />
-          {hours.map((h) => (
-            <span key={h} className="k-heat-h">
+          {hours.map((h, _i) => (
+            <span key={`${h}-${_i}`} className="k-heat-h">
               {h % 3 === 0 ? h : ""}
             </span>
           ))}
@@ -346,11 +349,11 @@ export function ProgressList({ props }: Ctx<{ title: string; source: string; lab
     <Frame title={props.title} meta="按完成度从低到高">
       {items.length ? (
         <ul className="k-prog">
-          {items.map((it) => {
+          {items.map((it, _i) => {
             const pct = it.t ? Math.min(1, it.v / (it.t * 2)) : 0; // target sits at the middle line
             const low = it.v < it.t;
             return (
-              <li key={it.key}>
+              <li key={`${it.key}-${_i}`}>
                 <span className="k-prog-l">{it.label}</span>
                 <span className="k-prog-bar" aria-hidden>
                   <span style={{ width: `${pct * 100}%`, background: low ? "var(--neg)" : "var(--c-sec)" }} />

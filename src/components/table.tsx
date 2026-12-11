@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
-import { fmt, type Format } from "../lib/data";
+import { fmt, uniqueBy, type Format } from "../lib/data";
 import type { Row } from "../engine/infer";
 import { Empty, Frame, statusTone, useRows } from "./shared";
 
@@ -15,7 +15,7 @@ export function DataTable({ props }: { props: Props }) {
 
   const columns = useMemo<ColumnDef<Row>[]>(
     () =>
-      props.columns.map((c) => ({
+      uniqueBy(props.columns, (c) => c.field).map((c) => ({
         id: c.field,
         accessorFn: (r) => r[c.field] as any,
         header: c.label,

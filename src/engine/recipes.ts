@@ -737,7 +737,8 @@ export const schedule: Recipe<{}> = {
   icon: "calendar",
   kind: "tool",
   needsIntent: true,
-  keywords: /(日程|排班|预约|日历|会议|calendar|schedule|booking|シフト|予約)/i,
+  // customer-facing booking ("诊所在线预约") belongs to the booking recipe, not to staff scheduling
+  keywords: /^(?!.*(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約)).*(日程|排班|预约|日历|会议|calendar|schedule|booking|シフト|予約)/i,
   select: () => ({}),
   build(b) {
     const cal = b.el("WeekCalendar", { title: "本周排班", today: 2, events: [{ title: "新宿店早班", day: 0, start: 9, end: 13, who: "佐藤", tone: "a" }, { title: "供应商会议", day: 1, start: 14, end: 15.5, tone: "b" }, { title: "新宿店晚班", day: 2, start: 13, end: 18, who: "铃木", tone: "a" }, { title: "盘点", day: 2, start: 9.5, end: 11, tone: "c" }, { title: "新品拍摄", day: 3, start: 10, end: 12.5, tone: "b" }, { title: "涩谷店早班", day: 3, start: 9, end: 13, who: "高桥", tone: "a" }, { title: "周会", day: 4, start: 16, end: 17, tone: "c" }] });
@@ -770,4 +771,58 @@ export const formPage: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage];
+// ───────────────────────── 顾客预约（诊所、美发、餐厅、咨询） ─────────────────────────
+export const booking: Recipe<Record<string, never>> = {
+  id: "booking",
+  label: "顾客预约",
+  icon: "calendar",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const salon = /(理发|美发|美容|美甲|按摩|salon|美容室)/i.test(intent);
+    const table = /(订位|餐厅|reservation)/i.test(intent) && !/(诊|医|clinic|dentist)/i.test(intent);
+    const who = salon ? "发型师" : table ? "" : "医生";
+    const slots = table ? ["17:30", "18:00", "18:30", "19:00", "19:30", "20:00", "20:30"] : ["09:30", "10:00", "10:30", "11:00", "11:30", "14:00", "14:30", "15:00", "15:30", "16:00"];
+    const pick = b.el("BookingSlots", {
+      title: table ? "选日期和时间" : "选时间",
+      duration: table ? 90 : salon ? 60 : 15,
+      days: [
+        { label: "今天", date: "12/11", slots, taken: slots.filter((_, i) => i % 3 !== 2) },
+        { label: "明天", date: "12/12", slots, taken: [slots[1], slots[4]] },
+        { label: "周六", date: "12/13", slots: slots.slice(0, 5), taken: slots.slice(0, 5) },
+        { label: "周一", date: "12/15", slots, taken: [] },
+      ],
+      note: table ? "超过 15 分钟没到，座位会让给其他客人。改约请打电话。" : salon ? "改约或取消请提前一天。" : "请提前 10 分钟到，带上保险证和正在吃的药。改约或取消请提前一天。",
+      confirm: table ? "确认订位" : "确认预约",
+      contact: true,
+    });
+    const info = b.el("KeyValue", {
+      title: table || salon ? "店铺信息" : "诊所信息",
+      items: [
+        { label: "地址", value: "东京都 世田谷区 三轩茶屋 2-14-3" },
+        { label: "电话", value: "03-1234-5678" },
+        { label: "营业时间", value: table ? "17:00–23:00，周二休息" : "9:00–12:00 / 14:00–18:00，周日休息" },
+        { label: "支付", value: "现金、信用卡、交通卡" },
+      ],
+    });
+    const faq = table
+      ? [{ q: "几个人可以订？", a: "1–8 位。9 位以上请打电话。" }, { q: "可以带小孩吗？", a: "可以，有儿童椅。" }]
+      : salon
+      ? [{ q: "第一次来要准备什么？", a: "不用准备。可以带想要的发型照片。" }, { q: "迟到了怎么办？", a: "超过 15 分钟可能要改时间，请提前打电话。" }, { q: "可以指定发型师吗？", a: "可以，告诉前台就行。没有指定的话由店里安排。" }]
+      : [{ q: "第一次来要带什么？", a: "保险证、正在吃的药或药袋。有以前的检查结果也带上。" }, { q: "可以只做健康咨询吗？", a: "可以，选内科的时间就行。" }, { q: "预约了还要排队吗？", a: "按预约时间叫号，一般等 10 分钟以内。" }];
+    const rows = [b.row([8, pick], [4, info])];
+    if (who) {
+      const people = salon
+        ? [{ name: "高桥 翔", role: "店长", note: "擅长短发、男士理发", available: true }, { name: "林 美玲", role: "发型师", note: "可以用中文", available: true }, { name: "伊藤 葵", role: "发型师", note: "烫染", available: false }]
+        : [{ name: "田中 健", role: "内科", note: "周一、三、五上午", available: true }, { name: "李 静", role: "小儿科", note: "可以用中文", available: true }, { name: "佐藤 由美", role: "皮肤科", note: "周二、四", available: false }];
+      rows.push(b.row([5, b.el("PeopleList", { title: who, people })], [7, b.el("Accordion", { title: "常见问题", items: faq })]));
+    } else rows.push(b.row([12, b.el("Accordion", { title: "常见问题", items: faq })]));
+    return b.el("Page", { title: table ? "订位" : salon ? "预约" : "网上预约", subtitle: "选好时间，留下姓名和电话就订好了" }, rows);
+  },
+};
+
+export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking];

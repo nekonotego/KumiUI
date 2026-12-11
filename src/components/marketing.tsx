@@ -20,8 +20,8 @@ export function Site({ props, children }: Ctx<{ product: string; nav?: { label: 
       <header className="k-site-nav">
         <span className="k-product">{props.product}</span>
         <nav>
-          {(props.nav ?? []).map((n) => (
-            <a key={n.label} href={`#${n.label}`}>
+          {(props.nav ?? []).map((n, _i) => (
+            <a key={`${n.label}-${_i}`} href={`#${n.label}`}>
               {n.label}
             </a>
           ))}
@@ -44,8 +44,8 @@ export function Hero({
         {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}
         {props.actions?.length ? (
           <div className="k-actions">
-            {props.actions.map((a) => (
-              <button key={a.label} className={a.primary ? "k-btn lg primary" : "k-btn lg"}>
+            {props.actions.map((a, _i) => (
+              <button key={`${a.label}-${_i}`} className={a.primary ? "k-btn lg primary" : "k-btn lg"}>
                 {a.label}
                 {a.icon ? <Icon name={a.icon} size={15} /> : null}
               </button>
@@ -195,12 +195,12 @@ export function Footer({ props }: Ctx<{ product: string; columns?: { title: stri
           <div className="k-product">{props.product}</div>
           {props.note ? <p className="k-footer-note">{props.note}</p> : null}
         </div>
-        {(props.columns ?? []).map((c) => (
-          <div key={c.title}>
+        {(props.columns ?? []).map((c, _i) => (
+          <div key={`${c.title}-${_i}`}>
             <div className="k-footer-h">{c.title}</div>
             <ul>
-              {c.links.map((l) => (
-                <li key={l}>
+              {(c.links ?? []).map((l, _i) => (
+                <li key={`${l}-${_i}`}>
                   <a href="#">{l}</a>
                 </li>
               ))}

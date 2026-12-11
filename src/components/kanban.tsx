@@ -19,8 +19,8 @@ export function Kanban({ props }: { props: Props }) {
   return (
     <Frame title={props.title} meta={`${rows.length} 条`}>
       <div className="k-kanban" tabIndex={0} role="region" aria-label={props.title}>
-        {cols.map((c) => (
-          <div className="k-col" key={c.s}>
+        {cols.map((c, _i) => (
+          <div className="k-col" key={`${c.s}-${_i}`}>
             <div className="k-col-head">
               <b>{c.s}</b>
               <span className="num">

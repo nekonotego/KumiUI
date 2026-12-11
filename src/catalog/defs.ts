@@ -237,6 +237,38 @@ const own = {
     meta: { group: "site", useWhen: "comparing plans or products on several features", avoidWhen: "one option; prices only (use PlanPicker)", span: { min: 8, ideal: 12 } },
   },
 
+  BookingSlots: {
+    props: z.object({
+      title: z.string(),
+      days: z.array(z.object({ label: z.string(), date: z.string().nullish(), slots: z.array(z.string()).max(24), taken: z.array(z.string()).nullish() })).min(1).max(14),
+      duration: z.number().int().nullish().describe("minutes per appointment"),
+      note: z.string().nullish().describe("shown after booking (what to bring, how to cancel)"),
+      confirm: z.string().nullish(),
+      contact: z.boolean().nullish().describe("ask for name and phone before confirming (validated, errors next to the field)"),
+    }),
+    description: "Customer-facing booking: pick a day (full days disabled), then a free time (taken times visible but not pickable), confirm, change time. Native radio groups.",
+    meta: { group: "control", useWhen: "customers booking a time (clinic, salon, table, consultation)", avoidWhen: "staff schedules (use WeekCalendar); picking a date range (use AxDateRange)", span: { min: 6, ideal: 8 } },
+  },
+  RecordHeader: {
+    props: z.object({
+      title: z.string(), id: z.string().nullish(),
+      status: z.object({ label: z.string(), tone: z.enum(["neutral", "pos", "warn", "neg", "info"]).nullish() }).nullish(),
+      meta: z.array(z.object({ label: z.string(), value: z.string() })).max(6).nullish(),
+    }),
+    description: "Top of a detail page (order, customer, ticket): title, status, a copyable ID and up to six key fields.",
+    meta: { group: "detail", useWhen: "a page about one record", avoidWhen: "list pages; page titles (Page has its own)", span: { min: 12, ideal: 12 } },
+  },
+  FileList: {
+    props: z.object({ title: z.string(), files: z.array(z.object({ name: z.string(), size: z.number().nullish(), updated: z.string().nullish(), owner: z.string().nullish() })).max(200) }),
+    description: "Files with type, readable size, last update and owner; sort by newest or name.",
+    meta: { group: "detail", useWhen: "attachments, shared documents, exports", avoidWhen: "uploading (use Upload)", span: { min: 4, ideal: 6 } },
+  },
+  PeopleList: {
+    props: z.object({ title: z.string(), people: z.array(z.object({ name: z.string(), role: z.string().nullish(), note: z.string().nullish(), available: z.boolean().nullish() })).max(40) }),
+    description: "People with initials, role, a short note and whether they are available today.",
+    meta: { group: "detail", useWhen: "doctors, staff, team members, contacts", avoidWhen: "user accounts with permissions (use DataTable)", span: { min: 4, ideal: 4 } },
+  },
+
   // ───────── interaction (motion) ─────────
   Upload: {
     props: z.object({ title: z.string(), label: z.string().nullish(), accept: z.string().nullish(), maxSizeMB: z.number().nullish(), multiple: z.boolean().nullish(), hint: z.string().nullish() }),

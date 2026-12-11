@@ -13,8 +13,8 @@ export function Shell({ props, children }: Ctx<{ product: string; nav: { label: 
       <aside className="k-side">
         <div className="k-product">{props.product}</div>
         <nav className="k-nav">
-          {props.nav.map((n) => (
-            <button key={n.value} aria-current={n.value === current ? "page" : undefined} onClick={() => setPage(n.value)}>
+          {props.nav.map((n, _i) => (
+            <button key={`${n.value}-${_i}`} aria-current={n.value === current ? "page" : undefined} onClick={() => setPage(n.value)}>
               <Icon name={n.icon} />
               {n.label}
             </button>
@@ -37,8 +37,8 @@ export function Page({ props, children }: Ctx<{ title: string; subtitle?: string
           </div>
           {props.actions?.length ? (
             <div className="k-actions">
-              {props.actions.map((a) => (
-                <button key={a.label} className={a.primary ? "k-btn primary" : "k-btn"}>
+              {props.actions.map((a, _i) => (
+                <button key={`${a.label}-${_i}`} className={a.primary ? "k-btn primary" : "k-btn"}>
                   {a.icon ? <Icon name={a.icon} size={15} /> : null}
                   {a.label}
                 </button>

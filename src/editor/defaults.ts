@@ -41,6 +41,14 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
     }
     case "Form":
       return { title: "联系我们", fields: [{ label: "称呼", required: true }, { label: "邮箱", kind: "email", required: true }, { label: "想聊什么", kind: "textarea" }], submit: "发送" };
+    case "BookingSlots":
+      return { title: "选时间", duration: 30, days: [{ label: "周五", date: "12/12", slots: ["09:30", "10:00", "10:30", "11:00", "14:00", "14:30", "15:00"], taken: ["10:00", "14:30"] }, { label: "周六", date: "12/13", slots: ["10:00", "10:30", "11:00"], taken: ["10:00", "10:30", "11:00"] }, { label: "周一", date: "12/15", slots: ["09:30", "10:00", "15:00", "15:30"], taken: [] }], note: "请提前 10 分钟到，带上保险证。改约或取消请提前一天。" };
+    case "RecordHeader":
+      return { title: "订单 · 山田美咲", id: "SO-20481", status: { label: "待发货", tone: "warn" }, meta: [{ label: "下单时间", value: "2026-12-10 14:22" }, { label: "金额", value: "¥ 12,800" }, { label: "支付", value: "信用卡" }, { label: "配送", value: "东京都 世田谷区" }] };
+    case "FileList":
+      return { title: "附件", files: [{ name: "报价单-2026-12.pdf", size: 284000, updated: "2026-12-10", owner: "佐藤" }, { name: "门店照片.jpg", size: 3420000, updated: "2026-12-08", owner: "铃木" }, { name: "库存导出.csv", size: 51200, updated: "2026-12-11", owner: "系统" }] };
+    case "PeopleList":
+      return { title: "医生", people: [{ name: "田中 健", role: "内科", note: "周一、三、五上午", available: true }, { name: "李 静", role: "小儿科", note: "可以用中文", available: true }, { name: "佐藤 由美", role: "皮肤科", available: false }] };
     case "Breadcrumb":
       return { items: ["首页", "订单", "订单详情"] };
     case "CompareTable":

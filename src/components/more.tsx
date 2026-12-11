@@ -4,9 +4,11 @@
  *   Breadcrumb    where am I, for tool pages deeper than one level
  *   CompareTable  options × features, a real table that stays readable on a phone
  */
-import { useId, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
+import { useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useBoundProp } from "@json-render/react";
 import { Empty, Frame } from "./shared";
+import { txt } from "../lib/data";
+import { Icon } from "./icons";
 import { authHeaders } from "../lib/api";
 
 type Ctx<P> = { props: P };
@@ -97,7 +99,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
                 <fieldset key={k} className="k-form-f" aria-invalid={err ? true : undefined} aria-describedby={desc}>
                   <legend>{label}</legend>
                   {(f.options ?? []).map((o, j) => (
-                    <label key={o} className="k-form-opt"><input type={kind === "radio" ? "radio" : "checkbox"} name={k} value={o} id={j === 0 ? id : undefined} /> {o}</label>
+                    <label key={`${o}-${j}`} className="k-form-opt"><input type={kind === "radio" ? "radio" : "checkbox"} name={k} value={o} id={j === 0 ? id : undefined} /> {o}</label>
                   ))}
                   {hint ? <small id={hint}>{f.hint}</small> : null}
                   {err ? <small id={errId} className="k-form-err">{err}</small> : null}
@@ -117,7 +119,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
               <div key={k} className="k-form-f">
                 <label htmlFor={id}>{label}</label>
                 {kind === "textarea" ? <textarea rows={4} placeholder={f.placeholder ?? undefined} {...common} />
-                  : kind === "select" ? <select defaultValue="" {...common}><option value="" disabled>请选择</option>{(f.options ?? []).map((o) => <option key={o}>{o}</option>)}</select>
+                  : kind === "select" ? <select defaultValue="" {...common}><option value="" disabled>请选择</option>{(f.options ?? []).map((o, _i) => <option key={`${o}-${_i}`}>{o}</option>)}</select>
                   : <input type={kind} inputMode={kind === "number" ? "decimal" : undefined} min={f.min ?? undefined} max={f.max ?? undefined} placeholder={f.placeholder ?? undefined}
                       autoComplete={kind === "email" ? "email" : kind === "tel" ? "tel" : undefined} {...common} />}
                 {hint ? <small id={hint}>{f.hint}</small> : null}
@@ -163,17 +165,17 @@ export function CompareTable({ props }: Ctx<{ title: string; options: { name: st
             <tr>
               <td />
               {props.options.map((o, i) => (
-                <th key={o.name} scope="col" data-on={i === props.highlight || undefined}>
+                <th key={`${o.name}-${i}`} scope="col" data-on={i === props.highlight || undefined}>
                   {o.name}{o.note ? <small>{o.note}</small> : null}
                 </th>
               ))}
             </tr>
           </thead>
           <tbody>
-            {props.rows.map((r) => (
-              <tr key={r.feature}>
+            {props.rows.map((r, _i) => (
+              <tr key={`${r.feature}-${_i}`}>
                 <th scope="row">{r.feature}</th>
-                {props.options.map((o, i) => <td key={o.name} data-on={i === props.highlight || undefined}>{cell(r.values[i])}</td>)}
+                {props.options.map((o, i) => <td key={`${o.name}-${i}`} data-on={i === props.highlight || undefined}>{cell((r.values ?? [])[i])}</td>)}
               </tr>
             ))}
           </tbody>
@@ -223,7 +225,7 @@ export function Tabs({ props, bindings, emit, children }: { props: { tabs?: { la
     <div className="k-tabs2">
       <div role="tablist" className="k-tabs2-list">
         {tabs.map((t, i) => (
-          <button key={t.value} ref={(el) => { refs.current[i] = el; }} role="tab" aria-selected={t.value === value} tabIndex={t.value === value ? 0 : -1} onClick={() => set(t.value)} onKeyDown={(e) => key(e, i)}>{t.label}</button>
+          <button key={`${t.value}-${i}`} ref={(el) => { refs.current[i] = el; }} role="tab" aria-selected={t.value === value} tabIndex={t.value === value ? 0 : -1} onClick={() => set(t.value)} onKeyDown={(e) => key(e, i)}>{t.label}</button>
         ))}
       </div>
       {children ? <div role="tabpanel" tabIndex={0} aria-label={tabs.find((t) => t.value === value)?.label}>{children}</div> : null}
@@ -276,5 +278,177 @@ export function Alert({ props }: { props: { title: string; message?: string | nu
       <b>{props.title}</b>
       {props.message ? <p>{props.message}</p> : null}
     </div>
+  );
+}
+
+/* ─────────────── BookingSlots ───────────────
+ * A customer picks a day, then a free time; taken times are shown but cannot be picked. Days and times are
+ * native radio groups (arrow keys, screen-reader "3 of 8" for free), the confirmation is announced and can be undone.
+ */
+type Day = { label: string; date?: string | null; slots: string[]; taken?: string[] | null };
+export function BookingSlots({ props }: Ctx<{ title: string; days: Day[]; duration?: number | null; note?: string | null; confirm?: string | null; contact?: boolean | null }>) {
+  const uid = useId();
+  const [who, setWho] = useState({ name: "", tel: "" });
+  const [errs, setErrs] = useState<{ name?: string; tel?: string }>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const telRef = useRef<HTMLInputElement>(null);
+  const days = (props.days ?? []).filter((d) => d && d.label);
+  const firstOpen = Math.max(0, days.findIndex((d) => (d.slots ?? []).some((s) => !(d.taken ?? []).includes(s))));
+  const [di, setDi] = useState(firstOpen);
+  const [slot, setSlot] = useState<string | null>(null);
+  const [done, setDone] = useState<string | null>(null);
+  const day = days[di];
+  const free = (d: Day) => (d.slots ?? []).filter((s) => !(d.taken ?? []).includes(s)).length;
+  if (!days.length) return <Frame title={props.title}><Empty /></Frame>;
+  if (done) return (
+    <Frame title={props.title}>
+      <div className="k-form-done" role="status">
+        <b>已预约：{done}</b>
+        {props.note ? <p className="k-form-desc">{props.note}</p> : null}
+        <button className="k-btn" onClick={() => { setDone(null); setSlot(null); }}>改时间</button>
+      </div>
+    </Frame>
+  );
+  return (
+    <Frame title={props.title} meta={props.duration ? `每次 ${props.duration} 分钟` : undefined}>
+      <fieldset className="k-book-days">
+        <legend className="k-sr">日期</legend>
+        {days.map((d, i) => {
+          const n = free(d);
+          return (
+            <label key={`${d.label}-${i}`} className="k-book-day" data-off={n === 0 || undefined}>
+              <input type="radio" name={`${uid}-day`} checked={i === di} disabled={n === 0} onChange={() => { setDi(i); setSlot(null); }} />
+              <b>{d.label}</b>{d.date ? <span>{d.date}</span> : null}
+              <small>{n === 0 ? "已约满" : `空 ${n} 个`}</small>
+            </label>
+          );
+        })}
+      </fieldset>
+      <fieldset className="k-book-slots">
+        <legend>{day.label}{day.date ? ` ${day.date}` : ""} 可约时间</legend>
+        {(day.slots ?? []).length ? (day.slots ?? []).map((s, i) => {
+          const taken = (day.taken ?? []).includes(s);
+          return (
+            <label key={`${s}-${i}`} className="k-book-slot" data-off={taken || undefined}>
+              <input type="radio" name={`${uid}-slot`} value={s} checked={slot === s} disabled={taken} onChange={() => setSlot(s)} />
+              <span>{s}</span>{taken ? <span className="k-sr">（已约）</span> : null}
+            </label>
+          );
+        }) : <p className="k-form-desc">这一天没有开放时间。</p>}
+      </fieldset>
+      {props.contact ? (
+        <div className="k-book-who">
+          <div className="k-form-f">
+            <label htmlFor={`${uid}-name`}>姓名<span className="k-form-req"> （必填）</span></label>
+            <input ref={nameRef} id={`${uid}-name`} autoComplete="name" value={who.name} aria-invalid={errs.name ? true : undefined} aria-describedby={errs.name ? `${uid}-name-e` : undefined} onChange={(e) => setWho({ ...who, name: e.target.value })} />
+            {errs.name ? <small id={`${uid}-name-e`} className="k-form-err">{errs.name}</small> : null}
+          </div>
+          <div className="k-form-f">
+            <label htmlFor={`${uid}-tel`}>电话<span className="k-form-req"> （必填）</span></label>
+            <input ref={telRef} id={`${uid}-tel`} type="tel" autoComplete="tel" inputMode="tel" value={who.tel} aria-invalid={errs.tel ? true : undefined} aria-describedby={errs.tel ? `${uid}-tel-e` : `${uid}-tel-h`} onChange={(e) => setWho({ ...who, tel: e.target.value })} />
+            {errs.tel ? <small id={`${uid}-tel-e`} className="k-form-err">{errs.tel}</small> : <small id={`${uid}-tel-h`}>只用来确认和改约</small>}
+          </div>
+        </div>
+      ) : null}
+      <div className="k-book-foot">
+        <span className="num" aria-live="polite">{slot ? `已选：${day.label}${day.date ? ` ${day.date}` : ""} ${slot}` : "还没选时间"}</span>
+        <button className="k-btn primary" disabled={!slot} onClick={() => {
+          if (!slot) return;
+          if (props.contact) {
+            const e = { name: problem({ label: "姓名", required: true }, who.name) ?? undefined, tel: problem({ label: "电话", kind: "tel", required: true }, who.tel) ?? undefined };
+            setErrs(e);
+            if (e.name) return nameRef.current?.focus();
+            if (e.tel) return telRef.current?.focus();
+          }
+          setDone(`${day.label}${day.date ? ` ${day.date}` : ""} ${slot}${props.contact ? ` · ${who.name}` : ""}`);
+        }}>{props.confirm ?? "确认预约"}</button>
+      </div>
+    </Frame>
+  );
+}
+
+/* ─────────────── RecordHeader ─────────────── */
+const TONES = ["neutral", "pos", "warn", "neg", "info"] as const;
+export function RecordHeader({ props }: Ctx<{ title: string; id?: string | null; status?: { label: string; tone?: (typeof TONES)[number] | null } | null; meta?: { label: string; value: string }[] | null }>) {
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    try { await navigator.clipboard.writeText(props.id ?? ""); setCopied(true); setTimeout(() => setCopied(false), 1600); } catch { setCopied(false); }
+  };
+  return (
+    <div className="k-rec">
+      <div className="k-rec-top">
+        <h2 className="k-rec-title">{props.title}</h2>
+        {props.status ? <span className="k-rec-status" data-tone={props.status.tone ?? "neutral"}>{props.status.label}</span> : null}
+        {props.id ? (
+          <span className="k-rec-id">
+            <span className="num">{props.id}</span>
+            <button className="k-btn" onClick={copy} aria-label={`复制编号 ${props.id}`}>{copied ? "已复制" : "复制"}</button>
+            <span className="k-sr" aria-live="polite">{copied ? "编号已复制" : ""}</span>
+          </span>
+        ) : null}
+      </div>
+      {(props.meta ?? []).length ? (
+        <dl className="k-rec-meta">
+          {(props.meta ?? []).map((m, i) => (<div key={`${m.label}-${i}`}><dt>{m.label}</dt><dd>{txt(m.value)}</dd></div>))}
+        </dl>
+      ) : null}
+    </div>
+  );
+}
+
+/* ─────────────── FileList ─────────────── */
+type FileItem = { name: string; size?: number | null; updated?: string | null; owner?: string | null };
+const KIND: [RegExp, string, string][] = [[/\.(png|jpe?g|gif|webp|svg|heic)$/i, "image", "图片"], [/\.(pdf|docx?|txt|md|pages)$/i, "document", "文档"], [/\.(xlsx?|csv|numbers)$/i, "grid", "表格"], [/\.(zip|rar|7z|tar|gz)$/i, "package", "压缩包"]];
+const kindOf = (n: string) => KIND.find(([re]) => re.test(n)) ?? [null, "file", "文件"];
+const bytes = (n?: number | null) => (n == null || !Number.isFinite(n) ? "—" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`);
+export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
+  const [by, setBy] = useState<"name" | "updated">("updated");
+  const files = useMemo(() => [...(props.files ?? [])].filter((f) => f && f.name).sort((a, b) => by === "name" ? a.name.localeCompare(b.name, "zh") : String(b.updated ?? "").localeCompare(String(a.updated ?? ""))), [props.files, by]);
+  return (
+    <Frame title={props.title} meta={`${files.length} 个文件`}>
+      {files.length ? (
+        <>
+          <div className="k-files-sort" role="group" aria-label="排序">
+            <button className="k-btn" aria-pressed={by === "updated"} onClick={() => setBy("updated")}>最近更新</button>
+            <button className="k-btn" aria-pressed={by === "name"} onClick={() => setBy("name")}>按名称</button>
+          </div>
+          <ul className="k-files">
+            {files.map((f, i) => {
+              const [, icon, kind] = kindOf(f.name);
+              return (
+                <li key={`${f.name}-${i}`}>
+                  <Icon name={icon} />
+                  <span className="k-files-name">{f.name}<span className="k-sr">，{kind}</span></span>
+                  <span className="num">{bytes(f.size)}</span>
+                  <span className="k-files-sub">{txt(f.updated)}{f.owner ? ` · ${f.owner}` : ""}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </>
+      ) : <Empty />}
+    </Frame>
+  );
+}
+
+/* ─────────────── PeopleList ─────────────── */
+export function PeopleList({ props }: Ctx<{ title: string; people: { name: string; role?: string | null; note?: string | null; available?: boolean | null }[] }>) {
+  const people = (props.people ?? []).filter((p) => p && p.name);
+  const initial = (n: string) => [...n.trim()][0]?.toUpperCase() ?? "?";
+  return (
+    <Frame title={props.title}>
+      {people.length ? (
+        <ul className="k-people">
+          {people.map((p, i) => (
+            <li key={`${p.name}-${i}`}>
+              <span className="k-people-av" aria-hidden>{initial(p.name)}</span>
+              <span className="k-people-main"><b>{p.name}</b>{p.role ? <span>{p.role}</span> : null}</span>
+              {p.note ? <span className="k-people-note">{p.note}</span> : null}
+              {p.available != null ? <span className="k-people-st" data-on={p.available || undefined}>{p.available ? "今天可约" : "今天休息"}</span> : null}
+            </li>
+          ))}
+        </ul>
+      ) : <Empty />}
+    </Frame>
   );
 }

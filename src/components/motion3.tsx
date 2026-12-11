@@ -12,14 +12,16 @@ import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from 
 import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
-import { Frame } from "./shared";
+import { Empty, Frame } from "./shared";
+import { uniqueBy } from "../lib/data";
 import { SPRING } from "./motion";
 import { Art } from "./motion2";
 
 type Ctx<P> = { props: P; children?: React.ReactNode };
 
 /* ───────────────────────── streaming text ───────────────────────── */
-function useStream(text: string, on: boolean, cps = 60) {
+function useStream(raw: string | null | undefined, on: boolean, cps = 60) {
+  const text = raw ?? "";
   const reduce = useReducedMotion();
   const [n, setN] = useState(on && !reduce ? 0 : text.length);
   useEffect(() => {
@@ -114,8 +116,8 @@ export function ChatThread({ props }: Ctx<{ title?: string | null; messages: Msg
         </div>
         {props.suggestions?.length && msgs.length <= props.messages.length ? (
           <div className="k-chat-sugs">
-            {props.suggestions.map((s) => (
-              <button key={s} className="k-chip" onClick={() => send(s)}>
+            {props.suggestions.map((s, _i) => (
+              <button key={`${s}-${_i}`} className="k-chip" onClick={() => send(s)}>
                 {s}
               </button>
             ))}
@@ -158,8 +160,8 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
       <AnimatePresence initial={false}>
         {files.length ? (
           <motion.div className="k-prompt-files" initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}>
-            {files.map((f) => (
-              <span key={f} className="k-chip">
+            {files.map((f, _i) => (
+              <span key={`${f}-${_i}`} className="k-chip">
                 <Icon name="file" size={12} /> {f}
                 <button aria-label={`移除 ${f}`} onClick={() => setFiles(files.filter((x) => x !== f))}>
                   <Icon name="close" size={11} />
@@ -193,8 +195,8 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
         <input ref={fileRef} type="file" hidden multiple onChange={(e) => setFiles([...files, ...[...(e.target.files ?? [])].map((f) => f.name)])} />
         {props.models?.length ? (
           <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="模型">
-            {props.models.map((m) => (
-              <option key={m}>{m}</option>
+            {props.models.map((m, _i) => (
+              <option key={`${m}-${_i}`}>{m}</option>
             ))}
           </select>
         ) : null}
@@ -215,8 +217,8 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
       {body}
       {props.suggestions?.length ? (
         <div className="k-chat-sugs">
-          {props.suggestions.map((s) => (
-            <button key={s} className="k-chip" onClick={() => setText(s)}>
+          {props.suggestions.map((s, _i) => (
+            <button key={`${s}-${_i}`} className="k-chip" onClick={() => setText(s)}>
               {s}
             </button>
           ))}
@@ -294,7 +296,8 @@ type Feat = { label: string; title: string; body: string; points?: string[] | nu
 export function FeatureTabs({ props }: Ctx<{ title?: string | null; items: Feat[] }>) {
   const [i, setI] = useState(0);
   const id = useId();
-  const cur = props.items[i];
+  const cur = (props.items ?? [])[i];
+  if (!cur) return <section className="k-ft">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty /></section>;
   return (
     <section className="k-ft">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}
@@ -302,7 +305,7 @@ export function FeatureTabs({ props }: Ctx<{ title?: string | null; items: Feat[
         <div className="k-ft-list" role="tablist" aria-orientation="vertical" onKeyDown={(e) => (e.key === "ArrowDown" ? setI((i + 1) % props.items.length) : e.key === "ArrowUp" ? setI((i - 1 + props.items.length) % props.items.length) : null)}>
           <LayoutGroup id={id}>
             {props.items.map((f, k) => (
-              <button key={f.label} role="tab" id={`${id}-t${k}`} aria-selected={k === i} aria-controls={`${id}-p`} tabIndex={k === i ? 0 : -1} className="k-ft-tab" onClick={() => setI(k)}>
+              <button key={`${f.label}-${k}`} role="tab" id={`${id}-t${k}`} aria-selected={k === i} aria-controls={`${id}-p`} tabIndex={k === i ? 0 : -1} className="k-ft-tab" onClick={() => setI(k)}>
                 {k === i ? <motion.span layoutId="ft-ind" className="k-ft-ind" transition={SPRING} /> : null}
                 <b>{f.label}</b>
                 <span>{f.title}</span>
@@ -319,7 +322,7 @@ export function FeatureTabs({ props }: Ctx<{ title?: string | null; items: Feat[
               {cur.points?.length ? (
                 <ul>
                   {cur.points.map((p, k) => (
-                    <motion.li key={p} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.06 * k + 0.1 }}>
+                    <motion.li key={`${p}-${k}`} initial={{ opacity: 0, x: 8 }} animate={{ opacity: 1, x: 0 }} transition={{ delay: 0.06 * k + 0.1 }}>
                       <Icon name="check" size={13} /> {p}
                     </motion.li>
                   ))}
@@ -341,8 +344,9 @@ export function StickyStory({ props }: Ctx<{ title?: string | null; steps: { tit
     const io = new IntersectionObserver((es) => es.forEach((e) => e.isIntersecting && setI(Number((e.target as HTMLElement).dataset.i))), { rootMargin: "-45% 0px -45% 0px" });
     refs.current.forEach((r) => r && io.observe(r));
     return () => io.disconnect();
-  }, [props.steps.length]);
-  const cur = props.steps[i];
+  }, [props.steps?.length]);
+  const cur = (props.steps ?? [])[i];
+  if (!cur) return <section className="k-story">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty /></section>;
   return (
     <section className="k-story">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}
@@ -397,10 +401,10 @@ export function AppSidebar({ props }: Ctx<{ product: string; sections: { title?:
         {props.sections.map((s, si) => (
           <div key={si} className="k-side-sec">
             {s.title && !mini ? <span className="k-side-st">{s.title}</span> : null}
-            {s.items.map((it) => {
+            {(s.items ?? []).map((it, _i) => {
               const on = it.value === cur;
               return (
-                <button key={it.value} className="k-side-item" aria-current={on ? "page" : undefined} onClick={() => setV(it.value)} title={mini ? it.label : undefined} aria-label={mini ? it.label : undefined}>
+                <button key={`${it.value}-${_i}`} className="k-side-item" aria-current={on ? "page" : undefined} onClick={() => setV(it.value)} title={mini ? it.label : undefined} aria-label={mini ? it.label : undefined}>
                   {on ? <motion.span layoutId="side-ind" className="k-side-ind" transition={SPRING} /> : null}
                   <Icon name={it.icon} size={16} />
                   {!mini ? <span>{it.label}</span> : null}
@@ -503,8 +507,8 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
                         <textarea name={f.name ?? f.label} rows={4} placeholder={f.placeholder ?? ""} required={!!f.required} />
                       ) : f.type === "select" ? (
                         <select name={f.name ?? f.label} required={!!f.required}>
-                          {(f.options ?? []).map((o) => (
-                            <option key={o}>{o}</option>
+                          {(f.options ?? []).map((o, _i) => (
+                            <option key={`${o}-${_i}`}>{o}</option>
                           ))}
                         </select>
                       ) : (
@@ -533,7 +537,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
 type Note = { id: string; title: string; body?: string | null; time: string; icon?: string | null; unread?: boolean | null };
 export function NotificationCenter({ props }: Ctx<{ title?: string | null; items: Note[] }>) {
   const [open, setOpen] = useState(false);
-  const [items, setItems] = useState(props.items);
+  const [items, setItems] = useState(() => uniqueBy(props.items, (n) => n.id));
   const unread = items.filter((n) => n.unread).length;
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -615,7 +619,7 @@ export function Checklist({ props }: Ctx<{ title: string; items: { label: string
           ) : (
             <motion.ul key="list" initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }}>
               {props.items.map((it, i) => (
-                <li key={it.label} data-done={done[i] || undefined}>
+                <li key={`${it.label}-${i}`} data-done={done[i] || undefined}>
                   <button role="checkbox" aria-checked={done[i]} className="k-cl-box" onClick={() => setDone(done.map((d, j) => (j === i ? !d : d)))} aria-label={it.label}>
                     <motion.svg viewBox="0 0 16 16" width="16" height="16" aria-hidden>
                       <motion.path d="M3.5 8.5l3 3 6-7" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" initial={false} animate={{ pathLength: done[i] ? 1 : 0 }} transition={{ duration: 0.22 }} />
@@ -655,15 +659,15 @@ export function WeekCalendar({ props }: Ctx<{ title: string; days?: string[] | n
         <div className="k-cal-head" style={{ gridTemplateColumns: `44px repeat(${days.length}, minmax(90px, 1fr))` }}>
           <span />
           {days.map((d, i) => (
-            <span key={d} data-today={i === props.today || undefined}>
+            <span key={`${d}-${i}`} data-today={i === props.today || undefined}>
               {d}
             </span>
           ))}
         </div>
         <div className="k-cal-body" style={{ gridTemplateColumns: `44px repeat(${days.length}, minmax(90px, 1fr))`, height: hours.length * H }}>
           <div className="k-cal-hours">
-            {hours.map((h) => (
-              <span key={h} className="num" style={{ height: H }}>
+            {hours.map((h, _i) => (
+              <span key={`${h}-${_i}`} className="num" style={{ height: H }}>
                 {h}:00
               </span>
             ))}

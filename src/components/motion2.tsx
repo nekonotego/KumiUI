@@ -8,6 +8,7 @@ import { AnimatePresence, LayoutGroup, Reorder, animate, motion, useDragControls
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Frame } from "./shared";
+import { txt, uniqueBy } from "../lib/data";
 import { AnimatedNumber, SPRING } from "./motion";
 
 type Ctx<P> = { props: P; children?: ReactNode };
@@ -85,8 +86,9 @@ export function Art({ seed, label }: { seed: string; label?: string }) {
 type SItem = { id: string; label: string; meta?: string | null };
 export function SortableList({ props }: Ctx<{ title: string; items: SItem[]; statePath?: string | null; hint?: string | null }>) {
   const [order, setOrder] = useStateBinding<string[]>(props.statePath ?? "/ui/order");
-  const byId = useMemo(() => new Map(props.items.map((i) => [i.id, i])), [props.items]);
-  const ids = (order ?? []).filter((x) => byId.has(x)).length === props.items.length ? order! : props.items.map((i) => i.id);
+  const items = useMemo(() => uniqueBy(props.items, (i) => i.id), [props.items]);
+  const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
+  const ids = order && order.filter((x) => byId.has(x)).length === items.length ? order : items.map((i) => i.id);
   return (
     <Frame title={props.title} meta={props.hint ?? "拖动排序"}>
       <Reorder.Group axis="y" values={ids} onReorder={setOrder} className="k-sort">
@@ -301,8 +303,8 @@ export function Dock({ props }: Ctx<{ items: DItem[]; statePath?: string | null 
   return (
     <div className="k-dock-wrap">
       <motion.nav className="k-dock" onPointerMove={(e) => e.pointerType === "mouse" && mx.set(e.clientX)} onPointerLeave={() => mx.set(Infinity)} aria-label="快捷栏">
-        {props.items.map((it) => (
-          <DockIcon key={it.value} it={it} mx={mx} on={it.value === cur} onClick={() => setValue(it.value)} />
+        {props.items.slice(0, 9).map((it, _i) => (
+          <DockIcon key={`${it.value}-${_i}`} it={it} mx={mx} on={it.value === cur} onClick={() => setValue(it.value)} />
         ))}
       </motion.nav>
     </div>
@@ -355,7 +357,7 @@ export function Ticker({ props }: Ctx<{ title: string; items: Quote[]; live?: bo
     }, 1400);
     return () => clearInterval(t);
   }, [live]);
-  const f2 = (n: number) => n.toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const f2 = (n: number | null | undefined) => (Number.isFinite(Number(n)) ? Number(n).toLocaleString("zh-CN", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "—");
   return (
     <Frame
       title={props.title}
@@ -367,13 +369,13 @@ export function Ticker({ props }: Ctx<{ title: string; items: Quote[]; live?: bo
       }
     >
       <ul className="k-ticker">
-        {rows.map((r) => {
+        {rows.map((r, ri) => {
           const chg = (r.price - r.open) / r.open;
           const lo = Math.min(...r.hist);
           const hi = Math.max(...r.hist);
           const pts = r.hist.map((v, i) => `${(i / (r.hist.length - 1)) * 60},${hi === lo ? 10 : 18 - ((v - lo) / (hi - lo)) * 16}`).join(" ");
           return (
-            <li key={r.symbol}>
+            <li key={`${r.symbol}-${ri}`}>
               <span className="k-tk-sym">
                 <b>{r.symbol}</b>
                 {r.name ? <small>{r.name}</small> : null}
@@ -385,8 +387,7 @@ export function Ticker({ props }: Ctx<{ title: string; items: Quote[]; live?: bo
                 <AnimatedNumber value={r.price} format={f2} />
               </motion.span>
               <span className="k-tk-chg num" style={{ color: chg >= 0 ? "var(--pos)" : "var(--neg)" }}>
-                {chg >= 0 ? "+" : ""}
-                {(chg * 100).toFixed(2)}%
+                {Number.isFinite(chg) ? `${chg >= 0 ? "+" : ""}${(chg * 100).toFixed(2)}%` : "—"}
               </span>
             </li>
           );
@@ -410,7 +411,7 @@ export function GoalRing({ props }: Ctx<{ title: string; items: Goal[] }>) {
             const r = 52 - i * 14;
             const pct = Math.min(1, g.value / (g.target || 1));
             return (
-              <g key={g.label} transform="rotate(-90 60 60)" opacity={hover === null || hover === i ? 1 : 0.3} style={{ transition: "opacity .2s" }}>
+              <g key={`${g.label}-${i}`} transform="rotate(-90 60 60)" opacity={hover === null || hover === i ? 1 : 0.3} style={{ transition: "opacity .2s" }}>
                 <circle cx="60" cy="60" r={r} fill="none" stroke="var(--n-100)" strokeWidth="10" />
                 <motion.circle cx="60" cy="60" r={r} fill="none" stroke={tones[i]} strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ duration: 0.9, ease: [0.2, 0, 0, 1], delay: i * 0.08 }} />
               </g>
@@ -419,14 +420,14 @@ export function GoalRing({ props }: Ctx<{ title: string; items: Goal[] }>) {
         </svg>
         <ul>
           {items.map((g, i) => (
-            <li key={g.label} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
+            <li key={`${g.label}-${i}`} onMouseEnter={() => setHover(i)} onMouseLeave={() => setHover(null)}>
               <i style={{ background: tones[i] }} />
               <span>{g.label}</span>
               <b className="num">
                 <AnimatedNumber value={Math.round((g.value / (g.target || 1)) * 100)} format={(n) => `${Math.round(n)}%`} />
               </b>
               <small className="num">
-                {g.value.toLocaleString()} / {g.target.toLocaleString()}
+                {txt(g.value == null ? null : Number(g.value).toLocaleString())} / {txt(g.target == null ? null : Number(g.target).toLocaleString())}
                 {g.unit ?? ""}
               </small>
             </li>
@@ -485,10 +486,11 @@ export function LiveFeed({ props }: Ctx<{ title: string; items: Ev[]; live?: boo
 /* ───────────────────────── Inbox (master–detail) ───────────────────────── */
 type Mail = { id: string; from: string; subject: string; preview: string; time: string; tag?: string | null; body?: string | null };
 export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
-  const [sel, setSel] = useState(props.items[0]?.id);
-  const [read, setRead] = useState<Set<string>>(() => new Set(props.items[0] ? [props.items[0].id] : []));
+  const all = useMemo(() => uniqueBy(props.items, (m) => m.id), [props.items]);
+  const [sel, setSel] = useState(all[0]?.id);
+  const [read, setRead] = useState<Set<string>>(() => new Set(all[0] ? [all[0].id] : []));
   const [done, setDone] = useState<Set<string>>(new Set());
-  const list = props.items.filter((m) => !done.has(m.id));
+  const list = all.filter((m) => !done.has(m.id));
   const cur = list.find((m) => m.id === sel) ?? list[0];
   const open = (id: string) => {
     setSel(id);
@@ -518,10 +520,10 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
                   <button onClick={() => open(m.id)} aria-controls={paneId} aria-current={m.id === cur?.id ? "true" : undefined} data-on={m.id === cur?.id || undefined} data-unread={!read.has(m.id) || undefined}>
                     {m.id === cur?.id ? <motion.span layoutId="inbox-sel" className="k-inbox-sel" transition={SPRING} /> : null}
                     <span className="k-inbox-top">
-                      <b>{m.from}</b>
+                      <b>{txt(m.from, "（未知发件人）")}</b>
                       <time className="num">{m.time}</time>
                     </span>
-                    <span className="k-inbox-subj">{m.subject}</span>
+                    <span className="k-inbox-subj">{txt(m.subject, "（无主题）")}</span>
                     <span className="k-inbox-prev">{m.preview}</span>
                   </button>
                 </motion.li>
@@ -625,15 +627,15 @@ export function SettingsList({ props }: Ctx<{ title: string; items: Setting[] }>
   return (
     <Frame title={props.title}>
       <ul className="k-settings">
-        {props.items.map((s) => {
+        {props.items.map((s, _i) => {
           const on = val(s);
           return (
-            <li key={s.key}>
+            <li key={`${s.key}-${_i}`}>
               <span>
-                <b>{s.label}</b>
+                <b>{txt(s.label, "未命名设置")}</b>
                 {s.detail ? <small>{s.detail}</small> : null}
               </span>
-              <button role="switch" aria-checked={on} aria-label={s.label} className="k-sw" data-on={on || undefined} onClick={() => setState({ ...(state ?? {}), [s.key]: !on })}>
+              <button role="switch" aria-checked={on} aria-label={txt(s.label, "未命名设置")} className="k-sw" data-on={on || undefined} onClick={() => setState({ ...(state ?? {}), [s.key]: !on })}>
                 <motion.i layout transition={SPRING} />
               </button>
             </li>

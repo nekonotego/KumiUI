@@ -59,9 +59,26 @@ function demo(type: string): Spec {
 
 /** props also get hostile text: titles/labels/descriptions are where customers paste long copy */
 function hostileProps(spec: Spec, variant: string): Spec {
-  if (variant !== "long") return spec;
   const s = clone(spec);
-  for (const el of Object.values(s.elements)) for (const [k, v] of Object.entries(el.props ?? {})) if (typeof v === "string" && /title|label|desc|text|heading|body|placeholder|cta|name/i.test(k)) (el.props as any)[k] = longStr(v);
+  // lists and fields that come in through props (KeyValue items, booking days, files…) get the same treatment as datasets
+  const nullHalf = (o: any, i: number) => (o && typeof o === "object" && !Array.isArray(o) && i % 2 ? Object.fromEntries(Object.entries(o).map(([k, v], j) => [k, j === 0 ? v : null])) : o);
+  const deep = (v: any): any => {
+    if (Array.isArray(v)) {
+      if (variant === "empty") return [];
+      if (variant === "one") return v.slice(0, 1).map(deep);
+      if (variant === "many") return Array.from({ length: Math.min(200, Math.max(v.length, 1) * 25) }, (_, i) => deep(v[i % Math.max(v.length, 1)]));
+      if (variant === "nulls") return v.map((x, i) => deep(nullHalf(x, i)));
+      return v.map(deep);
+    }
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v).map(([k, x]) => [k, deep(x)]));
+    if (variant === "huge" && typeof v === "number") return v * 1e7 + 0.123456;
+    return v;
+  };
+  for (const el of Object.values(s.elements)) {
+    if (["Row", "Page", "Shell"].includes(el.type)) continue;
+    if (variant === "long") { for (const [k, v] of Object.entries(el.props ?? {})) if (typeof v === "string" && /title|label|desc|text|heading|body|placeholder|cta|name/i.test(k)) (el.props as any)[k] = longStr(v); }
+    else if (variant !== "normal") el.props = Object.fromEntries(Object.entries(el.props ?? {}).map(([k, v]) => [k, Array.isArray(v) || (v && typeof v === "object") ? deep(v) : variant === "huge" && typeof v === "number" ? v * 1e7 : v]));
+  }
   return s;
 }
 

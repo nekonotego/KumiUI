@@ -45,7 +45,7 @@ export function LineChart({ props }: { props: Props }) {
   const last = data[data.length - 1];
   const legend = props.y.length > 1 && last
     ? props.y.map((f, i) => (
-        <span key={f} style={{ marginLeft: 12 }}>
+        <span key={`${f}-${i}`} style={{ marginLeft: 12 }}>
           <span className="k-dot" style={{ background: SERIES[i] }} />
           {names[i]} <span className="num">{fmt(last[f], props.format, props.currency ?? undefined)}</span>
         </span>
@@ -82,7 +82,7 @@ export function LineChart({ props }: { props: Props }) {
               {/* flat accent tint under the lead series: part of the 10% family, never a gradient */}
               <Area type="monotone" dataKey={props.y[0]} stroke="none" fill="var(--c-acc-weak)" fillOpacity={1} isAnimationActive={false} legendType="none" tooltipType="none" />
               {props.y.map((f, i) => (
-                <Line key={f} type="monotone" dataKey={f} stroke={SERIES[i]} strokeWidth={i === 0 ? 2.2 : 1.4} dot={false} isAnimationActive={false} />
+                <Line key={`${f}-${i}`} type="monotone" dataKey={f} stroke={SERIES[i]} strokeWidth={i === 0 ? 2.2 : 1.4} dot={false} isAnimationActive={false} />
               ))}
             </ComposedChart>
           </ResponsiveContainer>

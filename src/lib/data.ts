@@ -110,6 +110,8 @@ export function aggregate(rows: Row[], field: string | null | undefined, agg: Ag
   }
 }
 
+/** first occurrence of every key wins: stateful lists keyed by id stay stable when a spec repeats an item */
+export const uniqueBy = <T,>(list: T[] | null | undefined, key: (x: T) => unknown): T[] => { const seen = new Set(); return (list ?? []).filter((x) => x != null && !seen.has(key(x)) && (seen.add(key(x)), true)); };
 export const isDateLike = (v: unknown): boolean => (typeof v === "string" && v.trim() !== "" ? !Number.isNaN(Date.parse(v.replace(" ", "T"))) : false);
 /** text for a cell value: missing values become "—", never "null" / "undefined" */
 export const txt = (v: unknown, empty = "—"): string => (v == null || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? empty : String(v));

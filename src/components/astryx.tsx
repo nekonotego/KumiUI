@@ -32,8 +32,8 @@ export function AxSegmented({ props }: Ctx<{ label: string; items: { label: stri
   const [v, setV] = useStateBinding<string>(props.statePath ?? "/ui/view");
   return (
     <SegmentedControl label={props.label} value={v ?? props.items[0]?.value ?? ""} onChange={setV}>
-      {props.items.map((i) => (
-        <SegmentedControlItem key={i.value} value={i.value} label={i.label} />
+      {props.items.map((i, _i) => (
+        <SegmentedControlItem key={`${i.value}-${_i}`} value={i.value} label={i.label} />
       ))}
     </SegmentedControl>
   );
@@ -43,8 +43,8 @@ export function AxMetadata({ props }: Ctx<{ title: string; items: { label: strin
   return (
     <Frame title={props.title}>
       <MetadataList>
-        {props.items.map((i) => (
-          <MetadataListItem key={i.label} label={i.label}>
+        {props.items.map((i, _i) => (
+          <MetadataListItem key={`${i.label}-${_i}`} label={i.label}>
             {i.value}
           </MetadataListItem>
         ))}

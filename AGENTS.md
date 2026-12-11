@@ -37,7 +37,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Style presets (material/surface/motion) | `src/theme/surface.ts` | README v0.11 |
 | Directions (3 whole looks far apart, mix layout × look) | `src/engine/directions.ts`, Studio step 方向 | `docs/路线图.md` (private) |
 | Component attack (hostile data × widths, random combinations × presets) | `scripts/adv/attack-components.ts`, bench `scripts/adv/lab.html` | `docs/组件敌性分析.md` |
-| Own replacements for borrowed controls (Form, Select, Tabs, Input, Switch, Alert, CompareTable, Breadcrumb) | `src/components/more.tsx` | `docs/组件敌性分析.md` |
+| Own replacements for borrowed controls (Form, Select, Tabs, Input, Switch, Alert) and newer components (CompareTable, Breadcrumb, BookingSlots, RecordHeader, FileList, PeopleList) | `src/components/more.tsx` | `docs/组件敌性分析.md` |
 | Form write-back | `server/sources.ts` `writeForm`, route `/api/forms/:source/:form` | `kumi.sources.example.json` |
 | Public split | `scripts/split-public.mjs` | private docs |
 | Paid pack (not in public repo) | `packs/pro/` | `packs/pro/LICENSE.md` |
@@ -68,7 +68,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 ## Adding a component (short version)
 1. Component in `src/components/`, register in `src/registry.tsx`, schema in `src/catalog/defs.ts`, gallery copy + demo in `src/views/galleryCopy.ts`.
 2. Run the gallery and axe on it. 3. If a recipe should use it, add it in `recipes.ts` and run the harness.
-4. Run the component attack on it (`npx vite scripts/adv --config vite.config.ts --port 5180 &` then `npx tsx scripts/adv/attack-components.ts --only YourComponent`): it must survive empty, one-row, 600-row, very long text, huge numbers and half-null data at 1440px and 390px with no crash, no "null/undefined/NaN" on screen, no sideways scroll and no serious axe finding. Missing values show as "—" (`txt()` in `lib/data.ts`), missing dates are skipped (`isDateLike()`), and keys include the index.
+4. Run the component attack on it (`npx vite scripts/adv --config vite.config.ts --port 5180 &` then `npx tsx scripts/adv/attack-components.ts --only YourComponent`): it must survive empty, one-row, 600-row, very long text, huge numbers and half-null data at 1440px and 390px with no crash, no "null/undefined/NaN" on screen, no sideways scroll and no serious axe finding. The attack also feeds the same hostile data to list props (not only datasets). Missing values show as "—" (`txt()` in `lib/data.ts`), missing dates are skipped (`isDateLike()`), keys include the index, and stateful lists keyed by id dedupe with `uniqueBy()`.
 
 ## Commands
 `npm run dev` · `npm run build` · `npm run server` (API + UI on :8787) · `npm run mcp` · `npm run harness` · `npx tsx scripts/test/sources.test.mts` · `npx tsx scripts/test/backends.proof.mts`
