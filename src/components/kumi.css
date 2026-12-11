@@ -36,12 +36,13 @@
 
 /* ── frame (every data block) ── */
 .k-frame { background: var(--c-surface); border: var(--hairline); border-radius: var(--radius); display: flex; flex-direction: column; min-width: 0; }
-.k-frame-head { display: flex; justify-content: space-between; align-items: baseline; gap: var(--sp-3); padding: var(--sp-3) var(--pad) 0; }
+.k-frame-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 4px var(--sp-3); padding: var(--sp-3) var(--pad) 0; }
 .k-frame-title { font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
-.k-frame-meta { font-size: var(--fs-xs); color: var(--text-3); }
+.k-frame-meta { font-size: var(--fs-xs); color: var(--text-3); min-width: 0; overflow-wrap: anywhere; }
+.k-frame-meta .num { white-space: normal; word-break: break-all; }
 .k-frame-body { padding: var(--sp-3) var(--pad) var(--pad); flex: 1; min-height: 0; }
 .k-frame-body.flush { padding: var(--sp-2) 0 0; }
-.k-empty { color: var(--text-3); font-size: var(--fs-sm); padding: var(--sp-4) 0; }
+.k-empty { color: var(--text-2); font-size: var(--fs-sm); padding: var(--sp-4) 0; }
 .k-panel-body { display: flex; flex-direction: column; gap: var(--sp-3); }
 
 /* ── filter bar ── */
@@ -847,3 +848,5 @@
 .k-actions { flex-wrap: wrap; }
 .k-book-day > :not(input), .k-book-slot > :not(input) { position: relative; z-index: 1; pointer-events: none; }
 .k-book-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-top: 16px; }
+.k-empty p { margin: 0; }
+.k-empty .k-empty-next { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }

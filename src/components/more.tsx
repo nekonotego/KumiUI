@@ -155,7 +155,7 @@ export function Breadcrumb({ props }: Ctx<{ items: string[] }>) {
 export function CompareTable({ props }: Ctx<{ title: string; options: { name: string; note?: string | null }[]; rows: { feature: string; values: (string | boolean | null)[] }[]; highlight?: number | null }>) {
   const id = useId();
   const cell = (v: string | boolean | null | undefined) => (v === true ? <><span aria-hidden>✓</span><span className="k-sr">有</span></> : v === false || v == null ? <><span aria-hidden>—</span><span className="k-sr">没有</span></> : v);
-  if (!props.options.length || !props.rows.length) return <Frame title={props.title}><Empty /></Frame>;
+  if (!(props.options ?? []).length || !(props.rows ?? []).length) return <Frame title={props.title}><Empty text="还没有可以对比的方案" next={null} /></Frame>;
   return (
     <Frame title={props.title}>
       <div className="k-cmpt-wrap" tabIndex={0} role="region" aria-labelledby={`${id}-cap`}>
@@ -299,7 +299,7 @@ export function BookingSlots({ props }: Ctx<{ title: string; days: Day[]; durati
   const [done, setDone] = useState<string | null>(null);
   const day = days[di];
   const free = (d: Day) => (d.slots ?? []).filter((s) => !(d.taken ?? []).includes(s)).length;
-  if (!days.length) return <Frame title={props.title}><Empty /></Frame>;
+  if (!days.length) return <Frame title={props.title}><Empty text="暂时没有开放预约的日期" next="之后再来看看，或直接联系店里" /></Frame>;
   if (done) return (
     <Frame title={props.title}>
       <div className="k-form-done" role="status">
@@ -426,7 +426,7 @@ export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
             })}
           </ul>
         </>
-      ) : <Empty />}
+      ) : <Empty text="还没有文件" next={null} />}
     </Frame>
   );
 }
@@ -448,7 +448,7 @@ export function PeopleList({ props }: Ctx<{ title: string; people: { name: strin
             </li>
           ))}
         </ul>
-      ) : <Empty />}
+      ) : <Empty text="还没有成员" next={null} />}
     </Frame>
   );
 }

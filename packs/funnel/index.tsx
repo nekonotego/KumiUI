@@ -34,7 +34,7 @@ function Funnel({ props }: { props: Props }) {
       {rows.length ? (
         <ol className="fn">
           {steps.map((st, i) => (
-            <li key={st.s}>
+            <li key={`${st.s}-${i}`}>
               <div className="fn-top">
                 <span>{st.s}</span>
                 <span className="num">

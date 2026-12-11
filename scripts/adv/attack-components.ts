@@ -12,7 +12,9 @@
  */
 import { chromium } from "playwright-core";
 import { writeFileSync } from "node:fs";
+import "../../src/packs";   // pack components (and their scenes) are attacked like built-in ones
 import { defs } from "../../src/catalog/defs";
+import { recipes } from "../../src/engine/recipes";
 import { defaultProps } from "../../src/editor/defaults";
 import { fillNullable, withData, type Spec } from "../../src/engine/spec";
 import { ZH } from "../../src/views/galleryCopy";
@@ -49,8 +51,24 @@ const VARIANTS: Record<string, (d: Rows) => Rows> = {
   nulls: (d) => mapRows(d, (r, i) => mapVals(r, (v, k) => (i % 2 && !/^id$/i.test(k) ? null : v))),
 };
 
+/** props a scene actually gives this component: the demo for components with no gallery demo (pack components) */
+let fromScenes: Record<string, any> | null = null;
+function sceneProps(type: string) {
+  if (!fromScenes) {
+    fromScenes = {};
+    for (const r of recipes) {
+      try {
+        const sp = compose(r.label, samples as any, { only: r.id, product: "我的工作台" }).spec;
+        for (const el of Object.values(sp.elements)) fromScenes[el.type] ??= el.props;
+      } catch { /* a scene that needs data the samples lack */ }
+    }
+  }
+  return fromScenes[type] ?? {};
+}
+
 function demo(type: string): Spec {
-  const props = fillNullable(type, { ...defaultProps(type, samples as any), ...(ZH[type]?.demo ?? {}) });
+  const base = { ...defaultProps(type, samples as any), ...(ZH[type]?.demo ?? {}) };
+  const props = fillNullable(type, Object.keys(base).length ? base : sceneProps(type));
   const elements: Spec["elements"] = { demo: { type, props, children: [] } };
   if (type === "Panel") { elements.demo.children = ["i1"]; elements.i1 = { type: "Input", props: fillNullable("Input", ZH.Input.demo!), children: [] }; }
   if (type === "Section" || type === "Band") { elements.demo.children = ["c"]; elements.c = { type: "BarList", props: fillNullable("BarList", { ...defaultProps("BarList", samples as any), limit: 5 }), children: [] }; }
@@ -103,7 +121,8 @@ const PROBE = `(() => {
   const overlap = [];
   for (let i = 0; i < fixed.length; i++) for (let j = i + 1; j < fixed.length; j++) { const a = fixed[i], b = fixed[j]; if (a.p === 'fixed' && b.p === 'fixed' && a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h) overlap.push(a.c + '×' + b.c); }
   return { h: Math.round(root.getBoundingClientRect().height), textLen: text.trim().length, junk, clipped: [...new Set(clipped)].slice(0, 6), clippedN: clipped.length,
-    overflowX: document.documentElement.scrollWidth > innerWidth + 1, dupIds: dupIds.slice(0, 6), h1, overlap: [...new Set(overlap)] };
+    overflowX: document.documentElement.scrollWidth > innerWidth + 1,
+    wide: [...root.querySelectorAll('*')].filter((e) => { if (!vis(e) || e.getBoundingClientRect().right <= innerWidth + 1 || e.closest('[role=region]')) return false; for (let a = e.parentElement; a && a !== root; a = a.parentElement) { const o = getComputedStyle(a); if (o.overflowX !== 'visible' || o.overflow !== 'visible') return false; } return e.parentElement && e.parentElement.getBoundingClientRect().right <= innerWidth + 1; }).slice(0, 3).map((e) => e.tagName.toLowerCase() + '.' + ((e.getAttribute('class') || '').split(' ')[0]) + ' in ' + (e.parentElement.getAttribute('class') || e.parentElement.tagName) + ':' + Math.round(e.getBoundingClientRect().right) + ' ' + getComputedStyle(e.parentElement).overflowWrap + '/' + getComputedStyle(e.parentElement).width + '/' + getComputedStyle(e.parentElement.parentElement).display + ' ' + (e.textContent || '').slice(0, 40)), dupIds: dupIds.slice(0, 6), h1, overlap: [...new Set(overlap)] };
 })()`;
 const AXE = `axe.run(document.querySelector('.pg-preview') || document, { runOnly: { type: 'tag', values: ['wcag2a','wcag2aa','wcag21a','wcag21aa','wcag22aa','best-practice'] } }).then(r => r.violations.map(v => ({ id: v.id, impact: v.impact, n: v.nodes.length, at: v.nodes.slice(0, 2).map(n => n.target.join(' ')) })))`;
 
@@ -149,7 +168,7 @@ async function main() {
       try {
         const desk = await probe(spec, `${type} · ${v}`);
         const phone = await probe(spec, `${type} · ${v}`, "", 390);
-        comp[type][v] = { ...desk, phoneOverflow: phone.overflowX, phoneClipped: phone.clippedN, phoneErrs: phone.errs };
+        comp[type][v] = { ...desk, phoneOverflow: phone.overflowX, phoneWide: phone.overflowX ? phone.wide : undefined, phoneClipped: phone.clippedN, phoneErrs: phone.errs };
       } catch (e) { comp[type][v] = { fail: String(e).slice(0, 160) }; }
     }
     process.stdout.write(`${type} `);

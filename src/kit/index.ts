@@ -98,6 +98,9 @@ export function registerPack(p: KumiPack) {
   listeners.forEach((f) => f());
 }
 
+/** the registered external pack object (for `npm run pack:check`) */
+export const getPack = (id: string) => external.find((p) => p.id === id);
+
 export function listPacks(): PackInfo[] {
   const builtin = Object.entries(BUILTIN_GROUPS).map(([id, g]) => ({
     id,

@@ -297,7 +297,7 @@ export function FeatureTabs({ props }: Ctx<{ title?: string | null; items: Feat[
   const [i, setI] = useState(0);
   const id = useId();
   const cur = (props.items ?? [])[i];
-  if (!cur) return <section className="k-ft">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty /></section>;
+  if (!cur) return <section className="k-ft">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text="还没有内容" next={null} /></section>;
   return (
     <section className="k-ft">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}
@@ -346,7 +346,7 @@ export function StickyStory({ props }: Ctx<{ title?: string | null; steps: { tit
     return () => io.disconnect();
   }, [props.steps?.length]);
   const cur = (props.steps ?? [])[i];
-  if (!cur) return <section className="k-story">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty /></section>;
+  if (!cur) return <section className="k-story">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text="还没有内容" next={null} /></section>;
   return (
     <section className="k-story">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}

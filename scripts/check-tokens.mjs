@@ -24,16 +24,17 @@ for (const f of FILES) {
   // for .tsx: the \`const css = \`...\`\` style block, plus single-line style objects checked below
   const css = f.endsWith(".css") ? src : (src.match(/const css = `([^`]*)`/)?.[1] ?? "");
   const lines = css.split("\n");
+  const off = f.endsWith(".css") ? 0 : src.slice(0, Math.max(0, src.indexOf(css))).split("\n").length - 1; // report file lines, not lines of the css block
   lines.forEach((line, i) => {
     for (const m of line.matchAll(/(?:^|[;{\s])([a-z-]+)\s*:\s*([^;{}]+)/g)) {
       const prop = m[1], val = m[2].trim().replace(/\s*!important$/, "");
-      if (prop === "font" && /\d+(\.\d+)?px/.test(val)) bad.push(`${f}:${i + 1} font: ${val}（字号用 var(--fs-*)）`);
-      if (prop === "font-size" && !FS_OK.test(val)) bad.push(`${f}:${i + 1} font-size: ${val}`);
+      if (prop === "font" && /\d+(\.\d+)?px/.test(val)) bad.push(`${f}:${i + 1 + off} font: ${val}（字号用 var(--fs-*)）`);
+      if (prop === "font-size" && !FS_OK.test(val)) bad.push(`${f}:${i + 1 + off} font-size: ${val}`);
       const colorOk = (v) => COLOR_OK.test(v) || (/\?/.test(v) && [...v.matchAll(/var\(--[a-z0-9-]+\)/g)].every((x) => COLOR_OK.test(x[0])));
-      if (prop === "color" && !colorOk(val)) bad.push(`${f}:${i + 1} color: ${val}`);
+      if (prop === "color" && !colorOk(val)) bad.push(`${f}:${i + 1 + off} color: ${val}`);
       if (SPACE_PROPS.test(prop)) for (const px of val.matchAll(/(-?\d+(?:\.\d+)?)px/g)) {
         const n = Math.abs(Number(px[1]));
-        if (n > 2 && n % 4 !== 0) bad.push(`${f}:${i + 1} ${prop}: ${val}`);
+        if (n > 2 && n % 4 !== 0) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}`);
       }
     }
   });

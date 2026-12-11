@@ -157,6 +157,17 @@ function orderEvents(): Row[] {
   ];
 }
 
+/** one customer's history, for the customer detail page (青木设计) */
+function customerEvents(): Row[] {
+  return [
+    { at: "2026-11-04 10:30", event: "第一次电话", by: "王敏", detail: "对方在找替换现有的报价工具" },
+    { at: "2026-11-12 15:00", event: "上门演示", by: "王敏", detail: "设计总监和财务参加，关心导出发票" },
+    { at: "2026-11-20 11:20", event: "发送报价", by: "李哲", detail: "年付 ¥ 86,400，含 20 个席位" },
+    { at: "2026-12-02 09:45", event: "对方回复", by: "青木 遥", detail: "预算偏紧，问能否分两期" },
+    { at: "2026-12-09 16:10", event: "合同审核", by: "法务 · 赵一", detail: "改了付款条款，等对方确认" },
+  ];
+}
+
 function saas(): Row[] {
   const r = rng(37);
   const out: Row[] = [];
@@ -244,4 +255,5 @@ export const samples: Record<string, Row[]> = {
   tasks: tasks(),
   inventory: inventory(),
   order_events: orderEvents(),
+  customer_events: customerEvents(),
 };

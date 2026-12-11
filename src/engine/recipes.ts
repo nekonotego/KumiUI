@@ -90,7 +90,8 @@ export const crm: Recipe<{ deals: DatasetProfile; stage: string; stages?: string
   label: "客户",
   icon: "deal",
   kind: "tool",
-  keywords: /(客户|销售|商机|crm|deal|pipeline|lead|顾客|営業)/i,
+  // one customer's page ("客户详情") belongs to the customer-detail recipe; this one is the whole pipeline
+  keywords: /^(?!.*(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細)).*(客户|销售|商机|crm|deal|pipeline|lead|顾客|営業)/i,
   select(ps) {
     // a pipeline needs pipeline-like stages (lead → won), not order/ticket statuses
     const PIPE = /lead|qualif|propos|negot|won|lost|线索|需求|报价|方案|谈判|成交|丢单|赢单|商談|受注|失注/i;
@@ -891,4 +892,33 @@ export const settingsPage: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, settingsPage];
+// ───────────────────────── 客户详情 ─────────────────────────
+export const customerDetail: Recipe<Record<string, never>> = {
+  id: "customer-detail",
+  label: "客户详情",
+  icon: "company",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細)/i,
+  select() {
+    return {};
+  },
+  build(b) {
+    const head = b.el("RecordHeader", {
+      title: "青木设计", id: "C-1042", status: { label: "合同审核中", tone: "warn" },
+      meta: [{ label: "负责人", value: "王敏" }, { label: "预计金额", value: "¥ 86,400 / 年" }, { label: "预计成交", value: "2026-12-20" }, { label: "行业", value: "设计事务所，32 人" }],
+    });
+    const log = b.el("Timeline", { title: "跟进记录", source: "customer_events", date: "at", label: "event", detail: "detail", actor: "by" });
+    const people = b.el("PeopleList", { title: "对方联系人", people: [{ name: "青木 遥", role: "设计总监", note: "决策人" }, { name: "中村 悠", role: "财务", note: "关心发票和分期" }] });
+    const deal = b.el("KeyValue", { title: "这一单", items: [{ label: "方案", value: "团队版 · 20 席" }, { label: "报价", value: "年付 ¥ 86,400" }, { label: "对方的顾虑", value: "预算偏紧，想分两期" }, { label: "下一步", value: "12/12 前确认付款条款" }] });
+    const files = b.el("FileList", { title: "合同和报价", files: [{ name: "报价单-青木设计.pdf", size: 214000, updated: "2026-11-20", owner: "李哲" }, { name: "合同草案-v2.docx", size: 96000, updated: "2026-12-09", owner: "赵一" }] });
+    return b.el("Page", { title: "客户详情", subtitle: "青木设计" }, [
+      b.row([12, b.el("Breadcrumb", { items: ["客户", "青木设计"] })]),
+      b.row([12, head]),
+      b.row([8, log], [4, people]),
+      b.row([7, deal], [5, files]),
+    ]);
+  },
+};
+
+export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage];
