@@ -37,7 +37,12 @@ export function Funnel({ props }: { props: {...} }) {
 规则：
 - 只用 `tokens.css` 里的变量（`var(--accent-ink)` 等），不写具体颜色。
 - 数字用 `className="num"`，格式化用 `lib/data.ts` 的 `fmt()`。
-- 数据为空时显示 `<Empty />`。
+- 数据为空时显示 `<Empty text="还没有…" />`，写清楚空的是什么；有下一步就用 `next` 写出来。
+- 加载中和取数失败不用自己处理。组件有 `source` 参数时，注册表外面包了一层 `SourceGate`：
+  - 宿主在 state 里设 `/ui/sources/<source>` 为 `"loading"`：显示和组件形状差不多的骨架，不转圈。8 秒后补一句“还在加载”。
+  - 设为 `{ "error": "原因" }`：显示“这一块的数据没有取到”，页面其他部分照常。
+  - 数据一到（`/data/<source>` 有值），组件照常显示。
+  - 骨架的形状在 `src/registry.tsx` 的 `SHAPES` 里配，新的图表或表格组件记得加一行。
 - 不给组件加 `color` / `variant: "fancy"` 之类的参数。外观不是 AI 能选的东西。
 
 ## 3. 注册（`src/registry.tsx`）

@@ -850,3 +850,21 @@
 .k-book-who { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(200px, 100%), 1fr)); gap: 12px; margin-top: 16px; }
 .k-empty p { margin: 0; }
 .k-empty .k-empty-next { margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
+
+/* loading skeleton (SourceGate): the shape of the block, no spinner; still under reduced motion */
+.k-skel { position: relative; display: grid; gap: 12px; padding: 4px 0; }
+.k-skel i, .k-skel b { display: block; height: 12px; border-radius: 4px; background: var(--n-100); }
+.k-skel b { height: 24px; }
+.k-skel-metric { grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); }
+.k-skel-tile { display: grid; gap: 8px; }
+.k-skel-row { display: flex; justify-content: space-between; gap: 16px; padding: 4px 0; border-bottom: var(--hairline); }
+.k-skel-bars { display: flex; align-items: flex-end; gap: 8px; height: 160px; }
+.k-skel-bars i { flex: 1; height: auto; border-radius: 4px 4px 0 0; }
+.k-skel-slow { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+@media (prefers-reduced-motion: no-preference) {
+  .k-skel i, .k-skel b { animation: k-skel-pulse 1.6s ease-in-out infinite; }
+  @keyframes k-skel-pulse { 50% { opacity: .55; } }
+}
+.k-skel-hbar { display: grid; grid-template-columns: 1fr 3fr; align-items: center; gap: 16px; }
+.k-skel-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
+.k-skel-cells i { height: 24px; }

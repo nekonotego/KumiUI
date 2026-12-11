@@ -171,6 +171,19 @@ async function main() {
         comp[type][v] = { ...desk, phoneOverflow: phone.overflowX, phoneWide: phone.overflowX ? phone.wide : undefined, phoneClipped: phone.clippedN, phoneErrs: phone.errs };
       } catch (e) { comp[type][v] = { fail: String(e).slice(0, 160) }; }
     }
+    // a source that is still loading, or failed: the block keeps its place and says so (SourceGate)
+    const src = (base.elements.demo?.props as any)?.source;
+    if (typeof src === "string") for (const [v, st] of [["loading", "loading"], ["failed", { error: "连接超时" }]] as const) {
+      const spec = clone(base) as any;
+      delete spec.state.data[src];
+      spec.state.ui = { ...spec.state.ui, sources: { [src]: st } };
+      try {
+        const desk = await probe(spec, `${type} · ${v}`);
+        const phone = await probe(spec, `${type} · ${v}`, "", 390);
+        const shown = await page.evaluate((busy) => busy ? !!document.querySelector(".pg-preview [aria-busy='true'], [aria-busy='true']") : /没有取到/.test(document.body.innerText), v === "loading");
+        comp[type][v] = { ...desk, phoneOverflow: phone.overflowX, phoneWide: phone.overflowX ? phone.wide : undefined, phoneClipped: phone.clippedN, phoneErrs: phone.errs, ...(shown ? {} : { errs: [...desk.errs, v === "loading" ? "加载中没有显示骨架" : "取数失败没有说明"] }) };
+      } catch (e) { comp[type][v] = { fail: String(e).slice(0, 160) }; }
+    }
     process.stdout.write(`${type} `);
   }
   console.log(`\n组件：${types.length} 个 × ${Object.keys(VARIANTS).length} 种数据，用时 ${Math.round((Date.now() - t0) / 1000)} 秒`);

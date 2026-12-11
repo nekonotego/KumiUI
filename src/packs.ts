@@ -3,4 +3,5 @@
  * A paid pack would be installed from a private registry (npm / Polar / GitHub Packages) and imported the same way.
  */
 import "../packs/funnel";
+import "../packs/store";
 // Pro pack (commercial) is installed separately: import "@kumiui/pro";

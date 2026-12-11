@@ -15,6 +15,8 @@ import { AgentRun, AppSidebar, ChatThread, Checklist, FeatureTabs, NotificationC
 import { Band, CommandSnippet, EvidenceStrip, FeatureList, Footer, Hero, Quote, Section, Site } from "./components/marketing";
 import { AxDateRange, AxEmptyState, AxMetadata, AxSegmented } from "./components/astryx";
 import { EditFrame } from "./editor/EditFrame";
+import { SourceGate } from "./components/shared";
+import { defs } from "./catalog/defs";
 
 /** every catalog entry → its React implementation */
 export const components: Record<string, ComponentType<any>> = {
@@ -42,8 +44,18 @@ class Guard extends Component<{ type: string; children: ReactNode }, { broken: b
   componentDidCatch(e: unknown) { console.warn(`[kumi] ${this.props.type} 没能显示`, e); }
   render() { return this.state.broken ? <div className="k-broken" role="note">这一块没能显示：参数或数据不完整（{this.props.type}）。</div> : this.props.children; }
 }
+/** the skeleton a data component shows while its source loads: same rough shape as the real thing */
+const SHAPES: Record<string, "chart" | "hbars" | "grid" | "table" | "metric" | "list"> = {
+  LineChart: "chart", BarList: "hbars", ProgressList: "hbars", Funnel: "hbars", Waterfall: "chart", Forecast: "chart", PeriodCompare: "chart",
+  Heatmap: "grid", MonthGrid: "grid", WeekCalendar: "grid", StatGroup: "metric", DataTable: "table", Pivot: "table",
+};
+const shapeOf = (type: string) => SHAPES[type] ?? (defs[type]?.meta?.group === "chart" ? "chart" : defs[type]?.meta?.group === "table" ? "table" : "list");
 function guarded(map: Record<string, ComponentType<any>>) {
-  return Object.fromEntries(Object.entries(map).map(([type, C]) => [type, (ctx: any) => <Guard type={type}><C {...ctx} /></Guard>]));
+  return Object.fromEntries(Object.entries(map).map(([type, C]) => [type, (ctx: any) => (
+    <Guard type={type}>
+      <SourceGate source={ctx.props?.source} title={ctx.props?.title} shape={shapeOf(type)}><C {...ctx} /></SourceGate>
+    </Guard>
+  )]));
 }
 
 function wrapForEditor(map: Record<string, ComponentType<any>>) {

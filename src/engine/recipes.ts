@@ -359,7 +359,7 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
   icon: "cart",
   kind: "commerce",
   // one order's page ("订单详情") belongs to the order-detail recipe; this one is the whole shop
-  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細)).*(电商|订单|店铺|商城|销售额|gmv|shop|order|ecommerce|EC|注文)/i,
+  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|店铺主页|店铺首页|店铺页面|门店|实体店|shop page|storefront)).*(电商|订单|店铺|商城|销售额|gmv|shop|order|ecommerce|EC|注文)/i,
   select(ps) {
     const ORDERISH = /已完成|已发货|待发货|待付款|退款|paid|shipped|fulfilled|refund|発送|返品/i;
     const ds = ps.find((p) => has(p, "date") && has(p, "currency") && has(p, "status") && (!!named(p, /order|订单|注文/) || (p.fields.find((f) => f.kind === "status")?.values ?? []).some((v) => ORDERISH.test(v))));
