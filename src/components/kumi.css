@@ -823,7 +823,7 @@
 .k-rec-status[data-tone="pos"] { --st: var(--pos); } .k-rec-status[data-tone="warn"] { --st: var(--warn); } .k-rec-status[data-tone="neg"] { --st: var(--neg); } .k-rec-status[data-tone="info"] { --st: var(--c-acc); }
 .k-rec-id { display: inline-flex; align-items: center; gap: 8px; margin-left: auto; color: var(--text-2); font-size: var(--fs-sm); }
 .k-rec-meta { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 12px 24px; margin: 0; }
-.k-rec-meta dt { font-size: var(--fs-xs); color: var(--text-2); }
+.k-rec-meta dt { font-size: var(--fs-sm); color: var(--text-2); }
 .k-rec-meta dd { margin: 0; font-size: var(--fs-md); color: var(--text-1); }
 /* ── FileList ── */
 .k-files-sort { display: flex; gap: 8px; margin-bottom: 8px; }

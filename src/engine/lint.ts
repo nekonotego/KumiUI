@@ -177,6 +177,17 @@ export function lint(spec: Spec, datasets?: Record<string, Row[]>, taste?: Taste
       }
     }
 
+    // L10 two blocks with the same title: people (and screen readers listing regions) cannot tell them apart
+    const byTitle = new Map<string, string>();
+    for (const [k, el] of inPage) {
+      if (["Row", "Page", "Site", "Shell", "Screens", "Screen"].includes(el.type)) continue;
+      const t = String((el.props as any)?.title ?? "").trim();
+      if (!t) continue;
+      const first = byTitle.get(t);
+      if (first) add("L10", "warn", k, `“${t}”这个标题在同一页出现了两次（另一个是 ${inPage.find(([x]) => x === first)?.[1].type}）。读屏按区域跳转时分不清；改个名字，或者合并成一块。`);
+      else byTitle.set(t, k);
+    }
+
     if (primaries > 1) add("A06", "error", pk, `页面上有 ${primaries} 个主按钮。只能有一个主操作。`);
     if (primaryLabels.size > 2) add("A06", "error", pk, `站点里有 ${primaryLabels.size} 种不同的主按钮（${[...primaryLabels].join("、")}）。强调色只留给一两个动作。`);
     if (emDash > 2) add("A15", "warn", pk, `文案里有 ${emDash} 个破折号。破折号密度高是 AI 文案的特征。`);

@@ -157,7 +157,7 @@ async function main() {
   console.log(`\n组件：${types.length} 个 × ${Object.keys(VARIANTS).length} 种数据，用时 ${Math.round((Date.now() - t0) / 1000)} 秒`);
 
   /* ── combinations: composer pages + random mixes, under every style preset ── */
-  const INTENTS = ["电商订单后台", "AI 助手应用", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "客服工单", "SaaS 订阅指标", "库存和补货", "做一个产品官网，带价格和常见问题", "排班日程", "项目任务看板"];
+  const INTENTS = ["电商订单后台", "AI 助手应用", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "客服工单", "SaaS 订阅指标", "库存和补货", "做一个产品官网，带价格和常见问题", "排班日程", "项目任务看板", "诊所在线预约", "餐厅订位", "订单详情页", "账号设置页", "联系我们表单"];
   const pool = types.filter((t) => !["Section", "Band", "Hero", "Footer", "Panel", "AppSidebar", "Tabs"].includes(t));
   let seed = 7; const rnd = () => ((seed = (seed * 1103515245 + 12345) % 2 ** 31) / 2 ** 31);
   const combos: { name: string; spec: Spec; parts: string[] }[] = INTENTS.map((it) => {

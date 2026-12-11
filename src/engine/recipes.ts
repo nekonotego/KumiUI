@@ -357,7 +357,8 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
   label: "电商",
   icon: "cart",
   kind: "commerce",
-  keywords: /(电商|订单|店铺|商城|销售额|gmv|shop|order|ecommerce|EC|注文)/i,
+  // one order's page ("订单详情") belongs to the order-detail recipe; this one is the whole shop
+  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細)).*(电商|订单|店铺|商城|销售额|gmv|shop|order|ecommerce|EC|注文)/i,
   select(ps) {
     const ORDERISH = /已完成|已发货|待发货|待付款|退款|paid|shipped|fulfilled|refund|発送|返品/i;
     const ds = ps.find((p) => has(p, "date") && has(p, "currency") && has(p, "status") && (!!named(p, /order|订单|注文/) || (p.fields.find((f) => f.kind === "status")?.values ?? []).some((v) => ORDERISH.test(v))));
@@ -825,4 +826,69 @@ export const booking: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking];
+// ───────────────────────── 订单详情（一条记录的详情页） ─────────────────────────
+export const orderDetail: Recipe<Record<string, never>> = {
+  id: "order-detail",
+  label: "订单详情",
+  icon: "receipt",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細)/i,
+  select() {
+    return {};
+  },
+  build(b) {
+    const head = b.el("RecordHeader", {
+      title: "订单 · 林女士", id: "SO240417", status: { label: "已发货", tone: "info" },
+      meta: [{ label: "下单时间", value: "2026-12-08 21:14" }, { label: "金额", value: "¥ 836" }, { label: "渠道", value: "官网" }, { label: "支付", value: "信用卡" }],
+    });
+    const log = b.el("Timeline", { title: "处理记录", source: "order_events", date: "at", label: "event", detail: "detail", actor: "by" });
+    const ship = b.el("KeyValue", { title: "收货信息", items: [{ label: "收货人", value: "林女士" }, { label: "电话", value: "138 **** 2207" }, { label: "地址", value: "浙江省 杭州市 西湖区 文三路 90 号" }, { label: "快递", value: "顺丰 SF1408 2231 9054" }, { label: "送达", value: "改约周六" }] });
+    const items = b.el("KeyValue", { title: "商品", items: [{ label: "正山小种 250g × 2", value: "¥ 576" }, { label: "陶瓷盖碗 × 1", value: "¥ 260" }, { label: "运费", value: "¥ 0" }, { label: "合计", value: "¥ 836" }] });
+    const files = b.el("FileList", { title: "附件", files: [{ name: "发票-SO240417.pdf", size: 182000, updated: "2026-12-09", owner: "系统" }, { name: "快递面单.pdf", size: 64000, updated: "2026-12-09", owner: "王敏" }] });
+    return b.el("Page", { title: "订单详情", subtitle: "SO240417" }, [
+      b.row([12, b.el("Breadcrumb", { items: ["订单", "SO240417"] })]),
+      b.row([12, head]),
+      b.row([8, log], [4, ship]),
+      b.row([7, items], [5, files]),
+    ]);
+  },
+};
+
+// ───────────────────────── 设置页 ─────────────────────────
+export const settingsPage: Recipe<Record<string, never>> = {
+  id: "settings",
+  label: "设置",
+  icon: "settings",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(设置页|账号设置|个人设置|偏好设置|设置中心|settings|preferences|設定画面|アカウント設定)/i,
+  select() {
+    return {};
+  },
+  build(b) {
+    const profile = b.el("Form", {
+      title: "个人资料", description: "改完点保存。邮箱改了以后要重新确认。",
+      fields: [
+        { label: "显示名称", required: true },
+        { label: "邮箱", kind: "email", required: true },
+        { label: "时区", kind: "select", options: ["Asia/Tokyo（UTC+9）", "Asia/Shanghai（UTC+8）", "UTC"], required: true },
+        { label: "界面语言", kind: "radio", options: ["中文", "日本語", "English"] },
+      ],
+      submit: "保存", success: "已保存",
+    });
+    const notify = b.el("SettingsList", { title: "通知", items: [
+      { key: "mail_daily", label: "每日摘要邮件", detail: "早上 8 点发前一天的汇总", on: true },
+      { key: "mail_alert", label: "异常提醒", detail: "检查出错误时马上发邮件", on: true },
+      { key: "push", label: "手机推送", detail: "需要先装手机应用", on: false },
+    ] });
+    const privacy = b.el("SettingsList", { title: "隐私", items: [
+      { key: "share_stats", label: "匿名使用统计", detail: "帮助我们改进，不包含页面内容", on: false },
+      { key: "public_profile", label: "团队成员能看到我的邮箱", on: true },
+    ] });
+    const account = b.el("KeyValue", { title: "账号", items: [{ label: "套餐", value: "免费（每天 5 次检查）" }, { label: "注册时间", value: "2026-11-02" }, { label: "登录方式", value: "邮箱 + 密码" }] });
+    return b.el("Page", { title: "设置" }, [b.row([8, profile], [4, account]), b.row([6, notify], [6, privacy])]);
+  },
+};
+
+export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, settingsPage];

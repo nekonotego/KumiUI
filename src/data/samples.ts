@@ -145,6 +145,18 @@ function orders(): Row[] {
   return out.sort((a, b) => String(a.time).localeCompare(String(b.time)));
 }
 
+/** one order's history, for detail pages (order SO240417) */
+function orderEvents(): Row[] {
+  return [
+    { at: "2026-12-08 21:14", event: "下单", by: "林女士", detail: "官网 · 正山小种 ×2、陶瓷盖碗 ×1" },
+    { at: "2026-12-08 21:15", event: "付款成功", by: "系统", detail: "信用卡 ¥ 836" },
+    { at: "2026-12-09 10:02", event: "备货完成", by: "仓库 · 王敏", detail: "杭州仓" },
+    { at: "2026-12-09 16:40", event: "已发货", by: "仓库 · 王敏", detail: "顺丰 SF1408 2231 9054" },
+    { at: "2026-12-10 09:12", event: "客户留言", by: "林女士", detail: "能否改到周末送达？" },
+    { at: "2026-12-10 09:30", event: "已回复", by: "客服 · 陈雨", detail: "已联系快递改约周六" },
+  ];
+}
+
 function saas(): Row[] {
   const r = rng(37);
   const out: Row[] = [];
@@ -231,4 +243,5 @@ export const samples: Record<string, Row[]> = {
   tickets: tickets(),
   tasks: tasks(),
   inventory: inventory(),
+  order_events: orderEvents(),
 };
