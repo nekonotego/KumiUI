@@ -262,6 +262,9 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
   return { html: ed.apply(), done, before };
 }
 
+/** shop facts (hours, address, prices) only the owner knows: the fixer never invents them */
+const BIZ_WHY: Record<Lang, string> = { zh: "营业时间、地址、价格只有店主知道，要由人填写", en: "Hours, address and prices are facts only the owner knows; a person has to fill them in", ja: "営業時間・住所・価格は店主しか知らないので、人が書き入れる" };
+
 /** fix, and if a fix exposed the next fixable problem (a viewport setting reveals phone overflow), fix once more */
 export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Promise<FixResult> {
   const one = await fixOnce(src, page, L);
@@ -275,7 +278,7 @@ export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Pr
   const DATA = new Set(["pct-sum", "negative-rate", "mixed-dates", "mixed-currency", "total-mismatch"]);
   const left = [
     ...after.a11y.map((v: any) => ({ id: v.id, what: v.name ?? v.help, why: P[v.id] ?? P[G[v.id]] ?? "" })),
-    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, why: P[f.id] ?? (DATA.has(f.id) ? P.data : P[G[f.id]]) ?? "" })),
+    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, why: P[f.id] ?? (DATA.has(f.id) ? P.data : f.id.startsWith("biz-") ? BIZ_WHY[L] : P[G[f.id]]) ?? "" })),
   ];
   return { html: done.length ? html : src, done, before: count(one.before), after: count(after), left, beforeReport: one.before, afterReport: after };
 }

@@ -38,7 +38,8 @@
     "test:accounts": "tsx scripts/test/accounts.test.mts",
     "deploy:cf": "node scripts/deploy-cloudflare.mjs",
     "pack:new": "node scripts/pack/new.mjs",
-    "pack:check": "tsx scripts/pack/check.ts"
+    "pack:check": "tsx scripts/pack/check.ts",
+    "test:business": "tsx scripts/test/business.test.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

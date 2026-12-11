@@ -31,3 +31,5 @@ jobs:
         run: npm run test:fix
       - name: attack regressions (uses the browser installed above)
         run: npm run test:attack
+      - name: business checks on shop pages (uses the browser installed above)
+        run: npm run test:business

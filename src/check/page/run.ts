@@ -5,6 +5,9 @@
  * Ported from the former scripts/check_url.py; the output format is unchanged (src/check/report.ts fromRendered reads it).
  */
 import * as A from "./assets";
+import { BIZ_MSG, businessFindings, type Facts } from "./industry";
+
+for (const l of ["zh", "en", "ja"] as const) A.MSG[l] = { ...BIZ_MSG[l], ...(A.MSG[l] ?? {}) };
 
 export type Lang = "zh" | "en" | "ja";
 
@@ -180,12 +183,13 @@ export async function collectPage(open: Opener, o: {
   const L: Lang = o.lang ?? "zh", width = o.width ?? 1440;
   const year = new Date().getFullYear();
   const main = await open(width, 900);
-  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined;
+  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [];
   try {
     await main.addScriptTag({ content: o.axeSource });
     axr = await ev(main, A.AXE_RUN);
     probe = await ev(main, A.PROBE, year);
     typ = await ev(main, A.TYPE);
+    biz = businessFindings((await ev(main, A.FACTS)) as Facts);
     if (o.shot) shot = "data:image/jpeg;base64," + toBase64(await main.screenshot({ fullPage: true, type: "jpeg", quality: 60 }));
   } finally { await main.close().catch(() => {}); }
   let mob: RawFinding[] = [];
@@ -211,6 +215,7 @@ export async function collectPage(open: Opener, o: {
   for (const f of typ.findings) push(f, "type");
   for (const f of mob) push(f, "mobile");
   for (const f of keys) push(f, "a11y");
+  for (const f of biz) push(f, "business");
   if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
 
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);

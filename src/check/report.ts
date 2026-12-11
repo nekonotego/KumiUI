@@ -21,7 +21,7 @@ import { defs } from "../catalog/defs";
 export const CAPABILITIES = ["report-zh", "report-en", "report-ja", "ci", "foreign-spec", "a2ui", "priority", "mobile", "standards", "share", "data", "placeholder", "forms", "autofix"];
 
 export type Lang = "zh" | "en" | "ja";
-export type Category = "data" | "a11y" | "mobile" | "content" | "copy" | "design" | "layout" | "aiTell" | "structure" | "pattern";
+export type Category = "data" | "a11y" | "mobile" | "content" | "copy" | "design" | "layout" | "aiTell" | "structure" | "pattern" | "business";
 export type Level = "error" | "warn" | "note";
 export interface Finding {
   id: string;
@@ -59,7 +59,7 @@ const T = {
   zh: {
     errors: "个错误", warns: "个警告", notes: "个提示", kind: "页面类型", none: "没有发现问题。", all: "全部问题", fixFirst: "先修这几条", good: "已经做对的", skipped: "这次没有检查的",
     level: { error: "错误", warn: "警告", note: "提示" }, cols: ["级别", "类别", "位置", "问题", "怎么改", "标准"], page: "整页", title: "组UI 检查",
-    cat: { data: "数据", a11y: "无障碍", mobile: "手机", content: "占位内容", copy: "文案", design: "排版", layout: "布局", aiTell: "AI 味", structure: "结构", pattern: "好页面样本" },
+    cat: { data: "数据", a11y: "无障碍", mobile: "手机", content: "占位内容", copy: "文案", design: "排版", layout: "布局", aiTell: "AI 味", structure: "结构", pattern: "好页面样本", business: "顾客要找的信息" },
     skip: {
       foreign: (n: number, l: string) => `结构和布局规则：页面用了 ${n} 种目录外组件（${l}），只做通用的文字、数据和无障碍属性检查`,
       noData: "数据检查：页面里没有数据（state.data），数字无法核对",
@@ -78,7 +78,7 @@ const T = {
   en: {
     errors: "errors", warns: "warnings", notes: "notes", kind: "page type", none: "No problems found.", all: "All findings", fixFirst: "Fix these first", good: "Already right", skipped: "Not checked this time",
     level: { error: "Error", warn: "Warning", note: "Note" }, cols: ["Level", "Category", "Where", "Problem", "How to fix", "Standard"], page: "whole page", title: "KumiUI check",
-    cat: { data: "Data", a11y: "Accessibility", mobile: "Phone", content: "Placeholder", copy: "Copy", design: "Typography", layout: "Layout", aiTell: "AI look", structure: "Structure", pattern: "Good-page pattern" },
+    cat: { data: "Data", a11y: "Accessibility", mobile: "Phone", content: "Placeholder", copy: "Copy", design: "Typography", layout: "Layout", aiTell: "AI look", structure: "Structure", pattern: "Good-page pattern", business: "What customers look for" },
     skip: {
       foreign: (n: number, l: string) => `Structure and layout rules: the page uses ${n} components outside our catalog (${l}); only the generic text, data and accessibility-attribute checks ran`,
       noData: "Data: the page carries no data (state.data), so numbers could not be verified",
@@ -97,7 +97,7 @@ const T = {
   ja: {
     errors: "件のエラー", warns: "件の警告", notes: "件のヒント", kind: "ページの種類", none: "問題は見つかりませんでした。", all: "すべての問題", fixFirst: "まず直すもの", good: "できていること", skipped: "今回チェックしていないもの",
     level: { error: "エラー", warn: "警告", note: "ヒント" }, cols: ["レベル", "分類", "場所", "問題", "直し方", "規格"], page: "ページ全体", title: "組UI チェック",
-    cat: { data: "データ", a11y: "アクセシビリティ", mobile: "スマホ", content: "ダミー内容", copy: "文言", design: "文字組み", layout: "レイアウト", aiTell: "AIっぽさ", structure: "構造", pattern: "良いページの型" },
+    cat: { data: "データ", a11y: "アクセシビリティ", mobile: "スマホ", content: "ダミー内容", copy: "文言", design: "文字組み", layout: "レイアウト", aiTell: "AIっぽさ", structure: "構造", pattern: "良いページの型", business: "お客様が探す情報" },
     skip: {
       foreign: (n: number, l: string) => `構造・レイアウトのルール：カタログ外のコンポーネントが ${n} 種類（${l}）あるため、汎用の文言・データ・属性チェックのみ実施`,
       noData: "データ：ページにデータ（state.data）がなく、数字を照合できない",
@@ -211,7 +211,7 @@ function categoryOf(rule: string, msg: string): Category {
 const fromIssue = (i: Issue): Finding => ({ id: i.rule, category: categoryOf(i.rule, i.message), level: i.severity === "error" ? "error" : i.severity === "warn" ? "warn" : "note", where: i.at, what: i.message });
 
 const LEVEL_W: Record<Level, number> = { error: 1000, warn: 100, note: 0 }; // level first, then importance
-const CAT_W: Partial<Record<Category, number>> = { a11y: 30, data: 28, mobile: 24, content: 20, structure: 15, layout: 10, copy: 8, design: 8, aiTell: 5, pattern: 0 };
+const CAT_W: Partial<Record<Category, number>> = { a11y: 30, data: 28, business: 26, mobile: 24, content: 20, structure: 15, layout: 10, copy: 8, design: 8, aiTell: 5, pattern: 0 };
 function finish(r: Omit<Report, "summary" | "top">): Report {
   const byCategory: Report["summary"]["byCategory"] = {};
   for (const f of r.findings) byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
@@ -268,7 +268,7 @@ export function checkA2UI(messages: A2UIMessage[], opts: { intent?: string; name
 }
 
 /** the page check's JSON (src/check/page/run.ts), as findings (its wording is already in rep.lang) */
-const GROUP_CAT: Record<string, Category> = { look: "aiTell", type: "design", mobile: "mobile", a11y: "a11y" };
+const GROUP_CAT: Record<string, Category> = { look: "aiTell", type: "design", mobile: "mobile", a11y: "a11y", business: "business" };
 const ID_CAT: Record<string, Category> = {
   "hype-copy": "copy", "emoji-heading": "copy", "vague-cta": "copy",
   lorem: "content", "fake-person": "content", "fake-logos": "content", "dead-link": "content", "stale-year": "content",
@@ -282,7 +282,7 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   // axe "best practice" rules (no WCAG tag) are advice, not failures: notes, so they do not drown the real problems
   const isWcag = (v: any) => !v.tags || v.tags.some((x: string) => /^wcag/.test(x));
   for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes });
-  const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
+  const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" || f.group === "business" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
   for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, fix: f.fix, standards: f.standards?.length ? f.standards : undefined });
   // older page-check output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
