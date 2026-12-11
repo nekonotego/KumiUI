@@ -21,6 +21,33 @@ const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价
 const PRICE = /([¥￥$€£]\s?\d|\d[\d,]*\s?(円|元|yen)|税込|税別|免费|無料|free\b)/i;
 const HOURS_IMG = /(営業|hours|时间|時間|menu|メニュー|菜单|price|料金|价目)/i;
 
+const MEDICAL_TYPE = /^(Dentist|MedicalClinic|Physician|Hospital|MedicalBusiness|Optician|VeterinaryCare|MedicalOrganization)$/;
+const MEDICAL_WORD = /(診療科|診療時間|診療案内|外来|歯科医院|クリニック|医院|病院|院長|診察|門诊|诊所|牙科|医院|clinic|dental|dentist|physician)/i;
+/** Japan, 医療広告ガイドライン: wording a clinic's site may not use (superlatives, guarantees, testimonials, before/after) */
+const MED_SUPERLATIVE = /(日本一|地域一番|業界一|No\.?\s?1|ナンバーワン|最高の(治療|技術|医療)|最先端の(治療|医療)|唯一の)/i;
+const MED_GUARANTEE = /(絶対(に)?(安全|治る|成功)|必ず(治|成功|効果)|100\s?%\s?(安全|成功|効果)|痛みは?(一切|全く)ありません)/;
+const MED_TESTIMONIAL = /(患者様の(声|体験談)|体験談|口コミ(紹介)?|お客様の声)/;
+const MED_BEFORE_AFTER = /(ビフォー?・?アフター|before\s*(&|and|\/)\s*after|症例写真|術前術後)/i;
+/** Japan, 消費税法 総額表示: a price shown to consumers must include tax; "税抜" alone is not allowed */
+const TAX_EX = /(\d[\d,]*\s?円?\s?[（(]?\s?(税抜|税別|本体価格|\+\s?税|＋\s?税)|(税抜|税別)(価格)?\s?[:：]?\s?[¥￥]?\d)/;
+const TAX_IN = /(税込|税込み|内税|うち消費税|総額)/;
+const japanese = (f: Facts) => /^ja/i.test(f.lang ?? "") || /[\u3040-\u30ff]{6,}/.test(f.text);
+
+/** checks that come from the law of the place, not from the kind of page: run on any consumer page */
+export function lawFindings(f: Facts): RawFinding[] {
+  if (!f || !japanese(f)) return [];
+  const out: RawFinding[] = [];
+  if (TAX_EX.test(f.text) && !TAX_IN.test(f.text)) out.push({ id: "jp-tax-excluded", level: "error", where: "page" });
+  const medical = f.types.some((t) => MEDICAL_TYPE.test(t)) || ((f.text.match(new RegExp(MEDICAL_WORD.source, "gi")) ?? []).length >= 2);
+  if (medical) {
+    if (MED_SUPERLATIVE.test(f.text)) out.push({ id: "jp-med-superlative", level: "error", where: "page" });
+    if (MED_GUARANTEE.test(f.text)) out.push({ id: "jp-med-guarantee", level: "error", where: "page" });
+    if (MED_TESTIMONIAL.test(f.text)) out.push({ id: "jp-med-testimonial", level: "error", where: "page" });
+    if (MED_BEFORE_AFTER.test(f.text) || f.imgs.some((s) => /(before|after|ビフォー|アフター|術前|術後)/i.test(s))) out.push({ id: "jp-med-before-after", level: "warn", where: "page" });
+  }
+  return out;
+}
+
 export function isLocalBusiness(f: Facts): boolean {
   if (f.types.some((t) => LOCAL_TYPE.test(t))) return true;
   const signals = [HOURS_WORD.test(f.text) && (TIME_RANGE.test(f.text) || CLOSED.test(f.text)), ACCESS_WORD.test(f.text), ADDRESS.test(f.text), f.mapLinks + f.mapFrames > 0];
@@ -62,6 +89,11 @@ export function businessFindings(f: Facts): RawFinding[] {
 /** wording, merged into the check's message table (assets.MSG) */
 export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]>> = {
   zh: {
+    "jp-tax-excluded": ["价格只写了税前（税抜），没有写含税总额", "日本的消费税法规定，面向消费者的价格要写含税总额（総額表示），例如“1,100円（税込）”。只写税抜价格不合规"],
+    "jp-med-superlative": ["医疗机构的页面用了“日本一”“No.1”“最先端”这类最高级说法", "日本的医疗广告指南禁止和其他医院比较、自称最好。改成具体的事实（设备名称、诊疗内容）"],
+    "jp-med-guarantee": ["医疗机构的页面写了“绝对安全”“一定治好”这类保证", "医学上不存在绝对安全或一定有效，按医疗广告指南属于虚假广告。删掉保证，写清楚风险和副作用"],
+    "jp-med-testimonial": ["医疗机构的页面放了患者体验谈或口碑", "日本的医疗广告指南禁止在医院网站上刊登患者对治疗内容和效果的体验谈。删掉，或者只保留和治疗无关的内容（比如候诊环境）"],
+    "jp-med-before-after": ["医疗机构的页面有术前术后（ビフォーアフター）照片", "只能在写清楚治疗内容、费用、风险和副作用的前提下刊登；只放照片不合规"],
     "biz-no-hours": ["页面上没有营业时间", "写出每天几点到几点，例如“10:00–20:00，周二休息”。顾客最常为这个找到你的网站"],
     "biz-hours-unreadable": ["提到了营业时间，但读不到具体时间（可能写在图片里）", "把营业时间写成文字。图片里的字读屏念不出来，搜索和地图也读不到，手机上放大还会糊"],
     "biz-no-closed-day": ["写了营业时间，但没写休息日", "写明哪天休息，或者写“每天营业”，顾客才不会白跑一趟"],
@@ -74,6 +106,11 @@ export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]
     "biz-ld-no-hours": ["结构化数据里没有营业时间", "在 LocalBusiness 里加 openingHoursSpecification，搜索结果里才会显示“营业中”"],
   },
   en: {
+    "jp-tax-excluded": ["Prices are shown before tax only (税抜), without the tax-inclusive total", "Japan's Consumption Tax Act requires consumer prices to show the total including tax (総額表示), e.g. “¥1,100 (tax incl.)”"],
+    "jp-med-superlative": ["A medical site uses superlatives such as “No. 1 in Japan” or “most advanced”", "Japan's medical advertising guidelines forbid comparing with other clinics or claiming to be the best. State concrete facts instead"],
+    "jp-med-guarantee": ["A medical site promises results (“absolutely safe”, “will be cured”)", "No treatment is guaranteed; the guidelines treat this as false advertising. Remove the promise and state risks and side effects"],
+    "jp-med-testimonial": ["A medical site shows patient testimonials or reviews", "The guidelines forbid patient testimonials about treatment and its effects on a clinic's own site. Remove them"],
+    "jp-med-before-after": ["A medical site shows before/after photos", "Allowed only next to the treatment details, cost, risks and side effects; photos alone are not"],
     "biz-no-hours": ["No opening hours on the page", "Write the hours for each day, e.g. “10:00–20:00, closed Tuesdays”. It is the most common reason people look you up"],
     "biz-hours-unreadable": ["Opening hours are mentioned but cannot be read (probably in an image)", "Write the hours as text. Text in images is not read by screen readers, search or maps, and blurs when zoomed on a phone"],
     "biz-no-closed-day": ["Hours are given but not the days you are closed", "Say which days you are closed, or “open every day”, so nobody makes a wasted trip"],
@@ -86,6 +123,11 @@ export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]
     "biz-ld-no-hours": ["Structured data has no opening hours", "Add openingHoursSpecification to the LocalBusiness so search results can show “Open now”"],
   },
   ja: {
+    "jp-tax-excluded": ["価格が税抜のみで、税込の総額が書かれていない", "消費者向けの価格は消費税込みの総額表示が義務です（例：「1,100円（税込）」）。税抜のみの表示は消費税法に反します"],
+    "jp-med-superlative": ["医療機関のページに「日本一」「No.1」「最先端」などの最上級表現がある", "医療広告ガイドラインでは他院との比較や最上級表現（比較優良広告）は禁止です。設備名や診療内容など具体的な事実に置き換える"],
+    "jp-med-guarantee": ["医療機関のページに「絶対安全」「必ず治る」などの保証表現がある", "医学上ありえない表現として虚偽広告にあたります。保証表現を削り、リスクや副作用を書く"],
+    "jp-med-testimonial": ["医療機関のページに患者の体験談・口コミがある", "治療内容や効果に関する患者の体験談は医療広告ガイドラインで禁止です。削除する"],
+    "jp-med-before-after": ["医療機関のページに術前術後（ビフォーアフター）写真がある", "治療内容・費用・主なリスクや副作用を併記しない限り掲載できません"],
     "biz-no-hours": ["営業時間が載っていない", "曜日ごとの営業時間を書く（例：「10:00〜20:00、火曜定休」）。お客様がサイトを見る一番の理由です"],
     "biz-hours-unreadable": ["営業時間に触れているが、時間が読み取れない（画像の可能性）", "営業時間を文字で書く。画像の文字は読み上げ・検索・地図に読まれず、スマホで拡大するとぼやけます"],
     "biz-no-closed-day": ["営業時間はあるが、定休日が書かれていない", "定休日、または「年中無休」と書く。無駄足を防げます"],

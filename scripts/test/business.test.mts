@@ -6,7 +6,7 @@
  * Needs Chrome for part 2 (npx playwright-core install chromium, or KUMI_CHROME).
  */
 import { readdirSync } from "node:fs";
-import { businessFindings, isLocalBusiness, type Facts } from "../../src/check/page/industry";
+import { businessFindings, isLocalBusiness, lawFindings, type Facts } from "../../src/check/page/industry";
 import { checkPage, launch } from "../../src/check/page/node";
 
 let fails = 0;
@@ -30,6 +30,14 @@ ok(!isLocalBusiness(F("订单 420 笔 · 销售额 ¥ 1,234,000\n渠道 线上 �
 ok(!isLocalBusiness(F("Free shipping over $50. Returns within 30 days. Menu Cart Checkout")), "不是店：网店");
 ok(!isLocalBusiness(F("We are hiring. Our hours are flexible. Remote-first team.")), "不是店：只提到 hours 不算");
 
+// law (Japan): tax-inclusive prices, medical advertising
+const law = (f: Facts) => lawFindings(f).map((x) => x.id).sort().join(",");
+ok(law(F("ランチ 1,000円（税抜）", { lang: "ja" })) === "jp-tax-excluded", "日本：税抜だけの価格");
+ok(law(F("ランチ 1,100円（税込）／本体価格 1,000円", { lang: "ja" })) === "", "日本：税込も書いてあれば問題なし");
+ok(law(F("Lunch $10 + tax", { lang: "en" })) === "", "日本以外のページには日本の法令を当てない");
+ok(law(F("当クリニックは地域No.1。絶対安全な治療。患者様の声", { lang: "ja", types: ["Dentist"] })) === "jp-med-guarantee,jp-med-superlative,jp-med-testimonial", "日本の医療機関：最上級・保証・体験談");
+ok(law(F("当店は地域No.1のラーメン屋です。お客様の声", { lang: "ja" })) === "", "医療機関でなければ医療広告の規則は当てない");
+
 // 2. real pages
 const browser = await launch();
 try {
@@ -40,11 +48,17 @@ try {
   const good = await checkPage("examples/business/cafe-good.html", { browser, lang: "zh", noInteract: true });
   const g = good.findings.filter((f: any) => f.group === "business").map((f: any) => f.id);
   ok(g.length === 0, `做对了的咖啡店：没有店铺问题（${g.join(",") || "0"}）`);
+  const cb = await checkPage("examples/business/clinic-bad.html", { browser, lang: "ja", noInteract: true, noMobile: true });
+  const cbl = cb.findings.filter((f: any) => f.group === "law").map((f: any) => f.id).sort().join(",");
+  ok(cbl === "jp-med-before-after,jp-med-guarantee,jp-med-superlative,jp-med-testimonial,jp-tax-excluded", `問題のある歯科：法令 5 件（${cbl}）`);
+  const cg = await checkPage("examples/business/clinic-good.html", { browser, lang: "ja", noInteract: true, noMobile: true });
+  const cgl = cg.findings.filter((f: any) => f.group === "law" || f.group === "business").map((f: any) => f.id);
+  ok(cgl.length === 0, `正しい歯科：法令・店舗とも問題なし（${cgl.join(",") || "0"}）`);
   const pages = readdirSync("examples/personas").filter((f) => f.endsWith(".html"));
   const hits: string[] = [];
   for (const p of pages) {
     const r = await checkPage(`examples/personas/${p}`, { browser, lang: "zh", noInteract: true, noMobile: true });
-    const n = r.findings.filter((f: any) => f.group === "business").length;
+    const n = r.findings.filter((f: any) => f.group === "business" || f.group === "law").length;
     if (n) hits.push(`${p}(${n})`);
   }
   ok(hits.length === 0, `${pages.length} 个不是实体店的页面：没有误报${hits.length ? "：" + hits.join(" ") : ""}`);
