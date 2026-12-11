@@ -100,11 +100,15 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
   ok(init.status === 200, `MCP initialize (${init.status})`);
   const tools = await (await rpc(2, "tools/list")).json();
-  ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,fix_html", "MCP lists check_page and fix_html");
+  ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,design_brief,fix_html", "MCP lists check_page, design_brief and fix_html");
   ok((await (await a.call("/api/me")).json()).usedToday === 0, "the handshake and the tool list do not count");
   const res = await (await rpc(3, "tools/call", { name: "check_page", arguments: { html: SPEC, lang: "en" } })).json();
   ok(!res.result?.isError && /Please fix this page|Check/i.test(res.result?.content?.[0]?.text ?? ""), "check_page returns the report and the fix request");
   ok((await (await a.call("/api/me")).json()).usedToday === 1, "one check counts once");
+  const br = await (await rpc(4, "tools/call", { name: "design_brief", arguments: { intent: "订单后台", palette: "nightdesk", density: "compact" } })).json();
+  const bt: string = br.result?.content?.[0]?.text ?? "";
+  ok(!br.result?.isError && bt.startsWith("# 设计说明") && bt.includes("#") && /12 · 13 · 14/.test(bt), "design_brief returns a DESIGN.md with the palette and the compact sizes");
+  ok((await (await a.call("/api/me")).json()).usedToday === 1, "a design brief does not count as a check");
   ok((await a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream" }, body: "{}" })).status === 401, "MCP without a key is refused");
 }
 

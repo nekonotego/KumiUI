@@ -10,6 +10,7 @@
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
  *   --lang zh|en|ja           report language (default zh)
+ *   --prompt-out prompt.txt   also write that request to a file (alongside the report, one run)
  *   --prompt                  print a request to paste into the AI builder (Lovable, v0…) instead of the report
  *   --fix [out.html]          local .html only: write a fixed copy + .diff (the original is never changed), check it again, report before → after
  *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
@@ -24,6 +25,7 @@ const intent = opt("intent");
 const md = opt("md");
 const json = opt("json");
 const html = opt("html");
+const promptOut = opt("prompt-out");
 const lang = (opt("lang") ?? "zh") as Lang;
 if (!["zh", "en", "ja"].includes(lang)) { console.error("--lang 只能是 zh、en、ja"); process.exit(2); }
 const failOn = (opt("fail-on") ?? "error") as "error" | "warn";
@@ -82,5 +84,7 @@ console.log(toText(report));
 if (md) writeFileSync(md, toMarkdown(report) + "\n");
 if (json) writeFileSync(json, JSON.stringify({ ...report, shot: undefined }, null, 1));
 if (html) writeFileSync(html, toHTML(report));
+if (promptOut) writeFileSync(promptOut, s0(report) ? toFixPrompt(report) + "\n" : "");
 const s = report.summary;
+function s0(r: Report) { return r.summary.errors + r.summary.warns > 0; }
 process.exit(s.errors > 0 || (failOn === "warn" && s.warns > 0) ? 1 : 0);

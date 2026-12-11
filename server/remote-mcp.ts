@@ -6,6 +6,7 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
+import { briefFor, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
 
 type Gate = (body: any) => Promise<{ status: number; body: any }>;
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -44,6 +45,20 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
     return text([`Before → after: ${f.before.errors}/${f.before.warns} → ${f.after.errors}/${f.after.warns} (errors/warnings)`, "", "Fixed:", ...f.done.map((d: string) => `- ${d}`),
       ...(f.left?.length ? ["", "Needs a person:", ...f.left.map((x: any) => `- ${x.what}${x.why ? ` — ${x.why}` : ""}`)] : []), "", "```html", f.content, "```"].join("\n"));
   });
+
+  // no browser, nothing to count: a design brief is free
+  server.registerTool("design_brief", {
+    description: `A DESIGN.md for this project: exact colors (60/30/10 and text roles with checked contrast), typefaces, the six allowed font sizes, spacing, radius, style, the interaction rules AI builders usually skip, the AI-look tells to avoid, and how the result is checked. Save it as DESIGN.md in the repo or paste it into the builder's project knowledge, then build pages from it. Palettes: ${BRIEF_PALETTES()}. Styles: ${BRIEF_STYLES()}.`,
+    inputSchema: {
+      intent: z.string().max(200).optional().describe("what the page or product is, in a few words"),
+      kind: z.enum(["tool", "marketing", "content", "commerce"]).optional().describe("tool = dashboards and apps (default)"),
+      palette: z.string().max(40).optional().describe("palette id; omit to let the rules choose from the intent"),
+      style: z.string().max(40).optional().describe("style preset id; omit to let the rules choose"),
+      density: z.enum(["compact", "comfortable"]).optional(),
+      product: z.string().max(80).optional(),
+      lang: z.enum(["zh", "en"]).optional(),
+    },
+  }, async (a) => text(briefFor(a)));
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);

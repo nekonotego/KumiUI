@@ -31,14 +31,22 @@ export function UsageView({ onGo }: { onGo: Go }) {
   -H "Authorization: Bearer $KUMI_KEY" \\
   -H "content-type: application/json" \\
   -d '{"url": "https://你的预览地址", "lang": "zh"}'`;
-  const ci = `- name: KumiUI page check
-  run: |
-    r=$(curl -s ${o}/api/v1/check-page \\
-      -H "Authorization: Bearer \${{ secrets.KUMI_KEY }}" \\
-      -H "content-type: application/json" \\
-      -d "{\\"url\\": \\"\${{ steps.deploy.outputs.url }}\\"}")
-    echo "$r" | jq -r .md >> $GITHUB_STEP_SUMMARY
-    test "$(echo "$r" | jq .report.summary.errors)" = "0"`;
+  const ci = `# .github/workflows/kumiui.yml
+name: KumiUI
+on: deployment_status          # Vercel、Netlify、Cloudflare Pages 部署完成后触发
+permissions: { contents: read, pull-requests: write, deployments: read }
+jobs:
+  check:
+    if: github.event.deployment_status.state == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: nekonotego/KumiUI@main
+        with:
+          fail-on: error       # error、warn 或 never
+          # 不填 key：在 GitHub 的机器上跑，免费、不限次
+          # key: \${{ secrets.KUMI_KEY }}
+          # api: \${{ vars.KUMI_API }}
+`;
   const localMcp = `{
   "mcpServers": {
     "kumiui-local": { "command": "npx", "args": ["tsx", "server/mcp.ts"], "cwd": "KumiUI 所在的文件夹" }
@@ -83,10 +91,11 @@ npm run check -- page.html --fix          # 查本地文件并自动修复`;
       </section>
 
       <section className="lp-sec" aria-labelledby="us-3">
-        <h2 id="us-3">3. 接进部署流程（HTTP）</h2>
-        <p>返回检查报告、Markdown 摘要和修改要求。<code>report.summary.errors</code> 大于 0 时可以让构建失败。</p>
-        <Code label="命令行" text={curl} />
+        <h2 id="us-3">3. 每次部署自动检查（GitHub）</h2>
+        <p>预览部署好以后自动打开页面检查，结果写进 PR 评论（每个页面一条，之后原地更新），附上能贴给 AI 建站工具的修改要求。有错误时让这次检查失败。</p>
         <Code label="GitHub Actions" text={ci} />
+        <p>不用 GitHub 的话，直接调 HTTP 接口：返回报告、Markdown 摘要和修改要求。</p>
+        <Code label="命令行" text={curl} />
       </section>
 
       <section className="lp-sec" aria-labelledby="us-4">
@@ -100,6 +109,11 @@ npm run check -- page.html --fix          # 查本地文件并自动修复`;
         <p>远程检查只能打开公开网址，碰不到你电脑上的开发服务器。在 Cursor、Claude Code 里加一个本机 MCP，就能直接查 <code>http://localhost:3000</code>，也能查本机的 HTML 文件。不用账号，不算次数。</p>
         <Code label="本机 MCP 配置" text={localMcp} />
         <p>连上后会多出 <code>check_url</code>：给它 localhost 地址或文件路径。</p>
+      </section>
+
+      <section className="lp-sec" aria-labelledby="us-6">
+        <h2 id="us-6">6. 让 AI 建站工具照你的样子做</h2>
+        <p>在“定制”里挑一个方向，点“下载设计说明”，会得到一份 DESIGN.md：确定的颜色、字体、字号、间距、风格，以及 AI 最常漏掉的交互和要避免的 AI 味。放进 Lovable、v0 的项目说明，或放到代码仓库根目录，Cursor、Claude Code 会照着做。已经接了 MCP 的，直接让它调用 <code>design_brief</code>。</p>
       </section>
 
       <section className="lp-sec" aria-labelledby="us-5">

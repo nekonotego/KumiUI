@@ -1,0 +1,27 @@
+# Runs the repository's own action (action.yml) the way a customer would, against a public page.
+name: Action self-test
+on:
+  push:
+    paths: ["action.yml", "scripts/kumi-check.ts", "src/check/**", ".github/workflows/action-selftest.yml"]
+  workflow_dispatch:
+permissions: { contents: read }
+jobs:
+  local-mode:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - id: k
+        uses: ./
+        with:
+          url: https://example.com
+          comment: "false"
+          fail-on: never
+      - name: Outputs are there
+        env:
+          ERRORS: ${{ steps.k.outputs.errors }}
+          WARNS: ${{ steps.k.outputs.warns }}
+          REPORT: ${{ steps.k.outputs.report }}
+        run: |
+          echo "errors=$ERRORS warns=$WARNS report=$REPORT"
+          [[ "$ERRORS" =~ ^[0-9]+$ ]] && [[ "$WARNS" =~ ^[0-9]+$ ]] && test -s "$REPORT"
+          grep -q "example.com" "$REPORT"

@@ -14,6 +14,7 @@
  * premium packs / rule sets / audit could sit behind a license key.
  */
 import { metricById } from "../src/engine/metrics";
+import { briefFor, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
 import { existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -156,6 +157,19 @@ server.registerTool(
   "export_a2ui",
   { description: "Convert a json-render spec into Google A2UI v1.0 messages (createSurface, updateComponents, updateDataModel).", inputSchema: { spec: z.any() } },
   async ({ spec }) => text(toA2UI(spec as Spec)),
+);
+
+server.registerTool(
+  "design_brief",
+  {
+    description: `A DESIGN.md for this project (exact colors with checked contrast, typefaces, the six font sizes, spacing, radius, style, interaction rules, AI-look tells to avoid, how it is checked). Save it at the repo root and build from it. Palettes: ${BRIEF_PALETTES()}. Styles: ${BRIEF_STYLES()}.`,
+    inputSchema: {
+      intent: z.string().max(200).optional(), kind: z.enum(["tool", "marketing", "content", "commerce"]).optional(),
+      palette: z.string().max(40).optional(), style: z.string().max(40).optional(), density: z.enum(["compact", "comfortable"]).optional(),
+      product: z.string().max(80).optional(), lang: z.enum(["zh", "en"]).optional(),
+    },
+  },
+  async (a) => text(briefFor(a)),
 );
 
 await server.connect(new StdioServerTransport());

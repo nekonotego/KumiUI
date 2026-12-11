@@ -1,0 +1,157 @@
+name: KumiUI page check
+description: Check a deployed page (preview or production) in a real browser and put the result on the pull request.
+author: nekonotego
+branding:
+  icon: check-square
+  color: green
+
+inputs:
+  url:
+    description: Page to check. Leave empty on a deployment_status event to use the deployment's own address (Vercel, Netlify, Cloudflare Pages).
+    required: false
+    default: ""
+  key:
+    description: KumiUI API key (kumi_…). With a key the check runs on the hosted service and counts against your daily checks. Without one it runs here on the runner, free and unlimited.
+    required: false
+    default: ""
+  api:
+    description: Hosted service address (https://…), needed with a key.
+    required: false
+    default: ""
+  intent:
+    description: What the page is for, in a few words (picks the good-page patterns to compare against). Local mode only.
+    required: false
+    default: ""
+  lang:
+    description: Report language, zh, en or ja.
+    required: false
+    default: zh
+  fail-on:
+    description: error, warn or never. The job fails when something at that level or worse is found.
+    required: false
+    default: error
+  comment:
+    description: Put the report on the pull request (one comment, updated on each run).
+    required: false
+    default: "true"
+  github-token:
+    description: Token used to write the comment.
+    required: false
+    default: ${{ github.token }}
+
+outputs:
+  errors:
+    description: Number of errors found.
+    value: ${{ steps.run.outputs.errors }}
+  warns:
+    description: Number of warnings found.
+    value: ${{ steps.run.outputs.warns }}
+  report:
+    description: Path of the Markdown report.
+    value: ${{ steps.run.outputs.report }}
+
+runs:
+  using: composite
+  steps:
+    - name: Which page
+      id: target
+      shell: bash
+      env:
+        IN_URL: ${{ inputs.url }}
+        DEPLOY_URL: ${{ github.event.deployment_status.environment_url || github.event.deployment_status.target_url }}
+        DEPLOY_STATE: ${{ github.event.deployment_status.state }}
+      run: |
+        url="${IN_URL:-$DEPLOY_URL}"
+        if [ -n "$DEPLOY_STATE" ] && [ "$DEPLOY_STATE" != "success" ]; then echo "skip=1" >> "$GITHUB_OUTPUT"; echo "部署状态是 $DEPLOY_STATE，等成功后再查"; exit 0; fi
+        case "$url" in http://*|https://*) ;; *) echo "::error::没有要检查的网址。给 url，或在 deployment_status 事件里运行。"; exit 2;; esac
+        echo "url=$url" >> "$GITHUB_OUTPUT"
+
+    - name: Set up Node
+      if: steps.target.outputs.skip != '1' && inputs.key == ''
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Install the checker
+      if: steps.target.outputs.skip != '1' && inputs.key == ''
+      shell: bash
+      working-directory: ${{ github.action_path }}
+      run: npm ci --no-audit --no-fund --loglevel=error
+
+    - name: Check
+      id: run
+      if: steps.target.outputs.skip != '1'
+      shell: bash
+      env:
+        URL: ${{ steps.target.outputs.url }}
+        KUMI_KEY: ${{ inputs.key }}
+        API: ${{ inputs.api }}
+        INTENT: ${{ inputs.intent }}
+        LANG_: ${{ inputs.lang }}
+        ACTION_PATH: ${{ github.action_path }}
+      run: |
+        out="$RUNNER_TEMP/kumiui"; mkdir -p "$out"
+        if [ -n "$KUMI_KEY" ]; then
+          case "$API" in https://*) ;; *) echo "::error::用 key 时要给 api（托管服务的 https 地址）"; exit 2;; esac
+          body=$(jq -n --arg url "$URL" --arg lang "$LANG_" '{url: $url, lang: $lang}')
+          code=$(curl -sS -o "$out/res.json" -w '%{http_code}' "$API/api/v1/check-page" -H "Authorization: Bearer $KUMI_KEY" -H "content-type: application/json" -d "$body")
+          if [ "$code" != "200" ]; then echo "::error::托管检查失败（HTTP $code）：$(jq -r '.error // empty' "$out/res.json" 2>/dev/null)"; exit 2; fi
+          jq -r '.md' "$out/res.json" > "$out/report.md"
+          jq -r '.prompt // ""' "$out/res.json" > "$out/prompt.txt"
+          jq '.report' "$out/res.json" > "$out/report.json"
+        else
+          export KUMI_CHROME="${KUMI_CHROME:-$(command -v google-chrome || command -v chromium || true)}"
+          args=("$URL" --lang "$LANG_" --md "$out/report.md" --json "$out/report.json" --prompt-out "$out/prompt.txt")
+          [ -n "$INTENT" ] && args+=(--intent "$INTENT")
+          (cd "$ACTION_PATH" && npx tsx scripts/kumi-check.ts "${args[@]}") || true
+          [ -f "$out/report.json" ] || { echo "::error::检查没有跑完，看上面的日志"; exit 2; }
+        fi
+        errors=$(jq '.summary.errors' "$out/report.json"); warns=$(jq '.summary.warns' "$out/report.json")
+        echo "errors=$errors" >> "$GITHUB_OUTPUT"; echo "warns=$warns" >> "$GITHUB_OUTPUT"; echo "report=$out/report.md" >> "$GITHUB_OUTPUT"
+        cat "$out/report.md" >> "$GITHUB_STEP_SUMMARY"
+
+    - name: Comment on the pull request
+      if: steps.target.outputs.skip != '1' && inputs.comment == 'true'
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.github-token }}
+        REPO: ${{ github.repository }}
+        PR: ${{ github.event.pull_request.number }}
+        SHA: ${{ github.event.deployment_status.deployment.sha || github.sha }}
+        URL: ${{ steps.target.outputs.url }}
+        ERRORS: ${{ steps.run.outputs.errors }}
+        WARNS: ${{ steps.run.outputs.warns }}
+      run: |
+        out="$RUNNER_TEMP/kumiui"
+        pr="$PR"
+        # a deployment_status run has no pull request in its payload: find the PR this commit belongs to
+        [ -z "$pr" ] && pr=$(gh api "repos/$REPO/commits/$SHA/pulls" --jq '.[0].number' 2>/dev/null || true)
+        if [ -z "$pr" ] || [ "$pr" = "null" ]; then echo "不是 PR，只写进运行摘要"; exit 0; fi
+        marker="<!-- kumiui-check:$URL -->"
+        {
+          echo "$marker"
+          if [ "$ERRORS" = "0" ]; then echo "### KumiUI：没有错误（$WARNS 个警告）"; else echo "### KumiUI：$ERRORS 个错误，$WARNS 个警告"; fi
+          echo "检查的页面：$URL · 提交 \`${SHA:0:7}\`"
+          echo
+          cat "$out/report.md"
+          if [ -s "$out/prompt.txt" ]; then
+            echo; echo "<details><summary>贴给 Lovable、v0、Cursor 的修改要求</summary>"; echo; echo '```text'; cat "$out/prompt.txt"; echo '```'; echo "</details>"
+          fi
+        } > "$out/comment.md"
+        # one comment per page, edited in place on every run instead of piling up
+        id=$(gh api "repos/$REPO/issues/$pr/comments" --paginate --jq ".[] | select(.body | startswith(\"$marker\")) | .id" | head -n1)
+        if [ -n "$id" ]; then gh api -X PATCH "repos/$REPO/issues/comments/$id" -F body=@"$out/comment.md" > /dev/null
+        else gh api -X POST "repos/$REPO/issues/$pr/comments" -F body=@"$out/comment.md" > /dev/null; fi
+        echo "已写进 PR #$pr"
+
+    - name: Pass or fail
+      if: steps.target.outputs.skip != '1'
+      shell: bash
+      env:
+        FAIL_ON: ${{ inputs.fail-on }}
+        ERRORS: ${{ steps.run.outputs.errors }}
+        WARNS: ${{ steps.run.outputs.warns }}
+      run: |
+        if [ "$FAIL_ON" = "never" ]; then exit 0; fi
+        if [ "$ERRORS" -gt 0 ]; then echo "::error::页面有 $ERRORS 个错误"; exit 1; fi
+        if [ "$FAIL_ON" = "warn" ] && [ "$WARNS" -gt 0 ]; then echo "::error::页面有 $WARNS 个警告"; exit 1; fi

@@ -11,6 +11,7 @@ import { useMemo, useState, type CSSProperties } from "react";
 import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
 import { directionsFor, mix, type Direction } from "../engine/directions";
+import { designBrief } from "../engine/brief";
 import { coach, fixAll } from "../editor/coach";
 import { insert, remove } from "../editor/ops";
 import { defaultProps } from "../editor/defaults";
@@ -90,6 +91,15 @@ export function Studio(p: {
   const [mixA, setMixA] = useState<Direction["id"]>("steady");
   const [mixB, setMixB] = useState<Direction["id"]>("distinct");
   const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
+  const briefOf = (d: Direction) => {
+    const kind = (["tool", "marketing", "content", "commerce"].includes(p.kind) ? p.kind : "tool") as "tool";
+    const text = designBrief({ intent: p.intent, kind, palette: d.palette, preset: d.preset, density: d.density, direction: d.name });
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "DESIGN.md"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setLastFx({ title: `「${d.name}」的设计说明已下载`, items: [{ tone: "note", text: "放进 Lovable、v0 的项目说明，或放到代码仓库根目录给 Cursor、Claude Code 读。它们以后做的页面会用这套颜色、字号和间距。" }] });
+  };
   const useDirection = (d: Direction) => {
     if (d.layout.id !== "current") p.onChange(d.layout.spec);
     p.setPaletteId(d.palette.id);
@@ -174,20 +184,24 @@ export function Studio(p: {
             <>
               <header className="st-h">
                 <h2>先挑一个方向</h2>
-                <p>同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。</p>
+                <p>同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。</p>
               </header>
               <div className="st-grid st-dirs">
                 {dirs.map((d) => (
                   <article key={d.id} className="st-card">
-                    <button className="st-thumb" aria-label={`用「${d.name}」这个方向`} onClick={() => useDirection(d)}>
+                    <div className="st-thumb">
                       <div inert aria-hidden>
                         <Thumb spec={d.layout.spec} style={dirLook(d)} density={d.density} width={300} height={200} pageWidth={1100} />
                       </div>
-                    </button>
+                      <button className="st-thumb-hit" aria-label={`用「${d.name}」这个方向`} onClick={() => useDirection(d)} />
+                    </div>
                     <div className="st-card-h"><b>{d.name}</b><span className="st-why">适合：{d.forWhom}</span></div>
                     <p className="st-why">{d.pitch}</p>
                     <Effects items={d.costs.map((t) => ({ tone: "bad" as const, text: t }))} empty="没有明显的代价。" />
-                    <button className="k-btn" onClick={() => useDirection(d)}>用这个方向</button>
+                    <div className="st-dir-acts">
+                      <button className="k-btn" onClick={() => useDirection(d)}>用这个方向</button>
+                      <button className="k-btn" onClick={() => briefOf(d)} aria-label={`下载设计说明：${d.name}（DESIGN.md）`}>下载设计说明</button>
+                    </div>
                   </article>
                 ))}
               </div>
@@ -212,19 +226,19 @@ export function Studio(p: {
               <div className="st-grid">
                 {templates.map((v) => (
                   <article key={v.id} className="st-card" data-on={v.id === "current" || undefined}>
-                    <button
-                      className="st-thumb"
+                    <div className="st-thumb">
+                      <div inert aria-hidden>
+                        <Thumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} width={300} height={200} pageWidth={1100} />
+                      </div>
+                      <button className="st-thumb-hit"
                       aria-label={`使用「${v.name}」`}
                       onClick={() => {
                         if (v.id === "current") return;
                         p.onChange(v.spec);
                         setLastFx({ title: `换成「${v.name}」`, items: v.fx });
                       }}
-                    >
-                      <div inert aria-hidden>
-                        <Thumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} width={300} height={200} pageWidth={1100} />
-                      </div>
-                    </button>
+                     />
+                    </div>
                     <div className="st-card-h">
                       <b>{v.name}</b>
                       <span className="num st-score" data-low={v.score < p.taste.threshold || undefined}>
@@ -283,17 +297,18 @@ export function Studio(p: {
                 </article>
                 {pals.map(({ pal, fx }) => (
                   <article key={pal.id} className="st-card" data-on={pal.id === p.palette.id || undefined}>
-                    <button
-                      className="st-thumb"
+                    <div className="st-thumb">
+                      <div inert aria-hidden>
+                        <Thumb spec={p.spec} style={style(pal)} density={p.density} width={300} height={200} pageWidth={1100} />
+                      </div>
+                      <button className="st-thumb-hit"
+                      aria-label={`使用「${pal.name}」`}
                       onClick={() => {
                         p.setPaletteId(pal.id);
                         setLastFx(fx.length ? { title: `换成「${pal.name}」`, items: fx } : null);
                       }}
-                    >
-                      <div inert aria-hidden>
-                        <Thumb spec={p.spec} style={style(pal)} density={p.density} width={300} height={200} pageWidth={1100} />
-                      </div>
-                    </button>
+                     />
+                    </div>
                     <div className="st-card-h">
                       <b>{pal.name}</b>
                       <span className="st-sw">
@@ -316,8 +331,11 @@ export function Studio(p: {
                   const on = p.material === r.material && p.surface === r.surface && p.motionLevel === r.motion;
                   return (
                     <article key={r.id} className="st-card st-rec" data-on={on || undefined}>
-                      <button
-                        className="st-thumb"
+                      <div className="st-thumb">
+                        <div inert aria-hidden>
+                          <Thumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} width={300} height={200} pageWidth={1100} />
+                        </div>
+                        <button className="st-thumb-hit"
                         aria-label={`使用「${r.name}」`}
                         onClick={() => {
                           p.setMaterial(r.material);
@@ -325,11 +343,8 @@ export function Studio(p: {
                           p.setMotionLevel(r.motion);
                           setLastFx({ title: `质感：${r.name}`, items: [{ tone: "good", text: r.why }, ...SURFACES.find((x) => x.id === r.surface)!.effects.slice(1).map((text) => ({ tone: "note" as const, text }))] });
                         }}
-                      >
-                        <div inert aria-hidden>
-                          <Thumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} width={300} height={200} pageWidth={1100} />
-                        </div>
-                      </button>
+                       />
+                      </div>
                       <div className="st-card-h">
                         <b>{r.name}</b>
                         {r.recommended ? <small className="st-recbadge">推荐</small> : null}
