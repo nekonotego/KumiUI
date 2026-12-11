@@ -62,13 +62,17 @@ export function directionsFor(spec: Spec, intent: string, kind: string, taste?: 
 
   // 2 紧凑高效: most information per screen — flat/paper surface, compact, table-first or side-by-side
   const densePreset = PRESETS.find((p) => p.id === (k === "marketing" || k === "content" ? "report" : "tool"))!;
-  const denseLayout = layouts.find((v) => v.id === "table") ?? layouts.find((v) => v.id === "pair") ?? byId("current");
+  const first = (...ids: string[]) => ids.map((id) => layouts.find((v) => v.id === id)).find(Boolean);
+  // site pages: the dense direction gets to the price fast, the distinct one leads with proof
+  const site = k === "marketing" || k === "content";
+  const denseLayout = (site ? first("price", "pair") : first("rail", "table", "pair", "flip")) ?? byId("current");
   const dense = pick(pool, { preset: densePreset, density: "compact" as Density, layout: denseLayout.id }, [steady]);
 
   // 3 有个性: least template-like — a preset with a strong surface, a different typeface or mode, the main view wide
   const strong = k === "tool" || k === "commerce" ? ["bold", "app"] : ["bold", "showcase", "app"];
   const bold = ranked.find((p) => p.id !== steady.preset.id && strong.includes(p.id)) ?? PRESETS.find((p) => p.id === (steady.preset.id === "bold" ? "app" : "bold"))!;
-  const wideLayout = layouts.find((v) => v.id === "wide") ?? layouts.find((v) => v.id === "plain") ?? byId("current");
+  // never the same arrangement as the other two when another exists
+  const wideLayout = [site ? first("proof", "plain") : first("focus", "wide"), first("flip", "plain"), byId("current")].find((v) => v && v.id !== denseLayout.id) ?? byId("current");
   const distinct = pick(pool.length > 2 ? pool : palettes, { preset: bold, density: "comfortable" as Density, layout: wideLayout.id }, [steady, dense]);
 
   // every direction gives something up; say it even when the preset text does not

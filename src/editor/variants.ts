@@ -104,7 +104,118 @@ function withoutDecor(spec: Spec): Spec | null {
   return s;
 }
 
-const STRATEGIES: Record<string, (s: Spec) => Spec | null> = { table: tableFirst, wide: mainWide, pair: sideBySide, plain: withoutDecor };
+/* ── structural arrangements: rebuild the rows instead of nudging them ── */
+const TOP = ["FilterBar", "StatGroup", "Breadcrumb", "Alert"];
+const spanOf = (s: Spec, k: string) => metaOf(s.elements[k]?.type)?.span;
+/** a main view wants 7+ columns; a supporting block is fine at 4 */
+const isMain = (s: Spec, k: string) => (spanOf(s, k)?.ideal ?? 12) >= 7 || (spanOf(s, k)?.min ?? 12) > 4;
+
+/** take a host's rows apart: what stays on top (filters, key numbers), main views and supporting blocks, in page order */
+function takeApart(s: Spec, h: string) {
+  const top: string[] = [], mains: string[] = [], sides: string[] = [], rest: string[] = [];
+  for (const rk of s.elements[h].children) {
+    const r = s.elements[rk];
+    if (r?.type !== "Row") { rest.push(rk); continue; }
+    if (r.children.some((c) => TOP.includes(s.elements[c]?.type))) { top.push(rk); continue; }
+    for (const c of r.children) (isMain(s, c) ? mains : sides).push(c);
+    delete s.elements[rk];
+  }
+  return { top, mains, sides, rest };
+}
+function rowsOf(s: Spec, h: string, groups: { kids: string[]; spans: number[] }[]) {
+  return groups.map((g, i) => {
+    let k = `${h}-lay${i}`;
+    while (s.elements[k]) k += "x";   // never overwrite a row that stayed (filters, key numbers)
+    s.elements[k] = { type: "Row", props: { spans: g.spans }, children: g.kids };
+    return k;
+  });
+}
+/** supporting blocks in rows of up to `per`, widened when a block needs more room */
+function sideRows(s: Spec, sides: string[], per: 2 | 3) {
+  const out: { kids: string[]; spans: number[] }[] = [];
+  for (let i = 0; i < sides.length; ) {
+    let n = Math.min(per, sides.length - i);
+    while (n > 1 && sides.slice(i, i + n).some((k) => (spanOf(s, k)?.min ?? 12) > 12 / n)) n--;
+    out.push({ kids: sides.slice(i, i + n), spans: Array(n).fill(12 / n) });
+    i += n;
+  }
+  return out;
+}
+
+/** 主栏 + 侧栏: every main view gets a supporting block beside it (8 / 4), so the page reads as two steady columns */
+function rail(spec: Spec): Spec | null {
+  let s = clone(spec);
+  let changed = false;
+  for (const h of hosts(s)) {
+    if (s.elements[h].type !== "Page") continue;
+    const t = clone(s);
+    const before = JSON.stringify(t.elements[h].children.map((k) => t.elements[k]?.children));
+    const { top, mains, sides, rest } = takeApart(t, h);
+    if (mains.length < 1 || sides.length < 1) continue;
+    const groups: { kids: string[]; spans: number[] }[] = [];
+    const side = [...sides];
+    for (const m of mains) {
+      const sk = side.findIndex((k) => (spanOf(t, k)?.min ?? 12) <= 4);
+      if (sk >= 0 && (spanOf(t, m)?.min ?? 12) <= 8) groups.push({ kids: [m, side.splice(sk, 1)[0]], spans: [8, 4] });
+      else groups.push({ kids: [m], spans: [12] });
+    }
+    groups.push(...sideRows(t, side, 2));
+    t.elements[h].children = [...top, ...rowsOf(t, h, groups), ...rest];
+    if (JSON.stringify(t.elements[h].children.map((k) => t.elements[k]?.children)) !== before) { s = t; changed = true; }
+  }
+  return changed ? s : null;
+}
+
+/** 一个焦点: key numbers, then the main view alone at full width; everything else gathered below, three to a row */
+function focus(spec: Spec): Spec | null {
+  let s = clone(spec);
+  let changed = false;
+  for (const h of hosts(s)) {
+    if (s.elements[h].type !== "Page") continue;
+    const t = clone(s);
+    const before = JSON.stringify(t.elements[h].children.map((k) => t.elements[k]?.children));
+    const { top, mains, sides, rest } = takeApart(t, h);
+    if (!mains.length || mains.length + sides.length < 3) continue;
+    const groups = [...mains.map((m) => ({ kids: [m], spans: [12] })), ...sideRows(t, sides, 3)];
+    t.elements[h].children = [...top, ...rowsOf(t, h, groups), ...rest];
+    if (JSON.stringify(t.elements[h].children.map((k) => t.elements[k]?.children)) !== before) { s = t; changed = true; }
+  }
+  return changed ? s : null;
+}
+
+/** 左右对调: in rows of two unequal blocks the narrow one moves to the left (a reading order many tools use: context, then detail) */
+function flip(spec: Spec): Spec | null {
+  const s = clone(spec);
+  let changed = false;
+  for (const [k, el] of walk(s)) {
+    if (el.type !== "Row" || el.children.length !== 2) continue;
+    const sp = el.props.spans as number[];
+    if (sp[0] === sp[1]) continue;
+    if (el.children.some((c) => TOP.includes(s.elements[c]?.type))) continue;
+    s.elements[k] = { ...el, children: [el.children[1], el.children[0]], props: { ...el.props, spans: [sp[1], sp[0]] } };
+    changed = true;
+  }
+  return changed ? s : null;
+}
+
+/** site pages: move the section holding one of `types` right after the hero */
+function siteFirst(types: string[]) {
+  return (spec: Spec): Spec | null => {
+    const s = clone(spec);
+    const site = [...walk(s)].find(([, e]) => e.type === "Site")?.[0];
+    if (!site) return null;
+    const kids = s.elements[site].children;
+    const has = (k: string): boolean => types.includes(s.elements[k]?.type) || (s.elements[k]?.children ?? []).some(has);
+    const hi = kids.findIndex((k) => s.elements[k]?.type === "Hero");
+    const ti = kids.findIndex((k, i) => i > hi + 1 && ["Section", "Band"].includes(s.elements[k]?.type) && has(k));
+    if (hi < 0 || ti < 0) return null;
+    const [sec] = kids.splice(ti, 1);
+    kids.splice(hi + 1, 0, sec);
+    return s;
+  };
+}
+
+const STRATEGIES: Record<string, (s: Spec) => Spec | null> = { table: tableFirst, wide: mainWide, pair: sideBySide, plain: withoutDecor, rail, focus, flip, price: siteFirst(["PlanPicker", "CompareTable"]), proof: siteFirst(["Quote", "EvidenceStrip"]) };
 
 /** apply one named arrangement (used by the pipeline when the human keeps choosing it) */
 export function applyStrategy(spec: Spec, id: string): Spec | null {
@@ -127,6 +238,11 @@ export function variantsOf(spec: Spec, intent: string, taste?: Taste): Variant[]
     mk("wide", "主视图独占一行", "趋势图/看板拉满宽度，辅助块移到下面：适合大屏、投影", mainWide(spec)),
     mk("pair", "并排紧凑", "把相邻的窄块并排，减少滚动；同时切到紧凑密度", sideBySide(spec) ?? spec, "compact"),
     mk("plain", "去掉装饰", "删掉徽章、提示条和展示卡片，只留数据", withoutDecor(spec)),
+    mk("rail", "主栏 + 侧栏", "每个主视图旁边配一个辅助块（8 / 4），整页是稳定的两栏：一屏看到更多，视线不用跳", rail(spec)),
+    mk("flip", "左右对调", "两栏的行把窄的那块放到左边：先看背景和筛选，再看细节", flip(spec)),
+    mk("price", "价格提前", "价格方案紧跟在首屏后面：来的人多半已经想好了，直接比价", STRATEGIES.price(spec)),
+    mk("proof", "证据提前", "引用和数据证据紧跟在首屏后面：先让人相信，再讲功能", STRATEGIES.proof(spec)),
+    mk("focus", "一个焦点", "关键数字下面只放主视图、拉满宽度，其余辅助块收到下面三个一排：一眼看到最重要的", focus(spec)),
   ].filter(Boolean) as Variant[];
   // what the human keeps choosing goes first
   const pref = taste ? effective(taste).preferStrategies : [];
