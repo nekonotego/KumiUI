@@ -5,6 +5,7 @@
  *  - text color: the text roles (--text-1/2/3, --text-accent, --on-sec-1/2, --inv-1/2, --c-acc-ink,
  *    --pos/--neg/--warn, --on-status) or inherit/currentColor
  *  - padding / margin / gap in px: multiples of 4 (0, 1px and 2px allowed as hairline nudges)
+ *  - transition / animation timing: var(--dur-1/2/3) and var(--ease), so the motion level applies (endless loops exempt)
  * tokens.css defines the values and is not checked; optional packs under packs/ are checked when present. Exit 1 on any violation.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
@@ -32,6 +33,13 @@ for (const f of FILES) {
       if (prop === "font-size" && !FS_OK.test(val)) bad.push(`${f}:${i + 1 + off} font-size: ${val}`);
       const colorOk = (v) => COLOR_OK.test(v) || (/\?/.test(v) && [...v.matchAll(/var\(--[a-z0-9-]+\)/g)].every((x) => COLOR_OK.test(x[0])));
       if (prop === "color" && !colorOk(val)) bad.push(`${f}:${i + 1 + off} color: ${val}`);
+      // motion: one-shot transitions and animations take their time and curve from the tokens (--dur-1/2/3, --ease),
+      // so the theme's motion level (quiet / standard / expressive) reaches them. Endless loops (pulse, spin) keep their period.
+      if (/^(transition|animation)(-duration|-timing-function)?$/.test(prop) && !/infinite/.test(val)) {
+        const lit = [...val.matchAll(/(?<![\w.(-])(\d*\.?\d+)(ms|s)\b/g)].filter((t) => Number(t[1]) !== 0);
+        if (lit.length) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（时长用 var(--dur-1/2/3)）`);
+        if (/cubic-bezier|\bease(-in|-out|-in-out)?\b|\blinear\b/.test(val.replace(/var\(--ease\)/g, ""))) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（曲线用 var(--ease)）`);
+      }
       if (SPACE_PROPS.test(prop)) for (const px of val.matchAll(/(-?\d+(?:\.\d+)?)px/g)) {
         const n = Math.abs(Number(px[1]));
         if (n > 2 && n % 4 !== 0) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}`);
@@ -42,10 +50,11 @@ for (const f of FILES) {
   if (f.endsWith(".tsx")) src.split("\n").forEach((line, i) => {
     if (/fontSize:\s*\d/.test(line)) bad.push(`${f}:${i + 1} inline fontSize（用 CSS 的 var(--fs-*)）`);
     if (/color: "(#|var\(--n-)/.test(line)) bad.push(`${f}:${i + 1} inline 文字颜色不是文字角色`);
+    if (/transition: "[^"]*\d(ms|s)\b/.test(line)) bad.push(`${f}:${i + 1} inline transition 用了写死的时长（用 var(--dur-*)）`);
   });
 }
 if (bad.length) {
   console.log(`设计规范检查：${bad.length} 处不在阶梯上\n  ` + bad.slice(0, 60).join("\n  ") + (bad.length > 60 ? `\n  … 还有 ${bad.length - 60} 处` : ""));
   process.exit(1);
 }
-console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距都在阶梯上。`);
+console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距、动效时长都在阶梯上。`);

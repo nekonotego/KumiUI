@@ -411,7 +411,7 @@ export function GoalRing({ props }: Ctx<{ title: string; items: Goal[] }>) {
             const r = 52 - i * 14;
             const pct = Math.min(1, g.value / (g.target || 1));
             return (
-              <g key={`${g.label}-${i}`} transform="rotate(-90 60 60)" opacity={hover === null || hover === i ? 1 : 0.3} style={{ transition: "opacity .2s" }}>
+              <g key={`${g.label}-${i}`} transform="rotate(-90 60 60)" opacity={hover === null || hover === i ? 1 : 0.3} style={{ transition: "opacity var(--dur-2) var(--ease)" }}>
                 <circle cx="60" cy="60" r={r} fill="none" stroke="var(--n-100)" strokeWidth="10" />
                 <motion.circle cx="60" cy="60" r={r} fill="none" stroke={tones[i]} strokeWidth="10" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: pct }} transition={{ duration: 0.9, ease: [0.2, 0, 0, 1], delay: i * 0.08 }} />
               </g>

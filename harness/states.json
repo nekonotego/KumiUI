@@ -1,0 +1,440 @@
+{
+ "FilterBar": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "StatGroup": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "LineChart": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "BarList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "MonthGrid": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Heatmap": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ProgressList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "DataTable": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Kanban": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Timeline": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "KeyValue": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Form": {
+  "controls": 8,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 8
+ },
+ "Breadcrumb": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CompareTable": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "BookingSlots": {
+  "controls": 7,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 7
+ },
+ "RecordHeader": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "FileList": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "PeopleList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Upload": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "TabBar": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CoverFlow": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "TiltCard": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "PlanPicker": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "SortableList": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "SwipeDeck": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "CompareSlider": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Dock": {
+  "controls": 7,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Ticker": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "GoalRing": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "LiveFeed": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Inbox": {
+  "controls": 7,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "ExpandGrid": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "SettingsList": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ChatThread": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 2
+ },
+ "PromptBox": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 2
+ },
+ "AgentRun": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "FeatureTabs": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "StickyStory": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "AppSidebar": {
+  "controls": 7,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "SlideOver": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "NotificationCenter": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Checklist": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "WeekCalendar": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Accordion": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Stepper": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CommandMenu": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Hero": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "FeatureList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CommandSnippet": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "EvidenceStrip": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Quote": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Footer": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 4
+ },
+ "AxEmptyState": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "AxSegmented": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "AxMetadata": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "AxDateRange": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Alert": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Badge": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Button": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Input": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Select": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Switch": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Tabs": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Funnel": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "PriceMenu": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "OpeningHours": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "StoreLocation": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 2
+ },
+ "PeriodCompare": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Forecast": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Waterfall": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Pivot": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 2
+ },
+ "Anomalies": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "SlaBoard": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ }
+}

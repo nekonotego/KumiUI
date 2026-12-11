@@ -7,7 +7,7 @@
  *  - animate transform + opacity only, never width/height/padding
  *  - prefers-reduced-motion → instant (MotionConfig reducedMotion="user")
  */
-import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useSpring } from "motion/react";
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
@@ -19,8 +19,39 @@ type Ctx<P> = { props: P; children?: ReactNode; emit?: (e: string) => void };
 export const SPRING = { type: "spring", stiffness: 420, damping: 44, mass: 1 } as const;
 export const EASE = { duration: 0.18, ease: [0.2, 0, 0, 1] } as const;
 
+/** the motion level the theme around us asks for (surface.ts sets --k-motion): quiet / standard / expressive */
+export type MotionLevelName = "quiet" | "standard" | "expressive";
+const LEVEL_DUR: Record<MotionLevelName, number> = { quiet: 0.12, standard: 0.18, expressive: 0.26 };
+
+/**
+ * Wraps rendered pages. Follows the theme's motion level, not just the OS setting:
+ *   quiet      → framer animates no movement at all (reducedMotion "always": opacity and colour only)
+ *   standard   → the OS "reduce motion" setting decides
+ *   expressive → same, with slightly longer timings
+ * The level is read from the --k-motion custom property of the element we sit in, so one rule covers the app,
+ * the editor and thumbnails without threading a prop through every component.
+ */
 export function MotionRoot({ children }: { children: ReactNode }) {
-  return <MotionConfig reducedMotion="user" transition={EASE}>{children}</MotionConfig>;
+  const ref = useRef<HTMLSpanElement>(null);
+  const [level, setLevel] = useState<MotionLevelName>("standard");
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const read = () => {
+      const v = getComputedStyle(el).getPropertyValue("--k-motion").trim() as MotionLevelName;
+      setLevel(v === "quiet" || v === "expressive" ? v : "standard");
+    };
+    read();
+    // the theme sets the level as an inline style on an ancestor: follow it when it changes
+    const obs = new MutationObserver(read);
+    for (let a: HTMLElement | null = el.parentElement; a; a = a.parentElement) obs.observe(a, { attributes: true, attributeFilter: ["style", "class"] });
+    return () => obs.disconnect();
+  }, []);
+  return (
+    <span ref={ref} data-motion={level} style={{ display: "contents" }}>
+      <MotionConfig reducedMotion={level === "quiet" ? "always" : "user"} transition={{ ...EASE, duration: LEVEL_DUR[level] }}>{children}</MotionConfig>
+    </span>
+  );
 }
 
 /* ───────────────────────── AnimatedNumber ───────────────────────── */
@@ -183,6 +214,9 @@ export function CoverFlow({ props }: Ctx<{ title?: string | null; items: Cover[]
               className="k-cf-item"
               aria-label={c.title}
               aria-current={d === 0 || undefined}
+              // one tab stop: the cover in front; the arrow keys move between covers, hidden ones are out of reach
+              tabIndex={d === 0 ? 0 : -1}
+              aria-hidden={ad > 3 || undefined}
               onClick={() => setI(k)}
               initial={false}
               animate={{

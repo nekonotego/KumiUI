@@ -131,7 +131,7 @@
 .k-btn:focus-visible, .k-tab:focus-visible, .k-plan:focus-visible, .k-iconbtn:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 
 /* upload */
-.k-drop { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-5) var(--sp-4); border: 1px dashed var(--n-300); border-radius: var(--radius); color: var(--text-2); transition: border-color .15s, background-color .15s; }
+.k-drop { display: flex; align-items: center; gap: var(--sp-3); padding: var(--sp-5) var(--sp-4); border: 1px dashed var(--n-300); border-radius: var(--radius); color: var(--text-2); transition: border-color var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 .k-drop[data-over] { border-color: var(--c-acc); background: var(--c-acc-weak); }
 .k-drop-sub { font-size: var(--fs-sm); color: var(--text-3); margin-top: 2px; }
 .k-files { display: flex; flex-direction: column; margin-top: var(--sp-2); }
@@ -163,6 +163,7 @@
 .k-cf-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
 .k-cf-ph { display: flex; align-items: center; justify-content: center; width: 100%; height: 100%; font-size: var(--fs-2xl); font-weight: 600; font-family: var(--font-display); }
 .k-cf-item[aria-current] { outline: 2px solid var(--c-acc); outline-offset: 3px; }
+.k-cf-item:focus-visible { outline: 3px solid var(--text-1); outline-offset: 4px; }
 .k-cf-caption { display: grid; grid-template-columns: 28px 1fr 28px; align-items: center; gap: 8px; margin-top: var(--sp-3); }
 .k-cf-text { display: flex; flex-direction: column; align-items: center; text-align: center; font-size: var(--fs-sm); min-height: 44px; }
 .k-cf-text span { color: var(--text-3); }
@@ -170,7 +171,7 @@
 .k-band .k-iconbtn { color: var(--on-sec-1); }
 
 /* tilt card */
-.k-tilt { background: var(--c-surface); color: var(--text-1); border: var(--hairline); border-radius: var(--radius); padding: var(--sp-4); height: 100%; transition: box-shadow .2s; will-change: transform; }
+.k-tilt { background: var(--c-surface); color: var(--text-1); border: var(--hairline); border-radius: var(--radius); padding: var(--sp-4); height: 100%; transition: box-shadow var(--dur-2) var(--ease); will-change: transform; }
 .k-tilt:hover { box-shadow: var(--shadow-md); }
 .k-tilt-head { display: flex; align-items: center; gap: 8px; }
 .k-tilt-head h3 { font-size: var(--fs-lg); font-weight: 600; }
@@ -187,7 +188,7 @@
 .k-period-thumb { position: absolute; inset: 0; background: var(--c-surface); border-radius: var(--radius); border: var(--hairline); }
 .k-period-label { position: relative; }
 .k-plan-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: var(--gap); }
-.k-plan { text-align: left; background: var(--c-surface); border: 1px solid var(--n-200); border-radius: var(--radius); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); transition: border-color .15s; }
+.k-plan { text-align: left; background: var(--c-surface); border: 1px solid var(--n-200); border-radius: var(--radius); padding: var(--sp-4); display: flex; flex-direction: column; gap: var(--sp-2); transition: border-color var(--dur-1) var(--ease); }
 .k-plan:hover { border-color: var(--n-400); }
 .k-plan[data-on] { border-color: var(--c-acc); box-shadow: inset 0 0 0 1px var(--c-acc); }
 .k-plan-top { display: flex; justify-content: space-between; align-items: baseline; }
@@ -333,7 +334,7 @@
 .k-prog li:first-child { border-top: 0; }
 .k-prog-l { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .k-prog-bar { position: relative; height: 6px; background: var(--n-100); border-radius: 3px; }
-.k-prog-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; transition: width .4s; }
+.k-prog-bar > span { position: absolute; inset: 0 auto 0 0; border-radius: 3px; transition: width var(--dur-3) var(--ease); }
 .k-prog-bar > i { position: absolute; left: 50%; top: -3px; bottom: -3px; width: 1px; background: var(--c-ink); }
 .k-prog small { color: var(--text-3); }
 .k-prog .num { text-align: right; }
@@ -466,7 +467,7 @@
 .k-settings li:first-child { border-top: 0; }
 .k-settings li > span { display: flex; flex-direction: column; }
 .k-settings small { color: var(--text-3); font-size: var(--fs-xs); }
-.k-sw { width: 38px; height: 22px; border-radius: 11px; background: var(--n-200); padding: 4px; display: flex; justify-content: flex-start; flex-shrink: 0; transition: background .2s; }
+.k-sw { width: 38px; height: 22px; border-radius: 11px; background: var(--n-200); padding: 4px; display: flex; justify-content: flex-start; flex-shrink: 0; transition: background var(--dur-2) var(--ease); }
 .k-sw[data-on] { background: var(--c-acc); justify-content: flex-end; }
 .k-sw i { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
 .k-sw:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
@@ -488,7 +489,7 @@
 .k-stat-delta[data-inverse][data-dir="down"] { color: var(--pos); }
 /* metric definition hint */
 .k-def { position: relative; display: inline-grid; place-items: center; width: 14px; height: 14px; margin-left: 4px; border-radius: 50%; font-size: var(--fs-xs); font-weight: 600; color: var(--text-3); border: 1px solid var(--n-300); cursor: help; vertical-align: 1px; }
-.k-def > span { display: none; position: absolute; left: -8px; bottom: calc(100% + 8px); transform: translateY(4px); width: max-content; max-width: min(240px, 70vw); padding: 8px 12px; border-radius: 6px; background: var(--c-ink); color: var(--inv-1); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity .15s, transform .15s; z-index: 20; white-space: normal; }
+.k-def > span { display: none; position: absolute; left: -8px; bottom: calc(100% + 8px); transform: translateY(4px); width: max-content; max-width: min(240px, 70vw); padding: 8px 12px; border-radius: 6px; background: var(--c-ink); color: var(--inv-1); font-size: var(--fs-xs); font-weight: 400; line-height: 1.5; opacity: 0; pointer-events: none; transition: opacity var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); z-index: 20; white-space: normal; }
 .k-def:hover > span, .k-def:focus-visible > span { display: block; opacity: 1; transform: none; }
 /* the definition tip stays inside the screen when the "?" sits near the right edge */
 .k-stat:last-child .k-def > span { left: auto; right: -8px; }
@@ -498,7 +499,7 @@
 
 /* ═════════ set 3: AI apps, product sites, app shells ═════════ */
 .k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.k-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: var(--hairline); border-radius: 999px; background: var(--c-surface); color: var(--text-2); font-size: var(--fs-sm); transition: border-color .15s, background .15s; }
+.k-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: var(--hairline); border-radius: 999px; background: var(--c-surface); color: var(--text-2); font-size: var(--fs-sm); transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease); }
 .k-chip:hover { border-color: var(--n-400); color: var(--text-1); }
 .k-chip button { display: inline-flex; color: var(--text-3); }
 .k-linkbtn { color: var(--text-1); text-decoration: underline; text-underline-offset: 2px; font-size: var(--fs-sm); }
@@ -526,7 +527,7 @@
 .k-chat .k-prompt { margin: 0 12px 12px; }
 
 /* prompt */
-.k-prompt { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px 16px; border: var(--hairline); border-radius: 14px; background: var(--c-surface); box-shadow: 0 6px 24px -18px rgb(0 0 0 / .45); transition: border-color .15s, box-shadow .15s; }
+.k-prompt { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 8px 16px; border: var(--hairline); border-radius: 14px; background: var(--c-surface); box-shadow: 0 6px 24px -18px rgb(0 0 0 / .45); transition: border-color var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease); }
 .k-prompt:focus-within { border-color: var(--n-400); box-shadow: 0 10px 30px -18px rgb(0 0 0 / .5); }
 .k-prompt textarea { border: 0; outline: none; resize: none; background: transparent; font: inherit; color: var(--text-1); line-height: 1.6; min-height: 26px; }
 .k-prompt-files { display: flex; flex-wrap: wrap; gap: 8px; overflow: hidden; }
@@ -580,7 +581,7 @@
 .k-story { overflow-x: clip; }
 @media (prefers-reduced-motion: reduce) { .k-story-step, .k-story-step[data-on] { transform: none; transition: none; } }
 .k-story-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); gap: 40px; }
-.k-story-step { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; gap: 8px; transition: color .3s, transform .3s; transform: translateX(0); }
+.k-story-step { min-height: 46vh; display: flex; flex-direction: column; justify-content: center; gap: 8px; transition: color var(--dur-3) var(--ease), transform var(--dur-3) var(--ease); transform: translateX(0); }
 .k-story-step:not([data-on]) h3, .k-story-step:not([data-on]) .k-story-n { color: var(--text-2); }
 .k-story-step:not([data-on]) p { color: var(--text-2); }
 .k-story-step[data-on] { transform: translateX(6px); }
@@ -592,7 +593,7 @@
 .k-story-frame img { width: 100%; height: 100%; object-fit: cover; }
 .k-story-media { position: relative; }
 .k-story-dots { display: flex; gap: 8px; justify-content: center; }
-.k-story-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--n-300); transition: width .25s, background .25s; }
+.k-story-dots i { width: 6px; height: 6px; border-radius: 3px; background: var(--n-300); transition: width var(--dur-2) var(--ease), background var(--dur-2) var(--ease); }
 .k-story-dots i[data-on] { width: 18px; background: var(--c-acc); }
 @container kumi (max-width: 760px) { .k-story-grid { grid-template-columns: 1fr; } .k-story-media { display: none; } .k-story-step { min-height: auto; opacity: 1; padding: 12px 0; } }
 
@@ -646,7 +647,7 @@
 .k-cl-bar i { display: block; height: 100%; background: var(--pos); transform-origin: left; }
 .k-cl li { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--n-100); }
 .k-cl li:first-child { border-top: 0; }
-.k-cl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--n-300); color: var(--c-acc-ink); transition: background .15s, border-color .15s; }
+.k-cl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--n-300); color: var(--c-acc-ink); transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
 .k-cl li[data-done] .k-cl-box { background: var(--pos); border-color: var(--pos); }
 .k-cl-tx { display: flex; flex-direction: column; }
 .k-cl-tx span { font-size: var(--fs-xs); color: var(--text-3); }
@@ -670,7 +671,7 @@
 @media (prefers-reduced-motion: reduce) { .k-caret, .k-spin { animation: none; } }
 /* A sidebar row reflows as an app shell: fixed rail, content takes the rest */
 @container kumi (min-width: 720px) {
-  .k-row:has(> div .k-side) { grid-template-columns: 200px minmax(0, 1fr); transition: grid-template-columns .28s cubic-bezier(.2,.8,.2,1); }
+  .k-row:has(> div .k-side) { grid-template-columns: 200px minmax(0, 1fr); transition: grid-template-columns var(--dur-3) var(--ease); }
   .k-row:has(> div .k-side[data-mini]) { grid-template-columns: 64px minmax(0, 1fr); }
   .k-row:has(> div .k-side) > div { grid-column: auto !important; }
 }
@@ -694,13 +695,13 @@
 
 /* ── motion level ── */
 @keyframes k-rise { from { opacity: 0; transform: translateY(var(--k-rise-y, 8px)); } to { opacity: 1; transform: none; } }
-.k-page-body > .k-row > div, .k-page-body > .k-section, .k-site > :not(.k-site-nav) { animation: var(--k-enter, none) var(--k-enter-dur, 360ms) cubic-bezier(.2, .8, .2, 1) backwards; } /* backwards, not both: a held transform would trap position:fixed overlays */
+.k-page-body > .k-row > div, .k-page-body > .k-section, .k-site > :not(.k-site-nav) { animation: var(--k-enter, none) var(--k-enter-dur, var(--dur-3)) var(--ease) backwards; } /* backwards, not both: a held transform would trap position:fixed overlays */
 .k-page-body > .k-row:nth-child(2) > div { animation-delay: calc(var(--k-stagger, 0ms) * 2); }
 .k-page-body > .k-row:nth-child(3) > div { animation-delay: calc(var(--k-stagger, 0ms) * 4); }
 .k-page-body > .k-row:nth-child(n+4) > div { animation-delay: calc(var(--k-stagger, 0ms) * 6); }
 .k-page-body > .k-row > div:nth-child(2) { animation-delay: calc(var(--k-stagger, 0ms) * 1); }
 .k-page-body > .k-row > div:nth-child(3) { animation-delay: calc(var(--k-stagger, 0ms) * 2); }
-.k-frame, .k-card, .k-plan { transition: transform var(--k-hover-dur, 160ms) ease, box-shadow var(--k-hover-dur, 160ms) ease; }
+.k-frame, .k-card, .k-plan { transition: transform var(--k-hover-dur, var(--dur-1)) var(--ease), box-shadow var(--k-hover-dur, var(--dur-1)) var(--ease); }
 /* transform stays `none` unless lifting: any transform would trap position:fixed children (slide-over, menus) */
 .k-frame:hover, .k-card:hover, .k-plan:hover { transform: var(--k-lift-t, none); }
 .k-frame:hover { box-shadow: var(--k-lift-shadow, none); }
@@ -785,8 +786,8 @@
 .k-theme [data-slot="badge"] { min-height: 0; }
 /* ── Switch (own) ── */
 .k-switch { display: flex; align-items: center; gap: 12px; min-height: 40px; }
-.k-switch > button { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--n-300); transition: background .15s; }
-.k-switch > button > span { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--n-0); transition: transform .15s; }
+.k-switch > button { position: relative; flex: none; width: 40px; height: 24px; border-radius: 12px; background: var(--n-300); transition: background var(--dur-1) var(--ease); }
+.k-switch > button > span { position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: 50%; background: var(--n-0); transition: transform var(--dur-1) var(--ease); }
 .k-switch > button[aria-checked="true"] { background: var(--c-acc); }
 .k-switch > button[aria-checked="true"] > span { transform: translateX(16px); }
 .k-switch > button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
@@ -868,3 +869,16 @@
 .k-skel-hbar { display: grid; grid-template-columns: 1fr 3fr; align-items: center; gap: 16px; }
 .k-skel-cells { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; }
 .k-skel-cells i { height: 24px; }
+
+/* ── interaction states, one rule for every control (audit: scripts/adv/states.ts) ──
+   A state layer (as in Material 3): hover lays 8% of the control's own text colour over its background, press 14%.
+   It sits on background-image, so each component keeps its own colours and the change shows on any palette. */
+.k-theme { --k-state-hover: color-mix(in oklab, currentColor 8%, transparent); --k-state-press: color-mix(in oklab, currentColor 14%, transparent); }
+.k-theme :is(button, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch], summary):not(:disabled):not([aria-disabled=true]):hover { background-image: linear-gradient(var(--k-state-hover) 0 0); }
+.k-theme :is(button, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch], summary):not(:disabled):not([aria-disabled=true]):active { background-image: linear-gradient(var(--k-state-press) 0 0); }
+/* links: the underline gets heavier (colour alone is not a cue for everyone) */
+.k-theme a[href]:hover { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
+/* keyboard focus fallback with zero specificity: a component's own focus style always wins */
+:where(.k-theme) :where(button, a[href], summary, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch], [role=slider], [tabindex="0"]):focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+/* a text field shows focus on the box around it */
+:where(.k-theme) :where(input, textarea, select):focus-visible { outline: 2px solid var(--c-acc); outline-offset: 1px; }

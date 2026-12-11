@@ -60,7 +60,7 @@ const css = `
 .fn-top { display: flex; justify-content: space-between; font-size: var(--fs-sm); }
 .fn-rate { color: var(--text-3); margin-left: 8px; }
 .fn-track { height: 18px; background: var(--c-sec-tint); border-radius: 2px; margin-top: 4px; overflow: hidden; }
-.fn-bar { height: 100%; background: var(--c-acc); transform-origin: left; transition: transform .25s cubic-bezier(.2,0,0,1); }
+.fn-bar { height: 100%; background: var(--c-acc); transform-origin: left; transition: transform var(--dur-2) var(--ease); }
 `;
 if (typeof document !== "undefined" && !document.getElementById("pack-funnel-css")) {
   const st = document.createElement("style");

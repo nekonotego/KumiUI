@@ -72,9 +72,9 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
     },
   };
   const mo: Record<MotionLevel, Record<string, string>> = {
-    quiet: { "--k-enter": "none", "--k-stagger": "0ms", "--k-hover-dur": "0ms" },
-    standard: { "--k-enter": "k-rise", "--k-stagger": "35ms", "--k-hover-dur": "160ms", "--k-enter-dur": "360ms" },
-    expressive: { "--k-enter": "k-rise", "--k-lift-t": "translateY(-3px)", "--k-lift-shadow": "0 14px 30px -18px rgb(0 0 0 / .35)", "--k-stagger": "70ms", "--k-hover-dur": "220ms", "--k-enter-dur": "520ms", "--k-rise-y": "14px" },
+    quiet: { "--k-motion": "quiet", "--dur-1": "80ms", "--dur-2": "120ms", "--dur-3": "160ms", "--k-enter": "none", "--k-stagger": "0ms", "--k-hover-dur": "0ms" },
+    standard: { "--k-motion": "standard", "--dur-1": "120ms", "--dur-2": "200ms", "--dur-3": "320ms", "--k-enter": "k-rise", "--k-stagger": "35ms", "--k-hover-dur": "160ms", "--k-enter-dur": "360ms" },
+    expressive: { "--k-motion": "expressive", "--dur-1": "160ms", "--dur-2": "260ms", "--dur-3": "420ms", "--k-enter": "k-rise", "--k-lift-t": "translateY(-3px)", "--k-lift-shadow": "0 14px 30px -18px rgb(0 0 0 / .35)", "--k-stagger": "70ms", "--k-hover-dur": "220ms", "--k-enter-dur": "520ms", "--k-rise-y": "14px" },
   };
   return { ...surfaceCardVars(surface), ...mat[m], ...mo[motion] };
 }

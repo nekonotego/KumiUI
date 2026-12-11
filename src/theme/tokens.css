@@ -29,6 +29,12 @@
 @source "../../node_modules/@json-render/shadcn/dist";
 
 :root {
+  /* motion: three durations + one curve; surface.ts sets them per level (quiet / standard / expressive) */
+  --dur-1: 120ms; /* colour, border, small state changes */
+  --dur-2: 200ms; /* toggles, chips, tooltips */
+  --dur-3: 320ms; /* panels opening, bars growing */
+  --ease: cubic-bezier(.2, 0, 0, 1);
+  --k-motion: standard;
   /* ---- neutral ramp: warm paper + ink, no pure white/black ---- */
   --n-0: #fdfcfa;
   --n-50: #f6f5f1;

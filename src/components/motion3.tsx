@@ -9,7 +9,7 @@
 import { authHeaders } from "../lib/api";
 import type React from "react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
-import { AnimatePresence, LayoutGroup, motion, useReducedMotion } from "motion/react";
+import { AnimatePresence, LayoutGroup, motion, useReducedMotionConfig as useReducedMotion } from "motion/react";
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Empty, Frame } from "./shared";
