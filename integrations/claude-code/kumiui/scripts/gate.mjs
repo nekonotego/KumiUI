@@ -7,8 +7,10 @@
  *                     which Claude reads and keeps working on. At most KUMI_MAX_ROUNDS blocks per session (default 3),
  *                     then it lets the agent stop and leaves the report path, so a page that cannot pass never loops.
  *
- * Environment
- *   KUMI_HOME          path to a KumiUI checkout with `npm install` done (required; without it the gate stays silent)
+ * Environment (all optional)
+ *   KUMI_HOME          a KumiUI checkout with `npm install` done; used instead of the published CLI when set
+ *   KUMI_CLI           what npx runs when KUMI_HOME is not set (default github:nekonotego/KumiUI#cli; e.g. kumiui once on npm)
+ *   KUMI_GATE=off      turn the gate off for this session
  *   KUMI_CHECK_URL     a running page to check as well, e.g. http://localhost:5173 (for React/Vue/… projects)
  *   KUMI_LANG          zh | en | ja (default zh)
  *   KUMI_FAIL_ON       error | warn (default error)
@@ -46,8 +48,13 @@ if (mode === "record") {
 }
 
 if (mode !== "stop") process.exit(0);
-const home = process.env.KUMI_HOME;
-if (!home || !existsSync(join(home, "package.json"))) process.exit(0); // not set up: never get in the way
+if (process.env.KUMI_GATE === "off") process.exit(0);
+const home = process.env.KUMI_HOME && existsSync(join(process.env.KUMI_HOME, "package.json")) ? process.env.KUMI_HOME : null;
+const cli = process.env.KUMI_CLI || "github:nekonotego/KumiUI#cli";
+const win = process.platform === "win32";
+// a checkout runs its own script; otherwise npx fetches the small published CLI (cached after the first run)
+const runner = home ? { cmd: win ? "npm.cmd" : "npm", pre: ["--prefix", home, "run", "-s", "check", "--"], cwd: home }
+  : { cmd: win ? "npx.cmd" : "npx", pre: ["-y", cli, "check"], cwd: process.cwd() };
 const s = load();
 const url = process.env.KUMI_CHECK_URL;
 const targets = [...s.pages.filter((p) => existsSync(p)), ...(url && s.ui ? [url] : [])];
@@ -60,8 +67,8 @@ const dir = mkdtempSync(join(tmpdir(), "kumi-gate-"));
 const failed = [];
 for (const [i, t] of targets.entries()) {
   const json = join(dir, `r${i}.json`), prompt = join(dir, `r${i}.txt`);
-  const r = spawnSync("npm", ["--prefix", home, "run", "-s", "check", "--", t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact"],
-    { encoding: "utf8", timeout: 200_000, cwd: home });
+  const r = spawnSync(runner.cmd, [...runner.pre, t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact"],
+    { encoding: "utf8", timeout: 200_000, cwd: runner.cwd, shell: win });
   if (r.status === 1 && existsSync(prompt)) failed.push({ t, prompt: readFileSync(prompt, "utf8"), json });
   // status 2 = the checker could not run (no browser, bad target): say nothing rather than block on our own failure
 }

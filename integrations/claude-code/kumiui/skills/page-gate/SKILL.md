@@ -21,11 +21,11 @@ Prefer the MCP tool when it is connected:
 - `check_url` with a URL (`http://localhost:5173`) or a local `.html` path → findings with level, where and how to fix.
 - `check_page` for a json-render spec; `evaluate_page` for a separate design review score.
 
-Otherwise the CLI from the KumiUI checkout (`$KUMI_HOME`):
+Otherwise the CLI (no install; npx caches it after the first run):
 
 ```bash
-npm --prefix "$KUMI_HOME" run -s check -- <file.html | url> --prompt --lang zh   # what to fix, ready to act on
-npm --prefix "$KUMI_HOME" run -s check -- <file.html> --fix                      # deterministic fixes into a copy (never overwrites)
+npx -y github:nekonotego/KumiUI#cli check <file.html | url> --prompt --lang zh   # what to fix, ready to act on
+npx -y github:nekonotego/KumiUI#cli check <file.html> --fix                      # deterministic fixes into a copy (never overwrites)
 ```
 
 Exit code: 0 passed, 1 findings at error level, 2 the checker itself could not run (say so; do not treat it as a pass).

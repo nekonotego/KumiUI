@@ -1,0 +1,35 @@
+# Rebuilds the one-file `kumiui` CLI (check + MCP server) and publishes it to the `cli` branch,
+# so `npx -y github:nekonotego/KumiUI#cli …` always matches main. Runs only after the main CI passes.
+name: cli
+on:
+  workflow_run:
+    workflows: [ci]
+    types: [completed]
+    branches: [main]
+permissions:
+  contents: write
+jobs:
+  publish:
+    if: github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: "${{ github.event.workflow_run.head_sha }}" }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22, cache: npm }
+      - run: npm ci
+      - name: build
+        run: KUMI_CLI_VERSION="$(node -p "require('./package.json').version")+$(git rev-parse --short HEAD)" npm run build:cli
+      - name: smoke test (no checkout needed at runtime)
+        run: |
+          mkdir /tmp/t && cp -r cli/. /tmp/t/ && cd /tmp/t && npm install --omit=dev --no-audit --no-fund
+          node kumiui.mjs --version
+      - name: publish to the cli branch
+        run: |
+          cd cli
+          git init -q -b cli
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -q -m "kumiui CLI from ${GITHUB_SHA::7}"
+          git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cli

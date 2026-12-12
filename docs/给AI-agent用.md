@@ -50,29 +50,39 @@ KumiUI 是 agent 说“做完了”之前的最后一道检查。它在真实浏
 
 ## 接到各家 agent 里
 
-先在本机准备一份 KumiUI：`git clone`，然后 `npm install`。把它的路径设成环境变量 `KUMI_HOME`。
+不用下载仓库，也不用装依赖。检查工具和 MCP 都是一个小的命令行包：
+
+```bash
+npx -y github:nekonotego/KumiUI#cli check page.html --prompt      # 或者 http://localhost:5173
+npx -y github:nekonotego/KumiUI#cli mcp                           # MCP 服务
+```
+
+- 第一次运行会下载，几秒钟，之后有缓存。
+- 浏览器用电脑上已经装好的 Google Chrome；没有的话，运行 `npx playwright install chromium`。
+- 这个包由主分支自动打包，`.github/workflows/cli.yml` 会在检查通过后更新 `cli` 分支。
 
 ### Claude Code（插件：技能 + hook + MCP）
 
-`integrations/claude-code/kumiui/` 是一个插件目录。
+在 Claude Code 里运行一条命令：
 
-```bash
-export KUMI_HOME=/path/to/kumiui
-export KUMI_CHECK_URL=http://localhost:5173   # 可选：React、Vue 这类项目，查正在运行的开发页面
-# 把插件目录放进项目的 .claude/skills/（会自动加载），或者从你的插件市场安装
 ```
+/plugin install kumiui --marketplace nekonotego/KumiUI
+```
+
+（旧版本：先 `/plugin marketplace add nekonotego/KumiUI`，再 `/plugin install kumiui@kumiui`。）
 
 - **技能 `page-gate`**：告诉 agent 什么时候查、怎么读结果、哪些事实不能自己编、法规类的问题怎么处理。
 - **hook**：
   - agent 每写一个页面文件，记下来；
   - agent 要结束时，先跑检查。还有错误，就不让它结束，把修改要求交给它接着改；
   - 最多拦 3 轮（`KUMI_MAX_ROUNDS`），之后放行，并告诉它报告在哪，不会无限循环；
-  - 没设 `KUMI_HOME`、这次没改页面、或者检查器自己跑不起来时，一律放行，不挡路。
+  - 检查器自己跑不起来时（比如没有浏览器）放行，不挡路；`KUMI_GATE=off` 可以临时关掉。
 - **MCP**：`check_url`、`check_page`、`evaluate_page`、`fix_page`、`list_components` 等。
+- **可选**：`KUMI_CHECK_URL=http://localhost:5173`，React、Vue 这类项目查正在运行的开发页面。
 
 ### Codex
 
-- `integrations/codex/config.toml.snippet` 放进 `~/.codex/config.toml`，Codex 就能调用 MCP 工具。
+- `integrations/codex/config.toml.snippet` 加进 `~/.codex/config.toml`，Codex 就能调用 MCP 工具。
 - `integrations/codex/AGENTS.snippet.md` 加进项目的 `AGENTS.md`，告诉它结束前要先检查。
 
 ### Cursor

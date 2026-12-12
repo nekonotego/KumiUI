@@ -1,7 +1,7 @@
 /**
  * The Claude Code plugin hook (integrations/claude-code/kumiui/scripts/gate.mjs), driven the way Claude Code drives it:
  * JSON on stdin, exit code 2 + stderr to keep the agent working.
- *   1. without KUMI_HOME the gate never gets in the way
+ *   1. KUMI_GATE=off turns it off; without KUMI_HOME it runs the published CLI through npx (skip with KUMI_TEST_OFFLINE=1)
  *   2. a page with errors blocks "done" and the message carries the fixes, not the page's own text
  *   3. after KUMI_MAX_ROUNDS blocks it lets go (no endless loop)
  *   4. a clean page, and a session that touched no page, pass straight through
@@ -20,7 +20,12 @@ const write = (s: string, file: string) => run("record", { session_id: sid(s), c
 
 // 1
 write("a", "examples/business/cafe-bad.html");
-ok(run("stop", { session_id: sid("a") }, { KUMI_HOME: "" }).status === 0, "没有设 KUMI_HOME：不拦");
+ok(run("stop", { session_id: sid("a") }, { KUMI_GATE: "off" }).status === 0, "KUMI_GATE=off：不拦");
+if (!process.env.KUMI_TEST_OFFLINE) {
+  write("n", "examples/business/cafe-bad.html");
+  const n = run("stop", { session_id: sid("n") }, { KUMI_HOME: "" });
+  ok(n.status === 2 && /营业时间/.test(n.stderr), `没有本地仓库：用 npx 下载的命令行检查，照样拦下（exit ${n.status}）`);
+}
 
 // 2
 const b = run("stop", { session_id: sid("a") });

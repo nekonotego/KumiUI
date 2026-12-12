@@ -1,4 +1,5 @@
 # ~/.codex/config.toml — gives Codex the KumiUI tools (check_url, check_page, evaluate_page, fix_page, list_components…)
+# No checkout needed: npx fetches the small published CLI (cached after the first run).
 [mcp_servers.kumiui]
-command = "npm"
-args = ["--prefix", "/absolute/path/to/kumiui", "run", "-s", "mcp"]
+command = "npx"
+args = ["-y", "github:nekonotego/KumiUI#cli", "mcp"]

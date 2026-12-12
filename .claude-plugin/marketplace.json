@@ -1,0 +1,12 @@
+{
+  "name": "kumiui",
+  "description": "KumiUI: a last check on the page your agent built, before it says done.",
+  "owner": { "name": "nekonotego" },
+  "plugins": [
+    {
+      "name": "kumiui",
+      "source": "./integrations/claude-code/kumiui",
+      "description": "Checks the rendered page (accessibility, phone layout, AI-made look, shop info, Japanese ad and price rules) and keeps the agent working while errors remain, at most 3 rounds."
+    }
+  ]
+}
