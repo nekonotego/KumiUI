@@ -1,0 +1,21 @@
+{
+  "name": "kumiui",
+  "version": "0.1.0+2d0a3c5",
+  "description": "Check a rendered web page before it ships: accessibility, phone layout, AI-made look, shop info and Japanese ad/price rules. CLI + MCP server.",
+  "type": "module",
+  "bin": {
+    "kumiui": "kumiui.mjs"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/nekonotego/KumiUI"
+  },
+  "dependencies": {
+    "playwright-core": "^1.65.2",
+    "axe-core": "^4.14.1"
+  }
+}
