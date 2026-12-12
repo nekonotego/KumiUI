@@ -18,7 +18,7 @@ import { egressArgs, startEgress } from "./egress";
 const require = createRequire(import.meta.url);
 export const axeSource = (): string => require("axe-core").source;
 /** axe-core ships translations for some of our languages; zh / ja / en use our own wording first */
-const AXE_LOCALE: Record<string, string> = { "zh-TW": "zh_TW", ko: "ko", es: "es", "pt-BR": "pt_BR", fr: "fr", de: "de", zh: "zh_CN", ja: "ja" };
+const AXE_LOCALE: Record<string, string> = { "zh-TW": "zh_TW", ko: "ko", es: "es", "pt-BR": "pt_BR", fr: "fr", de: "de", zh: "zh_CN", ja: "ja", it: "it", nl: "nl", pl: "pl", ru: "ru" };
 export const axeLocale = (lang?: string): unknown => { const f = lang && AXE_LOCALE[lang]; if (!f) return undefined; try { return require(`axe-core/locales/${f}.json`); } catch { return undefined; } };
 
 export function findChrome(): string | undefined {

@@ -6,12 +6,7 @@
  * key by key, so a half-translated language still gives a whole report. `npm run test:i18n` lists what is missing.
  */
 import { BATCH, PANEL, PROMPT, REPORT } from "./base";
-import de from "./locales/de.json";
-import es from "./locales/es.json";
-import fr from "./locales/fr.json";
-import ko from "./locales/ko.json";
-import ptBR from "./locales/pt-BR.json";
-import zhTW from "./locales/zh-TW.json";
+import { LOCALES } from "./locales";
 
 import { LANGS, type Lang } from "./names";
 export { BASE_LANGS, EXTRA_LANGS, LANGS, LANG_NAMES, type Lang } from "./names";
@@ -21,7 +16,8 @@ export const RTL = new Set(["ar", "he", "fa", "ur"]);
 
 type Table = Record<string, any>;
 export interface Bundle { report: Table; prompt: Table; panel: Table; batch: Table; msg: Record<string, [string, string]>; axeName: Record<string, string>; axeFix: Record<string, string>; words: Record<string, string>; done: Record<string, string>; person: Record<string, string> }
-export const BUNDLES: Partial<Record<Lang, Partial<Bundle>>> = { "zh-TW": zhTW as any, ko: ko as any, es: es as any, "pt-BR": ptBR as any, fr: fr as any, de: de as any };
+/** the JSON languages: all of them on Node and Workers; in the bookmarklet only the one the reader needs, via register() */
+export const BUNDLES: Partial<Record<Lang, Partial<Bundle>>> = { ...(LOCALES as any) };
 
 export { isLang } from "./names";
 export const fill = (s: string, a: Record<string, unknown> = {}) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in a ? String(a[k]) : m));
@@ -58,7 +54,16 @@ export function words(kind: "report" | "prompt" | "panel" | "batch", l: Lang): a
  * Lay the extra languages onto a zh/en/ja table that is keyed by language (MSG, AXE_NAME, DONE…), English under each.
  * Called once by the modules that own the tables.
  */
-export function extend(table: Table, kind: Exclude<keyof Bundle, "report" | "prompt" | "panel" | "batch">) {
+type TableKind = Exclude<keyof Bundle, "report" | "prompt" | "panel" | "batch">;
+const extended: [Table, TableKind][] = [];
+export function extend(table: Table, kind: TableKind) {
+  extended.push([table, kind]);
   for (const l of EXTRA_LANGS) table[l] = { ...(table.en ?? {}), ...(BUNDLES[l]?.[kind] ?? {}) };
   return table;
+}
+
+/** add a language that arrived later (the bookmarklet loads it next to itself) and refill every table */
+export function register(l: Lang, bundle: Partial<Bundle>) {
+  BUNDLES[l] = bundle;
+  for (const [table, kind] of extended) table[l] = { ...(table.en ?? {}), ...(bundle[kind] ?? {}) };
 }

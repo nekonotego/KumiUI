@@ -20,6 +20,11 @@ try {
   const rtl = await ids("rtl-missing.html");
   ok(rtl.some((x: any) => x.id === "rtl-missing" && x.level === "error") && !rtl.some((x: any) => x.id === "lang-mismatch"), `Arabic laid out left to right: rtl-missing, and lang="ar" is right (${rtl.map((x: any) => x.id).join(", ")})`);
   ok((await ids("rtl-good.html")).length === 0, `Arabic with dir="rtl": nothing`);
+  const ru = await ids("lang-wrong-ru.html");
+  ok(ru.length === 1 && ru[0].level === "error" && /Russian/.test(ru[0].what), `lang="en" on Russian text: error (${ru.map((x: any) => x.what).join(" | ")})`);
+  const pl = await ids("lang-wrong-pl.html");
+  ok(pl.length === 1 && pl[0].level === "warn" && /Polish/.test(pl[0].what), `lang="en" on Polish text: warning (${pl.map((x: any) => x.what).join(" | ")})`);
+  ok((await ids("lang-right-pl.html")).length === 0, `lang="pl" on Polish text: nothing`);
   const clip = await ids("clipped.html");
   ok(clip.length === 1 && clip[0].id === "text-clipped" && /2/.test(clip[0].what), `two German buttons with cut-off labels (${clip.map((x: any) => x.what).join(" | ")})`);
   ok((await ids("clipped-good.html")).length === 0, "labels that wrap: nothing");
@@ -29,6 +34,7 @@ try {
     const r = fromRendered(await checkPage("examples/launch/unfinished.html", { browser, lang: l, noInteract: true, noMobile: true }), "unfinished.html");
     const html = toHTML(r), prompt = toFixPrompt(r);
     ok(!/\{\w+\}|undefined|\[object/.test(html + prompt) && r.findings.length >= 6, `${l}: report and fix request complete (${r.findings.length} findings)`);
+    if (l === "ar") ok(/<html lang="ar" dir="rtl">/.test(html), "ar: the report reads right to left");
   }
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }

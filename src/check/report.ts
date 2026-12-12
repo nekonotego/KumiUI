@@ -288,7 +288,7 @@ body{font:16px/1.6 system-ui,"Hiragino Sans","PingFang SC","Noto Sans CJK SC",sa
 main{max-width:960px;margin:0 auto;padding:32px 24px 64px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}
 .sum{display:flex;gap:24px;margin:16px 0}.sum div{border:1px solid #dedad2;border-radius:6px;padding:12px 16px;background:#fff}.sum b{display:block;font-size:24px}
 .e b{color:#a63d2c}.w b{color:#7a5000}.n b{color:#3f4441}
-ol li{margin-bottom:8px;max-width:40em}table{width:100%;border-collapse:collapse;background:#fff}th,td{border-bottom:1px solid #e7e3da;padding:8px;text-align:left;vertical-align:top;font-size:14px}
+ol li{margin-bottom:8px;max-width:40em}table{width:100%;border-collapse:collapse;background:#fff}th,td{border-bottom:1px solid #e7e3da;padding:8px;text-align:start;vertical-align:top;font-size:14px}
 th{background:#f1eee7}td:nth-child(-n+2),th:nth-child(-n+2){white-space:nowrap}tr.error td:first-child{color:#a63d2c;font-weight:600}tr.warn td:first-child{color:#7a5000;font-weight:600}
 .fix{color:#3f4441}.std{color:#535955;font-size:13px}code{font-size:13px;word-break:break-all}ul{max-width:40em}.shot{max-width:100%;border:1px solid #dedad2;margin-top:8px}
 .meta{color:#535955;font-size:14px}

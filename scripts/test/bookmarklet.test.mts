@@ -18,6 +18,8 @@ const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`)
 // a tiny server for examples/, with an optional strict CSP (no eval) to prove the probes need none
 const srv = createServer((req, res) => {
   const u = new URL(req.url ?? "/", "http://x");
+  // /cli/… is the CDN copy of the built bookmarklet and its language files
+  if (u.pathname.startsWith("/cli/")) { const c = normalize(u.pathname.slice(1)); if (!c.startsWith("cli") || !existsSync(c)) { res.writeHead(404).end(); return; } res.writeHead(200, { "content-type": "text/javascript; charset=utf-8" }).end(readFileSync(c)); return; }
   const f = normalize(join("examples", decodeURIComponent(u.pathname)));
   if (!f.startsWith("examples") || !existsSync(f)) { res.writeHead(404).end(); return; }
   const h: Record<string, string> = { "content-type": "text/html; charset=utf-8" };
@@ -26,13 +28,13 @@ const srv = createServer((req, res) => {
 });
 await new Promise<void>((r) => srv.listen(4191, r));
 const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
-const run = async (path: string, locale = "zh-CN") => {
+const run = async (path: string, locale = "zh-CN", fromUrl = false) => {
   const ctx = await b.newContext({ locale, viewport: { width: 1280, height: 860 } });
   const p = await ctx.newPage();
   const errs: string[] = [];
   p.on("pageerror", (e) => errs.push(String(e)));
   await p.goto(`http://localhost:4191/${path}`);
-  await p.addScriptTag({ path: "cli/kumi-check.js" });
+  if (fromUrl) await p.addScriptTag({ url: "http://localhost:4191/cli/kumi-check.js" }); else await p.addScriptTag({ path: "cli/kumi-check.js" });
   await p.waitForFunction(() => (window as any).__kumiLastReport, null, { timeout: 90000 });
   const r = await p.evaluate(() => (window as any).__kumiLastReport);
   const panel = await p.evaluate(() => !!document.querySelector("kumi-check-ui"));
@@ -50,6 +52,11 @@ try {
   ok(good.summary.errors === 0 && good.summary.warns === 0, `做对了的页面：0 错误 0 警告（${good.summary.errors}/${good.summary.warns}）`);
   const strict = await run("business/cafe-bad.html?strict", "zh-CN");
   ok(strict.ids.includes("business:biz-hours-unreadable") && !strict.errs.length, "不允许 eval 的页面：照样能查");
+  // a German reader: the bookmark loads lang/de.js next to itself, and only that one
+  const de = await run("launch/unfinished.html", "de-DE", true);
+  ok(de.lang === "de" && /Bilder|Kontaktdaten|Seitentitel/.test(de.first) && de.title === "KumiUI-Seitenprüfung", `German reader: report and panel in German (${de.lang}: ${de.title} · ${de.first.slice(0, 40)})`);
+  const jaUrl = await run("launch/unfinished.html", "ja-JP", true);
+  ok(jaUrl.lang === "ja", "Japanese reader: built-in language, no extra file");
 } finally { await b.close(); srv.close(); }
 if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }
 console.log("\n✓ bookmarklet");

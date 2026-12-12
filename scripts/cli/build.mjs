@@ -1,6 +1,6 @@
 // Bundles scripts/cli/kumiui.ts into cli/kumiui.mjs with a minimal package.json (deps: playwright-core, axe-core only).
 import { build } from "esbuild";
-import { mkdirSync, readFileSync, writeFileSync, copyFileSync, rmSync } from "node:fs";
+import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync } from "node:fs";
 const root = JSON.parse(readFileSync("package.json", "utf8"));
 const version = process.env.KUMI_CLI_VERSION ?? root.version ?? "0.0.0";
 rmSync("cli", { recursive: true, force: true });
@@ -38,9 +38,19 @@ await build({
     b.onLoad({ filter: /.*/, namespace: "kumi-probes" }, () => ({ contents: probeModule, loader: "js" }));
     // node-only modules the shared checker never reaches in the browser
     b.onResolve({ filter: /^node:/ }, (a) => ({ path: a.path, namespace: "empty" }));
+    // report languages beyond zh / en / ja are separate files (cli/lang/<code>.js), loaded when the reader needs one
+    b.onResolve({ filter: /^\.\/locales$/ }, (a) => a.importer.includes("i18n") ? { path: "locales", namespace: "no-locales" } : undefined);
+    b.onLoad({ filter: /.*/, namespace: "no-locales" }, () => ({ contents: "export const LOCALES = {};", loader: "js" }));
     b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export default {};", loader: "js" }));
   } }],
 });
+
+mkdirSync("cli/lang", { recursive: true });
+for (const f of readdirSync("src/check/i18n/locales").filter((x) => x.endsWith(".json"))) {
+  const code = f.replace(/\.json$/, "");
+  const data = JSON.stringify(JSON.parse(readFileSync(`src/check/i18n/locales/${f}`, "utf8")));
+  writeFileSync(`cli/lang/${code}.js`, `(self.__kumiLocales=self.__kumiLocales||{})[${JSON.stringify(code)}]=${data};\n`);
+}
 
 // last line of defence: refuse to finish if anything from the paid pack slipped in
 const out = readFileSync("cli/kumiui.mjs", "utf8") + readFileSync("cli/kumi-check.js", "utf8");

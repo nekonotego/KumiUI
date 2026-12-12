@@ -52,7 +52,7 @@ for (const l of EXTRA_LANGS) {
 }
 
 // choosing a language from a tag
-for (const [tag, want] of [["zh-Hant-TW", "zh-TW"], ["zh-HK", "zh-TW"], ["zh-CN", "zh"], ["zh", "zh"], ["pt-PT", "pt-BR"], ["es-MX", "es"], ["de-AT", "de"], ["ko-KR", "ko"], ["ja-JP", "ja"], ["en-GB", "en"], ["ar", null], ["", null]] as const)
+for (const [tag, want] of [["zh-Hant-TW", "zh-TW"], ["zh-HK", "zh-TW"], ["zh-CN", "zh"], ["zh", "zh"], ["pt-PT", "pt-BR"], ["es-MX", "es"], ["de-AT", "de"], ["ko-KR", "ko"], ["ja-JP", "ja"], ["en-GB", "en"], ["ar-EG", "ar"], ["it-CH", "it"], ["sv", null], ["", null]] as const)
   ok(bestLang(tag) === want, `bestLang(${tag}) = ${bestLang(tag)}, want ${want}`);
 
 if (fails) { console.log(`\n✗ ${fails} problems`); process.exit(1); }
