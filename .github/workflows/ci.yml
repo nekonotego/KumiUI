@@ -44,3 +44,9 @@ jobs:
         run: npm run build:cli && npm run test:bookmarklet
       - name: batch check (pilot tool)
         run: npm run test:batch
+      - name: WCAG 2.2 focus not obscured
+        run: npm run test:wcag22
+      - name: launch readiness
+        run: npm run test:launch
+      - name: Text away from the screen edge on phones
+        run: npm run test:edge

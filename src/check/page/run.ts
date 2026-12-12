@@ -92,7 +92,7 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
     // keyboard walk (transitions off, so a ring that fades in is measured at its end state)
     await pg.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
     await ev(pg, "() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }");
-    const walk: any[] = [], invisible: string[] = [], hidden: string[] = [];
+    const walk: any[] = [], invisible: string[] = [], hidden: string[] = [], covered: string[] = [];
     for (let i = 0; i < 80; i++) {
       await pg.keyboard.press("Tab");
       const f = await ev(pg, A.FOCUS_NOW);
@@ -101,9 +101,11 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       if (walk.length >= 3 && walk.slice(-3).every((w) => w.sel === f.sel)) { add("key-trap", "error", f.sel); break; }
       walk.push(f);
       if (f.hidden) hidden.push(f.sel); else if (!f.visibleStyle) invisible.push(f.sel);
+      if (f.covered && !f.inOverlay) covered.push(f.sel);
     }
     if (invisible.length) add("focus-invisible", "warn", invisible[0], { n: invisible.length });
     if (hidden.length) add("focus-hidden", "warn", hidden[0], { n: hidden.length });
+    if (covered.length) add("focus-obscured", "warn", covered[0], { n: covered.length });
 
     // open menus / dialogs from their buttons, with the keyboard first
     const trig = ((await ev(pg, A.TRIGGERS)) as any[])
@@ -183,7 +185,7 @@ export async function collectPage(open: Opener, o: {
   const L: Lang = o.lang ?? "zh", width = o.width ?? 1440;
   const year = new Date().getFullYear();
   const main = await open(width, 900);
-  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [];
+  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [];
   try {
     await main.addScriptTag({ content: o.axeSource });
     axr = await ev(main, A.AXE_RUN);
@@ -192,6 +194,7 @@ export async function collectPage(open: Opener, o: {
     const facts = (await ev(main, A.FACTS)) as Facts;
     biz = businessFindings(facts);
     law = lawFindings(facts);
+    launch = await ev(main, A.LAUNCH);
     if (o.shot) shot = "data:image/jpeg;base64," + toBase64(await main.screenshot({ fullPage: true, type: "jpeg", quality: 60 }));
   } finally { await main.close().catch(() => {}); }
   let mob: RawFinding[] = [];
@@ -219,6 +222,7 @@ export async function collectPage(open: Opener, o: {
   for (const f of keys) push(f, "a11y");
   for (const f of biz) push(f, "business");
   for (const f of law) push(f, "law");
+  for (const f of launch) push(f, "launch");
   if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
 
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);

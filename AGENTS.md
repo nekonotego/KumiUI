@@ -29,12 +29,12 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | MCP server | `server/mcp.ts` | README |
 | A2UI export | `scripts/a2ui.ts`, `src/engine/a2ui.ts` | README |
 | Harness | `scripts/harness.ts`, `scripts/harness_render.py` | this file |
-| Customer components | `scripts/index-components.ts`, `src/custom/`, env `KUMI_COMPONENTS` | README v0.11 |
+| Customer components | `scripts/index-components.ts`, `src/custom/`, env `KUMI_COMPONENTS` | README.zh.md v0.11 |
 | Page check (any site; runs on Node and on Workers) | `src/check/page/run.ts` (probes in `assets.ts`), Node runner `src/check/page/node.ts`, MCP `check_url` | `docs/检查关卡.md` |
 | Auto-fix for HTML | `src/check/page/fix.ts` (parse5 source offsets), `check --fix` | `docs/检查关卡.md` |
 | Accounts, API keys, remote MCP | `server/auth.ts`, `server/remote-mcp.ts`, `src/views/AccountPanel.tsx` | `docs/接入.md` |
 | Web page check (URL or upload) | `src/views/GateView.tsx`, `/api/gate/check`, runners `server/pages.ts` (Node) and `server/worker-pages.ts` (Workers + Browser Run) | `docs/检查关卡.md` |
-| Style presets (material/surface/motion) | `src/theme/surface.ts` | README v0.11 |
+| Style presets (material/surface/motion) | `src/theme/surface.ts` | README.zh.md v0.11 |
 | Directions (3 whole looks far apart, mix layout × look) | `src/engine/directions.ts`, Studio step 方向 | `docs/路线图.md` (private) |
 | Component attack (hostile data × widths, random combinations × presets) | `scripts/adv/attack-components.ts`, bench `scripts/adv/lab.html` | `docs/组件敌性分析.md` |
 | Own replacements for borrowed controls (Form, Select, Tabs, Input, Switch, Alert) and newer components (CompareTable, Breadcrumb, BookingSlots, RecordHeader, FileList, PeopleList) | `src/components/more.tsx` | `docs/组件敌性分析.md` |
