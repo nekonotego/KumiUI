@@ -69,7 +69,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
             <article key={n} className={`gl-card ${wide ? "wide" : ""}`}>
               <header className="gl-head">
                 <div>
-                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}</h3>
+                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}{defs[n]?.meta.tier === "showcase" ? <span className="gl-show" title="AI 生成页面时默认不选这个组件；需要时在编辑器里手动加">展示用</span> : null}</h3>
                   <span className="num gl-type">{n}{defs[n].pack ? ` · 模组 ${defs[n].pack}` : ""}</span>
                 </div>
                 <button className="k-btn" onClick={() => p.onUse(n)}>放进当前页面</button>

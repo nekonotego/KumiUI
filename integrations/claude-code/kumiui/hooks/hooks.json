@@ -1,0 +1,16 @@
+{
+  "description": "KumiUI page gate: remember which page files changed; before the agent stops, check them and send back what still fails.",
+  "hooks": {
+    "PostToolUse": [
+      {
+        "matcher": "Write|Edit|MultiEdit",
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/gate.mjs", "record"], "timeout": 10 }]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [{ "type": "command", "command": "node", "args": ["${CLAUDE_PLUGIN_ROOT}/scripts/gate.mjs", "stop"], "timeout": 240 }]
+      }
+    ]
+  }
+}

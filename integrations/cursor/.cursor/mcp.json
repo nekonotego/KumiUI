@@ -1,0 +1,5 @@
+{
+  "mcpServers": {
+    "kumiui": { "command": "npm", "args": ["--prefix", "/absolute/path/to/kumiui", "run", "-s", "mcp"] }
+  }
+}

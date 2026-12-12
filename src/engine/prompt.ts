@@ -3,7 +3,7 @@
  * + KumiUI layout rules + anti-AI rules + a profile of the user's data
  * (field names and kinds only — raw rows never go to the model).
  */
-import { getCatalog } from "../catalog";
+import { getPromptCatalog } from "../catalog";
 import { profileAll, suggestComponents, type Row } from "./infer";
 
 export const LAYOUT_RULES = [
@@ -27,7 +27,7 @@ export const ANTI_AI_RULES = [
 ];
 
 export function buildSystemPrompt(datasets: Record<string, Row[]>): string {
-  const base = getCatalog().prompt({ customRules: [...LAYOUT_RULES, ...ANTI_AI_RULES] });
+  const base = getPromptCatalog().prompt({ customRules: [...LAYOUT_RULES, ...ANTI_AI_RULES] });
   const profiles = profileAll(datasets);
   const data = profiles
     .map((p) => {

@@ -1,0 +1,8 @@
+{
+  "name": "kumiui",
+  "version": "0.1.0",
+  "description": "A last check on the page your agent built: accessibility, layout on phones, AI-made look, and for shops and clinics the hours, address, prices and Japanese advertising rules. Blocks 'done' while the page has errors.",
+  "author": { "name": "KumiUI" },
+  "license": "MIT",
+  "homepage": "https://github.com/nekonotego/KumiUI"
+}

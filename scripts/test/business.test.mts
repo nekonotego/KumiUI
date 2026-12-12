@@ -30,6 +30,9 @@ ok(!isLocalBusiness(F("订单 420 笔 · 销售额 ¥ 1,234,000\n渠道 线上 �
 ok(!isLocalBusiness(F("Free shipping over $50. Returns within 30 days. Menu Cart Checkout")), "不是店：网店");
 ok(!isLocalBusiness(F("We are hiring. Our hours are flexible. Remote-first team.")), "不是店：只提到 hours 不算");
 
+ok(!ids(F("診療時間 9:00〜18:00（日曜・祝日休診）\n〒154-0024 東京都世田谷区三軒茶屋2-14-3\n電話 03-1234-5678", { tel: 1, types: ["Dentist"], keys: ["openingHoursSpecification"] })).includes("biz-no-closed-day"), "日本：「日曜・祝日休診」も休みの記載として読む");
+ok(!ids(F("営業時間 11:00〜22:00（月曜定休）\n住所 東京都渋谷区神南1-2-3", { types: ["Restaurant"], keys: ["openingHours"] })).includes("biz-no-closed-day"), "日本：「月曜定休」も読む");
+
 // law (Japan): tax-inclusive prices, medical advertising
 const law = (f: Facts) => lawFindings(f).map((x) => x.id).sort().join(",");
 ok(law(F("ランチ 1,000円（税抜）", { lang: "ja" })) === "jp-tax-excluded", "日本：税抜だけの価格");

@@ -38,3 +38,5 @@ jobs:
           (npx vite scripts/adv --config vite.config.ts --port 5180 --strictPort > /tmp/bench.log 2>&1 &)
           for i in $(seq 1 60); do curl -sf http://localhost:5180/lab.html > /dev/null && break; sleep 1; done
           npm run test:states -- --out /tmp/states.json
+      - name: agent gate hook (Claude Code plugin)
+        run: npm run test:gate

@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "kumiui": {
+      "command": "npm",
+      "args": ["--prefix", "${KUMI_HOME}", "run", "-s", "mcp"]
+    }
+  }
+}

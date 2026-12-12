@@ -48,12 +48,12 @@ const server = new McpServer({ name: "kumiui", version: "0.4.0" });
 
 server.registerTool(
   "list_components",
-  { description: "List KumiUI components with what each is for, what to avoid, and minimum width on the 12-column grid.", inputSchema: { group: z.string().optional() } },
-  async ({ group }) =>
+  { description: "List KumiUI components with what each is for, what to avoid, and minimum width on the 12-column grid. Showcase components (decorative motion that rarely carries information) are left out unless include_showcase is true.", inputSchema: { group: z.string().optional(), include_showcase: z.boolean().optional() } },
+  async ({ group, include_showcase }) =>
     text(
       Object.entries(defs)
-        .filter(([, d]) => !group || d.meta.group === group)
-        .map(([name, d]) => ({ name, group: d.meta.group, title: ZH[name]?.title, useWhen: ZH[name]?.use ?? d.meta.useWhen, avoidWhen: ZH[name]?.avoid ?? d.meta.avoidWhen, minSpan: d.meta.span?.min, needsData: !!d.meta.needsData })),
+        .filter(([, d]) => (!group || d.meta.group === group) && (include_showcase || d.meta.tier !== "showcase"))
+        .map(([name, d]) => ({ name, group: d.meta.group, title: ZH[name]?.title, useWhen: ZH[name]?.use ?? d.meta.useWhen, avoidWhen: ZH[name]?.avoid ?? d.meta.avoidWhen, minSpan: d.meta.span?.min, needsData: !!d.meta.needsData, ...(d.meta.tier === "showcase" ? { tier: "showcase" } : {}) })),
     ),
 );
 

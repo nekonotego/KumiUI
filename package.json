@@ -40,7 +40,8 @@
     "pack:new": "node scripts/pack/new.mjs",
     "pack:check": "tsx scripts/pack/check.ts",
     "test:business": "tsx scripts/test/business.test.mts",
-    "test:states": "tsx scripts/adv/states.ts"
+    "test:states": "tsx scripts/adv/states.ts",
+    "test:gate": "tsx scripts/test/gate.test.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

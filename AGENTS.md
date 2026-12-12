@@ -40,6 +40,8 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Own replacements for borrowed controls (Form, Select, Tabs, Input, Switch, Alert) and newer components (CompareTable, Breadcrumb, BookingSlots, RecordHeader, FileList, PeopleList) | `src/components/more.tsx` | `docs/组件敌性分析.md` |
 | Form write-back | `server/sources.ts` `writeForm`, route `/api/forms/:source/:form` | `kumi.sources.example.json` |
 | Industry packs (scaffold + quality gate) | `scripts/pack/new.mjs`, `scripts/pack/check.ts`, `npm run pack:check -- <id>` | `docs/行业包.md` |
+| Agent integrations (Claude Code plugin with Stop-hook gate, Codex, Cursor) | `integrations/`, test `npm run test:gate` | `docs/给AI-agent用.md` |
+| Showcase tier (left out of the model's catalog) | `Meta.tier` in `src/catalog/defs.ts`, `getPromptCatalog()` | `docs/给AI-agent用.md` |
 | Public split | `scripts/split-public.mjs` | private docs |
 | Paid pack (not in public repo) | `packs/pro/` | `packs/pro/LICENSE.md` |
 

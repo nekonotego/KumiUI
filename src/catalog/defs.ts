@@ -20,6 +20,12 @@ export interface Meta {
   span?: { min: number; ideal: number };
   /** reads a dataset from state /data/<source> */
   needsData?: boolean;
+  /**
+   * "showcase": renders, validates and shows in the gallery, but is left out of the catalog the page-writing model
+   * sees and of list_components (unless asked). For components that look impressive and rarely carry information:
+   * offered to a model, they get picked for the wrong reasons. A person can still add them in the editor.
+   */
+  tier?: "core" | "showcase";
 }
 
 const format = z.enum(["currency", "number", "integer", "percent", "date", "text", "status"]);
@@ -278,17 +284,17 @@ const own = {
   TabBar: {
     props: z.object({ items: z.array(z.object({ label: z.string(), value: z.string(), icon: icon.nullish(), count: z.number().nullish() })).min(2).max(6), statePath: z.string().nullish(), variant: z.enum(["top", "bottom"]).nullish() }),
     description: "Tabs with a sliding indicator. Writes statePath (default /ui/tab); sibling Rows show with visible: {$state:'/ui/tab', eq:value}. variant 'bottom' = mobile tab bar.",
-    meta: { group: "motion", useWhen: "2-6 sibling views of one subject", avoidWhen: "primary app navigation (use Shell)", span: { min: 12, ideal: 12 } },
+    meta: { tier: "showcase", group: "motion", useWhen: "2-6 sibling views of one subject", avoidWhen: "primary app navigation (use Shell)", span: { min: 12, ideal: 12 } },
   },
   CoverFlow: {
     props: z.object({ title: z.string().nullish(), items: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).min(3).max(12), start: z.number().int().nullish() }),
     description: "3D carousel: drag, arrow keys or click to focus an item; caption follows the focused one.",
-    meta: { group: "motion", useWhen: "browsing a small visual collection (templates, products, covers)", avoidWhen: "data that needs comparison (use a table)", span: { min: 5, ideal: 6 } },
+    meta: { tier: "showcase", group: "motion", useWhen: "browsing a small visual collection (templates, products, covers)", avoidWhen: "data that needs comparison (use a table)", span: { min: 5, ideal: 6 } },
   },
   TiltCard: {
     props: z.object({ title: z.string(), body: z.string().nullish(), meta: z.string().nullish(), icon: icon.nullish(), image: z.string().nullish() }),
     description: "Card that tilts up to 6° toward the pointer (mouse only). For a few items that are each independently actionable.",
-    meta: { group: "motion", useWhen: "2-4 showcase items, each a destination", avoidWhen: "rows of 3 identical icon cards (AI tell); data", span: { min: 3, ideal: 4 } },
+    meta: { tier: "showcase", group: "motion", useWhen: "2-4 showcase items, each a destination", avoidWhen: "rows of 3 identical icon cards (AI tell); data", span: { min: 3, ideal: 4 } },
   },
   PlanPicker: {
     props: z.object({
@@ -359,7 +365,7 @@ const own = {
   PromptBox: {
     props: z.object({ placeholder: z.string().nullish(), models: z.array(z.string()).max(6).nullish(), compact: z.boolean().nullish(), suggestions: z.array(z.string()).max(5).nullish() }),
     description: "Composer: auto-growing input, attachments, model picker, send button that turns into stop while generating.",
-    meta: { group: "ai", useWhen: "the main input of an AI feature", avoidWhen: "plain search (use FilterBar / CommandMenu)", span: { min: 6, ideal: 8 } },
+    meta: { group: "ai", useWhen: "the main input of an AI feature", avoidWhen: "plain search (use FilterBar)", span: { min: 6, ideal: 8 } },
   },
   AgentRun: {
     props: z.object({ title: z.string(), steps: z.array(z.object({ label: z.string(), tool: z.string().nullish(), detail: z.string().nullish(), seconds: z.number().nullish() })).min(2).max(12), result: z.string().nullish() }),
@@ -374,7 +380,7 @@ const own = {
   StickyStory: {
     props: z.object({ title: z.string().nullish(), steps: z.array(z.object({ title: z.string(), body: z.string(), image: z.string().nullish() })).min(2).max(6) }),
     description: "Scroll story: text steps scroll by while the visual on the right stays pinned and changes with the step in view.",
-    meta: { group: "site", useWhen: "a workflow told in 3–5 beats on a product site", avoidWhen: "app screens; more than one per page", span: { min: 12, ideal: 12 } },
+    meta: { tier: "showcase", group: "site", useWhen: "a workflow told in 3–5 beats on a product site", avoidWhen: "app screens; more than one per page", span: { min: 12, ideal: 12 } },
   },
   AppSidebar: {
     props: z.object({ product: z.string(), sections: z.array(z.object({ title: z.string().nullish(), items: z.array(z.object({ label: z.string(), value: z.string(), icon, badge: z.number().nullish() })).min(1).max(8) })).min(1).max(4), statePath: z.string().nullish(), user: z.string().nullish() }),
@@ -421,12 +427,12 @@ const own = {
   Stepper: {
     props: z.object({ steps: z.array(z.object({ label: z.string(), detail: z.string().nullish() })).min(2).max(6), statePath: z.string().nullish() }),
     description: "Multi-step flow with progress and prev/next. Writes statePath (default /ui/step); step content uses visible conditions.",
-    meta: { group: "motion", useWhen: "a task with ordered steps (import, onboarding, checkout)", avoidWhen: "independent sections (use TabBar)", span: { min: 8, ideal: 12 } },
+    meta: { group: "motion", useWhen: "a task with ordered steps (import, onboarding, checkout)", avoidWhen: "independent sections (use Tabs)", span: { min: 8, ideal: 12 } },
   },
   CommandMenu: {
     props: z.object({ placeholder: z.string().nullish(), items: z.array(z.object({ label: z.string(), group: z.string().nullish(), icon: icon.nullish(), hint: z.string().nullish(), page: z.string().nullish() })).min(2) }),
     description: "⌘K command palette with search, keyboard navigation; items with `page` switch the Shell page.",
-    meta: { group: "motion", useWhen: "apps with several pages or many actions", avoidWhen: "single simple pages", span: { min: 3, ideal: 4 } },
+    meta: { tier: "showcase", group: "motion", useWhen: "apps with several pages or many actions", avoidWhen: "single simple pages", span: { min: 3, ideal: 4 } },
   },
 
   // ───────── site (marketing / content) ─────────
@@ -444,7 +450,7 @@ const own = {
       proof: z.string().nullish().describe("one concrete, checkable fact; omit if you don't have one"),
       covers: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).nullish(),
     }),
-    description: "Left-aligned opening: headline, one-sentence lead, up to two actions, optional CoverFlow media on the right. No eyebrow, no badge, no gradient.",
+    description: "Left-aligned opening: headline, one-sentence lead, up to two actions, optional image carousel on the right. No eyebrow, no badge, no gradient.",
     meta: { group: "site", useWhen: "top of a Site", avoidWhen: "inside app pages", span: { min: 12, ideal: 12 } },
   },
   Section: {

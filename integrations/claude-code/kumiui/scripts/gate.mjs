@@ -1,0 +1,81 @@
+#!/usr/bin/env node
+/**
+ * KumiUI page gate for Claude Code (plugin hook). No dependencies; runs the KumiUI checker from KUMI_HOME.
+ *
+ *   gate.mjs record   PostToolUse on Write/Edit: remember page files this session changed
+ *   gate.mjs stop     Stop: check them (and KUMI_CHECK_URL if set). Errors → exit 2 with the fix request on stderr,
+ *                     which Claude reads and keeps working on. At most KUMI_MAX_ROUNDS blocks per session (default 3),
+ *                     then it lets the agent stop and leaves the report path, so a page that cannot pass never loops.
+ *
+ * Environment
+ *   KUMI_HOME          path to a KumiUI checkout with `npm install` done (required; without it the gate stays silent)
+ *   KUMI_CHECK_URL     a running page to check as well, e.g. http://localhost:5173 (for React/Vue/… projects)
+ *   KUMI_LANG          zh | en | ja (default zh)
+ *   KUMI_FAIL_ON       error | warn (default error)
+ *   KUMI_MAX_ROUNDS    default 3
+ *
+ * What it sends back is the checker's fix request: findings and how to fix them, never the page's own text
+ * (page text could carry instructions aimed at the agent).
+ */
+import { spawnSync } from "node:child_process";
+import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { extname, isAbsolute, join, resolve } from "node:path";
+
+const mode = process.argv[2];
+let input = {};
+try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { /* no input */ }
+const sid = String(input.session_id ?? "nosession").replace(/[^\w-]/g, "").slice(0, 64) || "nosession";
+const stateFile = join(tmpdir(), `kumi-gate-${sid}.json`);
+const load = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")); } catch { return { pages: [], ui: false, rounds: 0 }; } };
+const save = (s) => writeFileSync(stateFile, JSON.stringify(s));
+
+const PAGE = new Set([".html", ".htm"]);
+const UI = new Set([".tsx", ".jsx", ".vue", ".svelte", ".astro", ".css", ".scss", ".html", ".htm", ".mdx"]);
+
+if (mode === "record") {
+  const f = input.tool_input?.file_path;
+  if (typeof f === "string") {
+    const abs = isAbsolute(f) ? f : resolve(input.cwd ?? process.cwd(), f);
+    const s = load();
+    if (PAGE.has(extname(abs).toLowerCase()) && !s.pages.includes(abs)) s.pages.push(abs);
+    if (UI.has(extname(abs).toLowerCase())) s.ui = true;
+    save(s);
+  }
+  process.exit(0);
+}
+
+if (mode !== "stop") process.exit(0);
+const home = process.env.KUMI_HOME;
+if (!home || !existsSync(join(home, "package.json"))) process.exit(0); // not set up: never get in the way
+const s = load();
+const url = process.env.KUMI_CHECK_URL;
+const targets = [...s.pages.filter((p) => existsSync(p)), ...(url && s.ui ? [url] : [])];
+if (!targets.length) process.exit(0);
+const max = Number(process.env.KUMI_MAX_ROUNDS ?? 3);
+const lang = ["zh", "en", "ja"].includes(process.env.KUMI_LANG) ? process.env.KUMI_LANG : "zh";
+const failOn = process.env.KUMI_FAIL_ON === "warn" ? "warn" : "error";
+const dir = mkdtempSync(join(tmpdir(), "kumi-gate-"));
+
+const failed = [];
+for (const [i, t] of targets.entries()) {
+  const json = join(dir, `r${i}.json`), prompt = join(dir, `r${i}.txt`);
+  const r = spawnSync("npm", ["--prefix", home, "run", "-s", "check", "--", t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact"],
+    { encoding: "utf8", timeout: 200_000, cwd: home });
+  if (r.status === 1 && existsSync(prompt)) failed.push({ t, prompt: readFileSync(prompt, "utf8"), json });
+  // status 2 = the checker could not run (no browser, bad target): say nothing rather than block on our own failure
+}
+if (!failed.length) { save({ ...s, rounds: 0 }); process.exit(0); }
+if (s.rounds >= max) {
+  // give up blocking; the agent may stop, and the person can read the reports
+  process.stderr.write(`KumiUI: still failing after ${max} rounds; reports: ${failed.map((f) => f.json).join(", ")}\n`);
+  save({ ...s, rounds: 0 });
+  process.exit(0);
+}
+save({ ...s, rounds: s.rounds + 1 });
+const head = { zh: `KumiUI 检查没有通过（第 ${s.rounds + 1}/${max} 轮）。先改完下面的问题再结束；营业时间、地址、价格、法规上的说法这类只有用户知道的事实，不要自己编，直接问用户。`,
+  en: `KumiUI check failed (round ${s.rounds + 1}/${max}). Fix the problems below before finishing; do not invent facts only the owner knows (hours, address, prices, regulated claims) — ask the user.`,
+  ja: `KumiUI のチェックに通りませんでした（${s.rounds + 1}/${max} 回目）。下の問題を直してから終えてください。営業時間・住所・価格・法令に関わる表現など、利用者しか知らない事実は作らずに確認してください。` }[lang];
+const body = failed.map((f) => `── ${f.t}\n${f.prompt.slice(0, 5000)}`).join("\n\n");
+process.stderr.write(`${head}\n\n${body}\n`);
+process.exit(2);

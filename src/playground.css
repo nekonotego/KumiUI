@@ -348,6 +348,7 @@ code { font-family: var(--font-num); font-size: .95em; background: var(--n-100);
 .st-nav-score { font-size: 13px; color: #78716c; }
 @media (max-width: 900px) { .st-feat, .st-pub { grid-template-columns: 1fr; } .st-toast { left: 12px; right: 12px; width: auto; } }
 .gl-pro { margin-left: 8px; font-size: 10.5px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; vertical-align: middle; }
+.gl-show { margin-left: 8px; font-size: 10.5px; font-weight: 600; padding: 2px 6px; border-radius: 4px; border: 1px solid currentColor; color: #57534e; vertical-align: middle; }
 .st-brand { justify-content: center; background: #fafaf9; border-style: dashed; }
 .st-brand-drop { display: flex; flex-direction: column; gap: 10px; padding: 14px 8px; }
 .st-pro { font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 4px; background: #fef3c7; color: #92400e; margin-left: 6px; vertical-align: middle; }
