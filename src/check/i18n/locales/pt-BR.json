@@ -32,7 +32,7 @@
    "copy": "Textos",
    "design": "Tipografia",
    "layout": "Layout",
-   "aiTell": "Cara de IA",
+   "aiTell": "Aparência de IA",
    "structure": "Estrutura",
    "pattern": "Padrão de boa página",
    "business": "O que os clientes procuram",
@@ -54,14 +54,44 @@
   },
   "patternMiss": "Boas páginas costumam fazer isto, e esta ainda não faz: {s}",
   "patternRef": "Referência: {s}",
-  "count": "{w}: {n}"
+  "count": "{w}: {n}",
+  "verdict": {
+   "no": "Há problemas a corrigir antes de publicar",
+   "warn": "As verificações automáticas não encontraram nada que impeça a publicação; há pontos a melhorar",
+   "ok": "As verificações automáticas não encontraram problemas"
+  },
+  "preparedFor": "Página verificada: {site}",
+  "preparedBy": "por {by}",
+  "rest": "Todo o resto ({n})",
+  "footer": "Verificação automática antes da publicação. Ela encontra muitos problemas comuns, mas não todos, e não é um certificado de conformidade com a WCAG nem com a lei.",
+  "madeWith": "Feito com KumiUI",
+  "shot": "A página verificada",
+  "fixedCopy": "Este relatório descreve a cópia corrigida no seu computador, não o site publicado.",
+  "styleH": "Observações de estilo (opiniões, não erros)",
+  "notCovered": [
+   "Ouvir a página com um leitor de tela e testar com usuários reais",
+   "Outras páginas do site e outros estados (logado, carrinho, estados vazios e de erro)",
+   "Texto ampliado para 200% e espaçamento de texto personalizado",
+   "Mensagens de erro de formulários e envio de formulários",
+   "Legendas de vídeo e áudio",
+   "Se o texto alternativo e o texto dos links estão corretos"
+  ]
  },
  "prompt": {
-  "head": "Corrija esta página. Mude só os problemas listados abaixo e mantenha o resto do design, dos textos e do funcionamento como está:",
+  "head": "Corrija os problemas abaixo nesta página.",
   "at": "Onde",
   "how": "Correção",
-  "tail": "Ao terminar, confira: com Tab dá para chegar a todos os controles e o foco sempre aparece; quando um pop-up abre, o foco vai para dentro dele e Esc o fecha; na largura de celular (390px) a página não rola para os lados.",
-  "more": "Há também {n} problemas menores; corrija estes primeiro e verifique de novo."
+  "tail": "Ao terminar, responda com uma linha por item: corrigido, ou pulado e por quê. Depois verifique a página de novo.",
+  "more": "Há mais {n} problemas que não estão listados aqui; verifique a página de novo depois de corrigir estes.",
+  "rules": "Regras:\n- Mude só o que cada item exige; mantenha layout, cores, fontes, textos e funcionamento como estão.\n- Não invente conteúdo (preços, horário de funcionamento, endereços, depoimentos, números). Se um item precisar de dados que você não tem, deixe um comentário TODO e liste-o no final.\n- Se um item não corresponder ao código (por exemplo, um “pop-up” que na verdade é uma barra lateral), pule-o e diga por quê.\n- Não adicione bibliotecas novas.",
+  "must": "Precisa corrigir",
+  "should": "Convém corrigir",
+  "measured": "Medido: {m}",
+  "places": "{n} lugares",
+  "keep": "Isto precisa continuar funcionando:",
+  "keepFocus": "Com Tab dá para chegar a todos os controles, e o contorno de foco sempre aparece.",
+  "keepDialog": "Um pop-up recebe o foco, mantém o foco dentro dele, fecha com Esc e devolve o foco ao botão que o abriu.",
+  "keepReflow": "Com 320px de largura, nada rola para os lados."
  },
  "panel": {
   "title": "Verificação de página KumiUI",
@@ -105,7 +135,7 @@
   "add": "Adicionar",
   "more": "Mais",
   "search": "Buscar",
-  "remove": "Remover"
+  "remove": "Diminuir"
  },
  "done": {
   "name": "{n} botões agora têm nome que começa pelo texto visível",
@@ -116,7 +146,7 @@
   "symbol": "{n} botões de símbolo receberam nome",
   "focus": "Contorno de foco (:focus-visible)",
   "sr-price": "{n} preços riscados receberam texto para leitor de tela",
-  "dialog": "{n} pop-ups: papel dialog, nome, foco entra ao abrir, Tab fica dentro, Esc fecha, foco volta",
+  "dialog": "{n} pop-ups: função dialog, nome, foco entra ao abrir, Tab fica dentro, Esc fecha, foco volta",
   "expanded": "{n} botões de menu receberam aria-expanded",
   "key": "{n} elementos que só funcionavam com mouse agora funcionam com teclado",
   "img": "{n} imagens receberam largura e altura",
@@ -177,7 +207,7 @@
   "link-name": "Dê ao link um texto ou um aria-label",
   "html-has-lang": "Informe o idioma da página: <html lang=\"pt-BR\"> (en, es …)",
   "scrollable-region-focusable": "Dê à área com rolagem tabindex=\"0\", role=\"region\" e um aria-label",
-  "target-size": "Faça a área de toque ter pelo menos 24×24px",
+  "target-size": "Faça a área de toque ter pelo menos 24×24px, ou deixe espaço suficiente para que um círculo de 24px centrado nela não toque nenhum outro alvo",
   "bypass": "Adicione um link “pular para o conteúdo principal” ou marque o conteúdo com <main>",
   "region": "Coloque o conteúdo dentro de regiões como header, main e footer",
   "heading-order": "Não pule níveis de título (h2 → h3, não h2 → h4)",
@@ -277,7 +307,7 @@
   ],
   "launch-no-description": [
    "Não há descrição para os resultados de busca (meta description)",
-   "Escreva uma frase de até uns 155 caracteres; os resultados de busca mostram"
+   "Escreva uma frase de até uns 155 caracteres; ela aparece nos resultados de busca"
   ],
   "launch-no-share-image": [
    "Não há imagem de compartilhamento (og:image)",
@@ -300,7 +330,7 @@
    "Use texto de cor sólida; crie hierarquia com tamanho e peso"
   ],
   "glow": [
-   "Sombra brilhante colorida",
+   "Sombra com brilho colorido (glow)",
    "Tire o brilho; para dar profundidade use uma sombra cinza suave ou uma borda fina"
   ],
   "glass-card": [
@@ -393,7 +423,7 @@
   ],
   "placeholder-label": [
    "O campo tem só o texto de exemplo “{v}” como rótulo",
-   "Adicione um <label for> ou aria-label; o texto de exemplo some quando a pessoa digita"
+   "Adicione um <label for> visível acima do campo; mantenha o texto de exemplo só como exemplo"
   ],
   "ambiguous-number": [
    "O número grande “{v}” tem sinal de mais: é total ou variação?",
@@ -416,12 +446,12 @@
    "Mantenha o contorno ou desenhe um estilo :focus-visible claro"
   ],
   "motion": [
-   "{n} animações infinitas ignoram a preferência de “reduzir movimento”",
-   "Adicione @media (prefers-reduced-motion: reduce) para pará-las, ou faça-as parar após alguns segundos"
+   "{n} animações ficam se movendo sem nenhuma forma de pausar",
+   "Dê a elas um botão de pausa ou faça-as parar em até 5 segundos, e pare-as também em @media (prefers-reduced-motion: reduce)"
   ],
   "chart-text": [
    "O gráfico não tem alternativa em texto; quem usa leitor de tela não recebe os dados",
-   "Dê ao svg role=\"img\" e um aria-label, ou coloque abaixo uma frase com a conclusão ou uma tabela de dados"
+   "Dê ao svg role=\"img\" e um aria-label com os números principais, ou coloque abaixo uma frase com a conclusão ou uma tabela de dados (role=\"img\" esconde os pontos interativos)"
   ],
   "img-dimensions": [
    "{n} imagens não têm largura e altura; a página pula enquanto carrega",
@@ -433,7 +463,7 @@
   ],
   "h-overflow": [
    "A página rola para os lados na largura de celular (conteúdo {w}px, tela {vw}px)",
-   "Dê ao elemento mais largo max-width: 100%; às imagens width: 100%; height: auto"
+   "Encontre o elemento mais largo e dê a ele max-width: 100%; dentro de uma coluna de grid ou flex, dê a essa coluna min-width: 0; quebre endereços longos com overflow-wrap: anywhere; coloque tabelas largas e código numa caixa com overflow-x: auto"
   ],
   "tap-target": [
    "{n} áreas de toque são pequenas demais no celular (menos de 24px)",
@@ -473,22 +503,22 @@
   ],
   "tight-leading": [
    "{n} parágrafos têm altura de linha menor que 1,4",
-   "Use 1,5–1,7 no texto principal (cerca de 1,7 em chinês, japonês e coreano)"
+   "Use line-height: 1.5–1.7 no texto principal (cerca de line-height: 1.7 em chinês, japonês e coreano)"
   ],
   "many-text-colors": [
    "{n} cores de texto em uso",
    "Três cores de texto por fundo (principal, secundária, suave) mais uma cor de destaque"
   ],
   "contrast-review": [
-   "{n} textos estão sobre uma imagem ou camada translúcida; o contraste não pode ser calculado automaticamente",
-   "Confira olhando se chega a pelo menos 4,5:1; o mais seguro é pôr um fundo sólido atrás do texto"
+   "Não foi possível medir o contraste automaticamente em {n} elementos (texto sobre imagem ou degradê, ou símbolos no lugar de texto)",
+   "Confira olhando: texto precisa de pelo menos 4,5:1; símbolos como ● ou + precisam de 3:1 se transmitem significado"
   ],
   "click-only": [
    "{n} elementos parecem clicáveis (cursor de mãozinha), mas o teclado não chega até eles",
-   "Use <button> ou <a href>; se tiver que ser div, adicione tabindex=\"0\", role=\"button\" e tratamento de Enter/Espaço"
+   "Se leva a outro lugar, transforme em <a href>; se executa uma ação, em <button>. Se precisar continuar sendo div, adicione tabindex=\"0\", a função (role) correspondente e tratamento de Enter (e de Espaço para botões)"
   ],
   "mouse-only": [
-   "O botão abre com clique do mouse, mas não com Enter",
+   "O botão funciona com clique do mouse, mas não com Enter",
    "Use um <button> de verdade; botões personalizados precisam responder a Enter e Espaço"
   ],
   "key-trap": [
@@ -504,8 +534,8 @@
    "Adicione texto que o leitor de tela leia, ex.: <span class=\"sr-only\">De</span>, ou um aria-label"
   ],
   "dialog-role": [
-   "O pop-up não tem o papel dialog; o leitor de tela não sabe que um diálogo abriu",
-   "Use <dialog> aberto com showModal(), ou adicione role=\"dialog\" aria-modal=\"true\""
+   "O pop-up não tem a função (role) dialog; o leitor de tela não sabe que um diálogo abriu",
+   "Se ele bloqueia a página, use <dialog> aberto com showModal(). Se a página continua utilizável por trás, use role=\"dialog\" sem aria-modal (ou o atributo popover) e não mova o foco para ele ao carregar a página"
   ],
   "dialog-name": [
    "O diálogo não tem nome",
@@ -540,7 +570,7 @@
    "Adicione ao html um scroll-padding igual à altura do cabeçalho fixo ou do banner inferior, e deixe esse mesmo espaço no fim da página para os últimos itens poderem subir acima do banner"
   ],
   "focus-hidden": [
-   "{n} toques no Tab caem em algo que não se vê",
+   "{n} pressionamentos da tecla Tab levam o foco a algo que não se vê",
    "Tire os elementos ocultos da ordem de tabulação (display:none, inert ou tabindex=\"-1\")"
   ],
   "h-overflow-tablet": [

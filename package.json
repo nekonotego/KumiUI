@@ -47,6 +47,7 @@
     "batch": "tsx scripts/kumi-batch.ts",
     "test:batch": "tsx scripts/test/batch.test.mts",
     "test:wcag22": "tsx scripts/test/wcag22.test.mts",
+    "test:audit": "tsx scripts/test/audit.test.mts",
     "test:language": "tsx scripts/test/language.test.mts",
     "test:i18n": "tsx scripts/test/i18n.test.mts",
     "test:edge": "tsx scripts/test/edge.test.mts",

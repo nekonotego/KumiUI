@@ -20,12 +20,13 @@ export const REPORT = {
       manual: "读屏软件的真实朗读：已经实际按过 Tab、打开过菜单和弹窗、按过 Esc，但读屏念出来是否通顺仍需真人试",
       noInteract: "键盘和弹窗的实际操作：这次没有做",
     },
+    verdict: { no: "上线前有必须修改的问题", warn: "自动检查没有发现必须修改的问题，但有建议改进的地方", ok: "自动检查没有发现问题" }, preparedFor: "检查的页面：{site}", fixedCopy: "这份报告检查的是你电脑上改好的副本，不是线上的网站。", styleH: "风格方面的意见（不是错误）", notCovered: ["读屏软件的实际朗读和真实用户测试", "网站的其他页面和其他状态（登录后、购物车、空状态和出错状态）", "文字放大到 200% 和自定义文字间距", "表单的出错提示和提交", "视频和音频的字幕", "替代文字和链接文字写得是否准确"], preparedBy: "制作：{by}", rest: "其余问题（{n}）", footer: "这是上线前的自动检查。它能发现很多常见问题，但不是全部，也不是 WCAG 或无障碍法规的合规证明。", madeWith: "由 KumiUI 生成", shot: "检查时的页面",
     patternMiss: "好页面通常这样做，这页还没有：{s}", patternRef: "参照：{s}",
   },
   en: {
-    errors: "errors", warns: "warnings", notes: "notes", kind: "page type", none: "No problems found.", all: "All findings", fixFirst: "Fix these first", good: "Already right", skipped: "Not checked this time",
-    level: { error: "Error", warn: "Warning", note: "Note" }, cols: ["Level", "Category", "Where", "Problem", "How to fix", "Standard"], page: "whole page", title: "KumiUI check",
-    cat: { data: "Data", a11y: "Accessibility", mobile: "Phone", content: "Placeholder", copy: "Copy", design: "Typography", layout: "Layout", aiTell: "AI look", structure: "Structure", pattern: "Good-page pattern", business: "What customers look for", law: "Law", launch: "Launch readiness" },
+    errors: "must-fix", warns: "should-fix", notes: "notes", kind: "page type", none: "No problems found.", all: "All findings", fixFirst: "Fix these first", good: "Already right", skipped: "Not checked this time",
+    level: { error: "Must fix", warn: "Should fix", note: "Note" }, cols: ["Level", "Category", "Where", "Problem", "How to fix", "Standard"], page: "whole page", title: "KumiUI check",
+    cat: { data: "Data", a11y: "Accessibility", mobile: "Phone", content: "Placeholder", copy: "Copy", design: "Typography", layout: "Layout", aiTell: "Visual polish", structure: "Structure", pattern: "Good-page pattern", business: "Business info", law: "Law", launch: "Launch readiness" },
     skip: {
       foreign: "Structure and layout rules: the page uses {n} components outside our catalog ({l}); only the generic text, data and accessibility-attribute checks ran",
       noData: "Data: the page carries no data (state.data), so numbers could not be verified",
@@ -39,6 +40,7 @@ export const REPORT = {
       manual: "Real screen-reader output: the check pressed Tab, opened menus and dialogs and pressed Esc, but whether it reads well still needs a person",
       noInteract: "Keyboard and dialog operation: not done this time",
     },
+    verdict: { no: "Problems to fix before launch", warn: "No blocking problems found by the automated checks; some things to improve", ok: "No problems found by the automated checks" }, preparedFor: "Page checked: {site}", fixedCopy: "This report describes the fixed copy on your computer, not the live site.", styleH: "Style notes (opinions, not errors)", notCovered: ["Listening with a screen reader, and testing with real users", "Other pages of the site and other states (signed in, cart, empty and error states)", "Text enlarged to 200% and custom text spacing", "Form error messages and submitting forms", "Captions for video and audio", "Whether alt text and link text are accurate"], preparedBy: "by {by}", rest: "Everything else ({n})", footer: "Automated pre-launch check. It finds many common problems but not all of them, and it is not a WCAG or ADA compliance certificate.", madeWith: "Made with KumiUI", shot: "The page as checked",
     patternMiss: "Good pages usually do this; this one does not yet: {s}", patternRef: "Reference: {s}",
   },
   ja: {
@@ -58,20 +60,24 @@ export const REPORT = {
       manual: "実際の読み上げ：Tab 移動・メニューとダイアログの開閉・Esc は実際に操作して確認済み。読み上げの自然さは人が試すこと",
       noInteract: "キーボードとダイアログの実操作：今回は行っていない",
     },
+    verdict: { no: "公開前に直すべき問題があります", warn: "自動チェックでは必須の修正は見つかりませんでしたが、改善点があります", ok: "自動チェックでは問題は見つかりませんでした" }, preparedFor: "チェックしたページ：{site}", fixedCopy: "このレポートはお手元の修正版をチェックしたもので、公開中のサイトではありません。", styleH: "デザイン面の意見（エラーではありません）", notCovered: ["スクリーンリーダーでの実際の読み上げと、実際のユーザーによるテスト", "サイトのほかのページやほかの状態（ログイン後、カート、空の状態、エラー表示）", "文字を 200% に拡大した表示と、文字間隔の変更", "フォームのエラー表示と送信", "動画・音声の字幕", "代替テキストやリンクの文言が正確かどうか"], preparedBy: "作成：{by}", rest: "その他の問題（{n}）", footer: "公開前の自動チェックです。よくある問題の多くを見つけますが、すべてではありません。WCAG やアクセシビリティ関連法令への適合を証明するものではありません。", madeWith: "KumiUI で作成", shot: "チェックしたページ",
     patternMiss: "良いページはこうしているが、このページはまだ：{s}", patternRef: "参考：{s}",
   },
 };
 
 export const PROMPT = {
-  zh: { head: "请修改这个页面。只改下面列出的问题，其余的设计、文案和功能保持不变：", at: "位置", how: "改法",
-        tail: "改完请确认：用键盘按 Tab 能走到每个可以操作的东西，并且看得见焦点在哪里；弹窗打开时焦点在弹窗里，按 Esc 能关；手机宽度（390px）下页面不会横向滚动。",
-        more: "另外还有 {n} 个较小的问题，先改完这些再检查一次。" },
-  en: { head: "Please fix this page. Change only the problems listed below and keep the rest of the design, copy and behaviour as it is:", at: "Where", how: "Fix",
-        tail: "When done, make sure: Tab reaches every control and the focus is always visible; when a popup opens, focus is inside it and Esc closes it; at phone width (390px) the page does not scroll sideways.",
-        more: "There are {n} smaller issues as well; fix these first, then check again." },
-  ja: { head: "このページを修正してください。以下の問題だけを直し、それ以外のデザイン・文言・動作は変えないでください：", at: "場所", how: "直し方",
-        tail: "修正後に確認してください：Tab キーで操作できるすべての要素に移動でき、フォーカスが常に見えること。ポップアップを開くとフォーカスが中に入り、Esc で閉じること。スマホ幅（390px）で横スクロールしないこと。",
-        more: "ほかに小さな問題が {n} 件あります。まずこれらを直してから、もう一度チェックしてください。" },
+  zh: { head: "请修改这个页面上的下列问题。", rules: "规则：\n- 每一条只改它需要改的地方；布局、颜色、字体、文案和功能保持不变。\n- 不要编造内容（价格、营业时间、地址、客户评价、数字）。需要你不知道的事实时，留一个 TODO 注释，并在最后列出来。\n- 如果某一条和代码对不上（例如说是“弹窗”，其实是侧栏），跳过并说明原因。\n- 不要引入新的库。", must: "必须修改", should: "建议修改", at: "位置", how: "改法",
+        measured: "实测：{m}", places: "{n} 处",
+        tail: "改完后逐条回复一行：已改，或跳过及原因。然后再检查一次页面。", keep: "以下必须保持正常：", keepFocus: "用 Tab 能走到每个可操作的元素，焦点框始终看得见。", keepDialog: "弹窗打开时焦点进入弹窗并留在里面，按 Esc 能关，关闭后焦点回到原来的按钮。", keepReflow: "在 320px 宽度下页面不会横向滚动。",
+        more: "另外还有 {n} 个问题没列在这里；改完这些后再检查一次。" },
+  en: { head: "Fix the problems below on this page.", rules: "Rules:\n- Change only what each item needs; keep layout, colours, fonts, copy and behaviour as they are.\n- Do not invent content (prices, opening hours, addresses, testimonials, numbers). If an item needs facts you don't have, leave a TODO comment and list it at the end.\n- If an item does not match the code (for example a “popup” that is really a sidebar), skip it and say why.\n- Do not add new libraries.", must: "Must fix", should: "Should fix", at: "Where", how: "Fix",
+        measured: "Measured: {m}", places: "{n} places",
+        tail: "When done, reply with one line per item: fixed, or skipped and why. Then check the page again.", keep: "These must keep working:", keepFocus: "Tab reaches every control and the focus ring is always visible.", keepDialog: "A popup takes the focus, keeps it inside, closes with Esc and returns the focus to its button.", keepReflow: "At 320px wide nothing scrolls sideways.",
+        more: "{n} more issues are not listed here; check the page again after these are fixed." },
+  ja: { head: "このページの以下の問題を修正してください。", rules: "ルール：\n- 各項目に必要な箇所だけを変え、レイアウト・色・フォント・文言・動作はそのままにする。\n- 内容をでっち上げない（価格、営業時間、住所、お客様の声、数値）。知らない事実が必要な項目は TODO コメントを残し、最後に一覧にする。\n- コードと合わない項目（例：「ポップアップ」と書いてあるが実はサイドバー）は飛ばし、理由を書く。\n- 新しいライブラリを追加しない。", must: "必ず修正", should: "修正を推奨", at: "場所", how: "直し方",
+        measured: "測定値：{m}", places: "{n} か所",
+        tail: "修正後、項目ごとに 1 行で「修正済み」または「スキップと理由」を返信し、もう一度ページをチェックしてください。", keep: "以下は動作したままにすること：", keepFocus: "Tab キーですべての操作要素に移動でき、フォーカス枠が常に見える。", keepDialog: "ポップアップを開くとフォーカスが中に入って留まり、Esc で閉じ、閉じたら元のボタンにフォーカスが戻る。", keepReflow: "幅 320px で横スクロールしない。",
+        more: "ほかに {n} 件の問題があります（ここには載せていません）。これらを直してからもう一度チェックしてください。" },
 };
 
 export const PANEL = {

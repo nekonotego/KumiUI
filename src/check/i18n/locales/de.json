@@ -40,8 +40,8 @@
    "launch": "Startklar"
   },
   "skip": {
-   "foreign": "Struktur- und Layoutregeln: Die Seite nutzt {n} Komponenten außerhalb unseres Katalogs ({l}); nur die allgemeinen Text-, Daten- und Barrierefreiheitsattribut-Prüfungen liefen",
-   "noData": "Daten: Die Seite enthält keine Daten (state.data), Zahlen konnten nicht geprüft werden",
+   "foreign": "Struktur- und Layoutregeln: Die Seite nutzt {n} Komponenten außerhalb unseres Katalogs ({l}); ausgeführt wurden nur die allgemeinen Prüfungen für Text, Daten und Barrierefreiheitsattribute",
+   "noData": "Daten: Die Seite enthält keine Daten (state.data), daher konnten Zahlen nicht geprüft werden",
    "noKind": "Muster guter Seiten: Der Seitentyp war nicht erkennbar (Liste, Wochenbericht, Dashboard, Landingpage, Schritte)",
    "render": "Prüfungen nach dem Rendern (Kontrast, Schriftgrößen, Smartphone-Breite): Seite rendern und die URL-Prüfung ausführen",
    "a2ui": "{n} A2UI-Komponenten ließen sich nicht zuordnen: {l}",
@@ -54,14 +54,44 @@
   },
   "patternMiss": "Gute Seiten machen das meist so, diese noch nicht: {s}",
   "patternRef": "Vorbild: {s}",
-  "count": "{w}: {n}"
+  "count": "{w}: {n}",
+  "verdict": {
+   "no": "Probleme, die vor dem Start behoben werden müssen",
+   "warn": "Die automatischen Prüfungen fanden nichts Blockierendes; einiges lässt sich verbessern",
+   "ok": "Die automatischen Prüfungen fanden keine Probleme"
+  },
+  "preparedFor": "Geprüfte Seite: {site}",
+  "preparedBy": "von {by}",
+  "rest": "Alles Weitere ({n})",
+  "footer": "Automatische Prüfung vor dem Start. Sie findet viele häufige Probleme, aber nicht alle, und ist kein Nachweis der Konformität mit WCAG oder Gesetzen.",
+  "madeWith": "Erstellt mit KumiUI",
+  "shot": "Die geprüfte Seite",
+  "fixedCopy": "Dieser Bericht beschreibt die korrigierte Kopie auf deinem Computer, nicht die Live-Website.",
+  "styleH": "Stilhinweise (Meinungen, keine Fehler)",
+  "notCovered": [
+   "Anhören mit einem Screenreader und Tests mit echten Nutzern",
+   "Andere Seiten der Website und andere Zustände (angemeldet, Warenkorb, leere Zustände und Fehlerzustände)",
+   "Auf 200 % vergrößerter Text und eigene Textabstände",
+   "Fehlermeldungen in Formularen und das Absenden von Formularen",
+   "Untertitel für Video und Audio",
+   "Ob Alternativtexte und Linktexte zutreffen"
+  ]
  },
  "prompt": {
-  "head": "Bitte korrigiere diese Seite. Ändere nur die unten aufgeführten Probleme und lass Design, Texte und Verhalten sonst unverändert:",
+  "head": "Behebe die folgenden Probleme auf dieser Seite.",
   "at": "Stelle",
   "how": "Behebung",
-  "tail": "Prüfe danach: Mit Tab erreicht man jedes Bedienelement und der Fokus ist immer sichtbar; öffnet sich ein Pop-up, liegt der Fokus darin und Esc schließt es; in Smartphone-Breite (390px) scrollt die Seite nicht seitwärts.",
-  "more": "Es gibt außerdem {n} kleinere Probleme; behebe zuerst diese und prüfe dann erneut."
+  "tail": "Antworte danach mit einer Zeile pro Punkt: behoben oder übersprungen und warum. Prüfe die Seite dann erneut.",
+  "more": "{n} weitere Probleme sind hier nicht aufgeführt; prüfe die Seite erneut, wenn diese behoben sind.",
+  "rules": "Regeln:\n- Ändere nur, was der jeweilige Punkt erfordert; Layout, Farben, Schriften, Texte und Verhalten bleiben, wie sie sind.\n- Erfinde keine Inhalte (Preise, Öffnungszeiten, Adressen, Kundenstimmen, Zahlen). Braucht ein Punkt Fakten, die du nicht hast, hinterlasse einen TODO-Kommentar und liste ihn am Ende auf.\n- Passt ein Punkt nicht zum Code (z. B. ein „Pop-up“, das eigentlich eine Seitenleiste ist), überspringe ihn und sag, warum.\n- Füge keine neuen Bibliotheken hinzu.",
+  "must": "Muss behoben werden",
+  "should": "Sollte behoben werden",
+  "measured": "Gemessen: {m}",
+  "places": "{n} Stellen",
+  "keep": "Das muss weiter funktionieren:",
+  "keepFocus": "Mit Tab erreicht man jedes Bedienelement, und der Fokusrahmen ist immer sichtbar.",
+  "keepDialog": "Ein Pop-up übernimmt den Fokus, hält ihn darin, schließt mit Esc und gibt den Fokus an seine Schaltfläche zurück.",
+  "keepReflow": "Bei 320px Breite scrollt nichts seitwärts."
  },
  "panel": {
   "title": "KumiUI-Seitenprüfung",
@@ -105,7 +135,7 @@
   "add": "Hinzufügen",
   "more": "Mehr",
   "search": "Suchen",
-  "remove": "Entfernen"
+  "remove": "Verringern"
  },
  "done": {
   "name": "{n} Schaltflächennamen beginnen jetzt mit ihrem sichtbaren Text",
@@ -177,7 +207,7 @@
   "link-name": "Dem Link Text oder ein aria-label geben",
   "html-has-lang": "Die Seitensprache angeben: <html lang=\"de\"> (en, fr …)",
   "scrollable-region-focusable": "Dem scrollbaren Bereich tabindex=\"0\", role=\"region\" und ein aria-label geben",
-  "target-size": "Die Tippfläche mindestens 24×24px groß machen",
+  "target-size": "Die Tippfläche mindestens 24×24px groß machen oder so viel Abstand lassen, dass ein darauf zentrierter Kreis von 24px kein anderes Ziel berührt",
   "bypass": "Einen Link „Zum Inhalt springen“ ergänzen oder den Inhalt mit <main> auszeichnen",
   "region": "Inhalte in Landmarks wie header, main und footer setzen",
   "heading-order": "Keine Überschriftenebenen überspringen (h2 → h3, nicht h2 → h4)",
@@ -220,7 +250,7 @@
    "Öffnungszeiten als Text schreiben. Text in Bildern lesen weder Screenreader noch Suchmaschinen noch Karten, und beim Zoomen auf dem Smartphone verschwimmt er"
   ],
   "biz-no-closed-day": [
-   "Öffnungszeiten stehen da, aber keine Ruhetage",
+   "Öffnungszeiten sind angegeben, Ruhetage aber nicht",
    "Sagen, an welchen Tagen geschlossen ist, oder „täglich geöffnet“, damit niemand umsonst kommt"
   ],
   "biz-no-address": [
@@ -237,7 +267,7 @@
   ],
   "biz-no-phone": [
    "Keine Telefonnummer und kein anderer Kontaktweg",
-   "Nummer angeben, wenn Sie Anrufe annehmen; sonst sagen, wie man Sie erreicht (Buchungsformular, Chat, E-Mail)"
+   "Nummer angeben, falls Anrufe angenommen werden; sonst angeben, wie der Betrieb erreichbar ist (Buchungsformular, Chat, E-Mail)"
   ],
   "biz-menu-no-price": [
    "Eine Karte oder Leistungsliste ohne Preise",
@@ -261,7 +291,7 @@
   ],
   "text-clipped": [
    "Bei {n} Schaltflächen oder Links ist der Text abgeschnitten: {text}",
-   "Zeilenumbruch erlauben oder das Element breiter machen; übersetzte Texte sind oft 30 % länger als Englisch, Deutsch noch mehr"
+   "Zeilenumbruch erlauben oder das Element breiter machen; übersetzte Texte sind oft 30 % länger als englische, deutsche noch mehr"
   ],
   "edge-tight": [
    "{n} Textblöcke stoßen auf dem Smartphone an den Bildschirmrand",
@@ -293,7 +323,7 @@
   ],
   "gradient-hero": [
    "Großer Hintergrundblock mit Farbverlauf",
-   "Einen einfarbigen Block nutzen und die Akzentfarbe für Schaltflächen und Kennzahlen aufheben"
+   "Einen einfarbigen Block nutzen und die Akzentfarbe Schaltflächen und Kennzahlen vorbehalten"
   ],
   "gradient-text": [
    "Text mit Farbverlauf",
@@ -393,7 +423,7 @@
   ],
   "placeholder-label": [
    "Das Eingabefeld hat nur den Platzhalter „{v}“ als Beschriftung",
-   "Ein <label for> oder aria-label ergänzen; Platzhalter verschwinden beim Tippen"
+   "Ein sichtbares <label for> über dem Feld ergänzen; den Platzhalter nur als Beispiel behalten"
   ],
   "ambiguous-number": [
    "Die große Zahl „{v}“ hat ein Pluszeichen: Summe oder Veränderung?",
@@ -416,12 +446,12 @@
    "Den Rahmen behalten oder einen klaren :focus-visible-Stil zeichnen"
   ],
   "motion": [
-   "{n} Endlos-Animationen ignorieren die Einstellung „Bewegung reduzieren“",
-   "@media (prefers-reduced-motion: reduce) ergänzen, um sie zu stoppen, oder sie nach wenigen Sekunden anhalten"
+   "{n} Animationen laufen ständig und lassen sich nicht anhalten",
+   "Eine Pause-Schaltfläche anbieten oder sie innerhalb von 5 Sekunden stoppen und sie zusätzlich unter @media (prefers-reduced-motion: reduce) anhalten"
   ],
   "chart-text": [
    "Das Diagramm hat keine Textalternative; Screenreader-Nutzer bekommen keine Daten",
-   "Dem svg role=\"img\" und ein aria-label geben oder darunter eine Kernaussage bzw. Datentabelle setzen"
+   "Dem svg role=\"img\" und ein aria-label mit den wichtigsten Zahlen geben oder darunter eine einzeilige Kernaussage bzw. eine Datentabelle setzen (role=\"img\" verbirgt interaktive Punkte)"
   ],
   "img-dimensions": [
    "{n} Bilder haben keine Breite/Höhe; die Seite springt beim Laden",
@@ -433,7 +463,7 @@
   ],
   "h-overflow": [
    "Seitliches Scrollen in Smartphone-Breite (Inhalt {w}px, Bildschirm {vw}px)",
-   "Dem breitesten Element max-width: 100% geben; Bildern width: 100%; height: auto"
+   "Das breiteste Element finden und ihm max-width: 100% geben; in einer Grid- oder Flex-Spalte dieser Spalte min-width: 0 geben; lange Adressen mit overflow-wrap: anywhere umbrechen; breite Tabellen und Code in einen Kasten mit overflow-x: auto setzen"
   ],
   "tap-target": [
    "{n} Tippflächen sind auf dem Smartphone zu klein (unter 24px)",
@@ -460,7 +490,7 @@
    "Mindestens 12px, und nur für Nebeninformationen wie Uhrzeiten und Einheiten"
   ],
   "small-labels": [
-   "{pct} % des Texts sind kleine 12px-Schrift",
+   "{pct} % des Texts sind in kleiner 12-px-Schrift gesetzt",
    "Beschriftungen und Hilfetexte mindestens 12px; wichtige Beschriftungen in Fließtextgröße"
   ],
   "long-lines-cjk": [
@@ -473,22 +503,22 @@
   ],
   "tight-leading": [
    "{n} Absätze haben eine Zeilenhöhe unter 1,4",
-   "1,5–1,7 für Fließtext (etwa 1,7 für Chinesisch, Japanisch und Koreanisch)"
+   "line-height: 1.5–1.7 für Fließtext (etwa line-height: 1.7 für Chinesisch, Japanisch und Koreanisch)"
   ],
   "many-text-colors": [
    "{n} Textfarben im Einsatz",
    "Drei Textfarben pro Hintergrund (primär, sekundär, gedämpft) plus eine Akzentfarbe"
   ],
   "contrast-review": [
-   "{n} Texte liegen auf einem Bild oder einer halbtransparenten Ebene; der Kontrast lässt sich nicht automatisch berechnen",
-   "Per Auge prüfen, ob mindestens 4,5:1 erreicht wird; am sichersten ist ein deckender Hintergrund hinter dem Text"
+   "Bei {n} Elementen ließ sich der Kontrast nicht automatisch messen (Text auf einem Bild oder Farbverlauf oder Symbole statt Text)",
+   "Per Auge prüfen: Text braucht mindestens 4,5:1; Symbole wie ● oder + brauchen 3:1, wenn sie eine Bedeutung tragen"
   ],
   "click-only": [
    "{n} Elemente wirken anklickbar (Hand-Cursor), sind aber per Tastatur nicht erreichbar",
-   "<button> oder <a href> verwenden; muss es ein div sein, tabindex=\"0\", role=\"button\" und Enter/Leertaste ergänzen"
+   "Führt es woandershin, ein <a href> daraus machen; löst es etwas aus, ein <button>. Muss es ein div bleiben, tabindex=\"0\", die passende Rolle und Enter (bei Schaltflächen auch Leertaste) ergänzen"
   ],
   "mouse-only": [
-   "Die Schaltfläche öffnet per Mausklick, aber nicht mit Enter",
+   "Die Schaltfläche reagiert auf Mausklick, aber nicht auf Enter",
    "Ein echtes <button> verwenden; eigene Schaltflächen müssen auf Enter und Leertaste reagieren"
   ],
   "key-trap": [
@@ -497,7 +527,7 @@
   ],
   "label-in-name": [
    "Die Schaltfläche zeigt „{vis}“, Screenreader und Sprachsteuerung hören aber „{name}“",
-   "Das aria-label muss den sichtbaren Text enthalten (am besten damit beginnen), oder das aria-label entfernen"
+   "Den sichtbaren Text ins aria-label aufnehmen (am besten an den Anfang) oder das aria-label entfernen"
   ],
   "struck-price": [
    "{n} durchgestrichene alte Preise klingen im Screenreader wie der aktuelle Preis",
@@ -505,7 +535,7 @@
   ],
   "dialog-role": [
    "Das Pop-up hat keine dialog-Rolle; Screenreader wissen nicht, dass sich ein Dialog geöffnet hat",
-   "<dialog> mit showModal() öffnen oder role=\"dialog\" aria-modal=\"true\" ergänzen"
+   "Blockiert es die Seite, <dialog> mit showModal() öffnen. Bleibt die Seite dahinter bedienbar, role=\"dialog\" ohne aria-modal (oder das popover-Attribut) verwenden und den Fokus beim Laden nicht hineinsetzen"
   ],
   "dialog-name": [
    "Der Dialog hat keinen Namen",
@@ -532,15 +562,15 @@
    "aria-expanded an der Schaltfläche setzen: true bei offen, false bei geschlossen"
   ],
   "focus-invisible": [
-   "{n} Tastaturstopps zeigen keinen sichtbaren Fokus",
+   "{n} Tab-Stopps zeigen keinen sichtbaren Fokus",
    "Einen klaren :focus-visible-Stil zeichnen, z. B. outline: 2px solid mit outline-offset"
   ],
   "focus-obscured": [
-   "{n} Tastaturstopps sind ganz von einer fixierten Kopfzeile oder einem Banner verdeckt",
-   "Am html ein scroll-padding in Höhe der fixierten Kopfzeile bzw. des unteren Banners setzen und am Seitenende genauso viel Platz lassen, damit die letzten Elemente über das Banner scrollen können"
+   "{n} Tab-Stopps sind ganz von einer fixierten Kopfzeile oder einem Banner verdeckt",
+   "Am html ein scroll-padding in Höhe der fixierten Kopfzeile bzw. des unteren Banners setzen und am Seitenende genauso viel Platz lassen, damit auch die letzten Elemente oberhalb des Banners sichtbar werden"
   ],
   "focus-hidden": [
-   "{n} Tab-Schritte landen auf etwas Unsichtbarem",
+   "{n} Tab-Stopps landen auf etwas Unsichtbarem",
    "Versteckte Elemente aus der Tab-Reihenfolge nehmen (display:none, inert oder tabindex=\"-1\")"
   ],
   "h-overflow-tablet": [

@@ -14,7 +14,54 @@ type Result = {
   fixed?: { content: string; ext: "html" | "json"; diff?: string; done: string[]; left?: { what: string; why: string }[]; before: Report["summary"]; after: Report["summary"]; afterHtml: string };
 };
 
-const LEVEL = { error: "错误", warn: "警告", note: "提示" } as const;
+/** wording of this screen; the report itself comes from src/check/i18n in the language picked below */
+const UI = {
+  en: {
+    level: { error: "Must fix", warn: "Should fix", note: "Note" }, shape: { error: "●", warn: "▲", note: "○" },
+    h1: "Check a page before launch", intro: "Enter a site's address or upload a page file (.html, or json-render / A2UI .json). The check looks at phone, tablet and desktop widths and really presses Tab and opens menus and dialogs. You get a list of problems and a fix request to paste into Lovable, v0, Claude or Cursor. For an uploaded file you also get a fixed copy; your file is never changed.",
+    bmH: "No install: the bookmark check", bm1: "In Chrome, Edge or Safari on a computer, drag the button below to your bookmarks bar (no bookmarks bar? Ctrl+Shift+B, or ⌘+Shift+B on a Mac).", bm2: "Open the page you want to check (your own site, Wix, a Lovable page, anything).", bm3: "Click “KumiUI check” in the bookmarks bar. The result appears on the right; click “Copy the fix request for your AI” and paste it into the AI you use.",
+    bmBtn: "KumiUI check", bmDrag: "Drag to the bookmarks bar", bmCopy: "Can't drag? Copy the bookmark", bmCopied: "Copied. Create a bookmark named “KumiUI check” and paste this as its address.", bmNote: "The check runs in your browser; the page is not uploaded. A few sites' security settings block it; check those by address below. Bookmarks are awkward on phones, so use a computer.",
+    url: "Address", or: "or", file: "Page file", paste: "Or paste it here", lang: "Report language", fixLabel: "Also fix what can be fixed automatically (uploaded files only)", run: "Check", running: "Checking…",
+    busy: (fixing: boolean) => `Checking${fixing ? " and fixing" : ""}: about ${fixing ? "40–90" : "20–60"} seconds`, tooBig: "File too large (2 MB limit)", signIn: "Please sign in first", failed: (n: number) => `Something went wrong (${n})`,
+    result: "Result", verdict: { no: "Not ready to launch", warn: "Almost ready: nothing blocking, some things to improve", ok: "Ready to launch: the automated checks found no problems" },
+    counts: (e: number, w: number, n: number) => `${e} must-fix · ${w} should-fix · ${n} notes`, after: (e: number, w: number) => `After the automatic fixes: ${e} must-fix · ${w} should-fix`,
+    top: "Fix these first", promptH: "Fix request for your AI", promptNote: "For sites made with Lovable, v0, Bolt or similar: paste this into its chat, let it fix the page, then check again.", copy: "Copy the fix request", copied: "Copied",
+    dlReport: "Download the client report (HTML)", dlMd: "Markdown", dlFixed: "Download the fixed file", dlDiff: "Download the list of changes",
+    fixedH: "Fixed automatically", nothingFixed: "Nothing could be fixed automatically.", personH: "Needs a person", noneLeft: "Nothing left.", seeBelow: "See the full report below.",
+    full: "Full report", orig: "Report for the original file", afterTab: "Report after the fixes",
+  },
+  zh: {
+    level: { error: "错误", warn: "警告", note: "提示" }, shape: { error: "●", warn: "▲", note: "○" },
+    h1: "上线前检查页面", intro: "输入网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。会得到问题清单和一段可以直接贴给 Lovable、v0、Claude、Cursor 的修改要求。上传的文件还会得到一份改好的文件，原文件不会被改动。",
+    bmH: "不用安装：书签检查", bm1: "用电脑上的 Chrome、Edge 或 Safari，把下面的按钮拖到书签栏（看不到书签栏：Chrome 和 Edge 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B）。", bm2: "打开你想检查的网页（自己的店铺网站、Wix、Lovable 做的页面都可以）。", bm3: "点一下书签栏里的“KumiUI 检查”。右边会出现检查结果，点“复制给 AI 的修改要求”，贴给你用的 AI 就行。",
+    bmBtn: "KumiUI 检查", bmDrag: "拖到书签栏", bmCopy: "拖不动：复制书签内容", bmCopied: "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。", bmNote: "检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址贴到下面检查。手机浏览器不方便用书签，请在电脑上用。",
+    url: "网址", or: "或者", file: "页面文件", paste: "或者粘贴进来", lang: "报告语言", fixLabel: "顺便修好能自动修的（只对上传的文件）", run: "开始检查", running: "检查中…",
+    busy: (fixing: boolean) => `正在检查${fixing ? "并修复" : ""}：大约要 ${fixing ? "40–90" : "20–60"} 秒`, tooBig: "文件太大（上限 2 MB）", signIn: "请先登录", failed: (n: number) => `出错了（${n}）`,
+    result: "检查结果", verdict: { no: "还不能上线", warn: "基本可以上线：没有必须改的问题，但有建议改进的地方", ok: "可以上线：自动检查没有发现问题" },
+    counts: (e: number, w: number, n: number) => `${e} 个错误 · ${w} 个警告 · ${n} 个提示`, after: (e: number, w: number) => `自动修复之后：${e} 个错误 · ${w} 个警告`,
+    top: "先修这几条", promptH: "贴给 AI 的修改要求", promptNote: "用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。", copy: "复制修改要求", copied: "已复制",
+    dlReport: "下载给客户的报告（HTML）", dlMd: "Markdown", dlFixed: "下载改好的文件", dlDiff: "下载改动清单",
+    fixedH: "自动改好的", nothingFixed: "没有可以自动改的地方。", personH: "需要人来改", noneLeft: "没有了。", seeBelow: "看下面的完整报告。",
+    full: "完整报告", orig: "原文件的报告", afterTab: "改好之后的报告",
+  },
+  ja: {
+    level: { error: "エラー", warn: "警告", note: "ヒント" }, shape: { error: "●", warn: "▲", note: "○" },
+    h1: "公開前にページをチェック", intro: "サイトの URL を入力するか、ページのファイル（.html、または json-render / A2UI の .json）をアップロードしてください。スマホ・タブレット・PC の 3 つの幅で確認し、実際に Tab キーを押してメニューやダイアログを開きます。問題の一覧と、Lovable・v0・Claude・Cursor にそのまま貼れる修正依頼が出ます。アップロードしたファイルは修正版も作成します。元のファイルは変更しません。",
+    bmH: "インストール不要：ブックマークでチェック", bm1: "パソコンの Chrome・Edge・Safari で、下のボタンをブックマークバーへドラッグします（バーが見えない場合：Ctrl+Shift+B、Mac は ⌘+Shift+B）。", bm2: "チェックしたいページを開きます（自分のお店のサイト、Wix、Lovable のページなど）。", bm3: "ブックマークバーの「KumiUI チェック」をクリック。右側に結果が出るので「AI への修正依頼をコピー」を押し、お使いの AI に貼り付けます。",
+    bmBtn: "KumiUI チェック", bmDrag: "ブックマークバーへドラッグ", bmCopy: "ドラッグできない場合：内容をコピー", bmCopied: "コピーしました。ブックマークを新規作成し、名前を「KumiUI チェック」、URL 欄にこれを貼り付けてください。", bmNote: "チェックはブラウザ内で行われ、ページの内容は送信されません。一部のサイトはセキュリティ設定で読み込めないため、その場合は下に URL を入れてください。スマホではブックマークが使いにくいので、パソコンでお使いください。",
+    url: "URL", or: "または", file: "ページのファイル", paste: "または貼り付け", lang: "レポートの言語", fixLabel: "自動で直せる箇所も直す（アップロードしたファイルのみ）", run: "チェック開始", running: "チェック中…",
+    busy: (fixing: boolean) => `チェック${fixing ? "と修正" : ""}中：約 ${fixing ? "40〜90" : "20〜60"} 秒`, tooBig: "ファイルが大きすぎます（上限 2 MB）", signIn: "先にログインしてください", failed: (n: number) => `エラーが発生しました（${n}）`,
+    result: "チェック結果", verdict: { no: "まだ公開できません", warn: "ほぼ公開可能：必須の修正はありませんが、改善点があります", ok: "公開できます：自動チェックでは問題が見つかりませんでした" },
+    counts: (e: number, w: number, n: number) => `エラー ${e} 件 · 警告 ${w} 件 · ヒント ${n} 件`, after: (e: number, w: number) => `自動修正後：エラー ${e} 件 · 警告 ${w} 件`,
+    top: "まず直すもの", promptH: "AI への修正依頼", promptNote: "Lovable・v0・Bolt などで作ったサイトは、これをチャット欄に貼って修正させ、もう一度チェックしてください。", copy: "修正依頼をコピー", copied: "コピーしました",
+    dlReport: "お客様向けレポートをダウンロード（HTML）", dlMd: "Markdown", dlFixed: "修正版のファイルをダウンロード", dlDiff: "変更一覧をダウンロード",
+    fixedH: "自動で直したもの", nothingFixed: "自動で直せる箇所はありませんでした。", personH: "人が直すもの", noneLeft: "ありません。", seeBelow: "下のレポートを見てください。",
+    full: "レポート全体", orig: "元のファイルのレポート", afterTab: "修正後のレポート",
+  },
+};
+type UiLang = keyof typeof UI;
+/** the screen's language: Chinese or Japanese browsers get those, everyone else English */
+const uiLang = (): UiLang => { const l = (typeof navigator === "undefined" ? "en" : navigator.language || "en").toLowerCase(); return l.startsWith("zh") ? "zh" : l.startsWith("ja") ? "ja" : "en"; };
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -28,27 +75,27 @@ function download(name: string, text: string, type: string) {
  * served from the cli branch through jsDelivr) into whatever page is open. For people who use no command line.
  */
 export const BOOKMARKLET_SRC = "https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/kumi-check.js";
-export const BOOKMARKLET = `javascript:(()=>{if(window.__kumiCheck)return window.__kumiCheck();var s=document.createElement('script');s.src='${BOOKMARKLET_SRC}';s.onerror=function(){alert('KumiUI：这个网站不允许加载检查工具（网站的安全设置）。请把网址贴到 KumiUI 的检查页面里检查。')};document.documentElement.appendChild(s)})()`;
+export const BOOKMARKLET = `javascript:(()=>{if(window.__kumiCheck)return window.__kumiCheck();var l=(navigator.language||'').slice(0,2),m={zh:'KumiUI：这个网站的安全设置不允许加载检查工具。请把网址贴到 KumiUI 的检查页面里检查。',ja:'KumiUI：このサイトのセキュリティ設定により、チェックを読み込めません。KumiUI のチェックページに URL を貼り付けてください。'},s=document.createElement('script');s.src='${BOOKMARKLET_SRC}';s.onerror=function(){alert(m[l]||'KumiUI: this site does not allow the check to load (its security settings). Paste its address into the KumiUI check page instead.')};document.documentElement.appendChild(s)})()`;
 
-function BookmarkletCard() {
+function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [copied, setCopied] = useState(false);
   // React refuses javascript: URLs in JSX; a bookmarklet is exactly that, set it on the element directly
   useEffect(() => { ref.current?.setAttribute("href", BOOKMARKLET); }, []);
   return (
     <section className="gt-bm" aria-labelledby="gt-bm-h">
-      <h2 id="gt-bm-h">不用安装：书签检查</h2>
+      <h2 id="gt-bm-h">{t.bmH}</h2>
       <ol>
-        <li>用电脑上的 Chrome、Edge 或 Safari，把下面的按钮<b>拖到书签栏</b>（看不到书签栏：Chrome 和 Edge 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B）。</li>
-        <li>打开你想检查的网页（自己的店铺网站、Wix、Lovable 做的页面都可以）。</li>
-        <li>点一下书签栏里的“KumiUI 检查”。右边会出现检查结果，点“复制给 AI 的修改要求”，贴给你用的 AI 就行。</li>
+        <li>{t.bm1}</li>
+        <li>{t.bm2}</li>
+        <li>{t.bm3}</li>
       </ol>
       <p>
-        <a ref={ref} className="gt-bm-btn" draggable onClick={(e) => e.preventDefault()} title="拖到书签栏">KumiUI 检查</a>
-        <button type="button" className="gt-bm-copy" onClick={async () => { try { await navigator.clipboard.writeText(BOOKMARKLET); setCopied(true); } catch { setCopied(false); } }}>拖不动：复制书签内容</button>
-        <span role="status" className="gt-bm-note">{copied ? "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。" : ""}</span>
+        <a ref={ref} className="gt-bm-btn" draggable onClick={(e) => e.preventDefault()} title={t.bmDrag}>{t.bmBtn}</a>
+        <button type="button" className="gt-bm-copy" onClick={async () => { try { await navigator.clipboard.writeText(BOOKMARKLET); setCopied(true); } catch { setCopied(false); } }}>{t.bmCopy}</button>
+        <span role="status" className="gt-bm-note">{copied ? t.bmCopied : ""}</span>
       </p>
-      <p className="pg-note">检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址贴到下面检查。手机浏览器不方便用书签，请在电脑上用。</p>
+      <p className="pg-note">{t.bmNote}</p>
     </section>
   );
 }
@@ -59,7 +106,8 @@ export function GateView() {
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
-  const [lang, setLang] = useState<Lang>("zh");
+  const ui = uiLang(), t = UI[ui];
+  const [lang, setLang] = useState<Lang>(ui);
   const [fix, setFix] = useState(true);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
@@ -70,7 +118,7 @@ export function GateView() {
 
   const onFile = async (f?: File | null) => {
     if (!f) return;
-    if (f.size > 2_000_000) { setErr("文件太大（上限 2 MB）"); return; }
+    if (f.size > 2_000_000) { setErr(t.tooBig); return; }
     setErr(""); setUrl(""); setName(f.name); setContent(await f.text());
   };
 
@@ -81,10 +129,10 @@ export function GateView() {
       const send = () => fetch("/api/gate/check", { method: "POST", headers: authHeaders(), body });
       let r = await send();
       const need = r.status === 401 ? (await r.clone().json().catch(() => ({}))).need : null;
-      if (need === "signin") { await acct.reload(); throw new Error("请先登录"); }
+      if (need === "signin") { await acct.reload(); throw new Error(t.signIn); }
       if (need === "token" && askToken()) r = await send();
-      const j = await r.json().catch(() => ({ error: `出错了（${r.status}）` }));
-      if (!r.ok) throw new Error(j.error ?? `出错了（${r.status}）`);
+      const j = await r.json().catch(() => ({ error: t.failed(r.status) }));
+      if (!r.ok) throw new Error(j.error ?? t.failed(r.status));
       setRes(j);
       if (acct.on) void acct.reload();
     } catch (e) {
@@ -94,113 +142,114 @@ export function GateView() {
 
   const base = url.trim() ? (() => { try { return new URL(url.trim()).hostname; } catch { return "page"; } })() : name.replace(/\.(html?|json)$/i, "") || "page";
   const copy = async () => { try { await navigator.clipboard.writeText(res?.prompt ?? ""); setCopied(true); } catch { setCopied(false); } };
-  const s = res?.report.summary;
+  // style and wording opinions do not decide the verdict (same rule as the report)
+  const real = res ? res.report.findings.filter((x) => !["aiTell", "copy", "pattern"].includes(x.category)) : [];
+  const s = res ? { errors: real.filter((x) => x.level === "error").length, warns: real.filter((x) => x.level === "warn").length, notes: real.filter((x) => x.level === "note").length } : undefined;
   const f = res?.fixed;
   return (
     <div className="gt">
-      <h1 className="gt-h1">检查 AI 做的页面</h1>
-      <p className="pg-note">
-        输入 AI 做的网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。网址：得到问题清单和一段可以直接贴给 Lovable、v0 等工具的修改要求。文件：还会得到一份改好的文件，原文件不会被改动。
-      </p>
-
-      <BookmarkletCard />
+      <h1 className="gt-h1">{t.h1}</h1>
+      <p className="pg-note">{t.intro}</p>
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
       {acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
       <div className="gt-form">
         <div className="gt-row">
-          <label htmlFor={ids.url}>网址</label>
+          <label htmlFor={ids.url}>{t.url}</label>
           <input id={ids.url} type="url" inputMode="url" autoComplete="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
         </div>
-        <p className="gt-or">或者</p>
+        <p className="gt-or">{t.or}</p>
         <div className="gt-row">
-          <label htmlFor={ids.file}>页面文件</label>
+          <label htmlFor={ids.file}>{t.file}</label>
           <input id={ids.file} ref={fileRef} type="file" accept=".html,.htm,.json,text/html,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
         <div className="gt-row">
-          <label htmlFor={ids.paste}>或者粘贴进来</label>
+          <label htmlFor={ids.paste}>{t.paste}</label>
           <textarea id={ids.paste} rows={6} value={content} spellCheck={false} placeholder="<!doctype html> …" onChange={(e) => { setContent(e.target.value); setUrl(""); if (!fileRef.current?.files?.length) setName(e.target.value.trim().startsWith("{") || e.target.value.trim().startsWith("[") ? "page.json" : "page.html"); }} />
         </div>
         <div className="gt-opts">
           <span className="gt-row gt-inline">
-            <label htmlFor={ids.lang}>报告语言</label>
+            <label htmlFor={ids.lang}>{t.lang}</label>
             <select id={ids.lang} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
               {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
             </select>
           </span>
           <span className="gt-inline">
             <input id={ids.fix} type="checkbox" checked={fix} disabled={!!url.trim()} onChange={(e) => setFix(e.target.checked)} />
-            <label htmlFor={ids.fix}>顺便修好能自动修的（只对上传的文件）</label>
+            <label htmlFor={ids.fix}>{t.fixLabel}</label>
           </span>
-          <button className="k-btn primary" disabled={busy || (!content.trim() && !url.trim())} onClick={run}>{busy ? "检查中…" : "开始检查"}</button>
+          <button className="k-btn primary" disabled={busy || (!content.trim() && !url.trim())} onClick={run}>{busy ? t.running : t.run}</button>
         </div>
       </div>
 
       )}
 
       <p className="gt-status" role="status" aria-live="polite">
-        {busy ? `正在检查${fix && !url.trim() ? "并修复" : ""}：大约要 ${fix && !url.trim() ? "40–90" : "20–60"} 秒` : ""}
+        {busy ? t.busy(fix && !url.trim()) : ""}
       </p>
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
 
       {res && s ? (
-        <section className="gt-result" aria-label="检查结果">
-          <div className="gt-sum">
-            <div><b className="num">{s.errors}</b><span>错误</span></div>
-            <div><b className="num">{s.warns}</b><span>警告</span></div>
-            <div><b className="num">{s.notes}</b><span>提示</span></div>
-            {f ? <div className="gt-after"><b className="num">{f.after.errors} · {f.after.warns}</b><span>修复后的错误 · 警告</span></div> : null}
-          </div>
-
-          <div className="gt-actions">
-            <button className="k-btn" onClick={() => download(`${base}.report.html`, res.html, "text/html")}>下载报告（HTML）</button>
-            <button className="k-btn" onClick={() => download(`${base}.report.md`, res.md, "text/markdown")}>下载报告（Markdown）</button>
-            {f ? <button className="k-btn primary" onClick={() => download(`${base}.fixed.${f.ext}`, f.content, f.ext === "html" ? "text/html" : "application/json")}>下载改好的文件</button> : null}
-            {f?.diff ? <button className="k-btn" onClick={() => download(`${base}.fix.diff`, f.diff!, "text/plain")}>下载改动清单</button> : null}
-          </div>
-
-          {res.prompt && res.report.summary.errors + res.report.summary.warns > 0 ? (
-            <div className="gt-prompt">
-              <h2 id={ids.prompt}>贴给 AI 的修改要求</h2>
-              <p className="gt-muted">用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。</p>
-              <textarea aria-labelledby={ids.prompt} readOnly rows={10} value={res.prompt} />
-              <div className="gt-actions">
-                <button className="k-btn primary" onClick={copy}>复制修改要求</button>
-                <span className="gt-muted" role="status">{copied ? "已复制" : ""}</span>
-              </div>
-            </div>
-          ) : null}
-
-          {f ? (
-            <div className="gt-cols">
-              <div>
-                <h2>自动改好的</h2>
-                {f.done.length ? <ul>{f.done.map((d) => <li key={d}>{d}</li>)}</ul> : <p className="gt-muted">没有可以自动改的地方。</p>}
-              </div>
-              <div>
-                <h2>需要人来改</h2>
-                {f.left?.length ? <ul>{f.left.map((x, i) => <li key={i}>{x.what}{x.why ? <span className="gt-muted"> — {x.why}</span> : null}</li>)}</ul> : <p className="gt-muted">{f.left ? "没有了。" : "看下面的完整报告。"}</p>}
-              </div>
-            </div>
-          ) : null}
+        <section className="gt-result" aria-label={t.result}>
+          <p className={`gt-verdict ${s.errors ? "no" : s.warns ? "warn" : "ok"}`} role="status">
+            <b><span aria-hidden="true">{s.errors ? "●" : s.warns ? "▲" : "✓"}</span> {t.verdict[s.errors ? "no" : s.warns ? "warn" : "ok"]}</b>
+            <span>{t.counts(s.errors, s.warns, s.notes)}{f ? ` · ${t.after(f.after.errors, f.after.warns)}` : ""}</span>
+          </p>
 
           {res.report.top.length ? (
             <>
-              <h2>先修这几条</h2>
+              <h2>{t.top}</h2>
               <ol className="gt-top">
-                {res.report.top.map((x) => <li key={x.id + x.where}><b>{LEVEL[x.level]}</b> {x.what}<div className="gt-muted">{x.fix}</div></li>)}
+                {res.report.top.map((x) => <li key={x.id + x.where}><b className={`gt-lv ${x.level}`}><span aria-hidden="true">{t.shape[x.level]}</span> {t.level[x.level]}</b> {x.what}<div className="gt-muted">{x.fix}</div></li>)}
               </ol>
             </>
           ) : null}
 
-          <div className="gt-tabs" role="group" aria-label="完整报告">
-            <button className="k-btn" aria-pressed={!showAfter} onClick={() => setShowAfter(false)}>原文件的报告</button>
-            {f ? <button className="k-btn" aria-pressed={showAfter} onClick={() => setShowAfter(true)}>改好之后的报告</button> : null}
+          {res.prompt && s.errors + s.warns > 0 ? (
+            <div className="gt-prompt">
+              <h2 id={ids.prompt}>{t.promptH}</h2>
+              <p className="gt-muted">{t.promptNote}</p>
+              <textarea aria-labelledby={ids.prompt} readOnly rows={8} value={res.prompt} />
+              <div className="gt-actions">
+                <button className="k-btn primary" onClick={copy}>{t.copy}</button>
+                <span className="gt-muted" role="status">{copied ? t.copied : ""}</span>
+              </div>
+            </div>
+          ) : null}
+
+          <div className="gt-actions">
+            <button className="k-btn" onClick={() => download(`${base}.report.html`, res.html, "text/html")}>{t.dlReport}</button>
+            {f ? <button className="k-btn" onClick={() => download(`${base}.fixed.${f.ext}`, f.content, f.ext === "html" ? "text/html" : "application/json")}>{t.dlFixed}</button> : null}
+            {f?.diff ? <button className="k-btn" onClick={() => download(`${base}.fix.diff`, f.diff!, "text/plain")}>{t.dlDiff}</button> : null}
+            <button className="k-btn" onClick={() => download(`${base}.report.md`, res.md, "text/markdown")}>{t.dlMd}</button>
           </div>
-          {/* the report is a self-contained page without scripts; sandbox keeps it that way */}
-          <iframe className="gt-frame" title={showAfter ? "改好之后的完整报告" : "完整报告"} sandbox="" srcDoc={showAfter && f ? f.afterHtml : res.html} />
+
+          {f ? (
+            <div className="gt-cols">
+              <div>
+                <h2>{t.fixedH}</h2>
+                {f.done.length ? <ul>{f.done.map((d) => <li key={d}>{d}</li>)}</ul> : <p className="gt-muted">{t.nothingFixed}</p>}
+              </div>
+              <div>
+                <h2>{t.personH}</h2>
+                {f.left?.length ? <ul>{f.left.map((x, i) => <li key={i}>{x.what}{x.why ? <span className="gt-muted"> — {x.why}</span> : null}</li>)}</ul> : <p className="gt-muted">{f.left ? t.noneLeft : t.seeBelow}</p>}
+              </div>
+            </div>
+          ) : null}
+
+          <details className="gt-full">
+            <summary>{t.full}</summary>
+            <div className="gt-tabs" role="group" aria-label={t.full}>
+              <button className="k-btn" aria-pressed={!showAfter} onClick={() => setShowAfter(false)}>{t.orig}</button>
+              {f ? <button className="k-btn" aria-pressed={showAfter} onClick={() => setShowAfter(true)}>{t.afterTab}</button> : null}
+            </div>
+            {/* the report is a self-contained page without scripts; sandbox keeps it that way */}
+            <iframe className="gt-frame" title={showAfter ? t.afterTab : t.full} sandbox="" srcDoc={showAfter && f ? f.afterHtml : res.html} />
+          </details>
         </section>
       ) : null}
+
+      <BookmarkletCard t={t} />
     </div>
   );
 }

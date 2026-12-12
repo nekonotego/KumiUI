@@ -32,7 +32,7 @@
    "copy": "Textes",
    "design": "Typographie",
    "layout": "Mise en page",
-   "aiTell": "Air « fait par IA »",
+   "aiTell": "Aspect IA",
    "structure": "Structure",
    "pattern": "Modèle de bonne page",
    "business": "Ce que cherchent les clients",
@@ -40,28 +40,58 @@
    "launch": "Prêt à mettre en ligne"
   },
   "skip": {
-   "foreign": "Règles de structure et de mise en page : la page utilise {n} composants hors de notre catalogue ({l}) ; seules les vérifications générales de texte, de données et d’attributs d’accessibilité ont été faites",
-   "noData": "Données : la page ne contient pas de données (state.data), les chiffres n’ont donc pas pu être vérifiés",
-   "noKind": "Modèles de bonne page : impossible de déterminer le type de page (liste, rapport hebdomadaire, tableau de bord, page d’accueil, étapes)",
-   "render": "Vérifications après rendu (contraste, tailles de police, largeur mobile) : affichez la page et lancez la vérification par URL",
-   "a2ui": "{n} composants A2UI n’ont pas pu être convertis : {l}",
-   "renderedData": "Définition des données : une page affichée ne dit pas d’où viennent les chiffres ; seuls les chiffres visibles ont été vérifiés (totaux, parts, dates, devises)",
-   "renderedPattern": "Modèles de bonne page : il faut la structure de la page ; une vérification par URL ne voit que le résultat affiché",
-   "noMobile": "Largeur mobile : non vérifiée cette fois",
+   "foreign": "Règles de structure et de mise en page : la page utilise {n} composants hors de notre catalogue ({l}) ; seules les vérifications générales de texte, de données et d’attributs d’accessibilité ont été faites",
+   "noData": "Données : la page ne contient pas de données (state.data), les chiffres n’ont donc pas pu être vérifiés",
+   "noKind": "Modèles de bonne page : impossible de déterminer le type de page (liste, rapport hebdomadaire, tableau de bord, landing page, étapes)",
+   "render": "Vérifications après rendu (contraste, tailles de police, largeur mobile) : affichez la page et lancez la vérification par URL",
+   "a2ui": "{n} composants A2UI n’ont pas pu être convertis : {l}",
+   "renderedData": "Définition des données : une page affichée ne dit pas d’où viennent les chiffres ; seuls les chiffres visibles ont été vérifiés (totaux, parts, dates, devises)",
+   "renderedPattern": "Modèles de bonne page : il faut la structure de la page ; une vérification par URL ne voit que le résultat affiché",
+   "noMobile": "Largeur mobile : non vérifiée cette fois",
    "lintZh": "Les règles propres aux composants KumiUI s’affichent encore en chinois",
-   "manual": "Lecture réelle par un lecteur d’écran : la vérification a appuyé sur Tab, ouvert les menus et les boîtes de dialogue et appuyé sur Échap, mais la clarté de la lecture doit encore être testée par une personne",
-   "noInteract": "Utilisation réelle au clavier et des boîtes de dialogue : non faite cette fois"
+   "manual": "Lecture réelle par un lecteur d’écran : la vérification a appuyé sur Tab, ouvert les menus et les boîtes de dialogue et appuyé sur Échap, mais la clarté de la lecture doit encore être testée par une personne",
+   "noInteract": "Utilisation réelle au clavier et des boîtes de dialogue : non faite cette fois"
   },
-  "patternMiss": "Les bonnes pages font généralement ceci, celle-ci pas encore : {s}",
-  "patternRef": "Référence : {s}",
-  "count": "{w}: {n}"
+  "patternMiss": "Les bonnes pages font généralement ceci, celle-ci pas encore : {s}",
+  "patternRef": "Référence : {s}",
+  "count": "{w} : {n}",
+  "verdict": {
+   "no": "Problèmes à corriger avant la mise en ligne",
+   "warn": "Rien de bloquant trouvé par les vérifications automatiques ; quelques points à améliorer",
+   "ok": "Aucun problème trouvé par les vérifications automatiques"
+  },
+  "preparedFor": "Page vérifiée : {site}",
+  "preparedBy": "par {by}",
+  "rest": "Tout le reste ({n})",
+  "footer": "Vérification automatique avant mise en ligne. Elle trouve beaucoup de problèmes courants, mais pas tous, et ne constitue pas un certificat de conformité WCAG ou légale.",
+  "madeWith": "Réalisé avec KumiUI",
+  "shot": "La page vérifiée",
+  "fixedCopy": "Ce rapport décrit la copie corrigée sur votre ordinateur, pas le site en ligne.",
+  "styleH": "Remarques de style (des avis, pas des erreurs)",
+  "notCovered": [
+   "L’écoute avec un lecteur d’écran et les tests avec de vrais utilisateurs",
+   "Les autres pages du site et les autres états (connecté, panier, états vides et d’erreur)",
+   "Le texte agrandi à 200 % et l’espacement de texte personnalisé",
+   "Les messages d’erreur des formulaires et l’envoi des formulaires",
+   "Les sous-titres des vidéos et des contenus audio",
+   "L’exactitude des textes alternatifs et des intitulés de liens"
+  ]
  },
  "prompt": {
-  "head": "Corrige cette page. Modifie uniquement les problèmes listés ci-dessous et garde le reste du design, des textes et du fonctionnement tel quel :",
+  "head": "Corrige les problèmes ci-dessous sur cette page.",
   "at": "Emplacement",
   "how": "Correction",
-  "tail": "Une fois terminé, vérifie : Tab atteint chaque contrôle et le focus est toujours visible ; à l’ouverture d’une fenêtre, le focus est à l’intérieur et Échap la ferme ; en largeur mobile (390px), la page ne défile pas horizontalement.",
-  "more": "Il y a aussi {n} problèmes plus mineurs ; corrige d’abord ceux-ci, puis vérifie à nouveau."
+  "tail": "Une fois terminé, réponds avec une ligne par point : corrigé, ou ignoré et pourquoi. Ensuite, vérifie à nouveau la page.",
+  "more": "{n} autres problèmes ne sont pas listés ici ; vérifie à nouveau la page une fois ceux-ci corrigés.",
+  "rules": "Règles :\n- Ne change que ce que chaque point exige ; garde la mise en page, les couleurs, les polices, les textes et le fonctionnement tels quels.\n- N’invente aucun contenu (prix, horaires d’ouverture, adresses, témoignages, chiffres). Si un point demande des informations que tu n’as pas, laisse un commentaire TODO et liste-le à la fin.\n- Si un point ne correspond pas au code (par exemple une « fenêtre pop-up » qui est en fait une barre latérale), ignore-le et explique pourquoi.\n- N’ajoute pas de nouvelles bibliothèques.",
+  "must": "À corriger absolument",
+  "should": "À corriger si possible",
+  "measured": "Mesuré : {m}",
+  "places": "{n} emplacements",
+  "keep": "Ceci doit continuer à fonctionner :",
+  "keepFocus": "Tab atteint chaque contrôle et l’indicateur de focus est toujours visible.",
+  "keepDialog": "Une fenêtre pop-up prend le focus, le garde à l’intérieur, se ferme avec Échap et rend le focus à son bouton.",
+  "keepReflow": "À 320px de large, rien ne défile horizontalement."
  },
  "panel": {
   "title": "Vérification de page KumiUI",
@@ -76,13 +106,13 @@
   "close": "Fermer",
   "again": "Vérifier à nouveau",
   "none": "Aucune erreur ni aucun avertissement.",
-  "skipped": "Non vérifié cette fois :",
-  "failed": "La vérification n’a pas pu aboutir :",
+  "skipped": "Non vérifié cette fois :",
+  "failed": "La vérification n’a pas pu aboutir :",
   "where": "Emplacement",
   "fix": "Correction",
   "pass": "Réussi",
   "fail": "Non réussi",
-  "privacy": "La vérification se fait dans votre navigateur ; la page n’est envoyée nulle part."
+  "privacy": "La vérification se fait dans votre navigateur ; la page n’est envoyée nulle part."
  },
  "batch": {
   "prepared": "Préparé par",
@@ -93,11 +123,11 @@
   "notes": "Remarques",
   "report": "Rapport",
   "failed": "Vérification impossible",
-  "note": "Les vérifications automatiques trouvent beaucoup de problèmes courants, mais pas tous ; ce n’est pas un certificat de conformité légale."
+  "note": "Les vérifications automatiques trouvent beaucoup de problèmes courants, mais pas tous ; ce n’est pas un certificat de conformité légale."
  },
  "words": {
   "scroll": "Contenu défilant",
-  "was": "Avant ",
+  "was": "Prix initial ",
   "menu": "Menu",
   "close": "Fermer",
   "prev": "Précédent",
@@ -105,7 +135,7 @@
   "add": "Ajouter",
   "more": "Plus",
   "search": "Rechercher",
-  "remove": "Retirer"
+  "remove": "Diminuer"
  },
  "done": {
   "name": "{n} boutons ont maintenant un nom qui commence par leur texte visible",
@@ -116,32 +146,32 @@
   "symbol": "{n} boutons-symboles ont reçu un nom",
   "focus": "Contour de focus (:focus-visible)",
   "sr-price": "{n} prix barrés ont reçu un texte pour lecteur d’écran",
-  "dialog": "{n} fenêtres : rôle dialog, nom, focus déplacé à l’ouverture, Tab reste à l’intérieur, Échap ferme, focus rendu",
+  "dialog": "{n} fenêtres pop-up : rôle dialog, nom, focus déplacé à l’ouverture, Tab reste à l’intérieur, Échap ferme, focus rendu",
   "expanded": "{n} boutons de menu ont reçu aria-expanded",
   "key": "{n} éléments utilisables seulement à la souris fonctionnent maintenant au clavier",
   "img": "{n} images ont reçu une largeur et une hauteur",
   "wide": "{n} blocs trop larges tiennent maintenant dans l’écran",
-  "motion": "Le réglage « réduire les animations » est respecté",
+  "motion": "Le réglage « réduire les animations » est respecté",
   "year": "Année du copyright mise à {v}"
  },
  "person": {
-  "color-contrast": "Les couleurs dépendent de la marque ; une personne doit choisir",
-  "image-alt": "Le texte alternatif doit dire ce que montre l’image ; une personne doit l’écrire",
+  "color-contrast": "Les couleurs dépendent de la marque ; une personne doit choisir",
+  "image-alt": "Le texte alternatif doit dire ce que montre l’image ; une personne doit l’écrire",
   "lorem": "Il faut un vrai contenu",
   "fake-person": "Utilisez un vrai client ou retirez-le",
   "fake-logos": "Utilisez de vrais clients ou retirez-les",
   "dead-link": "Il faut la vraie adresse",
-  "tap-target": "Agrandir les zones tactiles change la mise en page ; à ajuster à l’œil",
+  "tap-target": "Agrandir les zones tactiles change la mise en page ; à ajuster à l’œil",
   "contrast-review": "Une personne doit regarder le contraste",
-  "link-name": "Le nom du lien doit dire où il mène ; une personne doit l’écrire",
-  "button-name": "Le nom du bouton doit dire ce qu’il fait ; une personne doit l’écrire",
+  "link-name": "Le nom du lien doit dire où il mène ; une personne doit l’écrire",
+  "button-name": "Le nom du bouton doit dire ce qu’il fait ; une personne doit l’écrire",
   "data": "Les problèmes de données se corrigent à la source",
-  "copy": "Les textes ont besoin de faits concrets ; une personne doit les réécrire",
-  "look": "C’est un choix de design ; une personne décide",
+  "copy": "Les textes ont besoin de faits concrets ; une personne doit les réécrire",
+  "look": "C’est un choix de design ; une personne décide",
   "structure": "Définissez d’abord les grandes parties de la page, puis ajoutez les régions et les niveaux de titre",
-  "type": "Les tailles de police changent toute la mise en page ; à ajuster à l’œil",
-  "meaning": "Dites avec des mots ce que signifie la couleur (p. ex. « Expédié », « Mot de passe trop court »)",
-  "business": "Horaires, adresse, prix et mentions légales sont des faits que seul l’établissement connaît ; une personne doit les remplir"
+  "type": "Les tailles de police changent toute la mise en page ; à ajuster à l’œil",
+  "meaning": "Dites avec des mots ce que signifie la couleur (p. ex. « Expédié », « Mot de passe trop court »)",
+  "business": "Horaires, adresse, prix et informations obligatoires sont des faits que seul l’établissement connaît ; une personne doit les remplir"
  },
  "axeName": {
   "color-contrast": "Contraste insuffisant entre le texte et le fond",
@@ -170,15 +200,15 @@
  },
  "axeFix": {
   "color-contrast": "Augmentez le contraste entre texte et fond à au moins 4,5:1 (3:1 pour le grand texte)",
-  "image-alt": "Donnez à l’img un alt qui dit ce qu’elle montre ; alt=\"\" si elle est décorative",
+  "image-alt": "Donnez à l’img un alt qui dit ce qu’elle montre ; alt=\"\" si elle est décorative",
   "button-name": "Donnez au bouton un texte visible ou un aria-label",
-  "label": "Associez le champ à un <label for> ou ajoutez un aria-label ; un texte indicatif n’est pas une étiquette",
+  "label": "Associez le champ à un <label for> ou ajoutez un aria-label ; un texte indicatif n’est pas une étiquette",
   "select-name": "Associez la liste à un <label for>",
   "link-name": "Donnez au lien un texte ou un aria-label",
-  "html-has-lang": "Indiquez la langue de la page : <html lang=\"fr\"> (en, de …)",
+  "html-has-lang": "Indiquez la langue de la page : <html lang=\"fr\"> (en, de …)",
   "scrollable-region-focusable": "Donnez à la zone défilante tabindex=\"0\", role=\"region\" et un aria-label",
-  "target-size": "Faites une zone tactile d’au moins 24×24px",
-  "bypass": "Ajoutez un lien « aller au contenu » ou balisez le contenu avec <main>",
+  "target-size": "Faites une zone tactile d’au moins 24×24px, ou laissez assez d’espace pour qu’un cercle de 24px centré dessus ne touche aucune autre cible",
+  "bypass": "Ajoutez un lien « aller au contenu » ou balisez le contenu avec <main>",
   "region": "Placez le contenu dans des régions comme header, main et footer",
   "heading-order": "Ne sautez pas de niveau de titre (h2 → h3, pas h2 → h4)",
   "landmark-one-main": "Entourez le contenu principal de <main>",
@@ -193,15 +223,15 @@
  "msg": {
   "jp-tax-excluded": [
    "Les prix sont affichés hors taxe seulement (税抜), sans le total TTC",
-   "La loi japonaise sur la taxe à la consommation impose d’afficher aux consommateurs le prix total TTC (総額表示), p. ex. « 1 100 ¥ (TTC) »"
+   "La loi japonaise sur la taxe à la consommation impose d’afficher aux consommateurs le prix total TTC (総額表示), p. ex. « 1 100 ¥ (TTC) »"
   ],
   "jp-med-superlative": [
-   "Un site médical emploie des superlatifs comme « n° 1 au Japon » ou « le plus avancé »",
+   "Un site médical emploie des superlatifs comme « n° 1 au Japon » ou « le plus avancé »",
    "Les directives japonaises sur la publicité médicale interdisent de se comparer aux autres cliniques ou de se dire le meilleur. Donnez des faits concrets"
   ],
   "jp-med-guarantee": [
-   "Un site médical promet des résultats (« totalement sûr », « vous serez guéri »)",
-   "Aucun traitement n’est garanti ; les directives y voient une publicité trompeuse. Retirez la promesse et indiquez les risques et effets secondaires"
+   "Un site médical promet des résultats (« totalement sûr », « vous serez guéri »)",
+   "Aucun traitement n’est garanti ; les directives y voient une publicité trompeuse. Retirez la promesse et indiquez les risques et effets secondaires"
   ],
   "jp-med-testimonial": [
    "Un site médical affiche des témoignages ou avis de patients",
@@ -209,11 +239,11 @@
   ],
   "jp-med-before-after": [
    "Un site médical affiche des photos avant/après",
-   "Autorisées seulement à côté du détail du traitement, du coût, des risques et des effets secondaires ; pas les photos seules"
+   "Autorisées seulement à côté du détail du traitement, du coût, des risques et des effets secondaires ; pas les photos seules"
   ],
   "biz-no-hours": [
    "Pas d’horaires d’ouverture sur la page",
-   "Indiquez les horaires de chaque jour, p. ex. « 10 h–20 h, fermé le mardi ». C’est la première raison pour laquelle on vous cherche"
+   "Indiquez les horaires de chaque jour, p. ex. « 10 h–20 h, fermé le mardi ». C’est la première raison pour laquelle on vous cherche"
   ],
   "biz-hours-unreadable": [
    "Les horaires sont mentionnés mais illisibles (probablement dans une image)",
@@ -221,7 +251,7 @@
   ],
   "biz-no-closed-day": [
    "Des horaires sont indiqués, mais pas les jours de fermeture",
-   "Indiquez les jours de fermeture, ou « ouvert tous les jours », pour éviter un déplacement pour rien"
+   "Indiquez les jours de fermeture, ou « ouvert tous les jours », pour éviter un déplacement pour rien"
   ],
   "biz-no-address": [
    "Pas d’adresse sur la page",
@@ -237,11 +267,11 @@
   ],
   "biz-no-phone": [
    "Pas de téléphone ni d’autre moyen de contact",
-   "Donnez le numéro si vous prenez les appels ; sinon, dites comment vous joindre (formulaire de réservation, chat, e-mail)"
+   "Donnez le numéro si vous prenez les appels ; sinon, dites comment vous joindre (formulaire de réservation, chat, e-mail)"
   ],
   "biz-menu-no-price": [
    "Un menu ou une liste de prestations sans prix",
-   "Indiquez les prix, ou « sur devis » ou « à partir de 30 € ». Sans prix, beaucoup de gens repartent"
+   "Indiquez les prix, ou « sur devis » ou « à partir de 30 € ». Sans prix, beaucoup de gens repartent"
   ],
   "biz-no-structured": [
    "Pas d’informations sur l’établissement pour les moteurs et les cartes (données structurées)",
@@ -249,10 +279,10 @@
   ],
   "biz-ld-no-hours": [
    "Les données structurées n’ont pas d’horaires",
-   "Ajoutez openingHoursSpecification au LocalBusiness pour que les résultats de recherche affichent « Ouvert »"
+   "Ajoutez openingHoursSpecification au LocalBusiness pour que les résultats de recherche affichent « Ouvert »"
   ],
   "lang-mismatch": [
-   "La page se déclare en « {declared} », mais le texte est en {actual}",
+   "La page se déclare en « {declared} », mais le texte est en {actual}",
    "Mettez <html lang=\"{code}\">. Les lecteurs d’écran choisissent leur voix d’après cet attribut, les navigateurs la police et la césure, et les outils de traduction s’y fient"
   ],
   "rtl-missing": [
@@ -260,24 +290,24 @@
    "Ajoutez dir=\"rtl\" à <html> (avec lang) et utilisez du CSS logique comme margin-inline-start et text-align: start au lieu de left et right"
   ],
   "text-clipped": [
-   "Le texte de {n} boutons ou liens est coupé : {text}",
-   "Laissez le texte passer à la ligne ou élargissez le contrôle ; un texte traduit est souvent 30 % plus long qu’en anglais, en allemand davantage"
+   "Le texte de {n} boutons ou liens est coupé : {text}",
+   "Laissez le texte passer à la ligne ou élargissez le contrôle ; un texte traduit est souvent 30 % plus long qu’en anglais, en allemand davantage"
   ],
   "edge-tight": [
    "{n} blocs de texte touchent le bord de l’écran sur mobile",
-   "Donnez au conteneur une marge intérieure latérale (16px ou plus) ; vérifiez qu’un padding abrégé n’a pas remis les côtés à 0"
+   "Donnez au conteneur une marge intérieure latérale (16px ou plus) ; vérifiez qu’un padding abrégé n’a pas remis les côtés à 0"
   ],
   "launch-broken-img": [
-   "Images qui ne s’affichent pas : {n} (mauvaise adresse ou fichier absent)",
-   "Corrigez les adresses des images ; chacune doit s’ouvrir avant la mise en ligne"
+   "Images qui ne s’affichent pas : {n} (mauvaise adresse ou fichier absent)",
+   "Corrigez les adresses des images ; chacune doit s’ouvrir avant la mise en ligne"
   ],
   "launch-default-title": [
-   "Le titre de la page est toujours celui par défaut (« {t} »)",
-   "Nommez le site et la page, p. ex. « Plomberie Riverside · Dépannage 24 h/24 ». Il s’affiche dans les onglets et les résultats de recherche"
+   "Le titre de la page est toujours celui par défaut (« {t} »)",
+   "Nommez le site et la page, p. ex. « Plomberie Riverside · Dépannage 24 h/24 ». Il s’affiche dans les onglets et les résultats de recherche"
   ],
   "launch-no-description": [
    "Pas de description pour les résultats de recherche (meta description)",
-   "Écrivez une phrase d’environ 155 caractères maximum ; les résultats de recherche l’affichent"
+   "Écrivez une phrase d’environ 155 caractères maximum ; les résultats de recherche l’affichent"
   ],
   "launch-no-share-image": [
    "Pas d’image de partage (og:image)",
@@ -285,7 +315,7 @@
   ],
   "launch-no-favicon": [
    "Pas de favicon",
-   "Ajoutez une icône de site ; elle s’affiche dans les onglets et les favoris"
+   "Ajoutez une icône de site ; elle s’affiche dans les onglets et les favoris"
   ],
   "launch-placeholder-contact": [
    "Les coordonnées sont encore celles du modèle (e-mail example.com, numéro 555…)",
@@ -297,43 +327,43 @@
   ],
   "gradient-text": [
    "Texte en dégradé",
-   "Utilisez un texte de couleur unie ; créez la hiérarchie avec la taille et la graisse"
+   "Utilisez un texte de couleur unie ; créez la hiérarchie avec la taille et la graisse"
   ],
   "glow": [
    "Ombre lumineuse colorée",
-   "Retirez la lueur ; pour la profondeur, une ombre grise légère ou une fine bordure"
+   "Retirez la lueur ; pour la profondeur, une ombre grise légère ou une fine bordure"
   ],
   "glass-card": [
    "Effet verre dépoli sur une carte de contenu",
-   "Réservez le verre aux couches flottantes (navigation, fenêtres) ; les cartes de contenu doivent être opaques"
+   "Réservez le verre aux couches flottantes (navigation, fenêtres pop-up) ; les cartes de contenu doivent être opaques"
   ],
   "pill-eyebrow": [
    "Étiquette en forme de pilule au-dessus du titre",
    "Supprimez-la ou transformez-la en phrase concrète dans le sous-titre"
   ],
   "emoji-heading": [
-   "Emoji dans un titre : {text}",
-   "Retirez l’emoji ; dites ce que l’utilisateur obtient"
+   "Emoji dans un titre : {text}",
+   "Retirez l’emoji ; dites ce que l’utilisateur obtient"
   ],
   "hype-copy": [
-   "Formule creuse : {word}",
-   "Remplacez-la par un fait concret, p. ex. « importe 30 000 lignes en 2 secondes »"
+   "Formule promotionnelle exagérée : {word}",
+   "Remplacez-la par un fait concret, p. ex. « importe 30 000 lignes en 2 secondes »"
   ],
   "vague-cta": [
-   "Texte de bouton vague : {text}",
-   "Dites ce qui se passe au clic, p. ex. « Importer votre premier fichier »"
+   "Texte de bouton vague : {text}",
+   "Dites ce qui se passe au clic, p. ex. « Importer votre premier fichier »"
   ],
   "icon-card-row": [
-   "{n} cartes presque identiques « icône + titre + une ligne »",
-   "Commencez par un point principal et une vraie capture d’écran ; listez le reste avec de fins séparateurs"
+   "{n} cartes presque identiques « icône + titre + une ligne »",
+   "Commencez par un point principal et une vraie capture d’écran ; listez le reste avec de fins séparateurs"
   ],
   "purple": [
-   "Le violet et l’indigo dominent ({pct} % de la surface colorée)",
-   "Choisissez une couleur adaptée à l’activité ; les dégradés violet-bleu sont le choix par défaut le plus courant de l’IA"
+   "Le violet et l’indigo dominent ({pct} % de la surface colorée)",
+   "Choisissez une couleur adaptée à l’activité ; les dégradés violet-bleu sont le choix par défaut le plus courant de l’IA"
   ],
   "all-centered": [
    "La plupart des blocs sont centrés",
-   "Alignez à gauche le texte et les listes ; ne centrez que quelques titres courts"
+   "Alignez à gauche le texte et les listes ; ne centrez que quelques titres courts"
   ],
   "default-font": [
    "La police principale est {font}",
@@ -344,11 +374,11 @@
    "Remplacez-le par du vrai contenu ou retirez le bloc en attendant"
   ],
   "fake-person": [
-   "Ressemble à un témoignage ou un nom inventé : {text}",
+   "Ressemble à un témoignage ou un nom inventé : {text}",
    "Utilisez un vrai client et un chiffre vérifiable, ou renoncez aux témoignages"
   ],
   "fake-logos": [
-   "Les « logos clients » sont des entreprises fictives : {names}",
+   "Les « logos clients » sont des entreprises fictives : {names}",
    "Ne montrez que de vrais clients, ou retirez la ligne"
   ],
   "dead-link": [
@@ -360,27 +390,27 @@
    "Utilisez l’année en cours (ou générez-la)"
   ],
   "vague-link": [
-   "Le texte du lien « {text} » ne dit pas où il mène",
-   "Nommez la destination, p. ex. « Voir les tarifs »"
+   "Le texte du lien « {text} » ne dit pas où il mène",
+   "Nommez la destination, p. ex. « Voir les tarifs »"
   ],
   "pct-sum": [
-   "Les parts totalisent {sum} %",
-   "Vérifiez les données : des catégories exclusives doivent totaliser 100 % ; dites-le si elles se recoupent"
+   "Les parts totalisent {sum} %",
+   "Vérifiez les données : des catégories exclusives doivent totaliser 100 % ; dites-le si elles se recoupent"
   ],
   "negative-rate": [
-   "Taux négatif : {v}",
-   "Vérifiez la formule ; un taux de remboursement ou de conversion négatif est en général une erreur"
+   "Taux négatif : {v}",
+   "Vérifiez la formule ; un taux de remboursement ou de conversion négatif est en général une erreur"
   ],
   "mixed-dates": [
-   "La colonne « {col} » mélange des formats de date : {fmts}",
+   "La colonne « {col} » mélange des formats de date : {fmts}",
    "Un seul format par colonne, p. ex. 2026-12-01"
   ],
   "mixed-currency": [
-   "La colonne « {col} » mélange des devises : {curs}",
+   "La colonne « {col} » mélange des devises : {curs}",
    "Une seule devise, ou ajoutez une colonne devise et totalisez chacune à part"
   ],
   "total-mismatch": [
-   "Le total indique {stated}, les lignes font {sum}",
+   "Le total indique {stated}, mais la somme des lignes donne {sum}",
    "Calculez le total à partir des lignes au lieu de le saisir"
   ],
   "error-color-only": [
@@ -388,52 +418,52 @@
    "Écrivez l’erreur à côté du champ et ajoutez aria-invalid"
   ],
   "symbol-button": [
-   "Le bouton ne contient que le symbole « {text} » ; les lecteurs d’écran lisent le nom du symbole",
+   "Le bouton ne contient que le symbole « {text} » ; les lecteurs d’écran lisent le nom du symbole",
    "Ajoutez un aria-label qui dit ce qu’il fait, p. ex. aria-label=\"Ouvrir le menu\""
   ],
   "placeholder-label": [
-   "Le champ n’a que le texte indicatif « {v} » comme étiquette",
-   "Ajoutez un <label for> ou un aria-label ; le texte indicatif disparaît dès qu’on tape"
+   "Le champ n’a que le texte indicatif « {v} » comme étiquette",
+   "Ajoutez un <label for> visible au-dessus du champ ; gardez le texte indicatif uniquement comme exemple"
   ],
   "ambiguous-number": [
-   "Le grand nombre « {v} » a un signe plus : total ou variation ?",
-   "Soyez explicite : pas de signe pour un total ; écrivez une variation « +2 350 par rapport au mois dernier »"
+   "Le grand nombre « {v} » a un signe plus : total ou variation ?",
+   "Soyez explicite : pas de signe pour un total ; écrivez une variation « +2 350 par rapport au mois dernier »"
   ],
   "no-skip-link": [
-   "Pas de lien « aller au contenu »",
-   "Ajoutez-en un en haut pour que les utilisateurs du clavier passent la navigation ; les sites de service public l’exigent souvent"
+   "Pas de lien « aller au contenu »",
+   "Ajoutez-en un en haut pour que les utilisateurs du clavier puissent sauter la navigation ; les sites de service public l’exigent souvent"
   ],
   "tap-comfort": [
-   "{n} zones tactiles sur mobile sont petites et serrées ; on se trompe facilement",
-   "Faites les actions courantes en 44×44px avec au moins 8px d’écart"
+   "{n} zones tactiles sur mobile sont petites et serrées ; on se trompe facilement",
+   "Donnez aux actions courantes une zone de 44×44px, avec au moins 8px d’écart"
   ],
   "color-only": [
    "L’état n’est indiqué que par un point de couleur",
-   "Ajoutez un mot à côté du point (p. ex. « Expédié ») pour les personnes daltoniennes et les utilisateurs de lecteur d’écran"
+   "Ajoutez un mot à côté du point (p. ex. « Expédié ») pour les personnes daltoniennes et les utilisateurs de lecteur d’écran"
   ],
   "no-focus-style": [
    "Le contour de focus est supprimé (:focus { outline: none }) sans remplacement :focus-visible",
    "Gardez le contour ou dessinez un style :focus-visible bien visible"
   ],
   "motion": [
-   "{n} animations sans fin ignorent le réglage « réduire les animations »",
-   "Ajoutez @media (prefers-reduced-motion: reduce) pour les arrêter, ou arrêtez-les après quelques secondes"
+   "{n} animations bougent en continu sans moyen de les mettre en pause",
+   "Ajoutez un bouton pause ou arrêtez-les en 5 secondes maximum, et arrêtez-les aussi sous @media (prefers-reduced-motion: reduce)"
   ],
   "chart-text": [
-   "Le graphique n’a pas d’alternative textuelle ; les utilisateurs de lecteur d’écran n’ont pas les données",
-   "Donnez au svg role=\"img\" et un aria-label, ou ajoutez dessous une phrase de conclusion ou un tableau de données"
+   "Le graphique n’a pas d’alternative textuelle ; les utilisateurs de lecteur d’écran n’ont pas les données",
+   "Donnez au svg role=\"img\" et un aria-label avec les chiffres clés, ou ajoutez dessous une phrase de conclusion ou un tableau de données (role=\"img\" masque les points interactifs)"
   ],
   "img-dimensions": [
-   "{n} images n’ont ni largeur ni hauteur ; la page saute pendant le chargement",
+   "{n} images n’ont ni largeur ni hauteur ; la page saute pendant le chargement",
    "Définissez width et height sur l’img (ou aspect-ratio en CSS)"
   ],
   "no-viewport": [
-   "Pas de meta viewport ; sur mobile la page se réduit à un minuscule bloc",
+   "Pas de meta viewport ; sur mobile la page se réduit à un minuscule bloc",
    "Ajoutez <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> dans le <head>"
   ],
   "h-overflow": [
    "La page défile horizontalement en largeur mobile (contenu {w}px, écran {vw}px)",
-   "Donnez à l’élément le plus large max-width: 100% ; aux images width: 100%; height: auto"
+   "Trouvez l’élément le plus large et donnez-lui max-width: 100% ; dans une colonne grid ou flex, donnez à cette colonne min-width: 0 ; faites passer les longues adresses à la ligne avec overflow-wrap: anywhere ; placez les tableaux larges et le code dans un bloc en overflow-x: auto"
   ],
   "tap-target": [
    "{n} zones tactiles sont trop petites sur mobile (moins de 24px)",
@@ -441,7 +471,7 @@
   ],
   "too-many-sizes": [
    "{n} tailles de police utilisées ({list}px)",
-   "Réduisez à une échelle de 5–6 niveaux ; créez la hiérarchie avec la taille et la graisse"
+   "Réduisez à une échelle de 5–6 niveaux ; créez la hiérarchie avec la taille et la graisse"
   ],
   "many-sizes": [
    "{n} tailles de police utilisées",
@@ -456,91 +486,91 @@
    "14px pour les outils et 16px pour les sites et la lecture longue se lisent mieux"
   ],
   "tiny-text": [
-   "{pct} % du texte fait moins de 12px",
+   "{pct} % du texte fait moins de 12px",
    "12px minimum, et seulement pour les informations secondaires comme les heures et les unités"
   ],
   "small-labels": [
-   "{pct} % du texte est en petits caractères de 12px",
-   "Libellés et aides d’au moins 12px ; les libellés importants à la taille du texte courant"
+   "{pct} % du texte est en petits caractères de 12px",
+   "Libellés et aides d’au moins 12px ; les libellés importants à la taille du texte courant"
   ],
   "long-lines-cjk": [
    "Les lignes des paragraphes atteignent environ {n} caractères",
-   "Limitez les lignes en chinois, japonais ou coréen à 40 caractères (48 maximum) : max-width: 40em"
+   "Limitez les lignes en chinois, japonais ou coréen à 40 caractères (48 maximum) : max-width: 40em"
   ],
   "long-lines": [
    "Les lignes des paragraphes atteignent environ {n} caractères",
-   "Gardez des lignes de 50 à 75 caractères : max-width: 65ch"
+   "Gardez des lignes de 50 à 75 caractères : max-width: 65ch"
   ],
   "tight-leading": [
    "{n} paragraphes ont un interligne inférieur à 1,4",
-   "Utilisez 1,5–1,7 pour le texte courant (environ 1,7 en chinois, japonais et coréen)"
+   "Utilisez line-height: 1.5–1.7 pour le texte courant (environ line-height: 1.7 en chinois, japonais et coréen)"
   ],
   "many-text-colors": [
    "{n} couleurs de texte utilisées",
    "Trois couleurs de texte par fond (principale, secondaire, atténuée) plus une couleur d’accent"
   ],
   "contrast-review": [
-   "{n} textes sont posés sur une image ou une couche translucide ; le contraste ne peut pas être calculé automatiquement",
-   "Vérifiez à l’œil qu’il atteint 4,5:1 ; le plus sûr est un fond uni derrière le texte"
+   "Le contraste n’a pas pu être mesuré automatiquement pour {n} éléments (texte sur une image ou un dégradé, ou symboles à la place du texte)",
+   "Vérifiez-les à l’œil : le texte doit atteindre au moins 4,5:1 ; les symboles comme ● ou + doivent atteindre 3:1 s’ils ont un sens"
   ],
   "click-only": [
    "{n} éléments semblent cliquables (curseur main) mais sont inaccessibles au clavier",
-   "Utilisez <button> ou <a href> ; si ce doit être un div, ajoutez tabindex=\"0\", role=\"button\" et la gestion d’Entrée/Espace"
+   "S’il mène ailleurs, faites-en un <a href> ; s’il déclenche une action, un <button>. S’il doit rester un div, ajoutez tabindex=\"0\", le rôle adapté et la gestion d’Entrée (et d’Espace pour les boutons)"
   ],
   "mouse-only": [
    "Le bouton s’ouvre au clic mais pas avec Entrée",
-   "Utilisez un vrai <button> ; les boutons personnalisés doivent gérer Entrée et Espace"
+   "Utilisez un vrai <button> ; les boutons personnalisés doivent gérer Entrée et Espace"
   ],
   "key-trap": [
    "Le focus clavier reste bloqué à un endroit",
-   "Vérifiez les gestionnaires clavier ici et ne bloquez pas Tab ; seule une fenêtre modale peut retenir le focus"
+   "Vérifiez les gestionnaires clavier ici et ne bloquez pas Tab ; seule une fenêtre modale peut retenir le focus"
   ],
   "label-in-name": [
-   "Le bouton affiche « {vis} », mais les lecteurs d’écran et la commande vocale entendent « {name} »",
+   "Le bouton affiche « {vis} », mais les lecteurs d’écran et la commande vocale entendent « {name} »",
    "Faites contenir le texte visible dans l’aria-label (idéalement au début), ou supprimez l’aria-label"
   ],
   "struck-price": [
    "{n} anciens prix barrés sonnent comme le prix actuel dans un lecteur d’écran",
-   "Ajoutez un texte lisible par le lecteur d’écran, p. ex. <span class=\"sr-only\">Avant</span>, ou un aria-label"
+   "Ajoutez un texte lisible par le lecteur d’écran, p. ex. <span class=\"sr-only\">Prix initial</span>, ou un aria-label"
   ],
   "dialog-role": [
-   "La fenêtre n’a pas le rôle dialog ; le lecteur d’écran ne sait pas qu’une boîte de dialogue s’est ouverte",
-   "Utilisez <dialog> ouvert avec showModal(), ou ajoutez role=\"dialog\" aria-modal=\"true\""
+   "La fenêtre pop-up n’a pas le rôle dialog ; le lecteur d’écran ne sait pas qu’une boîte de dialogue s’est ouverte",
+   "Si elle bloque la page, utilisez <dialog> ouvert avec showModal(). Si la page reste utilisable derrière, utilisez role=\"dialog\" sans aria-modal (ou l’attribut popover) et n’y déplacez pas le focus au chargement"
   ],
   "dialog-name": [
    "La boîte de dialogue n’a pas de nom",
    "Faites pointer aria-labelledby vers son titre"
   ],
   "dialog-focus": [
-   "À l’ouverture de la fenêtre, le focus reste sur la page derrière",
-   "Placez le focus dans la boîte de dialogue à l’ouverture (premier champ ou bouton Fermer) ; <dialog>.showModal() le fait"
+   "À l’ouverture de la fenêtre pop-up, le focus reste sur la page derrière",
+   "Placez le focus dans la boîte de dialogue à l’ouverture (premier champ ou bouton Fermer) ; <dialog>.showModal() le fait"
   ],
   "dialog-leak": [
-   "Fenêtre ouverte, Tab envoie le focus sur la page derrière",
-   "Gardez le focus à l’intérieur : <dialog>.showModal(), ou rendez l’arrière-plan inert"
+   "Fenêtre pop-up ouverte, Tab envoie le focus sur la page derrière",
+   "Gardez le focus à l’intérieur : <dialog>.showModal(), ou rendez l’arrière-plan inerte (attribut inert)"
   ],
   "dialog-esc": [
-   "Échap ne ferme pas la fenêtre",
+   "Échap ne ferme pas la fenêtre pop-up",
    "Fermez-la avec Échap (<dialog> le fait pour vous)"
   ],
   "dialog-return": [
-   "Après fermeture de la fenêtre, le focus ne revient pas au bouton qui l’a ouverte",
+   "Après fermeture de la fenêtre pop-up, le focus ne revient pas au bouton qui l’a ouverte",
    "Rendez le focus au bouton d’ouverture à la fermeture"
   ],
   "no-expanded": [
-   "« {text} » ouvre un menu mais n’indique jamais s’il est déplié ou replié",
-   "Ajoutez aria-expanded au bouton : true quand il est ouvert, false quand il est fermé"
+   "« {text} » ouvre un menu mais n’indique jamais s’il est déplié ou replié",
+   "Ajoutez aria-expanded au bouton : true quand il est ouvert, false quand il est fermé"
   ],
   "focus-invisible": [
-   "{n} arrêts du clavier n’affichent pas de focus visible",
+   "{n} arrêts de tabulation n’affichent pas de focus visible",
    "Dessinez un style :focus-visible net, p. ex. outline: 2px solid avec un outline-offset"
   ],
   "focus-obscured": [
-   "{n} arrêts du clavier sont entièrement cachés derrière un en-tête fixe ou un bandeau",
-   "Ajoutez à html un scroll-padding égal à la hauteur de l’en-tête fixe ou du bandeau du bas, et laissez autant d’espace en fin de page pour que les derniers éléments puissent dépasser le bandeau"
+   "{n} arrêts de tabulation sont entièrement cachés derrière un en-tête fixe ou un bandeau",
+   "Ajoutez à html un scroll-padding égal à la hauteur de l’en-tête fixe ou du bandeau du bas, et laissez autant d’espace en fin de page pour que les derniers éléments ne restent pas cachés sous le bandeau"
   ],
   "focus-hidden": [
-   "{n} appuis sur Tab arrivent sur un élément invisible",
+   "{n} arrêts de tabulation tombent sur un élément invisible",
    "Retirez les éléments cachés de l’ordre de tabulation (display:none, inert ou tabindex=\"-1\")"
   ],
   "h-overflow-tablet": [

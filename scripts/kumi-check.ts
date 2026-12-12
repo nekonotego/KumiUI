@@ -10,13 +10,14 @@
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
  *   --lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de           report language (default zh)
+ *   --site example.com --by "Studio"   a client report: the site it is for, who prepared it (style notes left out)
  *   --prompt-out prompt.txt   also write that request to a file (alongside the report, one run)
  *   --prompt                  print a request to paste into the AI builder (Lovable, v0…) instead of the report
  *   --fix [out.html]          local .html only: write a fixed copy + .diff (the original is never changed), check it again, report before → after
  *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
  *   --fail-on error|warn      exit 1 when anything at that level or worse is found (default: error)
  */
-import { isLang, LANGS } from "../src/check/i18n";
+import { isLang, LANGS, words } from "../src/check/i18n";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
 
@@ -26,6 +27,8 @@ const intent = opt("intent");
 const md = opt("md");
 const json = opt("json");
 const html = opt("html");
+// a client report: whose site it is and who prepared it
+const site = opt("site"), by = opt("by");
 const promptOut = opt("prompt-out");
 const lang = (opt("lang") ?? "zh") as Lang;
 if (!isLang(lang)) { console.error(`--lang: ${LANGS.join(", ")}`); process.exit(2); }
@@ -56,7 +59,7 @@ if (fixAt >= 0) {
   const after = fromRendered(r.afterReport as any, r.out);
   if (md) writeFileSync(md, toMarkdown(after));
   if (json) writeFileSync(json, JSON.stringify(after, null, 1));
-  if (html) writeFileSync(html, toHTML(after));
+  if (html) writeFileSync(html, toHTML(after, { site, by, note: words("report", lang).fixedCopy }));
   process.exit(after.summary.errors > 0 || (failOn === "warn" && after.summary.warns > 0) ? 1 : 0);
 }
 
@@ -85,7 +88,7 @@ if (promptAt >= 0) { console.log(toFixPrompt(report)); process.exit(0); }
 console.log(toText(report));
 if (md) writeFileSync(md, toMarkdown(report) + "\n");
 if (json) writeFileSync(json, JSON.stringify({ ...report, shot: undefined }, null, 1));
-if (html) writeFileSync(html, toHTML(report));
+if (html) writeFileSync(html, toHTML(report, { site, by, client: !!by }));
 if (promptOut) writeFileSync(promptOut, s0(report) ? toFixPrompt(report) + "\n" : "");
 const s = report.summary;
 function s0(r: Report) { return r.summary.errors + r.summary.warns > 0; }

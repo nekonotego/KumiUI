@@ -20,7 +20,7 @@ const TIME_RANGE = /(\d{1,2}[:：]\d{2}\s*[〜~～\-–—－至到]\s*\d{1,2}[:
 const CLOSED = /(定休日?|休業日?|休診日?|[月火水木金土日]曜[^\n]{0,10}休|祝日[^\n]{0,4}休|年中無休|無休|不定休|休息日|周[一二三四五六日天]休|星期[一二三四五六日天]休|全年无休|节假日|closed\s+(on\s+)?(mon|tue|wed|thu|fri|sat|sun|holidays?)|open\s+(daily|7 days|every day|seven days)|毎日|每天|公休|全年無休|週[一二三四五六日]休|國定假日|cerrado|abierto todos los días|todos los días|fechado|aberto todos os dias|todos os dias|fermé|fermeture|ouvert tous les jours|7j\/7|7 jours sur 7|geschlossen|ruhetag|täglich geöffnet|täglich|휴무|휴진|정기\s?휴일|연중무휴|매일)/i;
 const WEEKDAYS = [/(月曜|周一|星期一|\bmon(day)?\b|週一|lunes|segunda|lundi|montag|월요일)/i, /(火曜|周二|星期二|\btue(s(day)?)?\b|週二|martes|terça|mardi|dienstag|화요일)/i, /(水曜|周三|星期三|\bwed(nesday)?\b|週三|miércoles|quarta|mercredi|mittwoch|수요일)/i, /(木曜|周四|星期四|\bthu(r(s(day)?)?)?\b|週四|jueves|quinta|jeudi|donnerstag|목요일)/i, /(金曜|周五|星期五|\bfri(day)?\b|週五|viernes|sexta|vendredi|freitag|금요일)/i, /(土曜|周六|星期六|\bsat(urday)?\b|週六|sábado|samedi|samstag|토요일)/i, /(日曜|周日|周天|星期日|星期天|\bsun(day)?\b|週日|domingo|dimanche|sonntag|일요일)/i];
 const PHONE = /((TEL|Tel|tel|電話|电话|Phone|phone|Call|call|☎|📞|Teléfono|teléfono|Telefone|telefone|Téléphone|téléphone|Tél|tél|Telefon|telefon|전화|연락처)\s*[:：.]?\s*\+?\(?\d[\d\-\s().]{7,}\d|\b0\d{1,4}-\d{1,4}-\d{3,4}\b|(?<!\d)1[3-9]\d{9}(?!\d)|\(\d{3}\)\s?\d{3}-\d{4}|\+\d{1,3}[\s.-]?\(?\d{1,4}\)?[\s.-]?\d{2,4}[\s.-]?\d{2,4}([\s.-]?\d{2,4})?|\b0\d{1,2}-\d{3,4}-\d{4}\b)/;
-const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价格表|收费标准|\bmenu\b|\bprices?\b|\bpricing\b|價目|價格表|收費標準|菜單|menú|carta|precios|tarifas|cardápio|preços|tabela de preços|la carte|tarifs|prix|speisekarte|preise|preisliste|메뉴|가격|요금)/i;
+const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价格表|收费标准|\bmenu\b|\bprice list\b|價目|價格表|收費標準|菜單|menú|carta|precios|tarifas|cardápio|preços|tabela de preços|la carte|tarifs|prix|speisekarte|preise|preisliste|메뉴|가격|요금)/i;
 const PRICE = /([¥￥$€£]\s?\d|\d[\d,]*\s?(円|元|yen)|税込|税別|免费|免費|無料|free\b|R\$\s?\d|\d[\d.,]*\s?(€|eur\b|원|₩)|[€₩]\s?\d|gratis|grátis|gratuit|kostenlos|무료)/i;
 const HOURS_IMG = /(営業|hours|时间|時間|menu|メニュー|菜单|price|料金|价目|營業|菜單|價目|horario|horário|horaires|öffnungszeiten|영업|메뉴|carta|cardápio|carte|speisekarte|preise|precios|preços|tarifs|가격)/i;
 
@@ -40,21 +40,25 @@ const japanese = (f: Facts) => /^ja/i.test(f.lang ?? "") || /[\u3040-\u30ff]{6,}
 export function lawFindings(f: Facts): RawFinding[] {
   if (!f || !japanese(f)) return [];
   const out: RawFinding[] = [];
-  if (TAX_EX.test(f.text) && !TAX_IN.test(f.text)) out.push({ id: "jp-tax-excluded", level: "error", where: "page" });
+  const b2b = /(法人|事業者|業務用|業者|卸売?|BtoB|B2B|取引先)[^\n]{0,8}(様|向け|専用|限定)|会員制卸|業務用卸/.test(f.text);
+  if (TAX_EX.test(f.text) && !TAX_IN.test(f.text) && !b2b) out.push({ id: "jp-tax-excluded", level: "error", where: "page" });
   const medical = f.types.some((t) => MEDICAL_TYPE.test(t)) || ((f.text.match(new RegExp(MEDICAL_WORD.source, "gi")) ?? []).length >= 2);
   if (medical) {
     if (MED_SUPERLATIVE.test(f.text)) out.push({ id: "jp-med-superlative", level: "error", where: "page" });
     if (MED_GUARANTEE.test(f.text)) out.push({ id: "jp-med-guarantee", level: "error", where: "page" });
     if (MED_TESTIMONIAL.test(f.text)) out.push({ id: "jp-med-testimonial", level: "error", where: "page" });
-    if (MED_BEFORE_AFTER.test(f.text) || f.imgs.some((s) => /(before|after|ビフォー|アフター|術前|術後)/i.test(s))) out.push({ id: "jp-med-before-after", level: "warn", where: "page" });
+    const explained = /(費用|料金|価格)/.test(f.text) && /(リスク|副作用)/.test(f.text) && /(治療内容|治療期間|期間|回数|内容)/.test(f.text);
+    if ((MED_BEFORE_AFTER.test(f.text) || f.imgs.some((s) => /(before|after|ビフォー|アフター|術前|術後)/i.test(s))) && !explained) out.push({ id: "jp-med-before-after", level: "warn", where: "page" });
   }
   return out;
 }
 
 export function isLocalBusiness(f: Facts): boolean {
   if (f.types.some((t) => LOCAL_TYPE.test(t))) return true;
-  const signals = [HOURS_WORD.test(f.text) && (TIME_RANGE.test(f.text) || CLOSED.test(f.text)), ACCESS_WORD.test(f.text), hasAddress(f.text), f.mapLinks + f.mapFrames > 0];
-  return signals.filter(Boolean).length >= 2;
+  // any company has an address and a map link in its footer; a shop or clinic also talks about its opening hours
+  const hours = HOURS_WORD.test(f.text) || f.imgs.some((x) => HOURS_IMG.test(x));
+  const signals = [ACCESS_WORD.test(f.text), hasAddress(f.text), f.mapLinks + f.mapFrames > 0];
+  return hours && signals.filter(Boolean).length >= 1;
 }
 
 /** page languages whose hours / address / price words the patterns above know */
@@ -72,16 +76,17 @@ export function businessFindings(f: Facts): RawFinding[] {
   const hoursLd = has("openingHours") || has("openingHoursSpecification");
   const hoursImg = f.imgs.filter((s) => HOURS_IMG.test(s)).length;
 
+  const sure = ld ? "error" : "warn";
   if (!hoursText && !hoursLd) {
-    if (HOURS_WORD.test(f.text) || hoursImg) out.push({ id: "biz-hours-unreadable", level: "error", where: "page", a: { n: hoursImg } });
-    else out.push({ id: "biz-no-hours", level: "error", where: "page" });
+    if (HOURS_WORD.test(f.text) || hoursImg) out.push({ id: "biz-hours-unreadable", level: sure, where: "page", a: { n: hoursImg } });
+    else out.push({ id: "biz-no-hours", level: sure, where: "page" });
   } else if (hoursText && !CLOSED.test(f.text) && WEEKDAYS.filter((w) => w.test(f.text)).length < 5 && !has("openingHoursSpecification")) {
     out.push({ id: "biz-no-closed-day", level: "warn", where: "page" });
   }
 
   const addrText = hasAddress(f.text);
   if (!addrText && !has("address") && !has("streetAddress")) {
-    out.push({ id: f.mapLinks + f.mapFrames ? "biz-address-only-map" : "biz-no-address", level: f.mapLinks + f.mapFrames ? "warn" : "error", where: "page" });
+    out.push({ id: f.mapLinks + f.mapFrames ? "biz-address-only-map" : "biz-no-address", level: f.mapLinks + f.mapFrames ? "warn" : sure, where: "page" });
   }
 
   const phoneText = PHONE.test(f.text);

@@ -58,12 +58,8 @@ try {
     try {
       const rep = await checkPage(url, { browser, lang, shot: true, noMobile, publicOnly: !allowLocal });
       const r = fromRendered(rep, url, rep.shot);
-      let html = toHTML(r);
-      // a line naming the studio that sends it, plus what an automated check is and is not
-      const head = `<p style="font:13px system-ui,sans-serif;color:#44403c;margin:12px 16px">${by ? `${esc(T.prepared)}: <b>${esc(by)}</b> · ` : ""}${esc(new Date().toISOString().slice(0, 10))} · ${esc(T.note)}</p>`;
-      html = html.replace(/<body([^>]*)>/i, (m) => m + head);
-      // sent under the studio's name: a neutral heading instead of the tool's
-      if (by) html = html.replace(/<title>[^<:]*:/, `<title>${esc(T.title)}:`).replace(/<h1>[^<]*<\/h1>/, `<h1>${esc(T.title)}</h1>`);
+      // sent under the studio's name: header says who it is for and who prepared it; the footer says what an automated check is not
+      const html = toHTML(r, { by: by || undefined, site: host, client: true });
       writeFileSync(join(outDir, file), html);
       rows.push({ url, file, r, secs: (Date.now() - t0) / 1000 });
       console.log(`${r.summary.errors} / ${r.summary.warns} / ${r.summary.notes}`);

@@ -12,7 +12,7 @@ import axe from "axe-core";
 import { FNS } from "kumi-probes";
 import { collectPage, type Lang, type PageLike } from "./run";
 import { bestLang } from "../i18n";
-import { fromRendered, toFixPrompt, toMarkdown, type Report } from "../report";
+import { fromRendered, toFixPrompt, toHTML, toMarkdown, type Report } from "../report";
 
 const known = FNS as [string, (...a: any[]) => any][];
 
@@ -112,4 +112,4 @@ export async function checkHere(lang: Lang = pageLang()): Promise<Report> {
   return fromRendered(raw, document.title || location.href);
 }
 
-export { toFixPrompt, toMarkdown };
+export { toFixPrompt, toHTML, toMarkdown };

@@ -70,7 +70,7 @@ function fmt(lang: Lang, id: string, args: Record<string, any> = {}): [string, s
 const TABLET = `() => { const W = document.documentElement.clientWidth; if (document.documentElement.scrollWidth <= W + 2) return [];
   const w = [...document.body.querySelectorAll('*')].filter((e) => e.getBoundingClientRect().right > W + 2 && getComputedStyle(e).position !== 'fixed').sort((a, b) => b.getBoundingClientRect().width - a.getBoundingClientRect().width)[0];
   const s = w ? w.tagName.toLowerCase() + (w.id ? '#' + w.id : w.classList.length ? '.' + [...w.classList].slice(0, 2).join('.') : '') : 'body';
-  return [{ id: 'h-overflow-tablet', level: 'error', where: s, a: { w: document.documentElement.scrollWidth, vw: W } }]; }`;
+  return [{ id: 'h-overflow-tablet', level: 'warn', where: s, a: { w: document.documentElement.scrollWidth, vw: W } }]; }`;
 
 /** the interaction pass: press Tab, open popups and menus, press Esc (each guard against false positives is commented where it applies) */
 export async function interact(open: () => Promise<PageLike>): Promise<RawFinding[]> {
@@ -108,8 +108,9 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       await pg.keyboard.press("Tab");
       const f = await ev(pg, A.FOCUS_NOW);
       if (!f) { if (walk.length) break; continue; }
-      if (walk.length && f.sel === walk[0].sel) break;
-      if (walk.length >= 3 && walk.slice(-3).every((w) => w.sel === f.sel)) { add("key-trap", "error", f.sel); break; }
+      if (walk.length && f.id === walk[0].id) break;
+      // the same element three Tabs in a row: focus really is stuck (look-alike inputs have different ids)
+      if (walk.length >= 3 && walk.slice(-3).every((w) => w.id === f.id)) { add("key-trap", "error", f.sel); break; }
       walk.push(f);
       if (f.hidden) hidden.push(f.sel); else if (!f.visibleStyle) invisible.push(f.sel);
       if (f.covered && !f.inOverlay) covered.push(f.sel);
@@ -219,6 +220,11 @@ export async function collectPage(open: Opener, o: {
     try { mob = await ev(m, A.MOBILE); if (!clip.length) clip = await ev(m, A.CLIP); } finally { await m.close().catch(() => {}); }
     const t = await open(820, 1180);
     try { const tab: RawFinding[] = await ev(t, TABLET); if (!mob.some((f) => f.id === "h-overflow")) mob.push(...tab); } finally { await t.close().catch(() => {}); }
+    // WCAG 1.4.10 reflow is measured at 320 CSS px: a page can pass at 390 and still scroll sideways there
+    if (!mob.some((f) => f.id === "h-overflow")) {
+      const n = await open(320, 640, true);
+      try { const r: RawFinding[] = await ev(n, TABLET); mob.push(...r.map((f) => ({ ...f, id: "h-overflow", level: "error" as const }))); } finally { await n.close().catch(() => {}); }
+    }
   }
   const keys = o.noInteract ? [] : await interact(() => open(width, 900));
 
@@ -237,7 +243,9 @@ export async function collectPage(open: Opener, o: {
   };
   for (const f of probe) push(f, LOOK.has(f.id) ? "look" : "page");
   for (const f of typ.findings) push(f, "type");
-  for (const f of mob) push(f, "mobile");
+  // axe's target-size already reports the same element: one finding, not two
+  const axeTarget = (axr.violations as any[]).some((v) => v.id === "target-size");
+  for (const f of mob) if (!(axeTarget && f.id === "tap-target")) push(f, "mobile");
   for (const f of keys) push(f, "a11y");
   for (const f of biz) push(f, "business");
   for (const f of law) push(f, "law");

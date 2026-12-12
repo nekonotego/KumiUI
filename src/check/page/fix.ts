@@ -7,6 +7,7 @@
  */
 import { parse } from "parse5";
 import { createTwoFilesPatch } from "diff";
+import { fromRendered } from "../report";
 import * as F from "./fix-assets";
 import { bestLang, extend } from "../i18n";
 
@@ -74,18 +75,26 @@ class Edits {
   }
 }
 
-function guessLang(text: string) {
-  if (/[぀-ヿ]/.test(text)) return "ja";
-  if (/[一-鿿]/.test(text)) return "zh-CN";
-  if (/[가-힯]/.test(text)) return "ko";
-  return "en";
+/** the page's language from its visible text, or null when it is not clear (then a person sets lang) */
+function guessLang(text: string): string | null {
+  const letters = text.replace(/[^\p{L}]/gu, ""), n = letters.length;
+  if (n < 80) return null;
+  const share = (re: RegExp) => (letters.match(re) ?? []).length / n;
+  if (share(/[\u3040-\u30ff]/g) > 0.08) return "ja";
+  if (share(/\p{Script=Hangul}/gu) > 0.4) return "ko";
+  if (share(/\p{Script=Han}/gu) > 0.4) return "zh-CN";
+  if (share(/\p{Script=Cyrillic}/gu) > 0.6) return "ru";
+  if (share(/\p{Script=Arabic}/gu) > 0.6) return "ar";
+  if (share(/\p{Script=Latin}/gu) < 0.8) return null;
+  const words = text.toLowerCase().match(/\p{L}+/gu) ?? [];
+  if (words.length < 60) return null;
+  const SW: Record<string, string> = { en: "the and of to is in for with you your on are this that it be or from we our can", es: "el la los las de que y en para con por una es del su al como más pero sus", pt: "o os as de que e em para com não uma do da você seu sua no na mais por", fr: "le la les de des et en pour avec une est du vous votre que dans sur au pas", de: "der die das und ist mit für nicht ein eine sie zu den auf ihr wir sich auch im", it: "il la di che e per con una è del della non sono gli le un nel alla più", nl: "de het een en van is voor met niet op je zijn dat te ook bij aan wij" };
+  const sc = Object.entries(SW).map(([l, w]) => { const set = new Set(w.split(" ")); return [l, words.filter((x) => set.has(x)).length / words.length] as const; }).sort((a, b) => b[1] - a[1]);
+  return sc[0][1] >= 0.12 && sc[0][1] >= sc[1][1] * 1.8 ? sc[0][0] : null;
 }
-const count = (r: PageReport): Counts => {
-  const c = { error: r.a11y.length, warn: 0, note: 0 };
-  for (const f of r.findings) c[f.level as keyof Counts]++;
-  return c;
-};
-const FIXABLE = new Set(["h-overflow", "h-overflow-tablet", "img-dimensions", "struck-price", "click-only", "no-expanded", "focus-invisible", "long-lines", "long-lines-cjk"]);
+/** the same counting rule as the report (best-practice axe rules are notes there, so they are notes here) */
+const count = (r: PageReport): Counts => { const s = fromRendered(r as any, "page").summary; return { error: s.errors, warn: s.warns, note: s.notes }; };
+const FIXABLE = new Set(["h-overflow", "h-overflow-tablet", "img-dimensions", "struck-price", "click-only", "no-expanded", "focus-invisible"]);
 
 async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: string; done: string[]; before: PageReport }> {
   const before = await page.check(src);
@@ -105,11 +114,11 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
     return n;
   };
   const head = elements(html).find((e) => e.tagName === "head");
-  const pageText = src.replace(/<[^>]+>/g, " ");
-  const plang = (attr(html, "lang") || guessLang(pageText)).toLowerCase();
+  const pageText = src.replace(/<(script|style|nav|template|noscript)\b[\s\S]*?<\/\1>/gi, " ").replace(/<!--[\s\S]*?-->/g, " ").replace(/<[^>]+>/g, " ");
+  const plang = (attr(html, "lang") || guessLang(pageText) || "en").toLowerCase();
   const W = F.WORDS[bestLang(plang) ?? "en"];
 
-  if (attr(html, "lang") === undefined && html.sourceCodeLocation?.startTag) { const lg = guessLang(pageText); ed.attr(html, "lang", lg); note("lang", { v: lg }); }
+  if (attr(html, "lang") === undefined && html.sourceCodeLocation?.startTag) { const lg = guessLang(pageText); if (lg) { ed.attr(html, "lang", lg); note("lang", { v: lg }); } }
   if (by["no-viewport"] && head?.sourceCodeLocation?.startTag) { ed.insert(head.sourceCodeLocation.startTag.endOffset, '\n<meta name="viewport" content="width=device-width,initial-scale=1">'); note("viewport"); }
 
   // inputs whose only label is a placeholder
@@ -121,7 +130,10 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
       while (p) { if (p.tagName === "label") { wrapped = true; break; } p = p.parentNode; }
       const id = attr(n, "id");
       if (wrapped || attr(n, "aria-label") || attr(n, "aria-labelledby") || (id && labelFor.has(id))) continue;
-      if (ed.attr(n, "aria-label", attr(n, "placeholder")!)) nLab++;
+      // "MM/YY", "1234 5678…", "e.g. jane@gmail.com" are examples, not names; a person writes those labels
+      const ph = attr(n, "placeholder")!.trim();
+      if (/\d|@|\/|e\.\s?g\.|^eg\b|例|z\.\s?b\.|p\.\s?ej\.|ex\.|^[^\p{L}]*$/iu.test(ph)) continue;
+      if (ed.attr(n, "aria-label", ph)) nLab++;
     }
   }
   if (nLab) note("label", { n: nLab });
@@ -133,7 +145,11 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
       const t = textOf(n);
       if (t && !WORDISH.test(t) && [...t].length <= 3) {
         const key = F.SYMBOL.find(([chars]) => [...chars].some((ch) => t.includes(ch)))?.[1];
-        if (key && ed.attr(n, "aria-label", W[key])) nSym++;
+        // × on a filter chip removes the filter, + on a cart adds one more: the name depends on what is next to it.
+        // Only name the symbols that mean one thing, and × only inside a dialog.
+        let inDialog = false; for (let p = n.parentNode; p; p = p.parentNode) if (p.tagName === "dialog" || attr(p, "role") === "dialog" || attr(p, "aria-modal") === "true") inDialog = true;
+        const safe = key === "menu" || key === "search" || key === "prev" || key === "next" || (key === "close" && inDialog);
+        if (key && safe && ed.attr(n, "aria-label", W[key])) nSym++;
       }
     }
   }
@@ -149,14 +165,13 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
         const vis = textOf(n);
         if (norm(vis).length >= 2 && !norm(al).includes(norm(vis))) {
           const loc = n.sourceCodeLocation?.attrs?.["aria-label"];
-          if (loc) { ed.replace(loc.startOffset, loc.endOffset, `aria-label="${`${vis} (${al})`.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`); nNm++; }
+          if (loc) { ed.replace(loc.startOffset, loc.endOffset, `aria-label="${`${vis}, ${al}`.replace(/&/g, "&amp;").replace(/"/g, "&quot;")}"`); nNm++; }
         }
       }
     }
     if (nNm) note("name", { n: nNm });
   }
 
-  if (by["long-lines"] || by["long-lines-cjk"]) { css.push("p,li,dd,blockquote{max-width:" + (by["long-lines-cjk"] ? "40em" : "65ch") + "}"); note("measure"); }
   if (by["focus-invisible"] || by["no-focus-style"]) { css.push(F.FOCUS_CSS); note("focus"); }
   if (by["motion"]) { css.push(F.MOTION_CSS); note("motion"); }
 
@@ -199,7 +214,7 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
   let nKey = 0;
   for (const f of by["click-only"] ?? []) for (const e of f.fx?.els ?? []) {
     const n = find(e.path);
-    if (!n) continue;
+    if (!n || /^(h[1-6]|li|tr|td|th|img|ul|ol|table)$/.test(n.tagName ?? "")) continue;
     ed.attr(n, "tabindex", "0"); ed.attr(n, "role", /location|href|navigate|window\.open/.test(e.onclick ?? "") ? "link" : "button");
     ed.attr(n, "data-kumi-key", ""); nKey++; helper = true;
   }
@@ -217,7 +232,7 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
   if (by["h-overflow"]) wide.push(...((await page.scan(src, 390, 844, F.SCAN_WIDE)) ?? []));
   if (by["h-overflow-tablet"]) wide.push(...((await page.scan(src, 820, 1180, F.SCAN_WIDE)) ?? []));
   let nImg = 0;
-  for (const i of imgs) { const n = find(i.path); if (n && ed.attr(n, "width", String(i.w))) { ed.attr(n, "height", String(i.h)); nImg++; } }
+  for (const i of imgs) { const n = find(i.path); if (n && ed.attr(n, "width", String(i.w))) { ed.attr(n, "height", String(i.h)); ed.attr(n, "data-kumi-size", ""); nImg++; } }
   if (nImg) { css.push(F.IMG_CSS); note("img", { n: nImg }); }
   let nWide = 0, stack = false;
   const seenW = new Set<string>();
@@ -247,21 +262,28 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
   if (stack) css.push("@media (max-width:640px){.kumi-stack{grid-template-columns:minmax(0,1fr)!important}.kumi-stack>*{min-width:0}}");
   if (nWide) note("wide", { n: nWide });
 
-  // copyright year
+  // copyright year: the last notice in the page footer only; never licence comments in scripts or photo credits
   if (by["stale-year"]) {
-    const year = new Date().getFullYear(); let nY = 0;
-    for (const m of src.matchAll(/(©|&copy;|Copyright)(\s*)((?:\d{4}\s*[-–]\s*)?)(\d{4})/g)) {
-      if (+m[4] < year) { const s = m.index! + m[0].length - 4; ed.replace(s, s + 4, String(year)); nY++; }
+    const year = new Date().getFullYear();
+    const foot = [...walk(doc)].reverse().find((n) => n.tagName === "footer" || attr(n, "role") === "contentinfo");
+    const loc = foot?.sourceCodeLocation;
+    if (loc && loc.startOffset != null && loc.endOffset != null) {
+      const part = src.slice(loc.startOffset, loc.endOffset).replace(/<(script|style)\b[\s\S]*?<\/\1>|<!--[\s\S]*?-->/gi, (m) => " ".repeat(m.length));
+      const ms = [...part.matchAll(/(©|&copy;|Copyright)(\s*)((?:\d{4}\s*[-–]\s*)?)(\d{4})/g)];
+      const m = ms.at(-1);
+      if (m && +m[4] < year) { const at = loc.startOffset + m.index! + m[0].length - 4; ed.replace(at, at + 4, String(year)); note("year", { v: year }); }
     }
-    if (nY) note("year", { v: year });
   }
 
-  if (css.length) {
-    const style = '<style id="kumi-fix">\n/* added by `kumi check --fix` */\n' + css.join("\n") + "\n</style>\n";
+  const fresh = [...new Set(css)].filter((c) => !src.includes(c));
+  const own = /<style id="kumi-fix">[\s\S]*?(<\/style>)/i.exec(src);
+  if (fresh.length && own) ed.insert(own.index + own[0].length - own[1].length, fresh.join("\n") + "\n", 1);
+  else if (fresh.length) {
+    const style = '<style id="kumi-fix">\n/* added by `kumi check --fix` */\n' + fresh.join("\n") + "\n</style>\n";
     const hc = /<\/head\s*>/i.exec(src);
     ed.insert(hc ? hc.index : head?.sourceCodeLocation?.startTag?.endOffset ?? 0, style, 1);
   }
-  if (helper) { const bc = /<\/body\s*>/i.exec(src); ed.insert(bc ? bc.index : src.length, F.HELPER, 1); }
+  if (helper && !/<script id="kumi-fix">/i.test(src)) { const bc = /<\/body\s*>/i.exec(src); ed.insert(bc ? bc.index : src.length, F.HELPER, 1); }
   return { html: ed.apply(), done, before };
 }
 
@@ -275,7 +297,7 @@ export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Pr
   let after = done.length ? await page.check(html) : one.before;
   if (done.length && after.findings.some((f) => FIXABLE.has(f.id) || f.id.startsWith("dialog-"))) {
     const two = await fixOnce(html, page, L);
-    if (two.done.length) { html = two.html; done = [...done, ...two.done]; after = await page.check(html); }
+    if (two.done.length) { html = two.html; done = [...new Set([...done, ...two.done])]; after = await page.check(html); }
   }
   const P = F.NEEDS_PERSON[L], G = F.PERSON_GROUP;
   const DATA = new Set(["pct-sum", "negative-rate", "mixed-dates", "mixed-currency", "total-mismatch"]);

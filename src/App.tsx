@@ -245,6 +245,8 @@ export function App() {
             </div>
           </details>
         </nav>
+        {/* the page check is its own product: no page generator, palette or score around it */}
+        {view !== "gate" ? (<>
         <form
           className="tb-cmd"
           onSubmit={(e) => {
@@ -304,6 +306,7 @@ export function App() {
             {model ? (isDemo() ? "演示模型" : model.replace(/^.*?\//, "").slice(0, 18)) : "未连接模型"}
           </span>
         </div>
+        </>) : null}
       </header>
       {view === "page" ? (
         <div className="tb-sub">

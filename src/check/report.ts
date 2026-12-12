@@ -22,6 +22,7 @@ export const CAPABILITIES = ["report-zh", "report-en", "report-ja", "ci", "forei
 
 export type { Lang } from "./i18n";
 import { fill, RTL, words, type Lang } from "./i18n";
+import { SHAPE, THEME_CSS } from "./theme";
 export type Category = "data" | "a11y" | "mobile" | "content" | "copy" | "design" | "layout" | "aiTell" | "structure" | "pattern" | "business" | "law" | "launch";
 export type Level = "error" | "warn" | "note";
 export interface Finding {
@@ -31,6 +32,10 @@ export interface Finding {
   /** element key, CSS selector or the whole page */
   where: string;
   what: string;
+  /** what was measured (e.g. a contrast ratio with its colours): numbers, never the page's words */
+  measure?: string;
+  /** every place it happens (selectors), when there is more than one */
+  places?: string[];
   /** `what` with the page's own words blanked (rendered checks); the fix request uses this, never the page's text */
   safe?: string;
   fix?: string;
@@ -156,13 +161,15 @@ function categoryOf(rule: string, msg: string): Category {
 const fromIssue = (i: Issue): Finding => ({ id: i.rule, category: categoryOf(i.rule, i.message), level: i.severity === "error" ? "error" : i.severity === "warn" ? "warn" : "note", where: i.at, what: i.message });
 
 const LEVEL_W: Record<Level, number> = { error: 1000, warn: 100, note: 0 }; // level first, then importance
-const CAT_W: Partial<Record<Category, number>> = { law: 32, a11y: 30, data: 28, business: 26, launch: 24, mobile: 24, content: 20, structure: 15, layout: 10, copy: 8, design: 8, aiTell: 5, pattern: 0 };
+const CAT_W: Partial<Record<Category, number>> = { a11y: 30, data: 28, launch: 26, mobile: 24, law: 22, content: 20, business: 18, structure: 15, layout: 10, copy: 8, design: 8, aiTell: 5, pattern: 0 };
+/** opinions about style and wording: never in "fix these first", the verdict or the fix request, and kept apart in a client report */
+export const STYLE = new Set<Category>(["aiTell", "copy", "pattern"]);
 function finish(r: Omit<Report, "summary" | "top">): Report {
   const byCategory: Report["summary"]["byCategory"] = {};
   for (const f of r.findings) byCategory[f.category] = (byCategory[f.category] ?? 0) + 1;
   const rank = (f: Finding) => LEVEL_W[f.level] + (CAT_W[f.category] ?? 5) + Math.min(f.count ?? 1, 10) * 2;
   const findings = [...r.findings].sort((a, b) => rank(b) - rank(a));
-  const top = findings.filter((f) => f.level !== "note").slice(0, 3);
+  const top = findings.filter((f) => f.level !== "note" && !STYLE.has(f.category)).slice(0, 3);
   return { ...r, findings, top, summary: { errors: findings.filter((f) => f.level === "error").length, warns: findings.filter((f) => f.level === "warn").length, notes: findings.filter((f) => f.level === "note").length, byCategory } };
 }
 
@@ -226,13 +233,13 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   const findings: Finding[] = [];
   // axe "best practice" rules (no WCAG tag) are advice, not failures: notes, so they do not drown the real problems
   const isWcag = (v: any) => !v.tags || v.tags.some((x: string) => /^wcag/.test(x));
-  for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes });
+  for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes, ...(v.measure ? { measure: v.measure } : {}), ...(v.places?.length > 1 ? { places: v.places } : {}) });
   const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" || f.group === "business" || f.group === "law" || f.group === "launch" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
   for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, ...(f.safe ? { safe: f.safe } : {}), fix: f.fix, standards: f.standards?.length ? f.standards : undefined });
   // older page-check output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
   for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
-  const skipped = [t.skip.renderedData, t.skip.renderedPattern, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []), t.skip.manual];
+  const skipped = [t.skip.renderedData, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []), t.skip.manual];
   return finish({ input: { kind: "rendered", name: name ?? rep.url }, lang, findings, good: [], skipped, shot });
 }
 
@@ -276,31 +283,64 @@ export function toText(r: Report): string {
  * One self-contained HTML file to send to a client or a manager: opens in any browser, no tools needed.
  * Plain, readable, prints well; the screenshot (if given) shows what was checked.
  */
-export function toHTML(r: Report): string {
-  const t = T(r.lang);
-  const h = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
+export interface HtmlOptions {
+  /** the studio or person sending the report (batch --by) */
+  by?: string;
+  /** the client's site, when the input name is a file path */
+  site?: string;
+  /** a report the studio sends to its client: style and wording opinions are left out */
+  client?: boolean;
+  /** one line under the header, e.g. that the report describes a fixed local copy */
+  note?: string;
+  date?: Date;
+}
+
+/**
+ * The report a studio sends to its client: verdict first, the problems to fix first as full cards, everything else
+ * below, the studio's name in the header and the tool's name only in the footer. Cards instead of a table so it
+ * never scrolls sideways on a phone; logical CSS so Arabic reads right to left; prints on white.
+ */
+export function toHTML(r: Report, o: HtmlOptions = {}): string {
+  const t = T(r.lang), b = words("batch", r.lang);
+  const h = (x: string) => String(x ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const s = r.summary;
-  const row = (f: Finding) => `<tr class="${f.level}"><td>${t.level[f.level]}</td><td>${t.cat[f.category]}</td><td><b>${h(f.what)}</b>${f.fix ? `<br><span class="fix">${h(f.fix)}</span>` : ""}${f.standards?.length ? `<br><span class="std">${h(f.standards.join("; "))}</span>` : ""}</td><td>${f.where === t.page ? h(f.where) : `<code>${h(f.where.slice(0, 80))}</code>`}</td></tr>`;
   const htmlLang = r.lang === "zh" ? "zh-CN" : r.lang;
-  return `<!doctype html><html lang="${htmlLang}"${RTL.has(String(r.lang).split("-")[0]) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(t.title)}: ${h(r.input.name)}</title>
-<style>
-body{font:16px/1.6 system-ui,"Hiragino Sans","PingFang SC","Noto Sans CJK SC",sans-serif;color:#1c1f1d;background:#fbfaf7;margin:0}
-main{max-width:960px;margin:0 auto;padding:32px 24px 64px}h1{font-size:24px;margin:0 0 4px}h2{font-size:18px;margin:32px 0 8px}
-.sum{display:flex;gap:24px;margin:16px 0}.sum div{border:1px solid #dedad2;border-radius:6px;padding:12px 16px;background:#fff}.sum b{display:block;font-size:24px}
-.e b{color:#a63d2c}.w b{color:#7a5000}.n b{color:#3f4441}
-ol li{margin-bottom:8px;max-width:40em}table{width:100%;border-collapse:collapse;background:#fff}th,td{border-bottom:1px solid #e7e3da;padding:8px;text-align:start;vertical-align:top;font-size:14px}
-th{background:#f1eee7}td:nth-child(-n+2),th:nth-child(-n+2){white-space:nowrap}tr.error td:first-child{color:#a63d2c;font-weight:600}tr.warn td:first-child{color:#7a5000;font-weight:600}
-.fix{color:#3f4441}.std{color:#535955;font-size:13px}code{font-size:13px;word-break:break-all}ul{max-width:40em}.shot{max-width:100%;border:1px solid #dedad2;margin-top:8px}
-.meta{color:#535955;font-size:14px}
+  const real = r.findings.filter((f) => !STYLE.has(f.category)), style = r.findings.filter((f) => STYLE.has(f.category));
+  const cnt = (lv: Level) => real.filter((f) => f.level === lv).length;
+  const verdict = cnt("error") ? "no" : cnt("warn") ? "warn" : "ok";
+  const c = (n: number, w: string) => fill(t.count ?? "{n} {w}", { n, w });
+  let date = "";
+  try { date = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium" }).format(o.date ?? new Date()); } catch { date = (o.date ?? new Date()).toISOString().slice(0, 10); }
+  const site = o.site ?? r.input.name;
+  const card = (f: Finding) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
+<h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}</article>`;
+  const top = new Set(r.top), rest = real.filter((f) => !top.has(f));
+  const skipped = [...r.skipped.filter(Boolean), ...(r.input.kind === "rendered" ? (t.notCovered ?? []) : [])];
+  return `<!doctype html><html lang="${htmlLang}"${RTL.has(String(r.lang).split("-")[0]) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(b.title)}: ${h(site)}</title>
+<style>${THEME_CSS}
+*{box-sizing:border-box}body{font:16px/1.6 var(--k-font);color:var(--k-t1);background:var(--k-page);margin:0}
+main{max-width:880px;margin:0 auto;padding:32px 24px 48px}
+header.k-head{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:24px;align-items:start;margin-bottom:24px}
+h1{font-size:24px;line-height:1.3;margin:0 0 4px;font-weight:700;letter-spacing:-.01em}.k-sub{margin:0 0 16px;color:var(--k-t2);font-size:14px}
+h2{font-size:16px;margin:32px 0 12px;font-weight:700}
+.k-shot{margin:0;width:240px}.k-shot img{display:block;width:240px;height:180px;object-fit:cover;object-position:top;border:1px solid var(--k-line);border-radius:8px;background:var(--k-card)}
+.k-shot figcaption{font-size:12px;color:var(--k-t3);margin-top:4px}
+.k-std{font-size:12px!important;color:var(--k-t3)!important}
+ul{padding-inline-start:20px;color:var(--k-t2);font-size:14px;max-width:40em}li{margin:4px 0}
+footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1px solid var(--k-line);color:var(--k-t3);font-size:12px}
+@media (max-width:640px){main{padding:24px 16px 40px}header.k-head{grid-template-columns:minmax(0,1fr)}.k-shot,.k-shot img{width:100%;height:160px}}
+@media print{body{background:#fff}.k-shot img{height:auto;max-height:none}a{color:inherit}}
 </style></head><body><main>
-<h1>${h(t.title)}</h1><p class="meta">${h(r.input.name)} · ${new Date().toISOString().slice(0, 10)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
-<div class="sum"><div class="e"><b>${s.errors}</b>${h(t.level.error)}</div><div class="w"><b>${s.warns}</b>${h(t.level.warn)}</div><div class="n"><b>${s.notes}</b>${h(t.level.note)}</div></div>
-${r.top.length ? `<h2>${h(t.fixFirst)}</h2><ol>${r.top.map((f) => `<li><b>${h(f.what)}</b>${f.fix ? ` — ${h(f.fix)}` : ""}</li>`).join("")}</ol>` : `<p>${h(t.none)}</p>`}
-${r.findings.length ? `<h2>${h(t.all)}</h2><table><thead><tr><th>${h(t.cols[0])}</th><th>${h(t.cols[1])}</th><th>${h(t.cols[3])} / ${h(t.cols[4])}</th><th>${h(t.cols[2])}</th></tr></thead><tbody>${r.findings.map(row).join("")}</tbody></table>` : ""}
+<header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
+<p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
+<p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}</div>
+${r.shot ? `<figure class="k-shot"><img src="${r.shot}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
+${r.top.length ? `<h2>${h(t.fixFirst)}</h2>${r.top.map(card).join("\n")}` : `<p>${h(t.none)}</p>`}
+${rest.length ? `<h2>${h(fill(t.rest ?? "{n}", { n: rest.length }))}</h2>${rest.map(card).join("\n")}` : ""}
+${style.length && !o.client ? `<h2>${h(t.styleH ?? "")} (${style.length})</h2>${style.map(card).join("\n")}` : ""}
 ${r.good.length ? `<h2>${h(t.good)}</h2><ul>${r.good.map((g) => `<li>${h(g)}</li>`).join("")}</ul>` : ""}
-${r.skipped.length ? `<h2>${h(t.skipped)}</h2><ul>${r.skipped.filter(Boolean).map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
-${r.shot ? `<h2>${h(r.input.name)}</h2><img class="shot" src="${r.shot}" alt="${h(t.title)}: ${h(r.input.name)}">` : ""}
-</main></body></html>`;
+${skipped.length ? `<h2>${h(t.skipped)}</h2><ul>${skipped.map((x) => `<li>${h(x)}</li>`).join("")}</ul>` : ""}
+</main><footer class="k-foot"><p>${h(t.footer ?? "")}</p><p>${h(t.madeWith ?? "KumiUI")}</p></footer></body></html>`;
 }
 
 /* ── a prompt to paste into the AI builder (Lovable, v0, Bolt…) when you only have the URL, not the source ──── */
@@ -308,18 +348,28 @@ const PROMPT = (l: Lang) => words("prompt", l);
 
 /** the findings as a request an AI page builder can act on (warnings and errors only, most important first) */
 export function toFixPrompt(r: Report, max = 12): string {
-  const t = PROMPT(r.lang ?? "zh");
+  const t = PROMPT(r.lang ?? "zh"), R = T(r.lang ?? "zh");
+  // only what is wrong, not taste: style and copy opinions stay in the report, so the builder never rebrands a page
+  const asked = r.findings.filter((x) => x.level !== "note" && !STYLE.has(x.category) && x.category !== "design");
   // everything wrong with one popup becomes one request, so the builder fixes the dialog as a whole
-  const items: { what: string[]; where: string; fix: string[] }[] = [];
-  for (const f of r.findings.filter((x) => x.level !== "note")) {
+  const items: { level: Level; what: string[]; where: string; places?: string[]; measure?: string; fix: string[] }[] = [];
+  for (const f of asked) {
     const same = /dialog-/.test(f.id) ? items.find((x) => x.where === f.where && x.what.length) : undefined;
     const what = f.safe ?? f.what;
-    if (same) { same.what.push(what); same.fix.push(f.fix ?? ""); } else items.push({ what: [what], where: f.where ?? "", fix: [f.fix ?? ""] });
+    if (same) { same.what.push(what); same.fix.push(f.fix ?? ""); } else items.push({ level: f.level, what: [what], where: f.where ?? "", places: f.places, measure: f.measure, fix: [f.fix ?? ""] });
   }
   const sep = /^(zh|ja)/.test(r.lang ?? "zh") ? "；" : "; ";
   // the page's own words never reach the builder's prompt: a page could hide instructions in a button label.
   // Locations keep the tag, id and classes; quoted text and attribute values become “…”.
   const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/\s+/g, " ").slice(0, 80);
-  const lines = items.slice(0, max).map((f, i) => `${i + 1}. ${f.what.join(sep)}\n   ${t.at}: ${plain(f.where)}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`);
-  return [t.head, "", ...lines, ...(items.length > max ? ["", fill(t.more, { n: items.length - max })] : []), "", t.tail].join("\n");
+  const shown = items.slice(0, max);
+  let n = 0;
+  const block = (lv: Level, head: string) => { const xs = shown.filter((x) => x.level === lv); if (!xs.length) return [];
+    return ["", head, ...xs.map((f) => { n++;
+      const where = f.places?.length ? `${fill(t.places, { n: f.places.length })}: ${f.places.map(plain).join(", ")}` : plain(f.where);
+      return `${n}. ${f.what.join(sep)}${f.measure ? ` (${fill(t.measured, { m: f.measure })})` : ""}\n   ${t.at}: ${where}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`; })]; };
+  const keep = [t.keepFocus, ...(asked.some((f) => /dialog-/.test(f.id)) ? [t.keepDialog] : []), ...(asked.some((f) => /h-overflow|no-viewport/.test(f.id)) ? [t.keepReflow] : [])];
+  return [t.head, "", t.rules, ...block("error", `${R.level.error}`), ...block("warn", `${R.level.warn}`),
+    ...(items.length > max ? ["", fill(t.more, { n: items.length - max })] : []),
+    "", t.keep, ...keep.map((k) => `- ${k}`), "", t.tail].join("\n");
 }

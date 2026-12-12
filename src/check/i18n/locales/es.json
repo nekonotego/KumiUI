@@ -23,7 +23,7 @@
    "Norma"
   ],
   "page": "toda la página",
-  "title": "Revisión KumiUI",
+  "title": "Revisión de KumiUI",
   "cat": {
    "data": "Datos",
    "a11y": "Accesibilidad",
@@ -31,7 +31,7 @@
    "content": "Contenido de relleno",
    "copy": "Textos",
    "design": "Tipografía",
-   "layout": "Diseño",
+   "layout": "Maquetación",
    "aiTell": "Aspecto de IA",
    "structure": "Estructura",
    "pattern": "Patrón de buena página",
@@ -40,9 +40,9 @@
    "launch": "Listo para publicar"
   },
   "skip": {
-   "foreign": "Reglas de estructura y diseño: la página usa {n} componentes fuera de nuestro catálogo ({l}); solo se aplicaron las revisiones generales de texto, datos y atributos de accesibilidad",
+   "foreign": "Reglas de estructura y maquetación: la página usa {n} componentes fuera de nuestro catálogo ({l}); solo se aplicaron las revisiones generales de texto, datos y atributos de accesibilidad",
    "noData": "Datos: la página no incluye datos (state.data), así que no se pudieron verificar las cifras",
-   "noKind": "Patrones de buena página: no se pudo saber el tipo de página (lista, informe semanal, panel, página de inicio, pasos)",
+   "noKind": "Patrones de buena página: no se pudo saber el tipo de página (lista, informe semanal, panel, landing page, pasos)",
    "render": "Revisiones tras renderizar (contraste, tamaños de letra, ancho de móvil): renderiza la página y usa la revisión por URL",
    "a2ui": "{n} componentes A2UI no se pudieron convertir: {l}",
    "renderedData": "Definición de los datos: una página renderizada no muestra de dónde salen las cifras; solo se revisaron las cifras visibles (totales, porcentajes, fechas, monedas)",
@@ -54,14 +54,44 @@
   },
   "patternMiss": "Las buenas páginas suelen hacer esto y esta todavía no: {s}",
   "patternRef": "Referencia: {s}",
-  "count": "{w}: {n}"
+  "count": "{w}: {n}",
+  "verdict": {
+   "no": "Hay problemas que corregir antes de publicar",
+   "warn": "Las revisiones automáticas no encontraron nada que bloquee la publicación; hay cosas que mejorar",
+   "ok": "Las revisiones automáticas no encontraron problemas"
+  },
+  "preparedFor": "Página revisada: {site}",
+  "preparedBy": "por {by}",
+  "rest": "Todo lo demás ({n})",
+  "footer": "Revisión automática previa a la publicación. Encuentra muchos problemas comunes, pero no todos, y no es un certificado de cumplimiento de WCAG ni de la ley.",
+  "madeWith": "Hecho con KumiUI",
+  "shot": "La página revisada",
+  "fixedCopy": "Este informe describe la copia corregida que tienes en tu ordenador, no el sitio publicado.",
+  "styleH": "Notas de estilo (opiniones, no errores)",
+  "notCovered": [
+   "Escuchar la página con un lector de pantalla y probarla con usuarios reales",
+   "Otras páginas del sitio y otros estados (con sesión iniciada, carrito, estados vacíos y de error)",
+   "Texto ampliado al 200 % y espaciado de texto personalizado",
+   "Mensajes de error de los formularios y envío de formularios",
+   "Subtítulos de vídeo y audio",
+   "Si el texto alternativo y el texto de los enlaces son correctos"
+  ]
  },
  "prompt": {
-  "head": "Corrige esta página. Cambia solo los problemas de la lista y deja el resto del diseño, los textos y el funcionamiento como están:",
+  "head": "Corrige los problemas de abajo en esta página.",
   "at": "Dónde",
   "how": "Corrección",
-  "tail": "Al terminar, comprueba: con Tab se llega a todos los controles y siempre se ve dónde está el foco; al abrir una ventana emergente el foco entra en ella y Esc la cierra; a ancho de móvil (390px) la página no se desplaza hacia los lados.",
-  "more": "Hay además {n} problemas menores; corrige primero estos y vuelve a revisar."
+  "tail": "Al terminar, responde con una línea por punto: corregido, o saltado y por qué. Después vuelve a revisar la página.",
+  "more": "Hay {n} problemas más que no aparecen aquí; vuelve a revisar la página cuando estos estén corregidos.",
+  "rules": "Reglas:\n- Cambia solo lo que necesita cada punto; deja la maquetación, los colores, las fuentes, los textos y el funcionamiento como están.\n- No inventes contenido (precios, horarios, direcciones, testimonios, cifras). Si un punto necesita datos que no tienes, deja un comentario TODO y enuméralo al final.\n- Si un punto no coincide con el código (por ejemplo, una «ventana emergente» que en realidad es una barra lateral), sáltalo y di por qué.\n- No añadas bibliotecas nuevas.",
+  "must": "Hay que corregir",
+  "should": "Conviene corregir",
+  "measured": "Medido: {m}",
+  "places": "{n} lugares",
+  "keep": "Esto tiene que seguir funcionando:",
+  "keepFocus": "Con Tab se llega a todos los controles y el indicador de foco siempre se ve.",
+  "keepDialog": "Una ventana emergente toma el foco, lo mantiene dentro, se cierra con Esc y devuelve el foco a su botón.",
+  "keepReflow": "A 320px de ancho nada se desplaza hacia los lados."
  },
  "panel": {
   "title": "Revisión de página KumiUI",
@@ -105,7 +135,7 @@
   "add": "Añadir",
   "more": "Más",
   "search": "Buscar",
-  "remove": "Quitar"
+  "remove": "Disminuir"
  },
  "done": {
   "name": "{n} botones tienen ahora un nombre que empieza por su texto visible",
@@ -131,7 +161,7 @@
   "fake-person": "Usa un cliente real o quítalo",
   "fake-logos": "Usa clientes reales o quítalos",
   "dead-link": "Necesita la dirección real",
-  "tap-target": "Agrandar las zonas táctiles cambia el diseño; hay que ajustarlo a ojo",
+  "tap-target": "Agrandar las zonas táctiles cambia la maquetación; hay que ajustarla a ojo",
   "contrast-review": "Una persona tiene que mirar el contraste",
   "link-name": "El nombre del enlace debe decir adónde lleva; lo tiene que escribir una persona",
   "button-name": "El nombre del botón debe decir qué hace; lo tiene que escribir una persona",
@@ -139,7 +169,7 @@
   "copy": "Los textos necesitan hechos concretos; los tiene que reescribir una persona",
   "look": "Es una decisión de diseño; decide una persona",
   "structure": "Primero decide las partes principales de la página y después añade regiones y niveles de encabezado",
-  "type": "Los tamaños de letra afectan a todo el diseño; hay que ajustarlos a ojo",
+  "type": "Los tamaños de letra afectan a toda la maquetación; hay que ajustarlos a ojo",
   "meaning": "Di con palabras qué significa el color (p. ej. «Enviado», «Contraseña demasiado corta»)",
   "business": "Horario, dirección, precios y lo que exige la ley son datos que solo conoce el negocio; los tiene que poner una persona"
  },
@@ -177,7 +207,7 @@
   "link-name": "Dale al enlace texto o un aria-label",
   "html-has-lang": "Indica el idioma de la página: <html lang=\"es\"> (en, pt-BR …)",
   "scrollable-region-focusable": "Dale a la zona desplazable tabindex=\"0\", role=\"region\" y un aria-label",
-  "target-size": "Haz la zona táctil de 24×24px como mínimo",
+  "target-size": "Haz la zona táctil de 24×24px como mínimo, o deja espacio suficiente para que un círculo de 24px centrado en ella no toque ningún otro objetivo",
   "bypass": "Añade un enlace «saltar al contenido principal» o marca el contenido con <main>",
   "region": "Pon el contenido dentro de regiones como header, main y footer",
   "heading-order": "No te saltes niveles de encabezado (h2 → h3, no h2 → h4)",
@@ -393,7 +423,7 @@
   ],
   "placeholder-label": [
    "El campo solo tiene el texto de ejemplo «{v}» como etiqueta",
-   "Añade un <label for> o aria-label; el texto de ejemplo desaparece al escribir"
+   "Añade un <label for> visible encima del campo; deja el texto de ejemplo solo como muestra"
   ],
   "ambiguous-number": [
    "La cifra grande «{v}» lleva signo más: ¿total o variación?",
@@ -416,12 +446,12 @@
    "Mantén el contorno o dibuja un estilo :focus-visible claro"
   ],
   "motion": [
-   "{n} animaciones infinitas ignoran la preferencia de «reducir movimiento»",
-   "Añade @media (prefers-reduced-motion: reduce) para pararlas, o haz que se detengan a los pocos segundos"
+   "{n} animaciones se mueven sin parar y no hay forma de pausarlas",
+   "Añade un botón de pausa o haz que se detengan en 5 segundos como máximo, y detenlas también con @media (prefers-reduced-motion: reduce)"
   ],
   "chart-text": [
    "El gráfico no tiene alternativa textual; quien usa lector de pantalla no recibe los datos",
-   "Pon en el svg role=\"img\" y un aria-label, o añade debajo una frase con la conclusión o una tabla de datos"
+   "Pon en el svg role=\"img\" y un aria-label con las cifras clave, o añade debajo una frase con la conclusión o una tabla de datos (role=\"img\" oculta los puntos interactivos)"
   ],
   "img-dimensions": [
    "{n} imágenes no tienen ancho y alto; la página salta mientras carga",
@@ -433,7 +463,7 @@
   ],
   "h-overflow": [
    "La página se desplaza hacia los lados en el móvil (contenido {w}px, pantalla {vw}px)",
-   "Da al elemento más ancho max-width: 100%; a las imágenes width: 100%; height: auto"
+   "Busca el elemento más ancho y dale max-width: 100%; dentro de una columna grid o flex, da a esa columna min-width: 0; haz que las direcciones largas se partan con overflow-wrap: anywhere; mete las tablas anchas y el código en una caja con overflow-x: auto"
   ],
   "tap-target": [
    "{n} zonas táctiles son demasiado pequeñas en el móvil (menos de 24px)",
@@ -453,7 +483,7 @@
   ],
   "body-small": [
    "El texto principal mide {px}px",
-   "14px en herramientas y 16px en sitios web y textos largos se leen mejor"
+   "Se lee mejor a 14px en herramientas y a 16px en sitios web y textos largos"
   ],
   "tiny-text": [
    "El {pct} % del texto mide menos de 12px",
@@ -465,7 +495,7 @@
   ],
   "long-lines-cjk": [
    "Las líneas de los párrafos llegan a unos {n} caracteres",
-   "Mantén las líneas en chino, japonés o coreano por debajo de 40 caracteres (48 como máximo): max-width: 40em"
+   "Mantén las líneas en chino, japonés o coreano en 40 caracteres como máximo (48 en casos puntuales): max-width: 40em"
   ],
   "long-lines": [
    "Las líneas de los párrafos llegan a unos {n} caracteres",
@@ -473,19 +503,19 @@
   ],
   "tight-leading": [
    "{n} párrafos tienen un interlineado menor de 1,4",
-   "Usa 1,5–1,7 para el texto principal (alrededor de 1,7 en chino, japonés y coreano)"
+   "Usa line-height: 1.5–1.7 para el texto principal (alrededor de line-height: 1.7 en chino, japonés y coreano)"
   ],
   "many-text-colors": [
    "Se usan {n} colores de texto",
    "Tres colores de texto por fondo (principal, secundario, atenuado) más un acento"
   ],
   "contrast-review": [
-   "{n} textos están sobre una imagen o una capa translúcida; el contraste no se puede calcular automáticamente",
-   "Comprueba a ojo que sea al menos 4,5:1; lo más seguro es poner un fondo liso detrás del texto"
+   "No se pudo medir automáticamente el contraste de {n} elementos (texto sobre una imagen o un degradado, o símbolos en lugar de texto)",
+   "Revísalos a ojo: el texto necesita al menos 4,5:1; los símbolos como ● o + necesitan 3:1 si transmiten significado"
   ],
   "click-only": [
    "{n} elementos parecen clicables (cursor de mano) pero no se llega a ellos con el teclado",
-   "Usa <button> o <a href>; si tiene que ser un div, añade tabindex=\"0\", role=\"button\" y manejo de Intro/Espacio"
+   "Si lleva a otro sitio, conviértelo en <a href>; si hace algo, en <button>. Si tiene que seguir siendo un div, añade tabindex=\"0\", el rol correspondiente y manejo de Intro (y de Espacio en los botones)"
   ],
   "mouse-only": [
    "El botón se abre con el ratón pero no con Intro",
@@ -505,7 +535,7 @@
   ],
   "dialog-role": [
    "La ventana emergente no tiene rol dialog; el lector de pantalla no sabe que se abrió un diálogo",
-   "Usa <dialog> abierto con showModal(), o añade role=\"dialog\" aria-modal=\"true\""
+   "Si bloquea la página, usa <dialog> abierto con showModal(). Si la página de detrás sigue siendo usable, usa role=\"dialog\" sin aria-modal (o el atributo popover) y no le pases el foco al cargar la página"
   ],
   "dialog-name": [
    "El diálogo no tiene nombre",

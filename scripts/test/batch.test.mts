@@ -33,8 +33,8 @@ try {
   ok(/cafe-bad\.html,ok,[1-9]/.test(csv[1]) && /cafe-good\.html,ok,0,0,/.test(csv[2]), "bad page has errors, good page has none");
   ok(/missing\.html,failed: HTTP 404/.test(csv[3]), "a 404 is reported as failed, not checked");
   const rep = readFileSync(join(dir, "a", "01-localhost.html"), "utf8");
-  ok(/Prepared by: <b>Acme Web Studio<\/b>/.test(rep) && /<h1>Site check<\/h1>/.test(rep) && !/<h1>KumiUI/.test(rep), "client report: studio name, neutral heading");
-  ok(/not a legal compliance certificate/.test(rep), "client report states its limits");
+  ok(/by Acme Web Studio/.test(rep) && /<h1>Site check: localhost<\/h1>/.test(rep) && !/<h1>KumiUI/.test(rep) && !/Style notes/.test(rep), "client report: studio name, neutral heading");
+  ok(/not a WCAG or ADA compliance certificate/.test(rep), "client report states its limits");
   ok(existsSync(join(dir, "a", "index.html")), "index.html written");
   const b = await run("b", []);
   ok(b.status === 2 && /0\/3 checked/.test(b.stdout), "without --allow-local, local addresses are refused");
