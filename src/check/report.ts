@@ -335,7 +335,7 @@ export function toHTML(r: Report): string {
   const t = T[r.lang];
   const h = (x: string) => x.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
   const s = r.summary;
-  const row = (f: Finding) => `<tr class="${f.level}"><td>${t.level[f.level]}</td><td>${t.cat[f.category]}</td><td><b>${h(f.what)}</b>${f.fix ? `<br><span class="fix">${h(f.fix)}</span>` : ""}${f.standards?.length ? `<br><span class="std">${h(f.standards.join("; "))}</span>` : ""}</td><td><code>${h(f.where.slice(0, 80))}</code></td></tr>`;
+  const row = (f: Finding) => `<tr class="${f.level}"><td>${t.level[f.level]}</td><td>${t.cat[f.category]}</td><td><b>${h(f.what)}</b>${f.fix ? `<br><span class="fix">${h(f.fix)}</span>` : ""}${f.standards?.length ? `<br><span class="std">${h(f.standards.join("; "))}</span>` : ""}</td><td>${f.where === t.page ? h(f.where) : `<code>${h(f.where.slice(0, 80))}</code>`}</td></tr>`;
   const htmlLang = r.lang === "zh" ? "zh-CN" : r.lang;
   return `<!doctype html><html lang="${htmlLang}"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(t.title)}: ${h(r.input.name)}</title>
 <style>

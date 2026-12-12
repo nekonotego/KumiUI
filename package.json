@@ -43,7 +43,9 @@
     "test:states": "tsx scripts/adv/states.ts",
     "test:gate": "tsx scripts/test/gate.test.mts",
     "build:cli": "node scripts/cli/build.mjs",
-    "test:bookmarklet": "tsx scripts/test/bookmarklet.test.mts"
+    "test:bookmarklet": "tsx scripts/test/bookmarklet.test.mts",
+    "batch": "tsx scripts/kumi-batch.ts",
+    "test:batch": "tsx scripts/test/batch.test.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

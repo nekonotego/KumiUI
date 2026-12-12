@@ -91,7 +91,9 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       } else if (publicOnly) {
         await pg.route("**/*", async (r: Route) => ((await isPublic(r.request().url())) ? r.continue() : r.abort()));
       }
-      await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
+      const resp = await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
+      // an error page (404, 500…) is not the page that was asked for: checking it would report the error page's problems
+      if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new Error(`HTTP ${resp.status()}: ${url}`); }
       await pg.waitForTimeout(1500);
       const close = pg.close.bind(pg);
       return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;

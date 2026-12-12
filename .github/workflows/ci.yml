@@ -42,3 +42,5 @@ jobs:
         run: npm run test:gate
       - name: bookmarklet (in-page check, no install)
         run: npm run build:cli && npm run test:bookmarklet
+      - name: batch check (pilot tool)
+        run: npm run test:batch

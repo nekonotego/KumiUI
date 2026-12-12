@@ -118,7 +118,7 @@ export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]
     "biz-address-only-map": ["The address is only inside a map, not written out", "Write the address as text. Embedded maps often fail to load on phones and cannot be copied into navigation"],
     "biz-phone-not-link": ["The phone number cannot be tapped", "Make it a link (<a href=\"tel:…\">) so a phone can call it in one tap"],
     "biz-no-phone": ["No phone or other way to get in touch", "Give the number if you take calls; otherwise say how to reach you (booking form, chat, email)"],
-    "biz-menu-no-price": ["A menu or services are listed without prices", "Give prices, or “on request”, “from ¥3,000”. People who cannot see a price often leave"],
+    "biz-menu-no-price": ["A menu or services are listed without prices", "Give prices, or “on request” or “from $30”. People who cannot see a price often leave"],
     "biz-no-structured": ["No business details for search and maps (structured data)", "Add LocalBusiness JSON-LD with name, address, phone and hours so Google Search and Maps can show them"],
     "biz-ld-no-hours": ["Structured data has no opening hours", "Add openingHoursSpecification to the LocalBusiness so search results can show “Open now”"],
   },
