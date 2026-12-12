@@ -1,0 +1,55 @@
+/**
+ * The no-install route: cli/kumi-check.js (npm run build:cli) loaded into a page, as the bookmark does.
+ * Same findings as the CLI on the shop and clinic pages, nothing on the right page, phone width checked,
+ * the panel shows up, and it runs on a page whose CSP forbids eval.
+ * Needs Chrome; builds the file first if missing.
+ */
+import { chromium } from "playwright-core";
+import { createServer } from "node:http";
+import { existsSync, readFileSync } from "node:fs";
+import { execFileSync } from "node:child_process";
+import { join, normalize } from "node:path";
+import { findChrome } from "../../src/check/page/node";
+
+if (!existsSync("cli/kumi-check.js")) execFileSync("npm", ["run", "-s", "build:cli"], { stdio: "inherit" });
+let fails = 0;
+const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
+
+// a tiny server for examples/, with an optional strict CSP (no eval) to prove the probes need none
+const srv = createServer((req, res) => {
+  const u = new URL(req.url ?? "/", "http://x");
+  const f = normalize(join("examples", decodeURIComponent(u.pathname)));
+  if (!f.startsWith("examples") || !existsSync(f)) { res.writeHead(404).end(); return; }
+  const h: Record<string, string> = { "content-type": "text/html; charset=utf-8" };
+  if (u.searchParams.has("strict")) h["content-security-policy"] = "script-src 'self' 'unsafe-inline' http://localhost:*";
+  res.writeHead(200, h).end(readFileSync(f));
+});
+await new Promise<void>((r) => srv.listen(4191, r));
+const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
+const run = async (path: string, locale = "zh-CN") => {
+  const ctx = await b.newContext({ locale, viewport: { width: 1280, height: 860 } });
+  const p = await ctx.newPage();
+  const errs: string[] = [];
+  p.on("pageerror", (e) => errs.push(String(e)));
+  await p.goto(`http://localhost:4191/${path}`);
+  await p.addScriptTag({ path: "cli/kumi-check.js" });
+  await p.waitForFunction(() => (window as any).__kumiLastReport, null, { timeout: 90000 });
+  const r = await p.evaluate(() => (window as any).__kumiLastReport);
+  const panel = await p.evaluate(() => !!document.querySelector("kumi-check-ui"));
+  await ctx.close();
+  return { ...r, errs, panel };
+};
+try {
+  const cafe = await run("business/cafe-bad.html", "ja-JP");
+  for (const id of ["business:biz-hours-unreadable", "business:biz-address-only-map", "business:biz-phone-not-link", "business:biz-menu-no-price"]) ok(cafe.ids.includes(id), `咖啡店：查出 ${id}`);
+  ok(cafe.panel && !cafe.errs.length, "面板出现，页面没有报错");
+  ok(!cafe.skipped.some((s: string) => /手机|スマホ|phone/i.test(s)), "手机宽度也查了");
+  const clinic = await run("business/clinic-bad.html");
+  ok(["law:jp-tax-excluded", "law:jp-med-superlative", "law:jp-med-guarantee", "law:jp-med-testimonial"].every((i) => clinic.ids.includes(i)), "诊所：法规问题都查出");
+  const good = await run("business/cafe-good.html", "en-US");
+  ok(good.summary.errors === 0 && good.summary.warns === 0, `做对了的页面：0 错误 0 警告（${good.summary.errors}/${good.summary.warns}）`);
+  const strict = await run("business/cafe-bad.html?strict", "zh-CN");
+  ok(strict.ids.includes("business:biz-hours-unreadable") && !strict.errs.length, "不允许 eval 的页面：照样能查");
+} finally { await b.close(); srv.close(); }
+if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }
+console.log("\n✓ bookmarklet");

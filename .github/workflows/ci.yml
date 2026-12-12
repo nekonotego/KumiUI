@@ -40,3 +40,5 @@ jobs:
           npm run test:states -- --out /tmp/states.json
       - name: agent gate hook (Claude Code plugin)
         run: npm run test:gate
+      - name: bookmarklet (in-page check, no install)
+        run: npm run build:cli && npm run test:bookmarklet

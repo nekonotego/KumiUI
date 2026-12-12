@@ -21,8 +21,29 @@ await build({
     b.onLoad({ filter: /.*/, namespace: "no-pro" }, () => ({ contents: "export {};", loader: "js" }));
   } }],
 });
+// ── the in-page check (bookmarklet): one browser file, axe bundled, probes precompiled (no eval on the page) ──
+await build({ entryPoints: ["src/check/page/assets.ts"], outfile: "cli/.assets.tmp.mjs", bundle: true, platform: "node", format: "esm", logLevel: "warning" });
+const A = await import(new URL("../../cli/.assets.tmp.mjs", import.meta.url).href);
+rmSync("cli/.assets.tmp.mjs");
+const probes = Object.values(A).filter((v) => typeof v === "string" && /^\s*(\(|async\s*\()/.test(v));
+const probeModule = `export const FNS = [\n${probes.map((src) => `  [${JSON.stringify(src)}, ${src}]`).join(",\n")}\n];\n`;
+await build({
+  entryPoints: ["src/check/page/bookmarklet.ts"],
+  outfile: "cli/kumi-check.js",
+  bundle: true, platform: "browser", format: "iife", target: ["chrome110", "safari16", "firefox115"],
+  minify: true, legalComments: "none", logLevel: "warning",
+  define: { "process.env.NODE_ENV": '"production"' },
+  plugins: [{ name: "kumi-probes", setup(b) {
+    b.onResolve({ filter: /^kumi-probes$/ }, () => ({ path: "kumi-probes", namespace: "kumi-probes" }));
+    b.onLoad({ filter: /.*/, namespace: "kumi-probes" }, () => ({ contents: probeModule, loader: "js" }));
+    // node-only modules the shared checker never reaches in the browser
+    b.onResolve({ filter: /^node:/ }, (a) => ({ path: a.path, namespace: "empty" }));
+    b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export default {};", loader: "js" }));
+  } }],
+});
+
 // last line of defence: refuse to finish if anything from the paid pack slipped in
-const out = readFileSync("cli/kumiui.mjs", "utf8");
+const out = readFileSync("cli/kumiui.mjs", "utf8") + readFileSync("cli/kumi-check.js", "utf8");
 for (const mark of ["packs/pro", "registerPack({\n  id: \"pro\"", "KUMI_PRO_KEY", "ProMark"]) {
   if (out.includes(mark)) { rmSync("cli", { recursive: true, force: true }); throw new Error(`CLI bundle contains private code (${mark}); not built`); }
 }
@@ -34,5 +55,5 @@ writeFileSync("cli/package.json", JSON.stringify({
   dependencies: { "playwright-core": dep("playwright-core"), "axe-core": dep("axe-core") },
 }, null, 2) + "\n");
 copyFileSync("LICENSE", "cli/LICENSE");
-writeFileSync("cli/README.md", `# kumiui (CLI)\n\nBuilt from https://github.com/nekonotego/KumiUI — do not edit here.\n\n\`\`\`bash\nnpx -y github:nekonotego/KumiUI#cli check page.html --prompt\nnpx -y github:nekonotego/KumiUI#cli mcp\n\`\`\`\n\nSee docs/给AI-agent用.md in the main repo.\n`);
-console.log("cli/ built", version);
+writeFileSync("cli/README.md", `# kumiui (CLI + bookmarklet)\n\nBuilt from https://github.com/nekonotego/KumiUI — do not edit here.\n\n\`\`\`bash\nnpx -y github:nekonotego/KumiUI#cli check page.html --prompt\nnpx -y github:nekonotego/KumiUI#cli mcp\n\`\`\`\n\nSee docs/给AI-agent用.md in the main repo.\n`);
+console.log("cli/ built", version, `bookmarklet ${(readFileSync("cli/kumi-check.js").length / 1024).toFixed(0)} KB, ${probes.length} probes`);
