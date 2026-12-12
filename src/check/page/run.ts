@@ -7,9 +7,14 @@
 import * as A from "./assets";
 import { BIZ_MSG, businessFindings, lawFindings, type Facts } from "./industry";
 
-for (const l of ["zh", "en", "ja"] as const) A.MSG[l] = { ...BIZ_MSG[l], ...(A.MSG[l] ?? {}) };
+import { extend } from "../i18n";
 
-export type Lang = "zh" | "en" | "ja";
+for (const l of ["zh", "en", "ja"] as const) A.MSG[l] = { ...BIZ_MSG[l], ...(A.MSG[l] ?? {}) };
+// other languages: one JSON each in src/check/i18n/locales, English under every missing key
+extend(A.MSG, "msg"); extend(A.AXE_NAME, "axeName"); extend(A.AXE_FIX, "axeFix");
+
+export type { Lang } from "../i18n";
+import type { Lang } from "../i18n";
 
 /** the part of a Playwright Page we use (playwright-core and @cloudflare/playwright both satisfy it) */
 export interface PageLike {
@@ -48,6 +53,12 @@ export function standards(scs: string[], levelHint?: string): string[] {
     if (!A.WCAG21.has(sc) && !A.WCAG22.has(sc) && (lv === "A" || lv === "AA")) parts.push(`JIS X 8341-3 ${sc}`);
     return parts.join(" · ");
   });
+}
+
+/** arguments we computed ourselves; every other string argument came from the page and is blanked for the fix request */
+const OUR_ARGS = new Set(["actual", "code", "fmts", "list"]);
+function ourArgs(a: Record<string, any> = {}) {
+  return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === "number" || OUR_ARGS.has(k) || /^[\d.,%\s+−-]{0,20}$/.test(String(v)) ? v : "…"]));
 }
 
 function fmt(lang: Lang, id: string, args: Record<string, any> = {}): [string, string] {
@@ -181,13 +192,16 @@ const toBase64 = (b: Uint8Array) => {
 /** run every check on one page */
 export async function collectPage(open: Opener, o: {
   url: string; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; axeSource: string;
+  /** axe-core's own translation for the report language (rule names and summaries we have not translated ourselves) */
+  axeLocale?: unknown;
 }): Promise<PageReport> {
   const L: Lang = o.lang ?? "zh", width = o.width ?? 1440;
   const year = new Date().getFullYear();
   const main = await open(width, 900);
-  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [];
+  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [], language: RawFinding[] = [], clip: RawFinding[] = [];
   try {
     await main.addScriptTag({ content: o.axeSource });
+    if (o.axeLocale) await ev(main, `() => { try { axe.configure({ locale: ${JSON.stringify(o.axeLocale)} }); } catch {} }`);
     axr = await ev(main, A.AXE_RUN);
     probe = await ev(main, A.PROBE, year);
     typ = await ev(main, A.TYPE);
@@ -195,12 +209,14 @@ export async function collectPage(open: Opener, o: {
     biz = businessFindings(facts);
     law = lawFindings(facts);
     launch = await ev(main, A.LAUNCH);
+    language = await ev(main, A.LANGUAGE);
+    clip = await ev(main, A.CLIP);
     if (o.shot) shot = "data:image/jpeg;base64," + toBase64(await main.screenshot({ fullPage: true, type: "jpeg", quality: 60 }));
   } finally { await main.close().catch(() => {}); }
   let mob: RawFinding[] = [];
   if (!o.noMobile) {
     const m = await open(390, 844, true);
-    try { mob = await ev(m, A.MOBILE); } finally { await m.close().catch(() => {}); }
+    try { mob = await ev(m, A.MOBILE); if (!clip.length) clip = await ev(m, A.CLIP); } finally { await m.close().catch(() => {}); }
     const t = await open(820, 1180);
     try { const tab: RawFinding[] = await ev(t, TABLET); if (!mob.some((f) => f.id === "h-overflow")) mob.push(...tab); } finally { await t.close().catch(() => {}); }
   }
@@ -214,7 +230,10 @@ export async function collectPage(open: Opener, o: {
   const findings: any[] = [];
   const push = (f: RawFinding, group: string) => {
     const [what, fix] = fmt(L, f.id, f.a);
-    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, standards: standards(A.OWN_SC[f.id] ?? []), ...(f.fx ? { fx: f.fx } : {}) });
+    // the same sentence with everything the page wrote (button labels, titles, placeholders, font names) blanked:
+    // only this version may reach the fix request an AI builder acts on
+    const [safe] = fmt(L, f.id, ourArgs(f.a));
+    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, ...(safe !== what ? { safe } : {}), standards: standards(A.OWN_SC[f.id] ?? []), ...(f.fx ? { fx: f.fx } : {}) });
   };
   for (const f of probe) push(f, LOOK.has(f.id) ? "look" : "page");
   for (const f of typ.findings) push(f, "type");
@@ -223,6 +242,10 @@ export async function collectPage(open: Opener, o: {
   for (const f of biz) push(f, "business");
   for (const f of law) push(f, "law");
   for (const f of launch) push(f, "launch");
+  // language names in the reader's language (“Spanisch”, “스페인어”), from the code the probe found
+  const langName = (code: string) => { try { return new Intl.DisplayNames([L], { type: "language" }).of(code) ?? code; } catch { return code; } };
+  for (const f of language) push({ ...f, a: { ...f.a, actual: langName(String(f.a?.actual ?? "")) } }, "a11y");
+  for (const f of clip) push(f, "mobile");
   if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
 
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);

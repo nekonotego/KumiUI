@@ -11,6 +11,7 @@
 import axe from "axe-core";
 import { FNS } from "kumi-probes";
 import { collectPage, type Lang, type PageLike } from "./run";
+import { bestLang } from "../i18n";
 import { fromRendered, toFixPrompt, toMarkdown, type Report } from "../report";
 
 const known = FNS as [string, (...a: any[]) => any][];
@@ -94,8 +95,9 @@ async function framePage(width: number, height: number, axeSrc: string): Promise
 }
 
 export function pageLang(): Lang {
-  const l = (navigator.language || "en").toLowerCase();
-  return l.startsWith("ja") ? "ja" : l.startsWith("zh") ? "zh" : "en";
+  // the reader's language (the browser's), not the page's: a studio in Ohio checking a Spanish site reads English
+  for (const l of navigator.languages ?? [navigator.language]) { const b = bestLang(l); if (b) return b; }
+  return "en";
 }
 
 /** check the current page; returns the same report the CLI and the web gate produce */

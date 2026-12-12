@@ -41,6 +41,22 @@ ok(law(F("Lunch $10 + tax", { lang: "en" })) === "", "日本以外のページ�
 ok(law(F("当クリニックは地域No.1。絶対安全な治療。患者様の声", { lang: "ja", types: ["Dentist"] })) === "jp-med-guarantee,jp-med-superlative,jp-med-testimonial", "日本の医療機関：最上級・保証・体験談");
 ok(law(F("当店は地域No.1のラーメン屋です。お客様の声", { lang: "ja" })) === "", "医療機関でなければ医療広告の規則は当てない");
 
+// other report languages: a complete shop page is clean, an incomplete one gets the same findings as in zh / en / ja
+const L = (lang: string, good: string, bad: string, want: string[]) => {
+  const g = ids(F(good, { lang, tel: 1, types: ["LocalBusiness"], keys: ["openingHoursSpecification"] }));
+  ok(g === "", `${lang}: complete shop page, nothing (${g})`);
+  const b = ids(F(bad, { lang, mapFrames: 1 }));
+  ok(want.every((w) => b.includes(w)), `${lang}: ${want.join(", ")} (${b})`);
+};
+L("es", "Horario: lunes a sábado 9:00–20:00, domingos cerrado\nCalle Mayor 12, 28013 Madrid\nTeléfono 910 123 456", "Horario de apertura\nCómo llegar: metro Sol\nCarta: café, tostadas, zumo", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+L("pt-BR", "Horário de funcionamento: 9h às 18h, fechado aos domingos\nRua Augusta, 1500 - São Paulo, 01304-001\nTelefone (11) 3123-4567", "Horário de funcionamento\nComo chegar: metrô Consolação\nCardápio: café, pão de queijo", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+L("fr", "Horaires : 9h–19h, fermé le lundi\n12 rue de la Paix, 75002 Paris\nTél. 01 42 60 00 00", "Horaires d'ouverture\nAccès : métro Opéra\nLa carte : café, croissant", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+L("de", "Öffnungszeiten: Mo–Fr 9–18 Uhr, Sonntag Ruhetag\nHauptstraße 5, 10115 Berlin\nTelefon 030 1234567", "Öffnungszeiten\nAnfahrt: U-Bahn Mitte\nSpeisekarte: Kaffee, Kuchen", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+L("ko", "영업시간 10:00~21:00, 매주 월요일 휴무\n서울특별시 마포구 양화로 45\n전화 02-123-4567", "영업시간\n오시는 길: 홍대입구역\n메뉴: 아메리카노, 라떼", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+L("zh-TW", "營業時間 11:00-21:00，週一公休\n台北市大安區忠孝東路四段 100 號\n電話 02-2771-1234", "營業時間\n怎麼走：捷運忠孝復興站\n菜單：滷肉飯、珍珠奶茶", ["biz-hours-unreadable", "biz-address-only-map", "biz-menu-no-price"]);
+// a language the patterns do not read: no “no hours / no address” guesses
+ok(ids(F("Часы работы: пн–пт 9:00–18:00\nул. Тверская, 7, Москва", { lang: "ru", types: ["LocalBusiness"], keys: ["openingHoursSpecification"] })) === "", "ru: patterns do not read Russian, so no guesses");
+
 // 2. real pages
 const browser = await launch();
 try {

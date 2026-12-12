@@ -9,13 +9,14 @@
  *   --md report.md            Markdown report (e.g. for a pull-request comment)
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
- *   --lang zh|en|ja           report language (default zh)
+ *   --lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de           report language (default zh)
  *   --prompt-out prompt.txt   also write that request to a file (alongside the report, one run)
  *   --prompt                  print a request to paste into the AI builder (Lovable, v0…) instead of the report
  *   --fix [out.html]          local .html only: write a fixed copy + .diff (the original is never changed), check it again, report before → after
  *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
  *   --fail-on error|warn      exit 1 when anything at that level or worse is found (default: error)
  */
+import { isLang, LANGS } from "../src/check/i18n";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
 
@@ -27,7 +28,7 @@ const json = opt("json");
 const html = opt("html");
 const promptOut = opt("prompt-out");
 const lang = (opt("lang") ?? "zh") as Lang;
-if (!["zh", "en", "ja"].includes(lang)) { console.error("--lang 只能是 zh、en、ja"); process.exit(2); }
+if (!isLang(lang)) { console.error(`--lang: ${LANGS.join(", ")}`); process.exit(2); }
 const failOn = (opt("fail-on") ?? "error") as "error" | "warn";
 const promptAt = args.indexOf("--prompt");
 if (promptAt >= 0) args.splice(promptAt, 1);
@@ -44,8 +45,9 @@ if (fixAt >= 0) {
   let r;
   try { r = await fixFile(target, { out: fixOut, lang }); }
   catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(2); }
-  const H = { zh: ["改好了", "前后对比", "需要人来改", "错误", "警告", "没有可以自动改的地方"], en: ["Fixed", "Before → after", "Needs a person", "errors", "warnings", "Nothing to fix automatically"],
-    ja: ["直したもの", "修正前 → 修正後", "人が直すもの", "エラー", "警告", "自動で直せる箇所はありません"] }[lang];
+  const HL = { zh: ["改好了", "前后对比", "需要人来改", "错误", "警告", "没有可以自动改的地方"], en: ["Fixed", "Before → after", "Needs a person", "errors", "warnings", "Nothing to fix automatically"],
+    ja: ["直したもの", "修正前 → 修正後", "人が直すもの", "エラー", "警告", "自動で直せる箇所はありません"] } as Record<string, string[]>;
+  const H = HL[lang] ?? HL.en;
   console.log(`\n${r.out}  (${r.diff})\n\n${r.done.length ? H[0] + ":" : H[5]}`);
   for (const d of r.done) console.log(`  ✓ ${d}`);
   console.log(`\n${H[1]}: ${r.before.error} ${H[3]} · ${r.before.warn} ${H[4]}  →  ${r.after.error} ${H[3]} · ${r.after.warn} ${H[4]}`);

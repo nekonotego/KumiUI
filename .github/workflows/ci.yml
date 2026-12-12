@@ -50,3 +50,7 @@ jobs:
         run: npm run test:launch
       - name: Text away from the screen edge on phones
         run: npm run test:edge
+      - name: Every report language complete
+        run: npm run test:i18n
+      - name: Language checks (declared language, right to left, cut-off labels)
+        run: npm run test:language

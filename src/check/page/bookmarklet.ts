@@ -5,13 +5,10 @@
  */
 import { checkHere, pageLang, toFixPrompt, toMarkdown } from "./inpage";
 import type { Report } from "../report";
+import { words } from "../i18n";
 
 const L = pageLang();
-const T = {
-  zh: { title: "KumiUI 页面检查", running: "正在检查这个页面…一般 10–30 秒。", errors: "错误", warns: "警告", notes: "提示", top: "先改这几条", copy: "复制给 AI 的修改要求", copied: "已复制。贴给你用的 AI（Claude、ChatGPT、Lovable…）就行。", md: "下载完整报告", close: "关闭", again: "再查一次", none: "没有发现错误或警告。", skipped: "这次没查：", failed: "检查没能完成：", where: "位置", fix: "改法", pass: "通过", fail: "没通过", privacy: "检查在你的浏览器里完成，页面内容不会上传。" },
-  ja: { title: "KumiUI ページチェック", running: "このページをチェックしています…通常 10〜30 秒です。", errors: "エラー", warns: "警告", notes: "ヒント", top: "まず直すもの", copy: "AI への修正依頼をコピー", copied: "コピーしました。お使いの AI（Claude、ChatGPT、Lovable など）に貼り付けてください。", md: "レポートをダウンロード", close: "閉じる", again: "もう一度", none: "エラーや警告は見つかりませんでした。", skipped: "今回チェックしていないもの：", failed: "チェックを完了できませんでした：", where: "場所", fix: "直し方", pass: "合格", fail: "不合格", privacy: "チェックはブラウザ内で行われ、ページの内容は送信されません。" },
-  en: { title: "KumiUI page check", running: "Checking this page… usually 10–30 seconds.", errors: "errors", warns: "warnings", notes: "notes", top: "Fix these first", copy: "Copy the fix request for your AI", copied: "Copied. Paste it into the AI you use (Claude, ChatGPT, Lovable…).", md: "Download the full report", close: "Close", again: "Check again", none: "No errors or warnings found.", skipped: "Not checked this time:", failed: "The check could not finish:", where: "Where", fix: "Fix", pass: "Passed", fail: "Not passed", privacy: "The check runs in your browser; the page is not uploaded." },
-}[L];
+const T = words("panel", L);
 
 const CSS = `
 :host { all: initial; }

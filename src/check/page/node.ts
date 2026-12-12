@@ -17,6 +17,9 @@ import { egressArgs, startEgress } from "./egress";
 
 const require = createRequire(import.meta.url);
 export const axeSource = (): string => require("axe-core").source;
+/** axe-core ships translations for some of our languages; zh / ja / en use our own wording first */
+const AXE_LOCALE: Record<string, string> = { "zh-TW": "zh_TW", ko: "ko", es: "es", "pt-BR": "pt_BR", fr: "fr", de: "de", zh: "zh_CN", ja: "ja" };
+export const axeLocale = (lang?: string): unknown => { const f = lang && AXE_LOCALE[lang]; if (!f) return undefined; try { return require(`axe-core/locales/${f}.json`); } catch { return undefined; } };
 
 export function findChrome(): string | undefined {
   if (process.env.KUMI_CHROME) return process.env.KUMI_CHROME;
@@ -98,7 +101,7 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       const close = pg.close.bind(pg);
       return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
     };
-    return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource() });
+    return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource(), axeLocale: axeLocale(o.lang) });
   } catch (e) {
     if (timedOut) throw new Error("检查超时：页面一直没有响应（可能有死循环），已停止");
     throw e;

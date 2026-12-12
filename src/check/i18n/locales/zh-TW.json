@@ -1,0 +1,550 @@
+{
+ "report": {
+  "errors": "個錯誤",
+  "warns": "個警告",
+  "notes": "個提示",
+  "kind": "頁面型別",
+  "none": "沒有發現問題。",
+  "all": "全部問題",
+  "fixFirst": "先修這幾條",
+  "good": "已經做對的",
+  "skipped": "這次沒有檢查的",
+  "level": {
+   "error": "錯誤",
+   "warn": "警告",
+   "note": "提示"
+  },
+  "cols": [
+   "級別",
+   "類別",
+   "位置",
+   "問題",
+   "怎麼改",
+   "標準"
+  ],
+  "page": "整頁",
+  "title": "組UI 檢查",
+  "cat": {
+   "data": "資料",
+   "a11y": "無障礙",
+   "mobile": "手機",
+   "content": "佔位內容",
+   "copy": "文案",
+   "design": "排版",
+   "layout": "版面",
+   "aiTell": "AI 味",
+   "structure": "結構",
+   "pattern": "好頁面樣本",
+   "business": "顧客要找的資訊",
+   "law": "法規",
+   "launch": "上線前完整性"
+  },
+  "skip": {
+   "foreign": "結構和版面規則：頁面用了 {n} 種目錄外元件（{l}），只做通用的文字、資料和無障礙屬性檢查",
+   "noData": "資料檢查：頁面裡沒有資料（state.data），數字無法核對",
+   "noKind": "好頁面樣本：看不出是哪類頁面（列表、週報、看板、官網、分步），沒有對照",
+   "render": "渲染後的檢查（對比度、字號、手機寬度）：需要把頁面渲染出來，用網址檢查跑",
+   "a2ui": "A2UI 轉換時有 {n} 個元件無法對應：{l}",
+   "renderedData": "資料口徑：渲染後的頁面看不到資料來源，只核對了頁面上能看到的數字（合計、佔比、日期、幣種）",
+   "renderedPattern": "好頁面樣本：需要頁面結構，網址檢查只看得到渲染結果",
+   "noMobile": "手機寬度：這次沒有檢查",
+   "lintZh": "組UI 元件專屬的規則目前以簡體中文顯示",
+   "manual": "螢幕閱讀器的真實朗讀：已經實際按過 Tab、開啟過選單和彈窗、按過 Esc，但螢幕閱讀器念出來是否通順仍需真人試",
+   "noInteract": "鍵盤和彈窗的實際操作：這次沒有做"
+  },
+  "patternMiss": "好頁面通常這樣做，這頁還沒有：{s}",
+  "patternRef": "參照：{s}"
+ },
+ "prompt": {
+  "head": "請修改這個頁面。只改下面列出的問題，其餘的設計、文案和功能保持不變：",
+  "at": "位置",
+  "how": "改法",
+  "tail": "改完請確認：用鍵盤按 Tab 能走到每個可以操作的東西，並且看得見焦點在哪裡；彈窗開啟時焦點在彈窗裡，按 Esc 能關；手機寬度（390px）下頁面不會橫向滾動。",
+  "more": "另外還有 {n} 個較小的問題，先改完這些再檢查一次。"
+ },
+ "panel": {
+  "title": "KumiUI 頁面檢查",
+  "running": "正在檢查這個頁面…一般 10–30 秒。",
+  "errors": "錯誤",
+  "warns": "警告",
+  "notes": "提示",
+  "top": "先改這幾條",
+  "copy": "複製給 AI 的修改要求",
+  "copied": "已複製。貼給你用的 AI（Claude、ChatGPT、Lovable…）就行。",
+  "md": "下載完整報告",
+  "close": "關閉",
+  "again": "再查一次",
+  "none": "沒有發現錯誤或警告。",
+  "skipped": "這次沒查：",
+  "failed": "檢查沒能完成：",
+  "where": "位置",
+  "fix": "改法",
+  "pass": "透過",
+  "fail": "沒透過",
+  "privacy": "檢查在你的瀏覽器裡完成，頁面內容不會上傳。"
+ },
+ "batch": {
+  "prepared": "製作方",
+  "title": "網站檢查",
+  "site": "網站",
+  "errors": "錯誤",
+  "warns": "警告",
+  "notes": "提示",
+  "report": "報告",
+  "failed": "沒能檢查",
+  "note": "自動檢查能發現很多常見問題，但不是全部；這不是法律合規證明。"
+ },
+ "msg": {
+  "jp-tax-excluded": [
+   "價格只寫了稅前（稅抜），沒有寫含稅總額",
+   "日本的消費稅法規定，面向消費者的價格要寫含稅總額（総額表示），例如“1,100円（稅込）”。只寫稅抜價格不合規"
+  ],
+  "jp-med-superlative": [
+   "醫療機構的頁面用了“日本一”“No.1”“最先端”這類最高階說法",
+   "日本的醫療廣告指南禁止和其他醫院比較、自稱最好。改成具體的事實（裝置名稱、診療內容）"
+  ],
+  "jp-med-guarantee": [
+   "醫療機構的頁面寫了“絕對安全”“一定治好”這類保證",
+   "醫學上不存在絕對安全或一定有效，按醫療廣告指南屬於虛假廣告。刪掉保證，寫清楚風險和副作用"
+  ],
+  "jp-med-testimonial": [
+   "醫療機構的頁面放了患者體驗談或口碑",
+   "日本的醫療廣告指南禁止在醫院網站上刊登患者對治療內容和效果的體驗談。刪掉，或者只保留和治療無關的內容（比如候診環境）"
+  ],
+  "jp-med-before-after": [
+   "醫療機構的頁面有術前術後（ビフォーアフター）照片",
+   "只能在寫清楚治療內容、費用、風險和副作用的前提下刊登；只放照片不合規"
+  ],
+  "biz-no-hours": [
+   "頁面上沒有營業時間",
+   "寫出每天幾點到幾點，例如“10:00–20:00，週二休息”。顧客最常為這個找到你的網站"
+  ],
+  "biz-hours-unreadable": [
+   "提到了營業時間，但讀不到具體時間（可能寫在圖片裡）",
+   "把營業時間寫成文字。圖片裡的字螢幕閱讀器念不出來，搜尋和地圖也讀不到，手機上放大還會糊"
+  ],
+  "biz-no-closed-day": [
+   "寫了營業時間，但沒寫休息日",
+   "寫明哪天休息，或者寫“每天營業”，顧客才不會白跑一趟"
+  ],
+  "biz-no-address": [
+   "頁面上沒有地址",
+   "寫出完整地址和怎麼走（最近的車站、步行幾分鐘），再加一個地圖連結"
+  ],
+  "biz-address-only-map": [
+   "地址只在地圖裡，沒有寫成文字",
+   "把地址寫成文字。嵌入的地圖在手機上常常載入不出來，也沒法複製給導航"
+  ],
+  "biz-phone-not-link": [
+   "電話號碼不能點",
+   "把電話寫成連結（<a href=\"tel:…\">），手機上點一下就能打"
+  ],
+  "biz-no-phone": [
+   "沒有找到電話或其他聯絡方式",
+   "如果接電話，寫出號碼；如果不接，寫清楚怎麼聯絡（預約表單、LINE、郵件）"
+  ],
+  "biz-menu-no-price": [
+   "有選單或服務，但沒寫價格",
+   "寫出價格，或者寫“面議”“¥ 3,000 起”。不知道價格的顧客常常直接離開"
+  ],
+  "biz-no-structured": [
+   "沒有給搜尋和地圖看的店鋪資訊（結構化資料）",
+   "加一段 LocalBusiness 結構化資料（JSON-LD），寫上名稱、地址、電話、營業時間，Google 搜尋和地圖才能直接顯示"
+  ],
+  "biz-ld-no-hours": [
+   "結構化資料裡沒有營業時間",
+   "在 LocalBusiness 里加 openingHoursSpecification，搜尋結果裡才會顯示“營業中”"
+  ],
+  "lang-mismatch": [
+   "頁面宣告的語言是“{declared}”，正文實際是{actual}",
+   "把 <html lang> 改成“{code}”。螢幕閱讀器按它選發音，瀏覽器按它選字型和斷詞，翻譯工具也靠它判斷"
+  ],
+  "rtl-missing": [
+   "正文是{actual}（從右往左書寫），頁面卻按從左往右排版",
+   "給 <html> 加 dir=\"rtl\"（和 lang 一起），CSS 用 margin-inline-start、text-align: start 這類不分左右的寫法"
+  ],
+  "text-clipped": [
+   "{n} 個按鈕或連結的文字被截斷了：{text}",
+   "讓文字可以換行，或者把按鈕放寬；翻譯後的文字常比英文長 30%，德語更長"
+  ],
+  "edge-tight": [
+   "手機上 {n} 段文字貼著螢幕邊緣，沒有留白",
+   "給外層容器加左右 padding（至少 16px）；檢查是不是 padding 簡寫把左右內邊距覆蓋成了 0"
+  ],
+  "launch-broken-img": [
+   "{n} 張圖片顯示不出來（地址錯了或檔案不存在）",
+   "檢查圖片地址，上線前每張圖都要能開啟"
+  ],
+  "launch-default-title": [
+   "頁面標題還是預設的（“{t}”）",
+   "寫上網站和這一頁的名字，例如“Riverside Plumbing · 24 小時上門維修”。標題會出現在瀏覽器標籤和搜尋結果裡"
+  ],
+  "launch-no-description": [
+   "沒有給搜尋結果用的頁面簡介（meta description）",
+   "寫一句 150 字以內的簡介，搜尋結果會顯示它"
+  ],
+  "launch-no-share-image": [
+   "沒有分享圖片（og:image）",
+   "設定一張 1200×630 的分享圖，連結發到社交軟體和聊天裡時才不會是空白"
+  ],
+  "launch-no-favicon": [
+   "沒有網站圖示（favicon）",
+   "加一個網站圖示，瀏覽器標籤和書籤裡會顯示它"
+  ],
+  "launch-placeholder-contact": [
+   "聯絡方式還是模板裡的假資料（example.com 電子郵件、555 開頭的電話等）",
+   "換成真實的電子郵件和電話，上線前再點一次確認能用"
+  ],
+  "gradient-hero": [
+   "整塊大面積漸變背景",
+   "用一個實色區塊，把強調色留給按鈕和關鍵數字"
+  ],
+  "gradient-text": [
+   "漸變文字",
+   "標題用正常實色文字，靠字號和字重分主次"
+  ],
+  "glow": [
+   "彩色發光陰影",
+   "去掉髮光；需要層次時用很淡的灰色陰影或一條細邊線"
+  ],
+  "glass-card": [
+   "內容卡片用了玻璃/磨砂效果",
+   "玻璃只留給導航和彈層這種浮在上面的東西，內容卡片用實色"
+  ],
+  "pill-eyebrow": [
+   "首屏標題上方的膠囊標籤",
+   "刪掉，或改成一句具體的話放進副標題"
+  ],
+  "emoji-heading": [
+   "標題裡有 emoji：{text}",
+   "去掉 emoji，標題直接說使用者能得到什麼"
+  ],
+  "hype-copy": [
+   "營銷腔用詞：{word}",
+   "換成具體的事實，例如“匯入 3 萬行只要 2 秒”"
+  ],
+  "vague-cta": [
+   "按鈕文字太籠統：{text}",
+   "寫清楚點了會發生什麼，例如“匯入第一份資料”"
+  ],
+  "icon-card-row": [
+   "{n} 張一樣的“圖示 + 標題 + 一句話”卡片",
+   "改成一個主要賣點配真實截圖，其餘寫成帶細線分隔的列表"
+  ],
+  "purple": [
+   "大面積紫色/靛藍（{pct}% 的彩色面積）",
+   "選一個和行業有關的主色；紫藍漸變是最常見的 AI 預設配色"
+  ],
+  "all-centered": [
+   "大部分割槽塊居中對齊",
+   "正文和列表左對齊，只把少數短標題居中"
+  ],
+  "default-font": [
+   "主字型是 {font}",
+   "可以用，但配一個有性格的標題字型，或者換掉"
+  ],
+  "lorem": [
+   "佔位文字 Lorem ipsum 還沒刪",
+   "換成真實內容；沒有內容就先刪掉這一塊"
+  ],
+  "fake-person": [
+   "像是編出來的證言或人名：{text}",
+   "用真實客戶的名字和可以核實的數字，或者先不放證言"
+  ],
+  "fake-logos": [
+   "“客戶 logo” 是虛構公司：{names}",
+   "只放真的客戶；沒有就刪掉這一行"
+  ],
+  "dead-link": [
+   "{n} 個連結或按鈕指向 #，點了沒反應",
+   "填上真實地址，或者先去掉"
+  ],
+  "stale-year": [
+   "版權年份停在 {y}",
+   "改成當前年份，或用自動生成的年份"
+  ],
+  "vague-link": [
+   "連結文字“{text}”看不出去哪裡",
+   "連結文字寫清楚目的地，例如“檢視價格”"
+  ],
+  "pct-sum": [
+   "佔比加起來是 {sum}%",
+   "檢查資料：互斥的分類加起來應該是 100%；如果可以重疊，要寫明"
+  ],
+  "negative-rate": [
+   "比率是負數：{v}",
+   "檢查演算法；負的退款率、轉化率通常是算錯了"
+  ],
+  "mixed-dates": [
+   "「{col}」這一列日期格式混用：{fmts}",
+   "同一列統一一種格式，例如 2026-12-01"
+  ],
+  "mixed-currency": [
+   "「{col}」這一列混用了幣種：{curs}",
+   "統一幣種，或單獨加一列幣種並分開合計"
+  ],
+  "total-mismatch": [
+   "合計寫的是 {stated}，明細加起來是 {sum}",
+   "合計用公式從明細算出來，不要手填"
+  ],
+  "error-color-only": [
+   "輸入框只用紅色邊框表示出錯",
+   "在輸入框旁邊寫出錯誤原因，並設 aria-invalid"
+  ],
+  "symbol-button": [
+   "按鈕只有符號“{text}”，螢幕閱讀器會念成符號名",
+   "加 aria-label 寫清作用，例如 aria-label=\"開啟選單\""
+  ],
+  "placeholder-label": [
+   "輸入框只有佔位文字「{v}」，沒有標籤",
+   "加 <label for> 或 aria-label；佔位文字一輸入就消失，不能代替標籤"
+  ],
+  "ambiguous-number": [
+   "大號數字「{v}」帶加號，看不出是總數還是增量",
+   "寫清楚：總數不加號；增量寫成“比上月 +2,350”"
+  ],
+  "no-skip-link": [
+   "沒有“跳到正文”連結",
+   "在頁首加一個“跳到正文”連結（鍵盤使用者不用每頁都按過導航）；公共服務網站通常要求有"
+  ],
+  "tap-comfort": [
+   "手機上 {n} 個可點的東西又小又擠，容易點錯",
+   "常用操作做到 44×44px，相鄰的之間留 8px 以上"
+  ],
+  "color-only": [
+   "狀態只用顏色圓點表示",
+   "在圓點旁邊加文字（例如“已發貨”），色弱和螢幕閱讀器使用者才分得清"
+  ],
+  "no-focus-style": [
+   "去掉了焦點框（:focus 設成 outline: none），又沒有補 :focus-visible",
+   "保留焦點框，或用 :focus-visible 畫一個清楚的焦點樣式"
+  ],
+  "motion": [
+   "{n} 個無限迴圈的動畫，沒有照顧“減少動態效果”設定",
+   "加 @media (prefers-reduced-motion: reduce) 關掉動畫，或讓動畫幾秒後停下"
+  ],
+  "chart-text": [
+   "圖表沒有文字說明，螢幕閱讀器使用者拿不到資料",
+   "給 svg 加 role=\"img\" 和 aria-label，或在圖下放一句結論 / 資料表"
+  ],
+  "img-dimensions": [
+   "{n} 張圖片沒有設寬高，載入時頁面會跳",
+   "給 img 寫 width 和 height（或 CSS aspect-ratio）"
+  ],
+  "no-viewport": [
+   "沒有 viewport 設定，手機上會縮成一小塊",
+   "在 <head> 里加 <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\">"
+  ],
+  "h-overflow": [
+   "手機寬度下頁面橫向溢位（內容寬 {w}px，螢幕 {vw}px）",
+   "給最寬的元素設 max-width: 100%，圖片用 width: 100%; height: auto"
+  ],
+  "tap-target": [
+   "手機上 {n} 個可點的東西太小（小於 24px）",
+   "點按區域至少 24×24px，常用操作做到 44×44px，並拉開間距"
+  ],
+  "too-many-sizes": [
+   "用了 {n} 種字號（{list}px）",
+   "收成 5–6 級的字號階梯，靠大小和粗細分主次"
+  ],
+  "many-sizes": [
+   "用了 {n} 種字號",
+   "5–6 級通常就夠了"
+  ],
+  "body-too-small": [
+   "正文主字號只有 {px}px",
+   "桌面正文 14–16px（密集工具介面最小 13px）"
+  ],
+  "body-small": [
+   "正文主字號 {px}px",
+   "工具介面 14px、官網和長文 16px 更好讀"
+  ],
+  "tiny-text": [
+   "{pct}% 的文字小於 12px",
+   "最小用 12px，只給時間、單位這類輔助資訊"
+  ],
+  "small-labels": [
+   "{pct}% 的文字是 12px 的小字",
+   "標籤和說明至少 12px，關鍵標籤用正文字號"
+  ],
+  "long-lines-cjk": [
+   "段落一行約 {n} 個字",
+   "中文一行 40 字以內（最多 48）：給段落設 max-width: 40em"
+  ],
+  "long-lines": [
+   "段落一行約 {n} 個字元",
+   "英文一行 50–75 個字元：給段落設 max-width: 65ch"
+  ],
+  "tight-leading": [
+   "{n} 段正文行高小於 1.4",
+   "正文行高 1.5–1.7，中日文 1.7 左右更好讀"
+  ],
+  "many-text-colors": [
+   "正文用了 {n} 種文字顏色",
+   "每種底色上 3 種文字色（主、次、弱）加 1 種強調色"
+  ],
+  "contrast-review": [
+   "{n} 處文字壓在圖片或半透明底上，自動工具算不出對比度",
+   "人工確認對比度 ≥ 4.5:1；穩妥的做法是在文字下面墊一層實色"
+  ],
+  "click-only": [
+   "{n} 個元素看起來能點（滑鼠是手形），鍵盤卻到不了",
+   "改成 <button> 或 <a href>；非要用 div 就加 tabindex=\"0\"、role=\"button\" 和 Enter / 空格鍵處理"
+  ],
+  "mouse-only": [
+   "按鈕用滑鼠能開啟，用鍵盤按 Enter 打不開",
+   "用真正的 <button>；自定義按鈕要處理 Enter 和空格鍵"
+  ],
+  "key-trap": [
+   "鍵盤焦點卡在一個地方出不去",
+   "檢查這裡的鍵盤事件，別攔截 Tab；彈窗以外的地方不要困住焦點"
+  ],
+  "label-in-name": [
+   "按鈕上寫的是「{vis}」，螢幕閱讀器和語音控制聽到的卻是「{name}」",
+   "aria-label 要包含看得見的文字（最好以它開頭），或者乾脆去掉 aria-label"
+  ],
+  "struck-price": [
+   "{n} 個劃線原價，螢幕閱讀器念起來和現價一樣",
+   "在原價前加螢幕閱讀器能唸的文字，例如 <span class=\"sr-only\">原價</span>，或用 aria-label"
+  ],
+  "dialog-role": [
+   "彈窗沒有 dialog 角色，螢幕閱讀器不知道開啟了一個對話方塊",
+   "用 <dialog> 並以 showModal() 開啟，或加 role=\"dialog\" aria-modal=\"true\""
+  ],
+  "dialog-name": [
+   "彈窗沒有名字",
+   "用 aria-labelledby 指向彈窗標題"
+  ],
+  "dialog-focus": [
+   "彈窗開啟後，焦點還留在後面的頁面上",
+   "開啟時把焦點移進彈窗（第一個輸入框或關閉按鈕）；<dialog>.showModal() 會自動做"
+  ],
+  "dialog-leak": [
+   "彈窗開著時，按 Tab 會跑到後面的頁面",
+   "把焦點限制在彈窗裡：用 <dialog>.showModal()，或給背景加 inert"
+  ],
+  "dialog-esc": [
+   "按 Esc 關不掉彈窗",
+   "按 Esc 關閉彈窗（<dialog> 自帶）"
+  ],
+  "dialog-return": [
+   "關掉彈窗後，焦點沒有回到開啟它的按鈕",
+   "關閉時把焦點還給原來的按鈕，鍵盤使用者才不會迷路"
+  ],
+  "no-expanded": [
+   "按鈕「{text}」開啟了選單，但沒告訴螢幕閱讀器“已展開 / 已收起”",
+   "按鈕加 aria-expanded，開啟時設 true、關上時設 false"
+  ],
+  "focus-invisible": [
+   "{n} 個可以用鍵盤停留的地方，焦點落上去時看不出來",
+   "給 :focus-visible 畫清楚的焦點框，例如 outline: 2px solid 加 outline-offset"
+  ],
+  "focus-obscured": [
+   "{n} 個鍵盤焦點被固定的頁頭或橫幅完全擋住",
+   "給 html 加 scroll-padding（高度等於固定頁頭或底部橫幅），頁面底部也留出同樣高度的空白，這樣最後幾個元素也能滾到橫幅上方"
+  ],
+  "focus-hidden": [
+   "{n} 次按 Tab 時，焦點落到了看不見的元素上",
+   "把看不見的元素移出鍵盤順序（display:none、inert 或 tabindex=\"-1\"）"
+  ],
+  "h-overflow-tablet": [
+   "平板寬度（820px）下頁面橫向溢位（內容寬 {w}px）",
+   "檢查 768–1024px 之間的斷點，給寬元素設 max-width: 100%"
+  ]
+ },
+ "axeName": {
+  "color-contrast": "文字和背景對比度不夠",
+  "image-alt": "圖片沒有替代文字",
+  "button-name": "按鈕沒有名字（螢幕閱讀器念不出來）",
+  "label": "輸入框沒有標籤",
+  "select-name": "下拉框沒有標籤",
+  "link-name": "連結沒有名字",
+  "html-has-lang": "頁面沒寫語言",
+  "document-title": "頁面沒有標題",
+  "region": "內容不在地標區域裡",
+  "target-size": "點按區域太小（小於 24px）",
+  "heading-order": "標題層級跳級",
+  "landmark-one-main": "缺少 main 區域",
+  "page-has-heading-one": "沒有一級標題",
+  "scrollable-region-focusable": "可滾動區域鍵盤進不去",
+  "bypass": "沒有“跳到正文”的方式",
+  "list": "列表結構不對",
+  "listitem": "列表項不在列表裡",
+  "label-content-name-mismatch": "按鈕上看得見的文字不在它的螢幕閱讀器名字裡（語音控制會找不到）",
+  "aria-dialog-name": "彈窗沒有名字",
+  "nested-interactive": "可點的東西套在另一個可點的東西里",
+  "link-in-text-block": "正文裡的連結只靠顏色區分",
+  "frame-title": "內嵌框架沒有標題",
+  "duplicate-id-aria": "被引用的 id 重複了"
+ },
+ "axeFix": {
+  "color-contrast": "文字和背景對比度提高到 4.5:1 以上（大字 3:1）",
+  "image-alt": "給 img 寫 alt：說明圖片內容；裝飾圖寫 alt=\"\"",
+  "button-name": "給按鈕加文字或 aria-label",
+  "label": "給輸入框配 <label for>，或加 aria-label；佔位文字不能代替標籤",
+  "select-name": "給下拉框配 <label for>",
+  "link-name": "給連結加文字或 aria-label",
+  "html-has-lang": "<html lang=\"zh-CN\">（日文 ja、英文 en）",
+  "scrollable-region-focusable": "給可滾動區域加 tabindex=\"0\"、role=\"region\" 和 aria-label",
+  "target-size": "點按區域至少 24×24px",
+  "bypass": "在頁首加“跳到正文”連結，或用 <main> 標出正文",
+  "region": "把內容放進 header / main / footer 等地標裡",
+  "heading-order": "標題不要跳級（h2 下面接 h3，不要直接 h4）",
+  "landmark-one-main": "用 <main> 包住正文",
+  "page-has-heading-one": "每頁一個 <h1>",
+  "label-content-name-mismatch": "讓 aria-label 以看得見的文字開頭，或者去掉 aria-label",
+  "aria-dialog-name": "用 aria-labelledby 指向彈窗標題",
+  "nested-interactive": "把裡面的按鈕或連結移出來",
+  "link-in-text-block": "給正文裡的連結加下劃線",
+  "frame-title": "給 iframe 加 title",
+  "duplicate-id-aria": "每個 id 只用一次"
+ },
+ "words": {
+  "scroll": "可橫向滾動的內容",
+  "was": "原價",
+  "menu": "選單",
+  "close": "關閉",
+  "prev": "上一個",
+  "next": "下一個",
+  "add": "新增",
+  "more": "更多",
+  "search": "搜尋",
+  "remove": "減少"
+ },
+ "done": {
+  "name": "{n} 個按鈕的螢幕閱讀器名字改成以看得見的文字開頭",
+  "measure": "段落每行字數限制在好讀的範圍",
+  "lang": "頁面語言 lang=\"{v}\"",
+  "viewport": "手機 viewport 設定",
+  "label": "{n} 個輸入框用佔位文字做了 aria-label",
+  "symbol": "{n} 個符號按鈕加了名字",
+  "focus": "焦點框（:focus-visible）",
+  "sr-price": "{n} 個劃線原價加了螢幕閱讀器文字",
+  "dialog": "{n} 個彈窗：dialog 角色、名字、焦點移入、Tab 不外漏、Esc 關閉、焦點送回",
+  "expanded": "{n} 個選單按鈕加了 aria-expanded",
+  "key": "{n} 個只能用滑鼠的元素可以用鍵盤了",
+  "img": "{n} 張圖片寫了寬高",
+  "wide": "{n} 個過寬的塊限制在螢幕寬度內",
+  "motion": "照顧“減少動態效果”設定",
+  "year": "版權年份改成 {v}"
+ },
+ "person": {
+  "color-contrast": "顏色要配合品牌來選，改哪個顏色得由人定",
+  "image-alt": "替代文字要說清圖裡是什麼，得由人寫",
+  "lorem": "要換成真實內容",
+  "fake-person": "要換成真實客戶或刪掉",
+  "fake-logos": "要換成真實客戶或刪掉",
+  "dead-link": "要填真實地址",
+  "tap-target": "放大點按區域會影響排版，需要人看著調",
+  "contrast-review": "要人看一眼對比度",
+  "link-name": "連結名字要說明去哪裡，得由人寫",
+  "button-name": "按鈕名字要說明做什麼，得由人寫",
+  "data": "資料問題要回到資料來源去改",
+  "copy": "文案要寫成具體的事實，得由人改",
+  "look": "這是設計取向，改哪裡由人定",
+  "structure": "要先分清頁面的主次結構，再加地標和標題層級",
+  "type": "改字號會影響整體排版，需要人看著調",
+  "meaning": "要寫出顏色代表的意思（例如“已發貨”“密碼太短”），得由人寫",
+  "business": "營業時間、地址、價格、法規上的說法只有店家能決定，要由人修改"
+ }
+}

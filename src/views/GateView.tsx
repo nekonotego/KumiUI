@@ -5,8 +5,8 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { askToken, authHeaders } from "../lib/api";
 import { AccountBar, SignIn, useAccount } from "./AccountPanel";
+import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
 
-type Lang = "zh" | "en" | "ja";
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
 type Report = { summary: { errors: number; warns: number; notes: number }; top: Finding[]; findings: Finding[]; skipped: string[]; good: string[] };
 type Result = {
@@ -125,7 +125,7 @@ export function GateView() {
           <span className="gt-row gt-inline">
             <label htmlFor={ids.lang}>报告语言</label>
             <select id={ids.lang} value={lang} onChange={(e) => setLang(e.target.value as Lang)}>
-              <option value="zh">中文</option><option value="en">English</option><option value="ja">日本語</option>
+              {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
             </select>
           </span>
           <span className="gt-inline">

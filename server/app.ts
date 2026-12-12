@@ -28,6 +28,7 @@ import type { Store } from "./store";
 import { accountsOn, getAuth, newApiKey } from "./auth";
 import { mailer, type Mailer } from "./email";
 import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
+import { isLang } from "../src/check/i18n/names";
 
 /** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
 export type PageRunner = {
@@ -185,7 +186,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const MAX = 2_000_000;
   const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|\[|metadata)/i;
   async function gate(b: any) {
-    const lang: Lang = ["zh", "en", "ja"].includes(b?.lang) ? b.lang : "zh";
+    const lang: Lang = isLang(b?.lang) ? b.lang : "zh";
     const name = String(b?.name ?? "page").replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 80) || "page";
     const out = (report: any, fixed?: any) => ({ status: 200 as const, body: { report, html: toHTML(report), md: toMarkdown(report), prompt: toFixPrompt(report), fixed } });
     const fail = (status: 400 | 413 | 501, error: string) => ({ status, body: { error } });

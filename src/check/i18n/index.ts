@@ -1,0 +1,64 @@
+/**
+ * Languages for reports and checks.
+ *
+ * zh / en / ja are written in the code (base.ts and the tables in page/assets.ts, page/fix-assets.ts, page/industry.ts).
+ * Every other language is one JSON file in ./locales with the same tables; anything it lacks falls back to English,
+ * key by key, so a half-translated language still gives a whole report. `npm run test:i18n` lists what is missing.
+ */
+import { BATCH, PANEL, PROMPT, REPORT } from "./base";
+import de from "./locales/de.json";
+import es from "./locales/es.json";
+import fr from "./locales/fr.json";
+import ko from "./locales/ko.json";
+import ptBR from "./locales/pt-BR.json";
+import zhTW from "./locales/zh-TW.json";
+
+import { LANGS, type Lang } from "./names";
+export { BASE_LANGS, EXTRA_LANGS, LANGS, LANG_NAMES, type Lang } from "./names";
+import { EXTRA_LANGS } from "./names";
+/** languages written right to left; reports in them get dir="rtl" */
+export const RTL = new Set(["ar", "he", "fa", "ur"]);
+
+type Table = Record<string, any>;
+export interface Bundle { report: Table; prompt: Table; panel: Table; batch: Table; msg: Record<string, [string, string]>; axeName: Record<string, string>; axeFix: Record<string, string>; words: Record<string, string>; done: Record<string, string>; person: Record<string, string> }
+export const BUNDLES: Partial<Record<Lang, Partial<Bundle>>> = { "zh-TW": zhTW as any, ko: ko as any, es: es as any, "pt-BR": ptBR as any, fr: fr as any, de: de as any };
+
+export { isLang } from "./names";
+export const fill = (s: string, a: Record<string, unknown> = {}) => String(s).replace(/\{(\w+)\}/g, (m, k) => (k in a ? String(a[k]) : m));
+
+/** the closest supported language for a BCP-47 tag (a page's lang attribute, a browser setting); null when none fits */
+export function bestLang(tag: string | null | undefined): Lang | null {
+  const t = String(tag ?? "").trim().toLowerCase().replace("_", "-");
+  if (!t) return null;
+  if (/^zh-(tw|hk|mo|hant)/.test(t)) return "zh-TW";
+  const exact = LANGS.find((l) => l.toLowerCase() === t);
+  if (exact) return exact;
+  const primary = t.split("-")[0];
+  if (primary === "pt") return "pt-BR";
+  return LANGS.find((l) => l.toLowerCase().split("-")[0] === primary) ?? null;
+}
+
+const isObj = (x: unknown): x is Table => !!x && typeof x === "object" && !Array.isArray(x);
+/** base with every key of `over` laid on top, recursively; arrays and strings are replaced whole */
+export function deep<T extends Table>(base: T, over: Table | undefined): T {
+  if (!over) return base;
+  const out: Table = { ...base };
+  for (const [k, v] of Object.entries(over)) out[k] = isObj(v) && isObj(base[k]) ? deep(base[k], v) : v;
+  return out as T;
+}
+
+const base = (table: Table, l: Lang) => (table as any)[l] as Table | undefined;
+/** one of the four wording tables of base.ts for a language, English under it */
+export function words(kind: "report" | "prompt" | "panel" | "batch", l: Lang): any {
+  const table = { report: REPORT, prompt: PROMPT, panel: PANEL, batch: BATCH }[kind] as Table;
+  return deep(table.en, base(table, l) ?? BUNDLES[l]?.[kind]);
+}
+
+/**
+ * Lay the extra languages onto a zh/en/ja table that is keyed by language (MSG, AXE_NAME, DONE…), English under each.
+ * Called once by the modules that own the tables.
+ */
+export function extend(table: Table, kind: Exclude<keyof Bundle, "report" | "prompt" | "panel" | "batch">) {
+  for (const l of EXTRA_LANGS) table[l] = { ...(table.en ?? {}), ...(BUNDLES[l]?.[kind] ?? {}) };
+  return table;
+}

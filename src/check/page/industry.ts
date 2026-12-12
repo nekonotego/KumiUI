@@ -10,16 +10,19 @@ import type { RawFinding } from "./run";
 export interface Facts { text: string; lang?: string; types: string[]; keys: string[]; tel: number; mapLinks: number; mapFrames: number; imgs: string[] }
 
 const LOCAL_TYPE = /^(LocalBusiness|Store|Restaurant|CafeOrCoffeeShop|Bakery|BarOrPub|FastFoodRestaurant|FoodEstablishment|IceCreamShop|HairSalon|BeautySalon|NailSalon|DaySpa|HealthAndBeautyBusiness|Dentist|MedicalClinic|Physician|Optician|Pharmacy|VeterinaryCare|AutoRepair|AutoDealer|Hotel|LodgingBusiness|BedAndBreakfast|ExerciseGym|SportsActivityLocation|ProfessionalService|Florist|BookStore|ClothingStore|GroceryStore|HomeAndConstructionBusiness|ChildCare|EducationalOrganization|MovieTheater|Museum|TouristAttraction|.+Store|.+Shop)$/;
-const HOURS_WORD = /(営業時間|営業日|診療時間|受付時間|营业时间|营业日|门诊时间|開店時間|opening hours|business hours|hours of operation|store hours|our hours|\bhours\b)/i;
-const ACCESS_WORD = /(アクセス|最寄り?駅|徒歩\s?\d|交通方式|怎么走|乘车|到店路线|directions|getting here|how to get|find us|visit us|our location)/i;
+const HOURS_WORD = /(営業時間|営業日|診療時間|受付時間|营业时间|营业日|门诊时间|開店時間|opening hours|business hours|hours of operation|store hours|our hours|\bhours\b|營業時間|營業日|門診時間|horarios?|horário|heures d'ouverture|horaires|öffnungszeiten|sprechzeiten|geöffnet|영업\s?시간|운영\s?시간|진료\s?시간)/i;
+const ACCESS_WORD = /(アクセス|最寄り?駅|徒歩\s?\d|交通方式|怎么走|乘车|到店路线|directions|getting here|how to get|find us|visit us|our location|怎麼走|到店路線|cómo llegar|como chegar|accès|plan d'accès|nous trouver|anfahrt|so finden sie uns|wegbeschreibung|오시는\s?길|찾아오시는\s?길)/i;
 const ADDRESS = /(〒\s?\d{3}-?\d{4}|(東京都|北海道|(大阪|京都)府|[^\s、。]{2,3}県)[^\s、。]{1,8}[市区町村郡]|[^\s，。]{2,4}[省市][^\s，。]{1,8}[区县市][^\s，。]{1,12}[路街道巷弄][^\s，。]{0,6}\s?\d+\s?号|[\u4e00-\u9fff]\d{1,2}[-‐−]\d{1,3}([-‐−]\d{1,4})?(?!\d)|\d{1,2}丁目|\d{1,5}\s+[A-Z][A-Za-z.]+(\s[A-Z][A-Za-z.]+)*\s(Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?)\b|\b[A-Z]{2}\s\d{5}(-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b)/;
-const TIME_RANGE = /(\d{1,2}[:：]\d{2}\s*[〜~～\-–—－至到]\s*\d{1,2}[:：]\d{2}|\d{1,2}\s?(時|点)\s*[〜~～\-–—至到]\s*\d{1,2}\s?(時|点)|\d{1,2}(:\d{2})?\s?(am|pm)\s*(-|–|—|to)\s*\d{1,2}(:\d{2})?\s?(am|pm))/i;
-const CLOSED = /(定休日?|休業日?|休診日?|[月火水木金土日]曜[^\n]{0,10}休|祝日[^\n]{0,4}休|年中無休|無休|不定休|休息日|周[一二三四五六日天]休|星期[一二三四五六日天]休|全年无休|节假日|closed\s+(on\s+)?(mon|tue|wed|thu|fri|sat|sun|holidays?)|open\s+(daily|7 days|every day|seven days)|毎日|每天)/i;
-const WEEKDAYS = [/(月曜|周一|星期一|\bmon(day)?\b)/i, /(火曜|周二|星期二|\btue(s(day)?)?\b)/i, /(水曜|周三|星期三|\bwed(nesday)?\b)/i, /(木曜|周四|星期四|\bthu(r(s(day)?)?)?\b)/i, /(金曜|周五|星期五|\bfri(day)?\b)/i, /(土曜|周六|星期六|\bsat(urday)?\b)/i, /(日曜|周日|周天|星期日|星期天|\bsun(day)?\b)/i];
-const PHONE = /((TEL|Tel|tel|電話|电话|Phone|phone|Call|call|☎|📞)\s*[:：.]?\s*\+?\(?\d[\d\-\s().]{7,}\d|\b0\d{1,4}-\d{1,4}-\d{3,4}\b|(?<!\d)1[3-9]\d{9}(?!\d)|\(\d{3}\)\s?\d{3}-\d{4})/;
-const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价格表|收费标准|\bmenu\b|\bprices?\b|\bpricing\b)/i;
-const PRICE = /([¥￥$€£]\s?\d|\d[\d,]*\s?(円|元|yen)|税込|税別|免费|無料|free\b)/i;
-const HOURS_IMG = /(営業|hours|时间|時間|menu|メニュー|菜单|price|料金|价目)/i;
+/** street addresses in the other report languages: Taiwan, Spain, Brazil/Portugal, France, Germany, Korea */
+const ADDRESS_INTL = /([^\s，。]{2,4}[市縣][^\s，。]{1,8}[區鄉鎮市][^\s，。]{0,12}[路街道巷弄段][^\s，。]{0,8}\s?\d+\s?號|(^|[\s,(])(calle|c\/|avenida|avda\.?|plaza|paseo|carrer|ronda|camino|rua|travessa|alameda|praça|rodovia|estrada)\s+[^\n,]{2,40}?,?\s*(n[º°o]\.?\s*)?\d{1,5}|\b\d{5}-\d{3}\b|\b\d{1,4}(\s?(bis|ter))?,?\s+(rue|avenue|boulevard|bd|place|chemin|allée|quai|impasse|route|cours)\s|[a-zäöüß-]+(straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee)\s*\d{1,4}\s?[a-z]?(\s|,|$)|[가-힣]+(로|길)\s?\d{1,4}(-\d{1,4})?|(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)[가-힣]*\s+[가-힣]+(시|군|구))/im;
+const hasAddress = (t: string) => ADDRESS.test(t) || ADDRESS_INTL.test(t);
+const TIME_RANGE = /(\d{1,2}[:：]\d{2}\s*[〜~～\-–—－至到]\s*\d{1,2}[:：]\d{2}|\d{1,2}\s?(時|点)\s*[〜~～\-–—至到]\s*\d{1,2}\s?(時|点)|\d{1,2}(:\d{2})?\s?(am|pm)\s*(-|–|—|to)\s*\d{1,2}(:\d{2})?\s?(am|pm)|\d{1,2}([.:]\d{2})?\s*[-–—]\s*\d{1,2}([.:]\d{2})?\s?uhr|\d{1,2}\s?h\s?\d{0,2}\s*([-–—à]|a)\s*\d{1,2}\s?h\s?\d{0,2}|(오전|오후)?\s?\d{1,2}\s?시\s*[~\-–～]\s*(오전|오후)?\s?\d{1,2}\s?시)/i;
+const CLOSED = /(定休日?|休業日?|休診日?|[月火水木金土日]曜[^\n]{0,10}休|祝日[^\n]{0,4}休|年中無休|無休|不定休|休息日|周[一二三四五六日天]休|星期[一二三四五六日天]休|全年无休|节假日|closed\s+(on\s+)?(mon|tue|wed|thu|fri|sat|sun|holidays?)|open\s+(daily|7 days|every day|seven days)|毎日|每天|公休|全年無休|週[一二三四五六日]休|國定假日|cerrado|abierto todos los días|todos los días|fechado|aberto todos os dias|todos os dias|fermé|fermeture|ouvert tous les jours|7j\/7|7 jours sur 7|geschlossen|ruhetag|täglich geöffnet|täglich|휴무|휴진|정기\s?휴일|연중무휴|매일)/i;
+const WEEKDAYS = [/(月曜|周一|星期一|\bmon(day)?\b|週一|lunes|segunda|lundi|montag|월요일)/i, /(火曜|周二|星期二|\btue(s(day)?)?\b|週二|martes|terça|mardi|dienstag|화요일)/i, /(水曜|周三|星期三|\bwed(nesday)?\b|週三|miércoles|quarta|mercredi|mittwoch|수요일)/i, /(木曜|周四|星期四|\bthu(r(s(day)?)?)?\b|週四|jueves|quinta|jeudi|donnerstag|목요일)/i, /(金曜|周五|星期五|\bfri(day)?\b|週五|viernes|sexta|vendredi|freitag|금요일)/i, /(土曜|周六|星期六|\bsat(urday)?\b|週六|sábado|samedi|samstag|토요일)/i, /(日曜|周日|周天|星期日|星期天|\bsun(day)?\b|週日|domingo|dimanche|sonntag|일요일)/i];
+const PHONE = /((TEL|Tel|tel|電話|电话|Phone|phone|Call|call|☎|📞|Teléfono|teléfono|Telefone|telefone|Téléphone|téléphone|Tél|tél|Telefon|telefon|전화|연락처)\s*[:：.]?\s*\+?\(?\d[\d\-\s().]{7,}\d|\b0\d{1,4}-\d{1,4}-\d{3,4}\b|(?<!\d)1[3-9]\d{9}(?!\d)|\(\d{3}\)\s?\d{3}-\d{4}|\+\d{1,3}[\s.-]?\(?\d{1,4}\)?[\s.-]?\d{2,4}[\s.-]?\d{2,4}([\s.-]?\d{2,4})?|\b0\d{1,2}-\d{3,4}-\d{4}\b)/;
+const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价格表|收费标准|\bmenu\b|\bprices?\b|\bpricing\b|價目|價格表|收費標準|菜單|menú|carta|precios|tarifas|cardápio|preços|tabela de preços|la carte|tarifs|prix|speisekarte|preise|preisliste|메뉴|가격|요금)/i;
+const PRICE = /([¥￥$€£]\s?\d|\d[\d,]*\s?(円|元|yen)|税込|税別|免费|免費|無料|free\b|R\$\s?\d|\d[\d.,]*\s?(€|eur\b|원|₩)|[€₩]\s?\d|gratis|grátis|gratuit|kostenlos|무료)/i;
+const HOURS_IMG = /(営業|hours|时间|時間|menu|メニュー|菜单|price|料金|价目|營業|菜單|價目|horario|horário|horaires|öffnungszeiten|영업|메뉴|carta|cardápio|carte|speisekarte|preise|precios|preços|tarifs|가격)/i;
 
 const MEDICAL_TYPE = /^(Dentist|MedicalClinic|Physician|Hospital|MedicalBusiness|Optician|VeterinaryCare|MedicalOrganization)$/;
 const MEDICAL_WORD = /(診療科|診療時間|診療案内|外来|歯科医院|クリニック|医院|病院|院長|診察|門诊|诊所|牙科|医院|clinic|dental|dentist|physician)/i;
@@ -50,12 +53,18 @@ export function lawFindings(f: Facts): RawFinding[] {
 
 export function isLocalBusiness(f: Facts): boolean {
   if (f.types.some((t) => LOCAL_TYPE.test(t))) return true;
-  const signals = [HOURS_WORD.test(f.text) && (TIME_RANGE.test(f.text) || CLOSED.test(f.text)), ACCESS_WORD.test(f.text), ADDRESS.test(f.text), f.mapLinks + f.mapFrames > 0];
+  const signals = [HOURS_WORD.test(f.text) && (TIME_RANGE.test(f.text) || CLOSED.test(f.text)), ACCESS_WORD.test(f.text), hasAddress(f.text), f.mapLinks + f.mapFrames > 0];
   return signals.filter(Boolean).length >= 2;
 }
 
+/** page languages whose hours / address / price words the patterns above know */
+const BIZ_LANG = /^(en|ja|zh|ko|es|pt|fr|de)\b/i;
+const knownLang = (f: Facts) => BIZ_LANG.test(f.lang ?? "") || (!f.lang && !/[\u0400-\u04ff\u0590-\u06ff\u0900-\u097f\u0e00-\u0e7f]{12,}/.test(f.text.slice(0, 4000)));
+
 export function businessFindings(f: Facts): RawFinding[] {
   if (!f || !isLocalBusiness(f)) return [];
+  // a page in a language these patterns do not read: say nothing rather than “no opening hours” on a page that has them
+  if (!knownLang(f)) return f.types.some((t) => LOCAL_TYPE.test(t)) && !(f.keys.includes("openingHours") || f.keys.includes("openingHoursSpecification")) ? [{ id: "biz-ld-no-hours", level: "note", where: "page" }] : [];
   const out: RawFinding[] = [];
   const has = (k: string) => f.keys.includes(k);
   const ld = f.types.some((t) => LOCAL_TYPE.test(t));
@@ -70,7 +79,7 @@ export function businessFindings(f: Facts): RawFinding[] {
     out.push({ id: "biz-no-closed-day", level: "warn", where: "page" });
   }
 
-  const addrText = ADDRESS.test(f.text);
+  const addrText = hasAddress(f.text);
   if (!addrText && !has("address") && !has("streetAddress")) {
     out.push({ id: f.mapLinks + f.mapFrames ? "biz-address-only-map" : "biz-no-address", level: f.mapLinks + f.mapFrames ? "warn" : "error", where: "page" });
   }

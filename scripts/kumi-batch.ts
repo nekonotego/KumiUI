@@ -1,7 +1,7 @@
 /**
  * Check a list of sites in one run — for agency pilots and for measuring the checker on real sites.
  *
- *   npm run batch -- urls.txt [--out dir] [--lang en|zh|ja] [--by "Studio name"] [--no-mobile] [--allow-local]
+ *   npm run batch -- urls.txt [--out dir] [--lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de] [--by "Studio name"] [--no-mobile] [--allow-local]
  *   npx -y github:nekonotego/KumiUI#cli batch urls.txt --lang en --by "Acme Web Studio"
  *
  * urls.txt: one URL per line; blank lines and lines starting with # are skipped.
@@ -14,6 +14,7 @@
  * that for your own staging or localhost pages (the same trust as a single `check` from your own machine).
  * Exit 0 when the run finished (findings do not fail a batch); 2 when it could not run at all.
  */
+import { isLang, LANGS, words } from "../src/check/i18n";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fromRendered, toHTML, type Report } from "../src/check/report";
@@ -27,8 +28,8 @@ const outDir = opt("out") ?? `kumi-batch-${new Date().toISOString().slice(0, 10)
 const noMobile = args.includes("--no-mobile");
 const allowLocal = args.includes("--allow-local");
 const list = args.find((a) => !a.startsWith("--"));
-if (!["zh", "en", "ja"].includes(lang)) { console.error("--lang: en, zh or ja"); process.exit(2); }
-if (!list || !existsSync(list)) { console.error("usage: batch <urls.txt> [--out dir] [--lang en|zh|ja] [--by \"Studio name\"] [--no-mobile] [--allow-local]"); process.exit(2); }
+if (!isLang(lang)) { console.error(`--lang: ${LANGS.join(", ")}`); process.exit(2); }
+if (!list || !existsSync(list)) { console.error("usage: batch <urls.txt> [--out dir] [--lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de] [--by \"Studio name\"] [--no-mobile] [--allow-local]"); process.exit(2); }
 
 const urls = readFileSync(list, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 const bad = urls.filter((u) => !/^https?:\/\/[^\s]+$/i.test(u));
@@ -38,11 +39,7 @@ mkdirSync(outDir, { recursive: true });
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const csv = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
-const T = {
-  en: { prepared: "Prepared by", title: "Site check", site: "Site", errors: "Errors", warns: "Warnings", notes: "Notes", report: "Report", failed: "Could not check", note: "Automated checks find many common problems but not all of them; this is not a legal compliance certificate." },
-  zh: { prepared: "制作方", title: "网站检查", site: "网站", errors: "错误", warns: "警告", notes: "提示", report: "报告", failed: "没能检查", note: "自动检查能发现很多常见问题，但不是全部；这不是法律合规证明。" },
-  ja: { prepared: "作成", title: "サイトチェック", site: "サイト", errors: "エラー", warns: "警告", notes: "ヒント", report: "レポート", failed: "チェックできませんでした", note: "自動チェックは多くの一般的な問題を見つけますが、すべてではありません。法令適合の証明ではありません。" },
-}[lang];
+const T = words("batch", lang);
 
 const { checkPage, launch } = await import("../src/check/page/node");
 await import("../src/packs").catch(() => {});

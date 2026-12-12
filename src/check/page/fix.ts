@@ -8,6 +8,9 @@
 import { parse } from "parse5";
 import { createTwoFilesPatch } from "diff";
 import * as F from "./fix-assets";
+import { bestLang, extend } from "../i18n";
+
+extend(F.DONE, "done"); extend(F.NEEDS_PERSON, "person"); extend(F.WORDS, "words");
 import type { Lang, PageReport } from "./run";
 
 type El = { nodeName: string; tagName?: string; attrs?: { name: string; value: string }[]; childNodes?: El[]; value?: string; parentNode?: El;
@@ -104,7 +107,7 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
   const head = elements(html).find((e) => e.tagName === "head");
   const pageText = src.replace(/<[^>]+>/g, " ");
   const plang = (attr(html, "lang") || guessLang(pageText)).toLowerCase();
-  const W = F.WORDS[plang.startsWith("ja") ? "ja" : plang.startsWith("zh") ? "zh" : "en"];
+  const W = F.WORDS[bestLang(plang) ?? "en"];
 
   if (attr(html, "lang") === undefined && html.sourceCodeLocation?.startTag) { const lg = guessLang(pageText); ed.attr(html, "lang", lg); note("lang", { v: lg }); }
   if (by["no-viewport"] && head?.sourceCodeLocation?.startTag) { ed.insert(head.sourceCodeLocation.startTag.endOffset, '\n<meta name="viewport" content="width=device-width,initial-scale=1">'); note("viewport"); }
@@ -263,7 +266,7 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
 }
 
 /** shop facts (hours, address, prices) only the owner knows: the fixer never invents them */
-const BIZ_WHY: Record<Lang, string> = { zh: "营业时间、地址、价格、法规上的说法只有店主能定，要由人改", en: "Hours, address and prices are facts only the owner knows; a person has to fill them in", ja: "営業時間・住所・価格は店主しか知らないので、人が書き入れる" };
+const BIZ_WHY: Partial<Record<Lang, string>> = { zh: "营业时间、地址、价格、法规上的说法只有店主能定，要由人改", en: "Hours, address and prices are facts only the owner knows; a person has to fill them in", ja: "営業時間・住所・価格は店主しか知らないので、人が書き入れる" };
 
 /** fix, and if a fix exposed the next fixable problem (a viewport setting reveals phone overflow), fix once more */
 export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Promise<FixResult> {
@@ -278,7 +281,7 @@ export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Pr
   const DATA = new Set(["pct-sum", "negative-rate", "mixed-dates", "mixed-currency", "total-mismatch"]);
   const left = [
     ...after.a11y.map((v: any) => ({ id: v.id, what: v.name ?? v.help, why: P[v.id] ?? P[G[v.id]] ?? "" })),
-    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, why: P[f.id] ?? (DATA.has(f.id) ? P.data : f.id.startsWith("biz-") || f.id.startsWith("jp-") ? BIZ_WHY[L] : P[G[f.id]]) ?? "" })),
+    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, why: P[f.id] ?? (DATA.has(f.id) ? P.data : f.id.startsWith("biz-") || f.id.startsWith("jp-") ? (P.business ?? BIZ_WHY[L] ?? BIZ_WHY.en) : P[G[f.id]]) ?? "" })),
   ];
   return { html: done.length ? html : src, done, before: count(one.before), after: count(after), left, beforeReport: one.before, afterReport: after };
 }
