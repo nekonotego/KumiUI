@@ -13,4 +13,4 @@ harness/judgments.jsonl
 harness/render.json
 harness/shots/
 harness/evaluator.json
-cli/
+/cli/
