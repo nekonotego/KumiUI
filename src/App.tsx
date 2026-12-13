@@ -47,7 +47,16 @@ import aiIsh from "../examples/ai-ish.spec.json";
 
 const EXAMPLES = ["AI 助手应用", "排班日程", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "做一个产品官网，带价格和常见问题", "导入数据的分步页面", "记账 + 客户 + 量化，做成一个工作台", "看销售转化漏斗", "电商订单后台", "SaaS 订阅指标", "客服工单", "项目任务看板", "库存和补货"];
 type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
-const VIEW_LABEL: Record<View, string> = { gate: "检查页面", home: "首页", make: "生成页面", pricing: "价格", usage: "用法", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" };
+// the shell follows the browser language like the check page; the tools behind "more" are still Chinese-only inside
+const SHELL_LANG = (() => { const l = (typeof navigator === "undefined" ? "zh" : navigator.language || "zh").toLowerCase(); return l.startsWith("zh") ? "zh" : l.startsWith("ja") ? "ja" : "en"; })();
+const LABELS: Record<"zh" | "en" | "ja", Record<View, string>> = {
+  zh: { gate: "检查页面", home: "首页", make: "生成页面", pricing: "价格", usage: "用法", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" },
+  en: { gate: "Check a page", home: "Home", make: "Make a page", pricing: "Pricing", usage: "How to use", import: "Data", page: "Preview", studio: "Customise", gallery: "Components", edit: "Edit", projects: "Projects", review: "Review", taste: "Settings", packs: "Packs", palette: "Colours", spec: "Spec", lint: "Lint", a2ui: "A2UI", prompt: "Prompt" },
+  ja: { gate: "ページをチェック", home: "ホーム", make: "ページを作る", pricing: "料金", usage: "使い方", import: "データ", page: "プレビュー", studio: "カスタマイズ", gallery: "コンポーネント", edit: "編集", projects: "プロジェクト", review: "レビュー", taste: "設定", packs: "パック", palette: "配色", spec: "Spec", lint: "チェック", a2ui: "A2UI", prompt: "プロンプト" },
+};
+const SHELL = { zh: { skip: "跳到正文", home: "组UI 首页", nav: "主要视图", more: "更多", brand: "组UI" }, en: { skip: "Skip to content", home: "KumiUI home", nav: "Main views", more: "More", brand: "KumiUI" }, ja: { skip: "本文へ移動", home: "組UI ホーム", nav: "メインの表示", more: "その他", brand: "組UI" } }[SHELL_LANG];
+const VIEW_LABEL = LABELS[SHELL_LANG];
+const SHELL_CODE = { zh: "zh-CN", en: "en", ja: "ja" }[SHELL_LANG];
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
@@ -85,7 +94,7 @@ export function App() {
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setView] = useState<View>(() => {
     const v = new URLSearchParams(location.search).get("view");
-    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
+    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : SHELL_LANG === "zh" ? "home" : "gate";  // the home page is Chinese; other readers start on the check page
   });
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
@@ -203,6 +212,7 @@ export function App() {
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   const density = densityOverride ?? eff.density;
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
+  useEffect(() => { document.documentElement.lang = view === "gate" ? SHELL_CODE : "zh-CN"; }, [view]);
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
   const specText = useMemo(() => JSON.stringify(lean(spec), null, 2), [spec]);
   const a2ui = useMemo(() => (view === "a2ui" ? toA2UI(spec).map((m) => JSON.stringify(m)).join("\n") : ""), [view, spec]);
@@ -210,26 +220,26 @@ export function App() {
 
   return (
     <div>
-      <a className="skip-link" href="#main">跳到正文</a>
-      <header className="tb">
-        <button className="tb-brand" onClick={() => setView("home")} aria-label="组UI 首页">
+      <a className="skip-link" href="#main" lang={SHELL_CODE}>{SHELL.skip}</a>
+      <header className="tb" lang={SHELL_CODE}>
+        <button className="tb-brand" onClick={() => setView("home")} aria-label={SHELL.home}>
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
             <rect x="1" y="1" width="9" height="9" rx="2" fill="currentColor" />
             <rect x="12" y="1" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
             <rect x="1" y="12" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
             <rect x="12" y="12" width="9" height="9" rx="4.5" fill="#d97706" />
           </svg>
-          <b>组UI</b>
+          <b>{SHELL.brand}</b>
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
-        <nav className="tb-nav" aria-label="主要视图">
+        <nav className="tb-nav" aria-label={SHELL.nav}>
           {(["home", "gate", "pricing", "usage", "make", "gallery"] as View[]).map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
             </button>
           ))}
           <details className="tb-more">
-            <summary aria-current={!["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) || undefined}>{["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) ? "更多" : VIEW_LABEL[view]}</summary>
+            <summary aria-current={!["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) || undefined}>{["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) ? SHELL.more : VIEW_LABEL[view]}</summary>
             <div className="tb-pop">
               {(["page", "studio", "edit", "import", "projects", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"] as View[]).map((v) => (
                 <button

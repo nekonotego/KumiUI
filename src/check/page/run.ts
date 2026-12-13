@@ -239,7 +239,7 @@ export async function collectPage(open: Opener, o: {
     // the same sentence with everything the page wrote (button labels, titles, placeholders, font names) blanked:
     // only this version may reach the fix request an AI builder acts on
     const [safe] = fmt(L, f.id, ourArgs(f.a));
-    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, ...(safe !== what ? { safe } : {}), standards: standards(A.OWN_SC[f.id] ?? []), ...(f.fx ? { fx: f.fx } : {}) });
+    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, ...(safe !== what ? { safe } : {}), standards: standards(A.OWN_SC[f.id] ?? []), ...(A.OWN_REL[f.id] ? { related: standards(A.OWN_REL[f.id]) } : {}), ...(f.fx ? { fx: f.fx } : {}) });
   };
   for (const f of probe) push(f, LOOK.has(f.id) ? "look" : "page");
   for (const f of typ.findings) push(f, "type");
@@ -252,7 +252,9 @@ export async function collectPage(open: Opener, o: {
   for (const f of launch) push(f, "launch");
   // language names in the reader's language (“Spanisch”, “스페인어”), from the code the probe found
   const langName = (code: string) => { try { return new Intl.DisplayNames([L], { type: "language" }).of(code) ?? code; } catch { return code; } };
-  for (const f of language) push({ ...f, a: { ...f.a, actual: langName(String(f.a?.actual ?? "")) } }, "a11y");
+  const scriptName = (code: string) => { try { return new Intl.DisplayNames([L], { type: "script" }).of(code) ?? code; } catch { return code; } };
+  // a script (Cyrillic, Arabic, Devanagari) is shared by many languages: name the script, not a guessed language
+  for (const f of language) push({ ...f, a: { ...f.a, actual: f.a?.script ? scriptName(String(f.a.script)) : langName(String(f.a?.actual ?? "")) } }, "a11y");
   for (const f of clip) push(f, "mobile");
   if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
 

@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Erros",
-  "warns": "Avisos",
+  "errors": "Obrigatórios",
+  "warns": "Recomendados",
   "notes": "Observações",
   "kind": "tipo de página",
   "none": "Nenhum problema encontrado.",
@@ -10,8 +10,8 @@
   "good": "Já está certo",
   "skipped": "Não verificado desta vez",
   "level": {
-   "error": "Erro",
-   "warn": "Aviso",
+   "error": "Obrigatório",
+   "warn": "Recomendado",
    "note": "Observação"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Mensagens de erro de formulários e envio de formulários",
    "Legendas de vídeo e áudio",
    "Se o texto alternativo e o texto dos links estão corretos"
-  ]
+  ],
+  "related": "Relacionado, sem falha medida"
  },
  "prompt": {
   "head": "Corrija os problemas abaixo nesta página.",
@@ -83,7 +84,7 @@
   "how": "Correção",
   "tail": "Ao terminar, responda com uma linha por item: corrigido, ou pulado e por quê. Depois verifique a página de novo.",
   "more": "Há mais {n} problemas que não estão listados aqui; verifique a página de novo depois de corrigir estes.",
-  "rules": "Regras:\n- Mude só o que cada item exige; mantenha layout, cores, fontes, textos e funcionamento como estão.\n- Não invente conteúdo (preços, horário de funcionamento, endereços, depoimentos, números). Se um item precisar de dados que você não tem, deixe um comentário TODO e liste-o no final.\n- Se um item não corresponder ao código (por exemplo, um “pop-up” que na verdade é uma barra lateral), pule-o e diga por quê.\n- Não adicione bibliotecas novas.",
+  "rules": "Regras:\n- Mude só o que cada item exige; mantenha layout, cores, fontes, textos e funcionamento como estão.\n- Não invente conteúdo (preços, horário de funcionamento, endereços, depoimentos, números). Se um item precisar de dados que você não tem, deixe-o como está e liste-o no final; nunca coloque texto provisório na página.\n- Se um item não corresponder ao código (por exemplo, um “pop-up” que na verdade é uma barra lateral), pule-o e diga por quê.\n- Não adicione bibliotecas novas.",
   "must": "Precisa corrigir",
   "should": "Convém corrigir",
   "measured": "Medido: {m}",
@@ -91,13 +92,14 @@
   "keep": "Isto precisa continuar funcionando:",
   "keepFocus": "Com Tab dá para chegar a todos os controles, e o contorno de foco sempre aparece.",
   "keepDialog": "Um pop-up recebe o foco, mantém o foco dentro dele, fecha com Esc e devolve o foco ao botão que o abriu.",
-  "keepReflow": "Com 320px de largura, nada rola para os lados."
+  "keepReflow": "Com 320px de largura, nada rola para os lados.",
+  "manual": "Mais {n} itens precisam de dados que só o dono do site tem (contatos, preços, horário de funcionamento, nomes, destinos de links); eles estão no relatório, não neste pedido."
  },
  "panel": {
   "title": "Verificação de página KumiUI",
   "running": "Verificando esta página… normalmente leva de 10 a 30 segundos.",
-  "errors": "erros",
-  "warns": "avisos",
+  "errors": "obrigatórios",
+  "warns": "recomendados",
   "notes": "observações",
   "top": "Corrija isto primeiro",
   "copy": "Copiar o pedido de correção para a sua IA",
@@ -111,15 +113,15 @@
   "where": "Onde",
   "fix": "Correção",
   "pass": "Aprovado",
-  "fail": "Não aprovado",
+  "fail": "Precisa de correções",
   "privacy": "A verificação roda no seu navegador; a página não é enviada para lugar nenhum."
  },
  "batch": {
   "prepared": "Preparado por",
   "title": "Verificação do site",
   "site": "Site",
-  "errors": "Erros",
-  "warns": "Avisos",
+  "errors": "Obrigatório",
+  "warns": "Recomendado",
   "notes": "Observações",
   "report": "Relatório",
   "failed": "Não foi possível verificar",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Aumente o contraste entre texto e fundo para pelo menos 4,5:1 (3:1 para texto grande)",
   "image-alt": "Dê ao img um alt que diga o que ele mostra; use alt=\"\" para imagens decorativas",
-  "button-name": "Dê ao botão texto visível ou um aria-label",
+  "button-name": "Dê ao botão um nome acessível; de preferência um texto visível que diga o que ele faz",
   "label": "Associe o campo a um <label for> ou adicione um aria-label; texto de exemplo não é rótulo",
   "select-name": "Associe a lista a um <label for>",
   "link-name": "Dê ao link um texto ou um aria-label",
@@ -286,12 +288,12 @@
    "Use <html lang=\"{code}\">. Leitores de tela escolhem a voz por ele, navegadores escolhem fonte e hifenização, e ferramentas de tradução dependem dele"
   ],
   "rtl-missing": [
-   "O texto está em {actual}, que se escreve da direita para a esquerda, mas a página está montada da esquerda para a direita",
-   "Adicione dir=\"rtl\" ao <html> (junto com lang) e use CSS lógico como margin-inline-start e text-align: start em vez de left e right"
+   "O texto está em {actual}, que se lê da direita para a esquerda, mas a página está configurada da esquerda para a direita; confira a ordem de leitura e o layout a olho",
+   "Se a página deve ser lida da direita para a esquerda, adicione dir=\"rtl\" ao <html> (junto com lang) e use CSS lógico como margin-inline-start e text-align: start"
   ],
   "text-clipped": [
    "{n} botões ou links estão com o texto cortado: {text}",
-   "Deixe o texto quebrar linha ou alargue o controle; textos traduzidos costumam ser 30% mais longos que em inglês, e em alemão mais ainda"
+   "Deixe o texto quebrar linha ou alargue o controle; traduções costumam ser mais longas que o inglês, principalmente em alemão"
   ],
   "edge-tight": [
    "{n} blocos de texto encostam na borda da tela no celular",
@@ -306,16 +308,16 @@
    "Coloque o nome do site e da página, ex.: “Encanadores Riverside · Consertos 24 horas”. Ele aparece nas abas do navegador e nos resultados de busca"
   ],
   "launch-no-description": [
-   "Não há descrição para os resultados de busca (meta description)",
-   "Escreva uma frase de até uns 155 caracteres; ela aparece nos resultados de busca"
+   "Não há descrição da página para os buscadores (meta description)",
+   "Opcional: escreva um resumo curto da página; os buscadores podem mostrá-lo nos resultados ou reescrevê-lo"
   ],
   "launch-no-share-image": [
    "Não há imagem de compartilhamento (og:image)",
-   "Defina uma imagem de 1200×630 para que links compartilhados em redes e conversas não apareçam em branco"
+   "Opcional: defina uma imagem Open Graph para que as prévias de links em redes sociais e conversas mostrem uma imagem em vez de um cartão vazio"
   ],
   "launch-no-favicon": [
    "Não há favicon",
-   "Adicione um ícone do site; ele aparece nas abas e nos favoritos"
+   "Opcional: adicione o ícone do site, se houver; ele aparece nas abas e nos favoritos"
   ],
   "launch-placeholder-contact": [
    "Os contatos ainda são os do modelo (e-mail example.com, telefone 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Grande bloco de fundo com degradê",
-   "Use um bloco de cor sólida e deixe a cor de destaque para botões e números importantes"
+   "Observação de estilo, pode ser intencional: um bloco de cor sólida costuma parecer mais calmo, com a cor de destaque reservada para botões e números importantes"
   ],
   "gradient-text": [
    "Texto com degradê",
-   "Use texto de cor sólida; crie hierarquia com tamanho e peso"
+   "Observação de estilo, pode ser intencional: texto de cor sólida, com tamanho e peso para a hierarquia, é mais fácil de ler"
   ],
   "glow": [
    "Sombra com brilho colorido (glow)",
-   "Tire o brilho; para dar profundidade use uma sombra cinza suave ou uma borda fina"
+   "Observação de estilo, pode ser intencional: uma sombra cinza suave ou uma borda fina dá profundidade com menos ruído"
   ],
   "glass-card": [
    "Efeito de vidro fosco num cartão de conteúdo",
-   "Deixe o vidro para camadas flutuantes (navegação, pop-ups); cartões de conteúdo devem ser sólidos"
+   "Observação de estilo: vidro fosco funciona melhor em camadas flutuantes (navegação, popovers); confira o contraste do texto nos cartões"
   ],
   "pill-eyebrow": [
    "Etiqueta em formato de pílula acima do título",
-   "Remova ou transforme numa frase concreta no subtítulo"
+   "Observação de estilo, pode ser intencional: uma frase concreta no subtítulo costuma dizer mais"
   ],
   "emoji-heading": [
    "Emoji num título: {text}",
@@ -354,20 +356,20 @@
    "Diga o que acontece ao clicar, ex.: “Importar seu primeiro arquivo”"
   ],
   "icon-card-row": [
-   "{n} cartões quase iguais de “ícone + título + uma linha”",
-   "Comece com um ponto principal e uma captura de tela real; liste o resto com separadores finos"
+   "{n} cartões parecidos de “ícone + título + uma linha”",
+   "Observação de estilo, pode ser intencional: um ponto principal com uma captura de tela real costuma funcionar melhor que uma fileira de cartões iguais"
   ],
   "purple": [
-   "Roxo e índigo predominam ({pct}% da área colorida)",
-   "Escolha uma cor que combine com o negócio; degradês roxo-azul são o padrão mais comum de IA"
+   "Roxo / índigo cobre {pct}% da área colorida",
+   "Observação de estilo, pode ser intencional: roxo-azul é um padrão muito comum em páginas geradas; mantenha se for a cor da marca"
   ],
   "all-centered": [
    "A maioria dos blocos está centralizada",
-   "Alinhe à esquerda o texto e as listas; centralize só alguns títulos curtos"
+   "Observação de estilo, pode ser intencional: texto e listas alinhados à esquerda são mais fáceis de ler"
   ],
   "default-font": [
    "A fonte principal é {font}",
-   "Tudo bem, mas combine com uma fonte de títulos com mais personalidade, ou troque"
+   "Observação de estilo: é uma fonte padrão comum; pode mantê-la ou combiná-la com uma fonte de títulos que combine com a marca"
   ],
   "lorem": [
    "Ficou texto provisório Lorem ipsum",
@@ -390,8 +392,8 @@
    "Use o ano atual (ou gere automaticamente)"
   ],
   "vague-link": [
-   "O texto do link “{text}” não diz para onde vai",
-   "Diga o destino, ex.: “Ver preços”"
+   "O texto do link “{text}” pode não dizer para onde vai quando lido sozinho",
+   "Sugestão de texto: diga o destino, ex.: “Ver preços”, ou garanta que o texto ao redor explique o propósito"
   ],
   "pct-sum": [
    "As porcentagens somam {sum}%",
@@ -418,8 +420,8 @@
    "Escreva o erro ao lado do campo e defina aria-invalid"
   ],
   "symbol-button": [
-   "O botão tem só o símbolo “{text}”; leitores de tela leem o nome do símbolo",
-   "Adicione um aria-label que diga o que ele faz, ex.: aria-label=\"Abrir menu\""
+   "O texto do botão é só o símbolo “{text}”; leitores de tela podem ler o nome do símbolo em vez do que o botão faz",
+   "Dê a ele um nome acessível que diga o que faz, ex.: aria-label=\"Abrir menu\"; quando couber, um texto visível é melhor"
   ],
   "placeholder-label": [
    "O campo tem só o texto de exemplo “{v}” como rótulo",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "O gráfico não tem alternativa em texto; quem usa leitor de tela não recebe os dados",
-   "Dê ao svg role=\"img\" e um aria-label com os números principais, ou coloque abaixo uma frase com a conclusão ou uma tabela de dados (role=\"img\" esconde os pontos interativos)"
+   "Coloque ao lado do gráfico uma frase com a conclusão e os dados em uma tabela (ou lista). Use role=\"img\" com aria-label só em gráficos sem interação; nos interativos ele esconde os pontos"
   ],
   "img-dimensions": [
    "{n} imagens não têm largura e altura; a página pula enquanto carrega",
@@ -466,8 +468,8 @@
    "Encontre o elemento mais largo e dê a ele max-width: 100%; dentro de uma coluna de grid ou flex, dê a essa coluna min-width: 0; quebre endereços longos com overflow-wrap: anywhere; coloque tabelas largas e código numa caixa com overflow-x: auto"
   ],
   "tap-target": [
-   "{n} áreas de toque são pequenas demais no celular (menos de 24px)",
-   "Pelo menos 24×24px, 44×44px para as ações mais usadas, com espaço entre elas"
+   "{n} áreas de toque no celular têm menos de 24px e ficam a menos de 24px de outra",
+   "Deixe-as com pelo menos 24×24px ou afaste-as para que um círculo de 24px em cada uma não toque nenhuma outra. 44×44px é mais fácil de tocar, mas vai além do mínimo da WCAG"
   ],
   "too-many-sizes": [
    "{n} tamanhos de fonte em uso ({list}px)",

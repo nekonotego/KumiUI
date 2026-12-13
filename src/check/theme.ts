@@ -28,5 +28,5 @@ export const THEME_CSS = `
 .k-f h3 { font-size:16px; line-height:1.45; margin:4px 0; color:var(--k-t1); font-weight:600; }
 .k-f p { margin:4px 0 0; color:var(--k-t2); font-size:14px; line-height:1.55; hyphens:auto; overflow-wrap:anywhere; }
 .k-f .k-meta { display:flex; flex-wrap:wrap; gap:4px 12px; align-items:baseline; font-size:12px; color:var(--k-t3); }
-.k-where { font-family:var(--k-mono); font-size:12px; background:var(--k-head); color:var(--k-t2); border-radius:4px; padding:0 4px; overflow-wrap:anywhere; }
+.k-where { font-family:var(--k-mono); font-size:12px; background:var(--k-head); color:var(--k-t2); border-radius:4px; padding:0 4px; overflow-wrap:anywhere; direction:ltr; unicode-bidi:isolate; }
 `;

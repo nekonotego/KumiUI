@@ -70,18 +70,21 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
   const verdict = n("error") ? "no" : n("warn") ? "warn" : "ok";
   const c = (n: number, w: string) => fill(R.count ?? "{n} {w}", { n, w });
   const card = (f: Report["findings"][number]) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${esc(R.level[f.level])}</span>${f.where && f.where !== R.page ? `<code class="k-where">${esc(f.where.slice(0, 60))}</code>` : ""}</div><h3>${esc(f.what)}</h3>${f.fix ? `<p>${esc(f.fix)}</p>` : ""}</article>`;
-  const top = new Set(r.top), rest = r.findings.filter((f) => !top.has(f));
+  const top = new Set(r.top), isStyle = (f: Report["findings"][number]) => STYLE.has(f.category);
+  const rest = r.findings.filter((f) => !top.has(f) && !isStyle(f)), style = r.findings.filter((f) => !top.has(f) && isStyle(f));
+  const prompt = toFixPrompt(r);
   ui.$(".body").innerHTML = `
     <p class="k-verdict ${verdict}" tabindex="-1"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${esc(R.verdict?.[verdict] ?? "")}</b><span>${esc([c(n("error"), R.errors), c(n("warn"), R.warns), c(n("note"), R.notes)].join(" · "))}</span></p>
     ${r.top.length ? `<h3>${esc(T.top)}</h3>${r.top.map(card).join("")}` : ""}
     ${rest.length ? `<details><summary class="small">${esc(fill(R.rest ?? "{n}", { n: rest.length }))}</summary>${rest.map(card).join("")}</details>` : ""}
+    ${style.length ? `<details><summary class="small">${esc(R.styleH ?? "")} (${style.length})</summary>${style.map(card).join("")}</details>` : ""}
     ${r.skipped?.length ? `<details class="small"><summary>${esc(T.skipped)} ${r.skipped.length}</summary><ul>${r.skipped.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
     <p class="small">${esc(T.privacy)}</p>`;
   const foot = ui.$("footer");
   foot.hidden = false;
-  foot.innerHTML = `${verdict === "ok" ? "" : `<button class="primary" data-a="copy">${esc(T.copy)}</button>`}<button data-a="html">${esc(T.md)}</button><button data-a="again">${esc(T.again)}</button><p class="small status" role="status"></p>`;
+  foot.innerHTML = `${!prompt ? "" : `<button class="primary" data-a="copy">${esc(T.copy)}</button>`}<button data-a="html">${esc(T.md)}</button><button data-a="again">${esc(T.again)}</button><p class="small status" role="status"></p>`;
   foot.querySelector("[data-a=copy]")?.addEventListener("click", async () => {
-    const text = toFixPrompt(r);
+    const text = prompt;
     try { await navigator.clipboard.writeText(text); }
     catch { const t = document.createElement("textarea"); t.value = text; ui.root.appendChild(t); t.select(); document.execCommand("copy"); t.remove(); }
     (foot.querySelector(".status") as HTMLElement).textContent = T.copied;

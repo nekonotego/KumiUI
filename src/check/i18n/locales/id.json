@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Galat",
-  "warns": "Peringatan",
+  "errors": "Wajib",
+  "warns": "Disarankan",
   "notes": "Catatan",
   "count": "{w}: {n}",
   "kind": "jenis halaman",
@@ -11,8 +11,8 @@
   "good": "Sudah benar",
   "skipped": "Kali ini tidak diperiksa",
   "level": {
-   "error": "Galat",
-   "warn": "Peringatan",
+   "error": "Wajib",
+   "warn": "Disarankan",
    "note": "Catatan"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Pesan galat formulir dan pengiriman formulir",
    "Takarir (caption) untuk video dan audio",
    "Apakah teks alternatif dan teks tautan sudah akurat"
-  ]
+  ],
+  "related": "Terkait, bukan kegagalan terukur"
  },
  "prompt": {
   "head": "Perbaiki masalah di bawah ini pada halaman ini.",
@@ -83,7 +84,7 @@
   "how": "Perbaikan",
   "tail": "Setelah selesai, balas dengan satu baris per butir: sudah diperbaiki, atau dilewati beserta alasannya. Lalu periksa halaman lagi.",
   "more": "Masih ada {n} masalah lain yang tidak dicantumkan di sini; periksa halaman lagi setelah yang ini diperbaiki.",
-  "rules": "Aturan:\n- Ubah hanya yang diperlukan tiap butir; biarkan tata letak, warna, font, teks, dan perilaku seperti semula.\n- Jangan mengarang konten (harga, jam buka, alamat, testimoni, angka). Jika sebuah butir memerlukan fakta yang tidak Anda miliki, tinggalkan komentar TODO dan cantumkan di akhir.\n- Jika sebuah butir tidak cocok dengan kodenya (misalnya “pop-up” yang sebenarnya bilah samping), lewati dan jelaskan alasannya.\n- Jangan menambahkan pustaka baru.",
+  "rules": "Aturan:\n- Ubah hanya yang diperlukan tiap butir; biarkan tata letak, warna, font, teks, dan perilaku seperti semula.\n- Jangan mengarang konten (harga, jam buka, alamat, testimoni, angka). Jika sebuah butir memerlukan fakta yang tidak Anda miliki, biarkan butir itu tanpa perubahan dan cantumkan di akhir; jangan pernah menaruh teks pengisi di halaman.\n- Jika sebuah butir tidak cocok dengan kodenya (misalnya “pop-up” yang sebenarnya bilah samping), lewati dan jelaskan alasannya.\n- Jangan menambahkan library baru.",
   "must": "Wajib diperbaiki",
   "should": "Sebaiknya diperbaiki",
   "measured": "Hasil ukur: {m}",
@@ -91,13 +92,14 @@
   "keep": "Hal berikut harus tetap berfungsi:",
   "keepFocus": "Tab menjangkau semua kontrol dan cincin fokus selalu terlihat.",
   "keepDialog": "Pop-up mengambil fokus, menahannya di dalam, tertutup dengan Esc, dan mengembalikan fokus ke tombolnya.",
-  "keepReflow": "Pada lebar 320px tidak ada yang bergulir ke samping."
+  "keepReflow": "Pada lebar 320px tidak ada yang bergulir ke samping.",
+  "manual": "Masih ada {n} butir lagi yang memerlukan fakta yang hanya diketahui pemilik situs (kontak, harga, jam buka, nama, tujuan tautan); butir-butir itu ada di laporan, bukan di permintaan ini."
  },
  "panel": {
   "title": "Pemeriksaan halaman KumiUI",
   "running": "Sedang memeriksa halaman ini… biasanya 10–30 detik.",
-  "errors": "galat",
-  "warns": "peringatan",
+  "errors": "wajib",
+  "warns": "disarankan",
   "notes": "catatan",
   "top": "Perbaiki ini dulu",
   "copy": "Salin permintaan perbaikan untuk AI Anda",
@@ -111,15 +113,15 @@
   "where": "Lokasi",
   "fix": "Perbaikan",
   "pass": "Lulus",
-  "fail": "Belum lulus",
+  "fail": "Perlu diperbaiki",
   "privacy": "Pemeriksaan berjalan di browser Anda; halaman tidak dikirim ke mana pun."
  },
  "batch": {
   "prepared": "Disusun oleh",
   "title": "Pemeriksaan situs",
   "site": "Situs",
-  "errors": "Galat",
-  "warns": "Peringatan",
+  "errors": "Wajib",
+  "warns": "Disarankan",
   "notes": "Catatan",
   "report": "Laporan",
   "failed": "Tidak dapat diperiksa",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Naikkan kontras teks dan latar menjadi minimal 4,5:1 (3:1 untuk teks besar)",
   "image-alt": "Beri img alt yang menjelaskan isinya; alt=\"\" untuk hiasan",
-  "button-name": "Beri tombol teks yang terlihat atau aria-label",
+  "button-name": "Beri tombol nama yang aksesibel; sebaiknya teks yang terlihat dan menyebut fungsinya",
   "label": "Hubungkan kolom dengan <label for> atau tambahkan aria-label; teks petunjuk bukan label",
   "select-name": "Hubungkan daftar pilihan dengan <label for>",
   "link-name": "Beri tautan teks atau aria-label",
@@ -286,12 +288,12 @@
    "Setel <html lang=\"{code}\">. Pembaca layar memilih suara, browser memilih huruf dan pemenggalan kata berdasarkan ini, dan alat terjemahan mengandalkannya"
   ],
   "rtl-missing": [
-   "Teksnya berbahasa {actual}, yang ditulis dari kanan ke kiri, tetapi halaman disusun dari kiri ke kanan",
-   "Tambahkan dir=\"rtl\" pada <html> (di samping lang) dan gunakan CSS logis seperti margin-inline-start dan text-align: start, bukan left dan right"
+   "Teksnya berbahasa {actual}, yang dibaca dari kanan ke kiri, tetapi halaman diatur dari kiri ke kanan; periksa urutan baca dan tata letaknya dengan mata",
+   "Jika halaman memang dibaca dari kanan ke kiri, tambahkan dir=\"rtl\" pada <html> (di samping lang) dan gunakan CSS logis seperti margin-inline-start dan text-align: start"
   ],
   "text-clipped": [
    "Teks pada {n} tombol atau tautan terpotong: {text}",
-   "Biarkan teks turun baris atau lebarkan elemennya; teks terjemahan sering 30% lebih panjang dari bahasa Inggris, bahasa Jerman lebih panjang lagi"
+   "Biarkan label turun baris atau lebarkan elemennya; terjemahan sering lebih panjang dari bahasa Inggris, terutama bahasa Jerman"
   ],
   "edge-tight": [
    "Di ponsel, {n} blok teks menempel di tepi layar",
@@ -306,16 +308,16 @@
    "Tulis nama situs dan halaman, mis. “Riverside Plumbing · Perbaikan 24 jam”. Judul tampil di tab browser dan hasil pencarian"
   ],
   "launch-no-description": [
-   "Tidak ada deskripsi untuk hasil pencarian (meta description)",
-   "Tulis satu kalimat sekitar 155 karakter paling banyak; hasil pencarian menampilkannya"
+   "Tidak ada deskripsi halaman untuk mesin pencari (meta description)",
+   "Opsional: tulis ringkasan singkat halaman; mesin pencari bisa menampilkannya di hasil pencarian, atau menulis ulang"
   ],
   "launch-no-share-image": [
    "Tidak ada gambar berbagi (og:image)",
-   "Pasang gambar 1200×630 agar tautan yang dibagikan di media sosial dan chat tidak tampil kosong"
+   "Opsional: pasang gambar Open Graph agar pratinjau tautan di aplikasi media sosial dan chat menampilkan gambar, bukan kartu kosong"
   ],
   "launch-no-favicon": [
    "Tidak ada favicon",
-   "Tambahkan ikon situs; tampil di tab browser dan bookmark"
+   "Opsional: tambahkan ikon situs jika ada; ikon itu tampil di tab browser dan bookmark"
   ],
   "launch-placeholder-contact": [
    "Kontak masih berisi data templat (email example.com, nomor 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Blok latar gradasi berukuran besar",
-   "Gunakan blok warna polos dan simpan warna aksen untuk tombol dan angka penting"
+   "Catatan gaya, mungkin disengaja: blok warna solid sering terasa lebih tenang, dengan warna aksen disimpan untuk tombol dan angka penting"
   ],
   "gradient-text": [
    "Teks bergradasi",
-   "Gunakan teks berwarna polos; bangun hierarki dengan ukuran dan ketebalan"
+   "Catatan gaya, mungkin disengaja: teks berwarna solid dengan hierarki dari ukuran dan ketebalan lebih mudah dibaca"
   ],
   "glow": [
    "Bayangan berpendar berwarna",
-   "Hilangkan pendarnya; untuk kesan kedalaman pakai bayangan abu-abu tipis atau garis tepi halus"
+   "Catatan gaya, mungkin disengaja: bayangan abu-abu tipis atau garis tepi tipis memberi kedalaman dengan lebih sedikit gangguan"
   ],
   "glass-card": [
    "Efek kaca / kaca buram pada kartu konten",
-   "Pakai efek kaca hanya untuk lapisan melayang (navigasi, pop-up); kartu konten sebaiknya berlatar solid (tidak tembus pandang)"
+   "Catatan gaya: kaca buram paling cocok untuk lapisan melayang (navigasi, popover); periksa kontras teks pada kartu"
   ],
   "pill-eyebrow": [
    "Label berbentuk pil di atas judul utama",
-   "Hapus, atau ubah menjadi kalimat konkret di subjudul"
+   "Catatan gaya, mungkin disengaja: satu kalimat konkret di subjudul sering menyampaikan lebih banyak"
   ],
   "emoji-heading": [
    "Emoji di judul: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "{n} kartu serupa “ikon + judul + satu baris”",
-   "Mulai dengan satu poin utama dan tangkapan layar asli; tulis sisanya sebagai daftar dengan pemisah tipis"
+   "Catatan gaya, mungkin disengaja: satu poin utama dengan tangkapan layar asli sering lebih mengena daripada sederet kartu yang sama"
   ],
   "purple": [
-   "Ungu/nila mendominasi ({pct}% area berwarna)",
-   "Pilih warna yang cocok dengan jenis usaha; gradasi ungu-biru adalah warna bawaan AI yang paling umum"
+   "Ungu / nila menutupi {pct}% area berwarna",
+   "Catatan gaya, mungkin disengaja: ungu-biru adalah warna bawaan yang sangat umum di halaman hasil generator; pertahankan jika itu warna merek"
   ],
   "all-centered": [
    "Sebagian besar blok rata tengah",
-   "Ratakan kiri teks isi dan daftar; rata tengah hanya untuk beberapa judul pendek"
+   "Catatan gaya, mungkin disengaja: teks isi dan daftar rata kiri lebih mudah dibaca"
   ],
   "default-font": [
-   "Huruf utama adalah {font}",
-   "Boleh, tetapi padukan dengan huruf judul yang lebih berkarakter, atau ganti"
+   "Font utama adalah {font}",
+   "Catatan gaya: ini font bawaan yang umum; boleh dipertahankan, atau dipasangkan dengan font judul yang cocok dengan merek"
   ],
   "lorem": [
    "Masih ada teks pengisi Lorem ipsum",
@@ -390,8 +392,8 @@
    "Gunakan tahun berjalan (atau buat otomatis)"
   ],
   "vague-link": [
-   "Teks tautan “{text}” tidak menyebut tujuannya",
-   "Sebutkan tujuannya, mis. “Lihat harga”"
+   "Teks tautan “{text}” mungkin tidak menyebut tujuannya jika dibaca tersendiri",
+   "Saran penulisan: sebutkan tujuannya, mis. “Lihat harga”, atau pastikan teks di sekitarnya menjelaskan maksudnya"
   ],
   "pct-sum": [
    "Persentase berjumlah {sum}%",
@@ -418,8 +420,8 @@
    "Tulis pesan galat di samping kolom dan setel aria-invalid"
   ],
   "symbol-button": [
-   "Tombol hanya berisi simbol “{text}”; pembaca layar membacakan nama simbolnya",
-   "Tambahkan aria-label yang menyebut fungsinya, mis. aria-label=\"Buka menu\""
+   "Teks tombol hanya simbol “{text}”; pembaca layar mungkin membacakan nama simbolnya, bukan fungsi tombol",
+   "Beri nama aksesibel yang menyebut fungsinya, mis. aria-label=\"Buka menu\"; teks yang terlihat lebih baik jika muat"
   ],
   "placeholder-label": [
    "Kolom isian hanya berlabel teks petunjuk “{v}”",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Grafik tidak punya alternatif teks; pengguna pembaca layar tidak mendapat datanya",
-   "Beri svg role=\"img\" dan aria-label berisi angka-angka utama, atau taruh satu kalimat kesimpulan atau tabel data di bawahnya (role=\"img\" menyembunyikan titik-titik interaktif)"
+   "Taruh satu kalimat kesimpulan dan datanya dalam bentuk tabel (atau daftar) di samping grafik. Gunakan role=\"img\" dengan aria-label hanya untuk grafik tanpa interaksi; pada grafik interaktif, ini menyembunyikan titik-titiknya"
   ],
   "img-dimensions": [
    "{n} gambar tidak punya lebar/tinggi; halaman meloncat saat dimuat",
@@ -466,8 +468,8 @@
    "Temukan elemen terlebar dan beri max-width: 100%; di dalam kolom grid atau flex, beri kolom itu min-width: 0; patahkan alamat panjang dengan overflow-wrap: anywhere; taruh tabel lebar dan kode di dalam kotak dengan overflow-x: auto"
   ],
   "tap-target": [
-   "{n} area sentuh terlalu kecil di ponsel (di bawah 24px)",
-   "Minimal 24×24px, 44×44px untuk aksi yang sering dipakai, dengan jarak di antaranya"
+   "{n} area sentuh di ponsel lebih kecil dari 24px dan berjarak kurang dari 24px dari area lain",
+   "Buat minimal 24×24px, atau beri jarak agar lingkaran 24px di tiap area tidak menyentuh area lain. 44×44px lebih mudah disentuh, tetapi melampaui batas minimum WCAG"
   ],
   "too-many-sizes": [
    "Dipakai {n} ukuran huruf ({list}px)",

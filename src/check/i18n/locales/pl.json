@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Błędy",
-  "warns": "Ostrzeżenia",
+  "errors": "Do poprawy",
+  "warns": "Warto poprawić",
   "notes": "Uwagi",
   "count": "{w}: {n}",
   "kind": "typ strony",
@@ -11,8 +11,8 @@
   "good": "Już dobrze",
   "skipped": "Tym razem niesprawdzone",
   "level": {
-   "error": "Błąd",
-   "warn": "Ostrzeżenie",
+   "error": "Do poprawy",
+   "warn": "Warto poprawić",
    "note": "Uwaga"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Komunikaty o błędach w formularzach i wysyłanie formularzy",
    "Napisy do wideo i audio",
    "Czy teksty alternatywne i teksty linków są trafne"
-  ]
+  ],
+  "related": "Powiązane, bez zmierzonej niezgodności"
  },
  "prompt": {
   "head": "Popraw na tej stronie problemy wymienione poniżej.",
@@ -83,7 +84,7 @@
   "how": "Poprawka",
   "tail": "Na koniec odpowiedz jedną linijką na każdy punkt: poprawione albo pominięte i dlaczego. Potem sprawdź stronę ponownie.",
   "more": "Problemy, których tu nie wymieniono: {n}; sprawdź stronę ponownie, gdy poprawisz te powyżej.",
-  "rules": "Zasady:\n- Zmieniaj tylko to, czego wymaga dany punkt; układ, kolory, fonty, teksty i działanie zostaw bez zmian.\n- Nie wymyślaj treści (cen, godzin otwarcia, adresów, opinii klientów, liczb). Jeśli punkt wymaga faktów, których nie masz, zostaw komentarz TODO i wypisz go na końcu.\n- Jeśli punkt nie pasuje do kodu (na przykład „okienko”, które w rzeczywistości jest panelem bocznym), pomiń go i napisz dlaczego.\n- Nie dodawaj nowych bibliotek.",
+  "rules": "Zasady:\n- Zmieniaj tylko to, czego wymaga dany punkt; układ, kolory, fonty, teksty i działanie zostaw bez zmian.\n- Nie wymyślaj treści (cen, godzin otwarcia, adresów, opinii klientów, liczb). Jeśli punkt wymaga faktów, których nie masz, zostaw go bez zmian i wypisz na końcu; nigdy nie wstawiaj na stronę tekstu zastępczego.\n- Jeśli punkt nie pasuje do kodu (na przykład „okienko”, które w rzeczywistości jest panelem bocznym), pomiń go i napisz dlaczego.\n- Nie dodawaj nowych bibliotek.",
   "must": "Trzeba poprawić",
   "should": "Warto poprawić",
   "measured": "Zmierzono: {m}",
@@ -91,13 +92,14 @@
   "keep": "To musi dalej działać:",
   "keepFocus": "Klawiszem Tab da się dojść do każdego elementu sterującego, a obwódka fokusu jest zawsze widoczna.",
   "keepDialog": "Okienko przejmuje fokus, trzyma go w środku, zamyka się klawiszem Esc i oddaje fokus swojemu przyciskowi.",
-  "keepReflow": "Przy szerokości 320px nic nie przewija się w bok."
+  "keepReflow": "Przy szerokości 320px nic nie przewija się w bok.",
+  "manual": "Pozostałe punkty wymagające faktów, które zna tylko właściciel witryny (dane kontaktowe, ceny, godziny otwarcia, nazwiska, cele linków), są w raporcie, a nie w tej prośbie. Ich liczba: {n}."
  },
  "panel": {
   "title": "Kontrola strony KumiUI",
   "running": "Sprawdzam tę stronę… zwykle 10–30 sekund.",
-  "errors": "błędy",
-  "warns": "ostrzeżenia",
+  "errors": "do poprawy",
+  "warns": "warto poprawić",
   "notes": "uwagi",
   "top": "Do poprawienia w pierwszej kolejności",
   "copy": "Skopiuj prośbę o poprawki dla swojej AI",
@@ -111,15 +113,15 @@
   "where": "Gdzie",
   "fix": "Poprawka",
   "pass": "Zaliczone",
-  "fail": "Niezaliczone",
+  "fail": "Do poprawy",
   "privacy": "Kontrola działa w Twojej przeglądarce; strona nigdzie nie jest wysyłana."
  },
  "batch": {
   "prepared": "Przygotowane przez",
   "title": "Kontrola witryny",
   "site": "Witryna",
-  "errors": "Błędy",
-  "warns": "Ostrzeżenia",
+  "errors": "Do poprawy",
+  "warns": "Warto poprawić",
   "notes": "Uwagi",
   "report": "Raport",
   "failed": "Nie udało się sprawdzić",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Podnieś kontrast tekstu i tła do co najmniej 4,5:1 (3:1 dla dużego tekstu)",
   "image-alt": "Dodaj do img alt opisujący, co pokazuje; alt=\"\" dla ozdobników",
-  "button-name": "Daj przyciskowi widoczny tekst albo aria-label",
+  "button-name": "Nadaj przyciskowi dostępną nazwę; najlepiej widoczny tekst, który mówi, co robi",
   "label": "Powiąż pole z <label for> albo dodaj aria-label; podpowiedź nie jest etykietą",
   "select-name": "Powiąż listę z <label for>",
   "link-name": "Daj linkowi tekst albo aria-label",
@@ -286,12 +288,12 @@
    "Ustaw <html lang=\"{code}\">. Czytniki ekranu wybierają według niego głos, przeglądarki czcionkę i dzielenie wyrazów, a narzędzia do tłumaczenia na nim polegają"
   ],
   "rtl-missing": [
-   "Wykryty język tekstu ({actual}) zapisuje się od prawej do lewej, ale strona jest złożona od lewej do prawej",
-   "Dodaj dir=\"rtl\" do <html> (obok lang) i używaj logicznego CSS, np. margin-inline-start i text-align: start zamiast left i right"
+   "Język tekstu ({actual}) czyta się od prawej do lewej, ale strona jest ustawiona od lewej do prawej; sprawdź wzrokowo kolejność czytania i układ",
+   "Jeśli strona ma być czytana od prawej do lewej, dodaj dir=\"rtl\" do <html> (obok lang) i używaj logicznego CSS, np. margin-inline-start i text-align: start"
   ],
   "text-clipped": [
    "Przyciski lub linki z uciętym tekstem ({n}): {text}",
-   "Pozwól tekstowi się zawijać albo poszerz element; tłumaczony tekst bywa o 30% dłuższy niż angielski, niemiecki jeszcze bardziej"
+   "Pozwól etykiecie się zawijać albo poszerz element; tłumaczenia bywają dłuższe niż angielski, zwłaszcza niemieckie"
   ],
   "edge-tight": [
    "Bloki tekstu dotykające krawędzi ekranu na telefonie: {n}",
@@ -306,16 +308,16 @@
    "Podaj nazwę witryny i strony, np. „Hydraulik Riverside · Pogotowie 24 h”. Widać go na kartach przeglądarki i w wynikach wyszukiwania"
   ],
   "launch-no-description": [
-   "Brak opisu do wyników wyszukiwania (meta description)",
-   "Napisz jedno zdanie do około 155 znaków; wyniki wyszukiwania je pokazują"
+   "Brak opisu strony dla wyszukiwarek (meta description)",
+   "Opcjonalnie: napisz krótkie podsumowanie strony; wyszukiwarki mogą je pokazać w wynikach albo przeredagować"
   ],
   "launch-no-share-image": [
    "Brak obrazu do udostępniania (og:image)",
-   "Ustaw obraz 1200×630, żeby linki udostępniane w mediach społecznościowych i czatach nie były puste"
+   "Opcjonalnie: ustaw obraz Open Graph, aby podglądy linków w mediach społecznościowych i czatach pokazywały obrazek zamiast pustej karty"
   ],
   "launch-no-favicon": [
    "Brak favikony",
-   "Dodaj ikonę witryny; widać ją na kartach i w zakładkach"
+   "Opcjonalnie: dodaj ikonę witryny, jeśli istnieje; widać ją na kartach przeglądarki i w zakładkach"
   ],
   "launch-placeholder-contact": [
    "Dane kontaktowe to wciąż wartości z szablonu (e-mail example.com, numer 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Duży blok tła z gradientem",
-   "Użyj jednolitego koloru, a kolor akcentu zostaw dla przycisków i kluczowych liczb"
+   "Uwaga o stylu, być może zamierzone: jednolity blok często wygląda spokojniej, a kolor akcentu można zostawić dla przycisków i kluczowych liczb"
   ],
   "gradient-text": [
    "Tekst z gradientem",
-   "Użyj jednolitego koloru tekstu; hierarchię buduj rozmiarem i grubością"
+   "Uwaga o stylu, być może zamierzone: jednolity tekst z hierarchią budowaną rozmiarem i grubością łatwiej się czyta"
   ],
   "glow": [
    "Kolorowy cień z poświatą",
-   "Usuń poświatę; dla głębi użyj delikatnego szarego cienia lub cienkiej ramki"
+   "Uwaga o stylu, być może zamierzone: delikatny szary cień lub cienka ramka dają głębię przy mniejszym szumie"
   ],
   "glass-card": [
    "Efekt szkła / matowego szkła na karcie z treścią",
-   "Szkło tylko dla warstw pływających (nawigacja, okienka); karty z treścią powinny być nieprzezroczyste"
+   "Uwaga o stylu: matowe szkło najlepiej wygląda na warstwach pływających (nawigacja, dymki); sprawdź kontrast tekstu na kartach"
   ],
   "pill-eyebrow": [
    "Etykieta w kształcie pigułki nad nagłówkiem",
-   "Usuń ją albo zamień na konkretne zdanie w podtytule"
+   "Uwaga o stylu, być może zamierzone: konkretne zdanie w podtytule często mówi więcej"
   ],
   "emoji-heading": [
    "Emoji w nagłówku: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "Podobne karty „ikona + nagłówek + jedno zdanie”: {n}",
-   "Zacznij od jednej głównej rzeczy i prawdziwego zrzutu ekranu; resztę wypisz listą z cienkimi separatorami"
+   "Uwaga o stylu, być może zamierzone: jedna główna rzecz z prawdziwym zrzutem ekranu często trafia lepiej niż rząd jednakowych kart"
   ],
   "purple": [
-   "Dominuje fiolet/indygo ({pct}% kolorowej powierzchni)",
-   "Wybierz kolor pasujący do branży; fioletowo-niebieskie gradienty to najczęstsze domyślne kolory AI"
+   "Fiolet / indygo zajmuje {pct}% kolorowej powierzchni",
+   "Uwaga o stylu, być może zamierzone: fioletowo-niebieski to bardzo częsty domyślny kolor generowanych stron; zostaw go, jeśli to kolor marki"
   ],
   "all-centered": [
    "Większość bloków jest wyśrodkowana",
-   "Tekst i listy wyrównaj do lewej; wyśrodkuj tylko kilka krótkich nagłówków"
+   "Uwaga o stylu, być może zamierzone: tekst i listy wyrównane do lewej łatwiej się czyta"
   ],
   "default-font": [
    "Główna czcionka to {font}",
-   "Może być, ale połącz ją z wyrazistą czcionką nagłówków albo zamień"
+   "Uwaga o stylu: to popularna domyślna czcionka; możesz ją zostawić albo połączyć z czcionką nagłówków pasującą do marki"
   ],
   "lorem": [
    "Został tekst zastępczy Lorem ipsum",
@@ -390,8 +392,8 @@
    "Użyj bieżącego roku (albo generuj go automatycznie)"
   ],
   "vague-link": [
-   "Z tekstu linku „{text}” nie wiadomo, dokąd prowadzi",
-   "Nazwij cel, np. „Zobacz cennik”"
+   "Tekst linku „{text}” czytany osobno może nie mówić, dokąd prowadzi",
+   "Sugestia redakcyjna: nazwij cel, np. „Zobacz cennik”, albo upewnij się, że otaczający tekst wyjaśnia, do czego służy link"
   ],
   "pct-sum": [
    "Udziały sumują się do {sum}%",
@@ -418,8 +420,8 @@
    "Napisz komunikat obok pola i ustaw aria-invalid"
   ],
   "symbol-button": [
-   "Przycisk zawiera tylko symbol „{text}”; czytniki ekranu odczytują nazwę symbolu",
-   "Dodaj aria-label mówiący, co robi, np. aria-label=\"Otwórz menu\""
+   "Tekst przycisku to tylko symbol „{text}”; czytniki ekranu mogą odczytać nazwę symbolu zamiast tego, co robi przycisk",
+   "Nadaj mu dostępną nazwę, która mówi, co robi, np. aria-label=\"Otwórz menu\"; widoczny tekst jest lepszy, jeśli się mieści"
   ],
   "placeholder-label": [
    "Pole ma jako etykietę tylko podpowiedź „{v}”",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Wykres nie ma alternatywy tekstowej; użytkownicy czytników ekranu nie dostają danych",
-   "Daj elementowi svg role=\"img\" i aria-label z kluczowymi liczbami albo dodaj pod nim jednozdaniowy wniosek lub tabelę danych (role=\"img\" ukrywa interaktywne punkty)"
+   "Obok wykresu umieść jednozdaniowy wniosek i dane w tabeli (lub liście). role=\"img\" z aria-label stosuj tylko do wykresu bez interakcji; na interaktywnym ukrywa punkty"
   ],
   "img-dimensions": [
    "Obrazy bez szerokości/wysokości: {n}; strona skacze podczas ładowania",
@@ -466,8 +468,8 @@
    "Znajdź najszerszy element i daj mu max-width: 100%; w kolumnie grid lub flex daj tej kolumnie min-width: 0; długie adresy łam przez overflow-wrap: anywhere; szerokie tabele i kod umieść w kontenerze z overflow-x: auto"
   ],
   "tap-target": [
-   "Za małe pola dotyku na telefonie (poniżej 24px): {n}",
-   "Co najmniej 24×24px, 44×44px dla częstych akcji, z odstępami"
+   "Pola dotyku na telefonie mniejsze niż 24px i bliżej niż 24px od innego pola: {n}",
+   "Zrób je co najmniej 24×24px albo rozsuń tak, by okrąg 24px na każdym z nich nie dotykał innego pola. 44×44px łatwiej trafić, ale to więcej niż minimum WCAG"
   ],
   "too-many-sizes": [
    "Użyto {n} rozmiarów czcionki ({list}px)",

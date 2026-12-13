@@ -6,6 +6,7 @@ import { mkdtempSync, readFileSync, copyFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { checkPage, fixFile, launch } from "../../src/check/page/node";
+import { fromRendered, toFixPrompt } from "../../src/check/report";
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
 const browser = await launch();
@@ -32,6 +33,10 @@ try {
   await none("37-jp-clinic-ba", ["jp-med-before-after"], "before/after with cost, risks and treatment details is allowed");
   const rose = (await ids("14-rose-brand-form")).r.findings.find((x: any) => x.id === "error-color-only");
   ok(!rose || rose.level === "note", "a rose brand border is at most a note");
+  await none("32-learn-more-cards", ["vague-link"], "“Learn more” under a card heading is clear from context");
+  { const { r } = await ids("23-purple-brand"); const rep = fromRendered(r, "p"); const p = toFixPrompt(rep);
+    ok(!/purple|indigo|gradient/i.test(p), "the fix request leaves style notes out");
+    ok(!rep.findings.some((f) => /WCAG/.test((f.standards ?? []).join(" ")) && /contrast could not be measured/i.test(f.what)), "unmeasured contrast is not listed as a WCAG failure"); }
   ok((await ids("18-motion")).ids.includes("motion"), "an endless marquee is found even with an unrelated reduced-motion rule");
   const yr = (await ids("25-en-nolang-switcher")).r.findings.find((x: any) => x.id === "stale-year");
   ok(!yr || /2023/.test(yr.what), `the copyright year comes from the footer, not a photo credit (${yr?.what ?? "none"})`);

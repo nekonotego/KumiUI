@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Fehler",
-  "warns": "Warnungen",
+  "errors": "Pflicht",
+  "warns": "Empfohlen",
   "notes": "Hinweise",
   "kind": "Seitentyp",
   "none": "Keine Probleme gefunden.",
@@ -10,8 +10,8 @@
   "good": "Bereits richtig",
   "skipped": "Diesmal nicht geprüft",
   "level": {
-   "error": "Fehler",
-   "warn": "Warnung",
+   "error": "Pflicht",
+   "warn": "Empfohlen",
    "note": "Hinweis"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Fehlermeldungen in Formularen und das Absenden von Formularen",
    "Untertitel für Video und Audio",
    "Ob Alternativtexte und Linktexte zutreffen"
-  ]
+  ],
+  "related": "Verwandt, kein gemessener Verstoß"
  },
  "prompt": {
   "head": "Behebe die folgenden Probleme auf dieser Seite.",
@@ -83,7 +84,7 @@
   "how": "Behebung",
   "tail": "Antworte danach mit einer Zeile pro Punkt: behoben oder übersprungen und warum. Prüfe die Seite dann erneut.",
   "more": "{n} weitere Probleme sind hier nicht aufgeführt; prüfe die Seite erneut, wenn diese behoben sind.",
-  "rules": "Regeln:\n- Ändere nur, was der jeweilige Punkt erfordert; Layout, Farben, Schriften, Texte und Verhalten bleiben, wie sie sind.\n- Erfinde keine Inhalte (Preise, Öffnungszeiten, Adressen, Kundenstimmen, Zahlen). Braucht ein Punkt Fakten, die du nicht hast, hinterlasse einen TODO-Kommentar und liste ihn am Ende auf.\n- Passt ein Punkt nicht zum Code (z. B. ein „Pop-up“, das eigentlich eine Seitenleiste ist), überspringe ihn und sag, warum.\n- Füge keine neuen Bibliotheken hinzu.",
+  "rules": "Regeln:\n- Ändere nur, was der jeweilige Punkt erfordert; Layout, Farben, Schriften, Texte und Verhalten bleiben, wie sie sind.\n- Erfinde keine Inhalte (Preise, Öffnungszeiten, Adressen, Kundenstimmen, Zahlen). Braucht ein Punkt Fakten, die du nicht hast, lass ihn unverändert und liste ihn am Ende auf; setz niemals Platzhaltertext auf die Seite.\n- Passt ein Punkt nicht zum Code (z. B. ein „Pop-up“, das eigentlich eine Seitenleiste ist), überspringe ihn und sag, warum.\n- Füge keine neuen Bibliotheken hinzu.",
   "must": "Muss behoben werden",
   "should": "Sollte behoben werden",
   "measured": "Gemessen: {m}",
@@ -91,13 +92,14 @@
   "keep": "Das muss weiter funktionieren:",
   "keepFocus": "Mit Tab erreicht man jedes Bedienelement, und der Fokusrahmen ist immer sichtbar.",
   "keepDialog": "Ein Pop-up übernimmt den Fokus, hält ihn darin, schließt mit Esc und gibt den Fokus an seine Schaltfläche zurück.",
-  "keepReflow": "Bei 320px Breite scrollt nichts seitwärts."
+  "keepReflow": "Bei 320px Breite scrollt nichts seitwärts.",
+  "manual": "{n} weitere Punkte brauchen Angaben, die nur der Seitenbetreiber hat (Kontaktdaten, Preise, Öffnungszeiten, Namen, Linkziele); sie stehen im Bericht, nicht in dieser Anfrage."
  },
  "panel": {
   "title": "KumiUI-Seitenprüfung",
   "running": "Diese Seite wird geprüft … meist 10–30 Sekunden.",
-  "errors": "Fehler",
-  "warns": "Warnungen",
+  "errors": "Pflicht",
+  "warns": "empfohlen",
   "notes": "Hinweise",
   "top": "Zuerst beheben",
   "copy": "Korrekturauftrag für deine KI kopieren",
@@ -111,15 +113,15 @@
   "where": "Stelle",
   "fix": "Behebung",
   "pass": "Bestanden",
-  "fail": "Nicht bestanden",
+  "fail": "Korrekturen nötig",
   "privacy": "Die Prüfung läuft in deinem Browser; die Seite wird nicht hochgeladen."
  },
  "batch": {
   "prepared": "Erstellt von",
   "title": "Website-Prüfung",
   "site": "Website",
-  "errors": "Fehler",
-  "warns": "Warnungen",
+  "errors": "Pflicht",
+  "warns": "Empfohlen",
   "notes": "Hinweise",
   "report": "Bericht",
   "failed": "Prüfung nicht möglich",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Den Kontrast zwischen Text und Hintergrund auf mindestens 4,5:1 erhöhen (3:1 bei großem Text)",
   "image-alt": "Dem img ein alt geben, das sagt, was es zeigt; alt=\"\" für Dekoration",
-  "button-name": "Der Schaltfläche sichtbaren Text oder ein aria-label geben",
+  "button-name": "Der Schaltfläche einen zugänglichen Namen geben; am besten sichtbaren Text, der sagt, was sie tut",
   "label": "Das Feld mit einem <label for> verbinden oder ein aria-label ergänzen; ein Platzhalter ist keine Beschriftung",
   "select-name": "Die Auswahlliste mit einem <label for> verbinden",
   "link-name": "Dem Link Text oder ein aria-label geben",
@@ -286,12 +288,12 @@
    "<html lang=\"{code}\"> setzen. Screenreader wählen danach die Stimme, Browser Schrift und Silbentrennung, und Übersetzungswerkzeuge verlassen sich darauf"
   ],
   "rtl-missing": [
-   "Der Text ist auf {actual}, das von rechts nach links geschrieben wird, die Seite ist aber von links nach rechts gesetzt",
-   "dir=\"rtl\" an <html> (neben lang) setzen und logisches CSS wie margin-inline-start und text-align: start statt left und right verwenden"
+   "Der Text ist auf {actual}, das von rechts nach links gelesen wird, die Seite ist aber auf links nach rechts eingestellt; Lesereihenfolge und Layout mit eigenen Augen prüfen",
+   "Soll die Seite von rechts nach links gelesen werden, dir=\"rtl\" an <html> (neben lang) setzen und logisches CSS wie margin-inline-start und text-align: start verwenden"
   ],
   "text-clipped": [
    "Bei {n} Schaltflächen oder Links ist der Text abgeschnitten: {text}",
-   "Zeilenumbruch erlauben oder das Element breiter machen; übersetzte Texte sind oft 30 % länger als englische, deutsche noch mehr"
+   "Zeilenumbruch erlauben oder das Element breiter machen; Übersetzungen sind oft länger als Englisch, besonders Deutsch"
   ],
   "edge-tight": [
    "{n} Textblöcke stoßen auf dem Smartphone an den Bildschirmrand",
@@ -306,16 +308,16 @@
    "Website und Seite benennen, z. B. „Riverside Sanitär · Notdienst rund um die Uhr“. Er erscheint in Browser-Tabs und Suchergebnissen"
   ],
   "launch-no-description": [
-   "Keine Beschreibung für Suchergebnisse (meta description)",
-   "Einen Satz mit höchstens etwa 155 Zeichen schreiben; Suchergebnisse zeigen ihn an"
+   "Keine Seitenbeschreibung für Suchmaschinen (meta description)",
+   "Optional: eine kurze Zusammenfassung der Seite schreiben; Suchmaschinen zeigen sie unter Umständen in den Ergebnissen an oder formulieren sie um"
   ],
   "launch-no-share-image": [
    "Kein Vorschaubild zum Teilen (og:image)",
-   "Ein Bild mit 1200×630 setzen, damit geteilte Links in sozialen Netzen und Chats nicht leer aussehen"
+   "Optional: ein Vorschaubild über Open Graph festlegen, damit Linkvorschauen in sozialen Netzen und Chats ein Bild statt einer leeren Karte zeigen"
   ],
   "launch-no-favicon": [
    "Kein Favicon",
-   "Ein Website-Symbol ergänzen; Browser-Tabs und Lesezeichen zeigen es"
+   "Optional: das Website-Symbol ergänzen, falls es eines gibt; Browser-Tabs und Lesezeichen zeigen es"
   ],
   "launch-placeholder-contact": [
    "Die Kontaktdaten sind noch Platzhalter aus der Vorlage (E-Mail auf example.com, 555-Nummer …)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Großer Hintergrundblock mit Farbverlauf",
-   "Einen einfarbigen Block nutzen und die Akzentfarbe Schaltflächen und Kennzahlen vorbehalten"
+   "Stilhinweis, vielleicht beabsichtigt: Ein einfarbiger Block wirkt oft ruhiger, die Akzentfarbe bleibt dann Schaltflächen und Kennzahlen vorbehalten"
   ],
   "gradient-text": [
    "Text mit Farbverlauf",
-   "Einfarbigen Text nutzen; Hierarchie über Größe und Schriftstärke"
+   "Stilhinweis, vielleicht beabsichtigt: Einfarbiger Text mit Größe und Schriftstärke für die Hierarchie ist leichter zu lesen"
   ],
   "glow": [
    "Farbiger Leuchtschatten",
-   "Das Leuchten entfernen; für Tiefe einen zarten grauen Schatten oder eine dünne Linie"
+   "Stilhinweis, vielleicht beabsichtigt: Ein zarter grauer Schatten oder eine dünne Linie gibt Tiefe mit weniger Unruhe"
   ],
   "glass-card": [
    "Glas-/Milchglas-Effekt auf einer Inhaltskarte",
-   "Glas nur für schwebende Ebenen (Navigation, Pop-ups); Inhaltskarten sollten deckend sein"
+   "Stilhinweis: Milchglas wirkt am besten auf schwebenden Ebenen (Navigation, Popovers); den Textkontrast auf Karten prüfen"
   ],
   "pill-eyebrow": [
    "Pillenförmiges Label über der Hauptüberschrift",
-   "Entfernen oder in einen konkreten Satz in der Unterzeile umwandeln"
+   "Stilhinweis, vielleicht beabsichtigt: Ein konkreter Satz in der Unterzeile sagt oft mehr"
   ],
   "emoji-heading": [
    "Emoji in einer Überschrift: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "{n} gleich aussehende Karten „Symbol + Überschrift + eine Zeile“",
-   "Mit einer Hauptaussage und einem echten Screenshot beginnen; den Rest als Liste mit feinen Trennlinien"
+   "Stilhinweis, vielleicht beabsichtigt: Eine Hauptaussage mit einem echten Screenshot wirkt oft stärker als eine Reihe gleicher Karten"
   ],
   "purple": [
-   "Lila/Indigo dominiert ({pct} % der farbigen Fläche)",
-   "Eine Farbe wählen, die zum Geschäft passt; Lila-Blau-Verläufe sind die häufigste KI-Standardoptik"
+   "Lila / Indigo bedeckt {pct} % der farbigen Fläche",
+   "Stilhinweis, vielleicht beabsichtigt: Lila-Blau ist eine sehr häufige Standardfarbe generierter Seiten; behalten, wenn es die Markenfarbe ist"
   ],
   "all-centered": [
    "Die meisten Blöcke sind zentriert",
-   "Fließtext und Listen linksbündig; nur wenige kurze Überschriften zentrieren"
+   "Stilhinweis, vielleicht beabsichtigt: Linksbündiger Fließtext und linksbündige Listen sind leichter zu lesen"
   ],
   "default-font": [
    "Die Hauptschrift ist {font}",
-   "In Ordnung, aber mit einer charaktervolleren Überschriftenschrift kombinieren oder ersetzen"
+   "Stilhinweis: eine verbreitete Standardschrift; kann bleiben oder mit einer Überschriftenschrift kombiniert werden, die zur Marke passt"
   ],
   "lorem": [
    "Lorem-ipsum-Platzhaltertext ist stehen geblieben",
@@ -390,8 +392,8 @@
    "Das aktuelle Jahr verwenden (oder automatisch erzeugen)"
   ],
   "vague-link": [
-   "Der Linktext „{text}“ sagt nicht, wohin er führt",
-   "Das Ziel nennen, z. B. „Preise ansehen“"
+   "Der Linktext „{text}“ sagt für sich allein gelesen womöglich nicht, wohin er führt",
+   "Textvorschlag: das Ziel nennen, z. B. „Preise ansehen“, oder sicherstellen, dass der umgebende Text den Zweck erklärt"
   ],
   "pct-sum": [
    "Die Anteile ergeben zusammen {sum} %",
@@ -418,8 +420,8 @@
    "Den Fehler neben das Feld schreiben und aria-invalid setzen"
   ],
   "symbol-button": [
-   "Die Schaltfläche enthält nur das Zeichen „{text}“; Screenreader lesen den Namen des Zeichens vor",
-   "Ein aria-label ergänzen, das sagt, was sie tut, z. B. aria-label=\"Menü öffnen\""
+   "Der Text der Schaltfläche ist nur das Zeichen „{text}“; Screenreader lesen womöglich den Namen des Zeichens vor statt dessen, was die Schaltfläche tut",
+   "Einen zugänglichen Namen geben, der sagt, was sie tut, z. B. aria-label=\"Menü öffnen\"; sichtbarer Text ist besser, wo er Platz hat"
   ],
   "placeholder-label": [
    "Das Eingabefeld hat nur den Platzhalter „{v}“ als Beschriftung",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Das Diagramm hat keine Textalternative; Screenreader-Nutzer bekommen keine Daten",
-   "Dem svg role=\"img\" und ein aria-label mit den wichtigsten Zahlen geben oder darunter eine einzeilige Kernaussage bzw. eine Datentabelle setzen (role=\"img\" verbirgt interaktive Punkte)"
+   "Neben das Diagramm eine einzeilige Kernaussage und die Daten als Tabelle (oder Liste) setzen. role=\"img\" mit aria-label nur für Diagramme ohne Interaktion verwenden; bei interaktiven Diagrammen verbirgt es die Punkte"
   ],
   "img-dimensions": [
    "{n} Bilder haben keine Breite/Höhe; die Seite springt beim Laden",
@@ -466,8 +468,8 @@
    "Das breiteste Element finden und ihm max-width: 100% geben; in einer Grid- oder Flex-Spalte dieser Spalte min-width: 0 geben; lange Adressen mit overflow-wrap: anywhere umbrechen; breite Tabellen und Code in einen Kasten mit overflow-x: auto setzen"
   ],
   "tap-target": [
-   "{n} Tippflächen sind auf dem Smartphone zu klein (unter 24px)",
-   "Mindestens 24×24px, 44×44px für häufige Aktionen, mit Abstand dazwischen"
+   "{n} Tippflächen auf dem Smartphone sind kleiner als 24px und weniger als 24px von einer anderen entfernt",
+   "Mindestens 24×24px groß machen oder so weit auseinanderrücken, dass ein 24px-Kreis auf jeder Fläche keine andere berührt. 44×44px ist leichter zu treffen, geht aber über das WCAG-Minimum hinaus"
   ],
   "too-many-sizes": [
    "{n} Schriftgrößen im Einsatz ({list}px)",

@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Fouten",
-  "warns": "Waarschuwingen",
+  "errors": "Verplicht",
+  "warns": "Aanbevolen",
   "notes": "Opmerkingen",
   "count": "{w}: {n}",
   "kind": "paginatype",
@@ -11,8 +11,8 @@
   "good": "Al in orde",
   "skipped": "Deze keer niet gecontroleerd",
   "level": {
-   "error": "Fout",
-   "warn": "Waarschuwing",
+   "error": "Verplicht",
+   "warn": "Aanbevolen",
    "note": "Opmerking"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Foutmeldingen in formulieren en het verzenden van formulieren",
    "Ondertiteling voor video en audio",
    "Of alt-teksten en linkteksten kloppen"
-  ]
+  ],
+  "related": "Gerelateerd, geen gemeten fout"
  },
  "prompt": {
   "head": "Los de problemen hieronder op deze pagina op.",
@@ -83,7 +84,7 @@
   "how": "Oplossing",
   "tail": "Antwoord als je klaar bent met één regel per punt: opgelost, of overgeslagen en waarom. Controleer daarna de pagina opnieuw.",
   "more": "Nog {n} problemen staan hier niet; controleer de pagina opnieuw als deze zijn opgelost.",
-  "rules": "Regels:\n- Verander alleen wat elk punt nodig heeft; laat opmaak, kleuren, lettertypen, teksten en werking zoals ze zijn.\n- Verzin geen inhoud (prijzen, openingstijden, adressen, klantverhalen, cijfers). Heeft een punt feiten nodig die je niet hebt, laat dan een TODO-opmerking achter en zet het aan het eind in een lijst.\n- Past een punt niet bij de code (bijvoorbeeld een ‘pop-up’ die eigenlijk een zijbalk is), sla het dan over en zeg waarom.\n- Voeg geen nieuwe bibliotheken toe.",
+  "rules": "Regels:\n- Verander alleen wat elk punt nodig heeft; laat opmaak, kleuren, lettertypen, teksten en werking zoals ze zijn.\n- Verzin geen inhoud (prijzen, openingstijden, adressen, klantverhalen, cijfers). Heeft een punt feiten nodig die je niet hebt, laat het dan ongewijzigd en zet het aan het eind in een lijst; zet nooit plaatshoudertekst op de pagina.\n- Past een punt niet bij de code (bijvoorbeeld een ‘pop-up’ die eigenlijk een zijbalk is), sla het dan over en zeg waarom.\n- Voeg geen nieuwe bibliotheken toe.",
   "must": "Moet worden opgelost",
   "should": "Beter oplossen",
   "measured": "Gemeten: {m}",
@@ -91,13 +92,14 @@
   "keep": "Dit moet blijven werken:",
   "keepFocus": "Met Tab bereik je elk bedieningselement en de focusrand is altijd zichtbaar.",
   "keepDialog": "Een pop-up neemt de focus over, houdt die binnen, sluit met Esc en geeft de focus terug aan zijn knop.",
-  "keepReflow": "Bij 320px breed scrolt niets zijwaarts."
+  "keepReflow": "Bij 320px breed scrolt niets zijwaarts.",
+  "manual": "Nog {n} punten hebben gegevens nodig die alleen de eigenaar van de site heeft (contactgegevens, prijzen, openingstijden, namen, linkdoelen); ze staan in het rapport, niet in dit verzoek."
  },
  "panel": {
   "title": "KumiUI-paginacontrole",
   "running": "Deze pagina wordt gecontroleerd… meestal 10–30 seconden.",
-  "errors": "fouten",
-  "warns": "waarschuwingen",
+  "errors": "verplicht",
+  "warns": "aanbevolen",
   "notes": "opmerkingen",
   "top": "Los dit eerst op",
   "copy": "Kopieer het verbeterverzoek voor je AI",
@@ -111,15 +113,15 @@
   "where": "Waar",
   "fix": "Oplossing",
   "pass": "Geslaagd",
-  "fail": "Niet geslaagd",
+  "fail": "Aanpassingen nodig",
   "privacy": "De controle draait in je browser; de pagina wordt nergens heen gestuurd."
  },
  "batch": {
   "prepared": "Opgesteld door",
   "title": "Websitecontrole",
   "site": "Website",
-  "errors": "Fouten",
-  "warns": "Waarschuwingen",
+  "errors": "Verplicht",
+  "warns": "Aanbevolen",
   "notes": "Opmerkingen",
   "report": "Rapport",
   "failed": "Controle niet gelukt",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Verhoog het contrast tussen tekst en achtergrond tot minstens 4,5:1 (3:1 voor grote tekst)",
   "image-alt": "Geef de img een alt die zegt wat hij toont; alt=\"\" voor decoratie",
-  "button-name": "Geef de knop zichtbare tekst of een aria-label",
+  "button-name": "Geef de knop een toegankelijke naam; bij voorkeur zichtbare tekst die zegt wat hij doet",
   "label": "Koppel het veld aan een <label for> of voeg een aria-label toe; een voorbeeldtekst is geen label",
   "select-name": "Koppel de keuzelijst aan een <label for>",
   "link-name": "Geef de link tekst of een aria-label",
@@ -286,12 +288,12 @@
    "Zet <html lang=\"{code}\">. Schermlezers kiezen hiermee hun stem, browsers lettertype en woordafbreking, en vertaaltools vertrouwen erop"
   ],
   "rtl-missing": [
-   "De tekst is in het {actual}, dat van rechts naar links wordt geschreven, maar de pagina staat van links naar rechts",
-   "Zet dir=\"rtl\" op <html> (naast lang) en gebruik logische CSS zoals margin-inline-start en text-align: start in plaats van left en right"
+   "De tekst is in het {actual}, dat van rechts naar links wordt gelezen, maar de pagina staat ingesteld op links naar rechts; controleer leesvolgorde en opmaak met het oog",
+   "Is de pagina bedoeld om van rechts naar links te lezen, zet dan dir=\"rtl\" op <html> (naast lang) en gebruik logische CSS zoals margin-inline-start en text-align: start"
   ],
   "text-clipped": [
-   "Bij {n} knoppen of links is de tekst afgesneden: {text}",
-   "Laat de tekst afbreken of maak het element breder; vertaalde tekst is vaak 30% langer dan Engelse, Duitse nog meer"
+   "Bij {n} knoppen of links is de tekst afgekapt: {text}",
+   "Laat het label afbreken of maak het element breder; vertalingen zijn vaak langer dan Engels, vooral Duits"
   ],
   "edge-tight": [
    "{n} tekstblokken raken op de telefoon de schermrand",
@@ -306,16 +308,16 @@
    "Noem de site en de pagina, bijv. ‘Loodgieter Riverside · 24 uur service’. Hij staat in browsertabbladen en zoekresultaten"
   ],
   "launch-no-description": [
-   "Geen beschrijving voor zoekresultaten (meta description)",
-   "Schrijf één zin van hooguit ongeveer 155 tekens; zoekresultaten tonen hem"
+   "Geen paginabeschrijving voor zoekmachines (meta description)",
+   "Optioneel: schrijf een korte samenvatting van de pagina; zoekmachines kunnen die in de resultaten tonen, of herschrijven"
   ],
   "launch-no-share-image": [
    "Geen deelafbeelding (og:image)",
-   "Stel een afbeelding van 1200×630 in zodat gedeelde links in sociale media en chats niet leeg zijn"
+   "Optioneel: stel een Open Graph-afbeelding in, zodat linkvoorbeelden in sociale apps en chats een afbeelding tonen in plaats van een lege kaart"
   ],
   "launch-no-favicon": [
    "Geen favicon",
-   "Voeg een site-icoon toe; tabbladen en bladwijzers tonen het"
+   "Optioneel: voeg het site-icoon toe als dat er is; browsertabbladen en bladwijzers tonen het"
   ],
   "launch-placeholder-contact": [
    "De contactgegevens zijn nog sjabloonwaarden (e-mail op example.com, 555-nummer…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Groot achtergrondblok met kleurverloop",
-   "Gebruik een effen blok en bewaar de accentkleur voor knoppen en kerncijfers"
+   "Stijlopmerking, mogelijk bewust: een effen blok oogt vaak rustiger, met de accentkleur bewaard voor knoppen en kerncijfers"
   ],
   "gradient-text": [
    "Tekst met kleurverloop",
-   "Gebruik effen tekst; maak hiërarchie met grootte en dikte"
+   "Stijlopmerking, mogelijk bewust: effen tekst met grootte en gewicht voor de hiërarchie leest makkelijker"
   ],
   "glow": [
    "Gekleurde gloeischaduw",
-   "Haal de gloed weg; voor diepte een zachte grijze schaduw of een dunne rand"
+   "Stijlopmerking, mogelijk bewust: een vage grijze schaduw of dunne rand geeft diepte met minder onrust"
   ],
   "glass-card": [
    "Glas-/matglaseffect op een inhoudskaart",
-   "Gebruik glas alleen voor zwevende lagen (navigatie, pop-ups); inhoudskaarten horen dekkend te zijn"
+   "Stijlopmerking: matglas werkt het best op zwevende lagen (navigatie, popovers); controleer het tekstcontrast op kaarten"
   ],
   "pill-eyebrow": [
    "Pilvormig label boven de hoofdkop",
-   "Verwijder het of maak er een concrete zin van in de ondertitel"
+   "Stijlopmerking, mogelijk bewust: een concrete zin in de subkop zegt vaak meer"
   ],
   "emoji-heading": [
    "Emoji in een kop: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "{n} gelijkende kaarten ‘icoon + kop + één regel’",
-   "Begin met één hoofdpunt en een echte schermafbeelding; zet de rest in een lijst met dunne scheidingslijnen"
+   "Stijlopmerking, mogelijk bewust: één hoofdpunt met een echte schermafbeelding komt vaak beter over dan een rij gelijke kaarten"
   ],
   "purple": [
-   "Paars/indigo overheerst ({pct}% van het gekleurde oppervlak)",
-   "Kies een kleur die bij het bedrijf past; paars-blauwe verlopen zijn de meest voorkomende AI-standaard"
+   "Paars / indigo beslaat {pct}% van het gekleurde oppervlak",
+   "Stijlopmerking, mogelijk bewust: paarsblauw is een heel gangbare standaardkleur in gegenereerde pagina’s; houd het als het de merkkleur is"
   ],
   "all-centered": [
    "De meeste blokken zijn gecentreerd",
-   "Lijn lopende tekst en lijsten links uit; centreer alleen een paar korte koppen"
+   "Stijlopmerking, mogelijk bewust: links uitgelijnde lopende tekst en lijsten lezen makkelijker"
   ],
   "default-font": [
    "Het hoofdlettertype is {font}",
-   "Prima, maar combineer het met een kopletter met meer karakter, of vervang het"
+   "Stijlopmerking: een gangbaar standaardlettertype; prima om te houden, of combineer het met een koplettertype dat bij het merk past"
   ],
   "lorem": [
    "Er staat nog opvultekst (lorem ipsum)",
@@ -390,8 +392,8 @@
    "Gebruik het huidige jaar (of laat het genereren)"
   ],
   "vague-link": [
-   "De linktekst ‘{text}’ zegt niet waar hij heen gaat",
-   "Noem de bestemming, bijv. ‘Bekijk de prijzen’"
+   "De linktekst ‘{text}’ zegt op zichzelf gelezen misschien niet waar hij heen gaat",
+   "Tekstsuggestie: noem de bestemming, bijv. ‘Bekijk prijzen’, of zorg dat de omringende tekst het doel duidelijk maakt"
   ],
   "pct-sum": [
    "De percentages tellen op tot {sum}%",
@@ -418,8 +420,8 @@
    "Schrijf de fout naast het veld en zet aria-invalid"
   ],
   "symbol-button": [
-   "De knop bevat alleen het symbool ‘{text}’; schermlezers lezen de naam van het symbool voor",
-   "Voeg een aria-label toe dat zegt wat hij doet, bijv. aria-label=\"Menu openen\""
+   "De knoptekst is alleen het symbool ‘{text}’; schermlezers lezen mogelijk de naam van het symbool voor in plaats van wat de knop doet",
+   "Geef hem een toegankelijke naam die zegt wat hij doet, bijv. aria-label=\"Menu openen\"; zichtbare tekst is beter waar die past"
   ],
   "placeholder-label": [
    "Het invoerveld heeft alleen de voorbeeldtekst ‘{v}’ als label",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "De grafiek heeft geen tekstalternatief; schermlezergebruikers krijgen geen gegevens",
-   "Geef de svg role=\"img\" en een aria-label met de belangrijkste cijfers, of zet er een conclusie van één regel of een gegevenstabel onder (role=\"img\" verbergt interactieve punten)"
+   "Zet naast de grafiek een conclusie van één regel en de gegevens als tabel (of lijst). Gebruik role=\"img\" met een aria-label alleen voor een grafiek zonder interactie; bij interactieve grafieken verbergt het de punten"
   ],
   "img-dimensions": [
    "{n} afbeeldingen hebben geen breedte/hoogte; de pagina verspringt tijdens het laden",
@@ -466,8 +468,8 @@
    "Zoek het breedste element en geef het max-width: 100%; geef binnen een grid- of flexkolom die kolom min-width: 0; laat lange adressen afbreken met overflow-wrap: anywhere; zet brede tabellen en code in een vak met overflow-x: auto"
   ],
   "tap-target": [
-   "{n} tikvlakken zijn te klein op de telefoon (onder 24px)",
-   "Minstens 24×24px, 44×44px voor veelgebruikte acties, met ruimte ertussen"
+   "{n} tikvlakken op de telefoon zijn kleiner dan 24px en liggen dichter dan 24px bij een ander vlak",
+   "Maak ze minstens 24×24px, of zet ze verder uit elkaar zodat een cirkel van 24px op elk vlak geen ander vlak raakt. 44×44px tikt makkelijker, maar gaat verder dan het WCAG-minimum"
   ],
   "too-many-sizes": [
    "{n} lettergroottes in gebruik ({list}px)",

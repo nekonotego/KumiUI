@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Errores",
-  "warns": "Advertencias",
+  "errors": "Imprescindibles",
+  "warns": "Recomendables",
   "notes": "Notas",
   "kind": "tipo de página",
   "none": "No se encontraron problemas.",
@@ -10,8 +10,8 @@
   "good": "Ya está bien",
   "skipped": "No revisado esta vez",
   "level": {
-   "error": "Error",
-   "warn": "Advertencia",
+   "error": "Imprescindible",
+   "warn": "Recomendable",
    "note": "Nota"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Mensajes de error de los formularios y envío de formularios",
    "Subtítulos de vídeo y audio",
    "Si el texto alternativo y el texto de los enlaces son correctos"
-  ]
+  ],
+  "related": "Relacionado, sin fallo medido"
  },
  "prompt": {
   "head": "Corrige los problemas de abajo en esta página.",
@@ -83,7 +84,7 @@
   "how": "Corrección",
   "tail": "Al terminar, responde con una línea por punto: corregido, o saltado y por qué. Después vuelve a revisar la página.",
   "more": "Hay {n} problemas más que no aparecen aquí; vuelve a revisar la página cuando estos estén corregidos.",
-  "rules": "Reglas:\n- Cambia solo lo que necesita cada punto; deja la maquetación, los colores, las fuentes, los textos y el funcionamiento como están.\n- No inventes contenido (precios, horarios, direcciones, testimonios, cifras). Si un punto necesita datos que no tienes, deja un comentario TODO y enuméralo al final.\n- Si un punto no coincide con el código (por ejemplo, una «ventana emergente» que en realidad es una barra lateral), sáltalo y di por qué.\n- No añadas bibliotecas nuevas.",
+  "rules": "Reglas:\n- Cambia solo lo que necesita cada punto; deja la maquetación, los colores, las fuentes, los textos y el funcionamiento como están.\n- No inventes contenido (precios, horarios, direcciones, testimonios, cifras). Si un punto necesita datos que no tienes, déjalo sin cambiar y enuméralo al final; nunca pongas texto de relleno en la página.\n- Si un punto no coincide con el código (por ejemplo, una «ventana emergente» que en realidad es una barra lateral), sáltalo y di por qué.\n- No añadas bibliotecas nuevas.",
   "must": "Hay que corregir",
   "should": "Conviene corregir",
   "measured": "Medido: {m}",
@@ -91,13 +92,14 @@
   "keep": "Esto tiene que seguir funcionando:",
   "keepFocus": "Con Tab se llega a todos los controles y el indicador de foco siempre se ve.",
   "keepDialog": "Una ventana emergente toma el foco, lo mantiene dentro, se cierra con Esc y devuelve el foco a su botón.",
-  "keepReflow": "A 320px de ancho nada se desplaza hacia los lados."
+  "keepReflow": "A 320px de ancho nada se desplaza hacia los lados.",
+  "manual": "Hay {n} puntos más que necesitan datos que solo conoce el dueño del sitio (contacto, precios, horarios, nombres, destinos de enlaces); están en el informe, no en esta petición."
  },
  "panel": {
   "title": "Revisión de página KumiUI",
   "running": "Revisando esta página… suele tardar de 10 a 30 segundos.",
-  "errors": "errores",
-  "warns": "advertencias",
+  "errors": "imprescindibles",
+  "warns": "recomendables",
   "notes": "notas",
   "top": "Corrige esto primero",
   "copy": "Copiar la petición de corrección para tu IA",
@@ -111,15 +113,15 @@
   "where": "Dónde",
   "fix": "Corrección",
   "pass": "Aprobado",
-  "fail": "No aprobado",
+  "fail": "Hay que corregir",
   "privacy": "La revisión se hace en tu navegador; la página no se sube a ningún sitio."
  },
  "batch": {
   "prepared": "Preparado por",
   "title": "Revisión del sitio",
   "site": "Sitio",
-  "errors": "Errores",
-  "warns": "Advertencias",
+  "errors": "Imprescindible",
+  "warns": "Recomendable",
   "notes": "Notas",
   "report": "Informe",
   "failed": "No se pudo revisar",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Sube el contraste entre texto y fondo a 4,5:1 como mínimo (3:1 para texto grande)",
   "image-alt": "Pon en el img un alt que diga qué muestra; usa alt=\"\" si es decorativa",
-  "button-name": "Dale al botón texto visible o un aria-label",
+  "button-name": "Dale al botón un nombre accesible; mejor un texto visible que diga qué hace",
   "label": "Asocia el campo a un <label for> o añade un aria-label; el texto de ejemplo no es una etiqueta",
   "select-name": "Asocia la lista a un <label for>",
   "link-name": "Dale al enlace texto o un aria-label",
@@ -286,12 +288,12 @@
    "Pon <html lang=\"{code}\">. Los lectores de pantalla eligen la voz según este dato, los navegadores la fuente y la división de palabras, y las herramientas de traducción también lo usan"
   ],
   "rtl-missing": [
-   "El texto está en {actual}, que se escribe de derecha a izquierda, pero la página está maquetada de izquierda a derecha",
-   "Añade dir=\"rtl\" a <html> (junto a lang) y usa CSS lógico como margin-inline-start y text-align: start en lugar de left y right"
+   "El texto está en {actual}, que se lee de derecha a izquierda, pero la página está configurada de izquierda a derecha; revisa a ojo el orden de lectura y la maquetación",
+   "Si la página debe leerse de derecha a izquierda, añade dir=\"rtl\" a <html> (junto a lang) y usa CSS lógico como margin-inline-start y text-align: start"
   ],
   "text-clipped": [
    "{n} botones o enlaces tienen el texto cortado: {text}",
-   "Deja que el texto pase a otra línea o haz el control más ancho; un texto traducido suele ser un 30 % más largo que en inglés, y en alemán más"
+   "Deja que el texto pase a otra línea o haz el control más ancho; las traducciones suelen ser más largas que el inglés, sobre todo en alemán"
   ],
   "edge-tight": [
    "{n} bloques de texto tocan el borde de la pantalla en el móvil",
@@ -306,16 +308,16 @@
    "Pon el nombre del sitio y de la página, p. ej. «Fontanería Riverside · Reparaciones 24 horas». Se ve en las pestañas del navegador y en los resultados de búsqueda"
   ],
   "launch-no-description": [
-   "No hay descripción para los resultados de búsqueda (meta description)",
-   "Escribe una frase de unos 155 caracteres como máximo; los resultados de búsqueda la muestran"
+   "No hay descripción de la página para los buscadores (meta description)",
+   "Opcional: escribe un breve resumen de la página; los buscadores pueden mostrarlo en los resultados o reescribirlo"
   ],
   "launch-no-share-image": [
    "No hay imagen para compartir (og:image)",
-   "Pon una imagen de 1200×630 para que los enlaces compartidos en redes y chats no salgan en blanco"
+   "Opcional: define una imagen Open Graph para que las vistas previas de enlaces en redes y chats muestren una imagen en vez de una tarjeta vacía"
   ],
   "launch-no-favicon": [
    "No hay favicon",
-   "Añade un icono del sitio; se ve en las pestañas y los marcadores"
+   "Opcional: añade el icono del sitio si existe; se ve en las pestañas y los marcadores"
   ],
   "launch-placeholder-contact": [
    "Los datos de contacto siguen siendo los de la plantilla (correo de example.com, teléfono 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Gran bloque de fondo con degradado",
-   "Usa un bloque de color liso y reserva el color de acento para botones y cifras clave"
+   "Nota de estilo, puede ser intencionado: un bloque de color liso suele verse más sereno, con el color de acento reservado para botones y cifras clave"
   ],
   "gradient-text": [
    "Texto con degradado",
-   "Usa texto de color liso; marca la jerarquía con tamaño y grosor"
+   "Nota de estilo, puede ser intencionado: un texto de color liso, con tamaño y grosor para la jerarquía, se lee mejor"
   ],
   "glow": [
    "Sombra de resplandor de color",
-   "Quita el resplandor; para dar profundidad usa una sombra gris suave o un borde fino"
+   "Nota de estilo, puede ser intencionado: una sombra gris suave o un borde fino dan profundidad con menos ruido"
   ],
   "glass-card": [
    "Efecto de cristal esmerilado en una tarjeta de contenido",
-   "Deja el cristal para capas flotantes (navegación, ventanas emergentes); las tarjetas de contenido deben ser opacas"
+   "Nota de estilo: el cristal esmerilado funciona mejor en capas flotantes (navegación, ventanas emergentes); comprueba el contraste del texto en las tarjetas"
   ],
   "pill-eyebrow": [
    "Etiqueta en forma de píldora encima del titular",
-   "Quítala o conviértela en una frase concreta en el subtítulo"
+   "Nota de estilo, puede ser intencionado: una frase concreta en el subtítulo suele decir más"
   ],
   "emoji-heading": [
    "Emoji en un encabezado: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "{n} tarjetas casi iguales de «icono + título + una línea»",
-   "Empieza con un punto principal y una captura real; enumera el resto con separadores finos"
+   "Nota de estilo, puede ser intencionado: un punto principal con una captura real suele funcionar mejor que una fila de tarjetas iguales"
   ],
   "purple": [
-   "Predominan el morado y el índigo ({pct} % del área de color)",
-   "Elige un color que encaje con el negocio; los degradados morado-azul son el estilo por defecto más común de la IA"
+   "El morado / índigo ocupa el {pct} % del área de color",
+   "Nota de estilo, puede ser intencionado: el morado-azul es un color por defecto muy habitual en las páginas generadas; mantenlo si es el color de la marca"
   ],
   "all-centered": [
    "La mayoría de los bloques están centrados",
-   "Alinea a la izquierda el texto y las listas; centra solo algunos títulos cortos"
+   "Nota de estilo, puede ser intencionado: el texto y las listas alineados a la izquierda se leen mejor"
   ],
   "default-font": [
    "La fuente principal es {font}",
-   "Está bien, pero combínala con una fuente de títulos con más carácter, o cámbiala"
+   "Nota de estilo: es una fuente por defecto habitual; puedes mantenerla o combinarla con una fuente de títulos acorde con la marca"
   ],
   "lorem": [
    "Queda texto de relleno Lorem ipsum",
@@ -390,8 +392,8 @@
    "Usa el año actual (o genéralo automáticamente)"
   ],
   "vague-link": [
-   "El texto del enlace «{text}» no dice adónde lleva",
-   "Nombra el destino, p. ej. «Ver precios»"
+   "Puede que el texto del enlace «{text}» no diga adónde lleva si se lee por sí solo",
+   "Sugerencia de redacción: nombra el destino, p. ej. «Ver precios», o asegúrate de que el texto de alrededor explique su propósito"
   ],
   "pct-sum": [
    "Los porcentajes suman {sum} %",
@@ -418,8 +420,8 @@
    "Escribe el error junto al campo y pon aria-invalid"
   ],
   "symbol-button": [
-   "El botón solo tiene el símbolo «{text}»; los lectores de pantalla leen el nombre del símbolo",
-   "Añade un aria-label que diga qué hace, p. ej. aria-label=\"Abrir menú\""
+   "El texto del botón es solo el símbolo «{text}»; los lectores de pantalla pueden leer el nombre del símbolo en lugar de lo que hace el botón",
+   "Dale un nombre accesible que diga qué hace, p. ej. aria-label=\"Abrir menú\"; si cabe, mejor un texto visible"
   ],
   "placeholder-label": [
    "El campo solo tiene el texto de ejemplo «{v}» como etiqueta",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "El gráfico no tiene alternativa textual; quien usa lector de pantalla no recibe los datos",
-   "Pon en el svg role=\"img\" y un aria-label con las cifras clave, o añade debajo una frase con la conclusión o una tabla de datos (role=\"img\" oculta los puntos interactivos)"
+   "Pon junto al gráfico una frase con la conclusión y los datos en una tabla (o una lista). Usa role=\"img\" con un aria-label solo en gráficos sin interacción; en los interactivos oculta los puntos"
   ],
   "img-dimensions": [
    "{n} imágenes no tienen ancho y alto; la página salta mientras carga",
@@ -466,8 +468,8 @@
    "Busca el elemento más ancho y dale max-width: 100%; dentro de una columna grid o flex, da a esa columna min-width: 0; haz que las direcciones largas se partan con overflow-wrap: anywhere; mete las tablas anchas y el código en una caja con overflow-x: auto"
   ],
   "tap-target": [
-   "{n} zonas táctiles son demasiado pequeñas en el móvil (menos de 24px)",
-   "Como mínimo 24×24px, 44×44px para las acciones habituales, con espacio entre ellas"
+   "{n} zonas táctiles en el móvil miden menos de 24px y están a menos de 24px de otra",
+   "Hazlas de al menos 24×24px o sepáralas para que un círculo de 24px en cada una no toque ninguna otra. 44×44px es más fácil de pulsar, pero va más allá del mínimo de WCAG"
   ],
   "too-many-sizes": [
    "Se usan {n} tamaños de letra ({list}px)",

@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Errori",
-  "warns": "Avvisi",
+  "errors": "Obbligatori",
+  "warns": "Consigliati",
   "notes": "Note",
   "count": "{w}: {n}",
   "kind": "tipo di pagina",
@@ -11,8 +11,8 @@
   "good": "Già a posto",
   "skipped": "Non controllato questa volta",
   "level": {
-   "error": "Errore",
-   "warn": "Avviso",
+   "error": "Obbligatorio",
+   "warn": "Consigliato",
    "note": "Nota"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "I messaggi di errore dei moduli e l’invio dei moduli",
    "I sottotitoli di video e audio",
    "Se il testo alternativo e il testo dei link sono corretti"
-  ]
+  ],
+  "related": "Correlato, nessun errore misurato"
  },
  "prompt": {
   "head": "Correggi i problemi qui sotto in questa pagina.",
@@ -83,7 +84,7 @@
   "how": "Correzione",
   "tail": "Alla fine rispondi con una riga per punto: corretto, oppure saltato e perché. Poi ricontrolla la pagina.",
   "more": "Altri {n} problemi non sono elencati qui; ricontrolla la pagina dopo aver corretto questi.",
-  "rules": "Regole:\n- Cambia solo ciò che serve a ogni punto; lascia invariati layout, colori, font, testi e funzionamento.\n- Non inventare contenuti (prezzi, orari di apertura, indirizzi, testimonianze, numeri). Se un punto richiede informazioni che non hai, lascia un commento TODO ed elencalo alla fine.\n- Se un punto non corrisponde al codice (per esempio un “popup” che in realtà è una barra laterale), saltalo e spiega perché.\n- Non aggiungere nuove librerie.",
+  "rules": "Regole:\n- Cambia solo ciò che serve a ogni punto; lascia invariati layout, colori, font, testi e funzionamento.\n- Non inventare contenuti (prezzi, orari di apertura, indirizzi, testimonianze, numeri). Se un punto richiede informazioni che non hai, lascialo invariato ed elencalo alla fine; non mettere mai testo segnaposto nella pagina.\n- Se un punto non corrisponde al codice (per esempio un “popup” che in realtà è una barra laterale), saltalo e spiega perché.\n- Non aggiungere nuove librerie.",
   "must": "Correzioni obbligatorie",
   "should": "Correzioni consigliate",
   "measured": "Misurato: {m}",
@@ -91,13 +92,14 @@
   "keep": "Queste cose devono continuare a funzionare:",
   "keepFocus": "Con Tab si raggiunge ogni controllo e l’indicatore di focus è sempre visibile.",
   "keepDialog": "Un popup prende il focus, lo tiene al suo interno, si chiude con Esc e restituisce il focus al suo pulsante.",
-  "keepReflow": "A 320px di larghezza niente scorre in orizzontale."
+  "keepReflow": "A 320px di larghezza niente scorre in orizzontale.",
+  "manual": "Altri {n} punti richiedono informazioni che ha solo il proprietario del sito (contatti, prezzi, orari di apertura, nomi, destinazioni dei link); sono nel report, non in questa richiesta."
  },
  "panel": {
   "title": "Controllo pagina KumiUI",
   "running": "Controllo della pagina in corso… di solito 10–30 secondi.",
-  "errors": "errori",
-  "warns": "avvisi",
+  "errors": "obbligatori",
+  "warns": "consigliati",
   "notes": "note",
   "top": "Da correggere per primi",
   "copy": "Copia la richiesta di correzione per la tua IA",
@@ -111,15 +113,15 @@
   "where": "Dove",
   "fix": "Correzione",
   "pass": "Superato",
-  "fail": "Non superato",
+  "fail": "Da correggere",
   "privacy": "Il controllo avviene nel tuo browser; la pagina non viene caricata da nessuna parte."
  },
  "batch": {
   "prepared": "Preparato da",
   "title": "Controllo del sito",
   "site": "Sito",
-  "errors": "Errori",
-  "warns": "Avvisi",
+  "errors": "Obbligatorio",
+  "warns": "Consigliato",
   "notes": "Note",
   "report": "Report",
   "failed": "Controllo non riuscito",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Porta il contrasto tra testo e sfondo almeno a 4,5:1 (3:1 per il testo grande)",
   "image-alt": "Dai all’img un alt che dica cosa mostra; alt=\"\" se è decorativa",
-  "button-name": "Dai al pulsante un testo visibile o un aria-label",
+  "button-name": "Dai al pulsante un nome accessibile; meglio un testo visibile che dica cosa fa",
   "label": "Collega il campo a un <label for> o aggiungi un aria-label; il segnaposto non è un’etichetta",
   "select-name": "Collega il menu a un <label for>",
   "link-name": "Dai al link un testo o un aria-label",
@@ -286,12 +288,12 @@
    "Imposta <html lang=\"{code}\">. Gli screen reader scelgono la voce in base a questo attributo, i browser il carattere e la sillabazione, e gli strumenti di traduzione si basano su di esso"
   ],
   "rtl-missing": [
-   "Il testo è in {actual}, che si scrive da destra a sinistra, ma la pagina è impaginata da sinistra a destra",
-   "Aggiungi dir=\"rtl\" a <html> (accanto a lang) e usa CSS logico come margin-inline-start e text-align: start invece di left e right"
+   "Il testo è in {actual}, che si legge da destra a sinistra, ma la pagina è impostata da sinistra a destra; controlla a occhio l’ordine di lettura e il layout",
+   "Se la pagina deve leggersi da destra a sinistra, aggiungi dir=\"rtl\" a <html> (accanto a lang) e usa CSS logico come margin-inline-start e text-align: start"
   ],
   "text-clipped": [
    "{n} pulsanti o link hanno il testo tagliato: {text}",
-   "Lascia andare a capo il testo o allarga il controllo; un testo tradotto è spesso il 30% più lungo dell’inglese, in tedesco anche di più"
+   "Lascia andare a capo l’etichetta o allarga il controllo; le traduzioni sono spesso più lunghe dell’inglese, soprattutto in tedesco"
   ],
   "edge-tight": [
    "{n} blocchi di testo toccano il bordo dello schermo sullo smartphone",
@@ -306,16 +308,16 @@
    "Indica il nome del sito e della pagina, es. “Idraulica Riverside · Pronto intervento 24 ore”. Compare nelle schede del browser e nei risultati di ricerca"
   ],
   "launch-no-description": [
-   "Nessuna descrizione per i risultati di ricerca (meta description)",
-   "Scrivi una frase di circa 155 caratteri al massimo; i risultati di ricerca la mostrano"
+   "Nessuna descrizione della pagina per i motori di ricerca (meta description)",
+   "Facoltativo: scrivi un breve riassunto della pagina; i motori di ricerca possono mostrarlo nei risultati o riscriverlo"
   ],
   "launch-no-share-image": [
    "Nessuna immagine di condivisione (og:image)",
-   "Imposta un’immagine 1200×630 così i link condivisi su social e chat non appaiono vuoti"
+   "Facoltativo: imposta un’immagine Open Graph così le anteprime dei link su social e chat mostrano un’immagine invece di una scheda vuota"
   ],
   "launch-no-favicon": [
    "Nessuna favicon",
-   "Aggiungi un’icona del sito; compare nelle schede e nei preferiti"
+   "Facoltativo: aggiungi l’icona del sito, se c’è; compare nelle schede e nei preferiti"
   ],
   "launch-placeholder-contact": [
    "I contatti sono ancora quelli del modello (e-mail example.com, numero 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Grande blocco di sfondo sfumato",
-   "Usa un blocco a tinta unita e tieni il colore d’accento per pulsanti e numeri chiave"
+   "Nota di stile, forse voluta: un blocco a tinta unita risulta spesso più calmo, con il colore d’accento riservato a pulsanti e numeri chiave"
   ],
   "gradient-text": [
    "Testo sfumato",
-   "Usa testo a tinta unita; crea la gerarchia con dimensione e peso"
+   "Nota di stile, forse voluta: un testo a tinta unita, con dimensione e peso per la gerarchia, si legge meglio"
   ],
   "glow": [
    "Ombra luminosa colorata",
-   "Togli il bagliore; per dare profondità usa un’ombra grigia leggera o un bordo sottile"
+   "Nota di stile, forse voluta: un’ombra grigia leggera o un bordo sottile danno profondità con meno rumore"
   ],
   "glass-card": [
    "Effetto vetro smerigliato su una scheda di contenuto",
-   "Riserva il vetro ai livelli fluttuanti (navigazione, popup); le schede di contenuto devono essere opache"
+   "Nota di stile: il vetro smerigliato rende meglio sui livelli fluttuanti (navigazione, popover); controlla il contrasto del testo sulle schede"
   ],
   "pill-eyebrow": [
    "Etichetta a pillola sopra il titolo",
-   "Rimuovila o trasformala in una frase concreta nel sottotitolo"
+   "Nota di stile, forse voluta: una frase concreta nel sottotitolo spesso dice di più"
   ],
   "emoji-heading": [
    "Emoji in un titolo: {text}",
@@ -354,20 +356,20 @@
    "Di’ cosa succede al clic, es. “Importa il tuo primo file”"
   ],
   "icon-card-row": [
-   "{n} schede quasi uguali “icona + titolo + una riga”",
-   "Parti da un punto principale e uno screenshot reale; elenca il resto con separatori sottili"
+   "{n} schede simili “icona + titolo + una riga”",
+   "Nota di stile, forse voluta: un punto principale con uno screenshot reale spesso arriva meglio di una fila di schede uguali"
   ],
   "purple": [
-   "Viola e indaco dominano ({pct}% dell’area colorata)",
-   "Scegli un colore adatto all’attività; le sfumature viola-blu sono lo stile predefinito più comune dell’IA"
+   "Viola / indaco copre il {pct}% dell’area colorata",
+   "Nota di stile, forse voluta: il viola-blu è un colore predefinito molto comune nelle pagine generate; tienilo se è il colore del brand"
   ],
   "all-centered": [
    "La maggior parte dei blocchi è centrata",
-   "Allinea a sinistra testo ed elenchi; centra solo pochi titoli brevi"
+   "Nota di stile, forse voluta: testo ed elenchi allineati a sinistra si leggono meglio"
   ],
   "default-font": [
    "Il carattere principale è {font}",
-   "Va bene, ma abbinalo a un carattere per i titoli con più personalità, o sostituiscilo"
+   "Nota di stile: è un carattere predefinito comune; puoi tenerlo, o abbinarlo a un carattere per i titoli adatto al brand"
   ],
   "lorem": [
    "È rimasto del testo segnaposto Lorem ipsum",
@@ -390,8 +392,8 @@
    "Usa l’anno corrente (o generalo automaticamente)"
   ],
   "vague-link": [
-   "Il testo del link “{text}” non dice dove porta",
-   "Indica la destinazione, es. “Vedi i prezzi”"
+   "Il testo del link “{text}” potrebbe non dire dove porta se letto da solo",
+   "Suggerimento di testo: indica la destinazione, es. “Vedi i prezzi”, oppure assicurati che il testo intorno ne spieghi lo scopo"
   ],
   "pct-sum": [
    "La somma delle percentuali è {sum}%",
@@ -418,8 +420,8 @@
    "Scrivi l’errore accanto al campo e imposta aria-invalid"
   ],
   "symbol-button": [
-   "Il pulsante contiene solo il simbolo “{text}”; gli screen reader leggono il nome del simbolo",
-   "Aggiungi un aria-label che dica cosa fa, es. aria-label=\"Apri menu\""
+   "Il testo del pulsante è solo il simbolo “{text}”; gli screen reader potrebbero leggere il nome del simbolo invece di ciò che fa il pulsante",
+   "Dagli un nome accessibile che dica cosa fa, es. aria-label=\"Apri menu\"; dove c’è spazio, un testo visibile è meglio"
   ],
   "placeholder-label": [
    "Il campo ha come etichetta solo il segnaposto “{v}”",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Il grafico non ha un’alternativa testuale; chi usa uno screen reader non riceve i dati",
-   "Dai all’svg role=\"img\" e un aria-label con i numeri chiave, oppure metti sotto una frase di sintesi o una tabella dei dati (role=\"img\" nasconde i punti interattivi)"
+   "Metti accanto al grafico una frase di sintesi e i dati in una tabella (o un elenco). Usa role=\"img\" con un aria-label solo per grafici senza interazione; in quelli interattivi nasconde i punti"
   ],
   "img-dimensions": [
    "{n} immagini non hanno larghezza/altezza; la pagina salta durante il caricamento",
@@ -466,8 +468,8 @@
    "Trova l’elemento più largo e dagli max-width: 100%; dentro una colonna grid o flex, dai a quella colonna min-width: 0; manda a capo gli indirizzi lunghi con overflow-wrap: anywhere; metti tabelle larghe e codice in un contenitore con overflow-x: auto"
   ],
   "tap-target": [
-   "{n} aree tattili sono troppo piccole sullo smartphone (meno di 24px)",
-   "Almeno 24×24px, 44×44px per le azioni frequenti, con spazio tra l’una e l’altra"
+   "{n} aree tattili sullo smartphone misurano meno di 24px e sono a meno di 24px da un’altra",
+   "Portale ad almeno 24×24px, oppure distanziale in modo che un cerchio di 24px su ciascuna non tocchi nessun’altra. 44×44px è più facile da toccare ma va oltre il minimo WCAG"
   ],
   "too-many-sizes": [
    "{n} dimensioni di testo in uso ({list}px)",

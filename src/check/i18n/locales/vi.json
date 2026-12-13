@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Lỗi",
-  "warns": "Cảnh báo",
+  "errors": "Bắt buộc sửa",
+  "warns": "Nên sửa",
   "notes": "Ghi chú",
   "count": "{w}: {n}",
   "kind": "loại trang",
@@ -11,8 +11,8 @@
   "good": "Đã làm đúng",
   "skipped": "Lần này chưa kiểm tra",
   "level": {
-   "error": "Lỗi",
-   "warn": "Cảnh báo",
+   "error": "Bắt buộc sửa",
+   "warn": "Nên sửa",
    "note": "Ghi chú"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Thông báo lỗi của biểu mẫu và việc gửi biểu mẫu",
    "Phụ đề cho video và âm thanh",
    "Văn bản thay thế và chữ của liên kết có chính xác không"
-  ]
+  ],
+  "related": "Liên quan, không phải lỗi đo được"
  },
  "prompt": {
   "head": "Hãy sửa các vấn đề dưới đây trên trang này.",
@@ -83,7 +84,7 @@
   "how": "Cách sửa",
   "tail": "Xong rồi, hãy trả lời mỗi mục một dòng: đã sửa, hoặc đã bỏ qua và lý do. Sau đó kiểm tra lại trang.",
   "more": "Còn {n} vấn đề khác không liệt kê ở đây; hãy kiểm tra lại trang sau khi sửa xong các mục này.",
-  "rules": "Quy tắc:\n- Chỉ thay đổi những gì từng mục cần; giữ nguyên bố cục, màu sắc, phông chữ, câu chữ và cách hoạt động.\n- Không bịa nội dung (giá, giờ mở cửa, địa chỉ, lời chứng thực của khách hàng, số liệu). Nếu một mục cần thông tin bạn không có, hãy để lại một chú thích TODO và liệt kê nó ở cuối.\n- Nếu một mục không khớp với mã (ví dụ một “cửa sổ bật lên” thực ra là thanh bên), hãy bỏ qua và nói lý do.\n- Không thêm thư viện mới.",
+  "rules": "Quy tắc:\n- Chỉ thay đổi những gì từng mục cần; giữ nguyên bố cục, màu sắc, phông chữ, câu chữ và cách hoạt động.\n- Không bịa nội dung (giá, giờ mở cửa, địa chỉ, lời chứng thực của khách hàng, số liệu). Nếu một mục cần thông tin bạn không có, hãy giữ nguyên mục đó và liệt kê ở cuối; tuyệt đối không đặt chữ giữ chỗ lên trang.\n- Nếu một mục không khớp với mã (ví dụ một “cửa sổ bật lên” thực ra là thanh bên), hãy bỏ qua và nói lý do.\n- Không thêm thư viện mới.",
   "must": "Bắt buộc sửa",
   "should": "Nên sửa",
   "measured": "Đo được: {m}",
@@ -91,13 +92,14 @@
   "keep": "Những điều sau phải tiếp tục hoạt động:",
   "keepFocus": "Tab đến được mọi điều khiển và viền tiêu điểm luôn hiện rõ.",
   "keepDialog": "Cửa sổ bật lên nhận tiêu điểm, giữ tiêu điểm bên trong, đóng bằng Esc và trả tiêu điểm về nút đã mở nó.",
-  "keepReflow": "Ở chiều rộng 320px không có gì cuộn ngang."
+  "keepReflow": "Ở chiều rộng 320px không có gì cuộn ngang.",
+  "manual": "Còn {n} mục cần thông tin chỉ chủ trang web mới có (liên hệ, giá, giờ mở cửa, tên, đích của liên kết); các mục này nằm trong báo cáo, không nằm trong yêu cầu này."
  },
  "panel": {
   "title": "Kiểm tra trang KumiUI",
   "running": "Đang kiểm tra trang này… thường mất 10–30 giây.",
-  "errors": "lỗi",
-  "warns": "cảnh báo",
+  "errors": "bắt buộc sửa",
+  "warns": "nên sửa",
   "notes": "ghi chú",
   "top": "Sửa những mục này trước",
   "copy": "Sao chép yêu cầu sửa cho AI của bạn",
@@ -111,15 +113,15 @@
   "where": "Vị trí",
   "fix": "Cách sửa",
   "pass": "Đạt",
-  "fail": "Chưa đạt",
+  "fail": "Cần sửa",
   "privacy": "Việc kiểm tra chạy trong trình duyệt của bạn; trang không được gửi đi đâu cả."
  },
  "batch": {
   "prepared": "Người lập",
   "title": "Kiểm tra trang web",
   "site": "Trang web",
-  "errors": "Lỗi",
-  "warns": "Cảnh báo",
+  "errors": "Bắt buộc sửa",
+  "warns": "Nên sửa",
   "notes": "Ghi chú",
   "report": "Báo cáo",
   "failed": "Không kiểm tra được",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Tăng độ tương phản giữa chữ và nền lên ít nhất 4,5:1 (3:1 với chữ lớn)",
   "image-alt": "Thêm alt cho img nói rõ hình thể hiện gì; dùng alt=\"\" cho hình trang trí",
-  "button-name": "Cho nút chữ hiển thị hoặc aria-label",
+  "button-name": "Đặt cho nút một tên truy cập được; tốt nhất là chữ hiển thị nói rõ nút làm gì",
   "label": "Gắn ô nhập với <label for> hoặc thêm aria-label; chữ gợi ý không phải là nhãn",
   "select-name": "Gắn danh sách với <label for>",
   "link-name": "Cho liên kết chữ hoặc aria-label",
@@ -286,12 +288,12 @@
    "Đặt <html lang=\"{code}\">. Trình đọc màn hình chọn giọng đọc, trình duyệt chọn phông chữ và cách ngắt từ theo đó, công cụ dịch cũng dựa vào nó"
   ],
   "rtl-missing": [
-   "Nội dung là {actual}, viết từ phải sang trái, nhưng trang lại dàn từ trái sang phải",
-   "Thêm dir=\"rtl\" vào <html> (cạnh lang) và dùng CSS logic như margin-inline-start, text-align: start thay cho left và right"
+   "Nội dung là {actual}, đọc từ phải sang trái, nhưng trang lại đặt từ trái sang phải; hãy kiểm tra bằng mắt thứ tự đọc và bố cục",
+   "Nếu trang cần đọc từ phải sang trái, thêm dir=\"rtl\" vào <html> (cạnh lang) và dùng CSS logic như margin-inline-start, text-align: start"
   ],
   "text-clipped": [
    "Chữ trên {n} nút hoặc liên kết bị cắt: {text}",
-   "Cho chữ xuống dòng hoặc làm phần tử rộng hơn; văn bản dịch thường dài hơn tiếng Anh khoảng 30%, tiếng Đức còn dài hơn"
+   "Cho nhãn xuống dòng hoặc làm phần tử rộng hơn; bản dịch thường dài hơn tiếng Anh, nhất là tiếng Đức"
   ],
   "edge-tight": [
    "Trên điện thoại, {n} khối chữ chạm sát mép màn hình",
@@ -306,16 +308,16 @@
    "Ghi tên trang web và tên trang, vd. “Riverside Plumbing · Sửa chữa 24 giờ”. Tiêu đề hiện trên thẻ trình duyệt và kết quả tìm kiếm"
   ],
   "launch-no-description": [
-   "Không có mô tả cho kết quả tìm kiếm (meta description)",
-   "Viết một câu khoảng 155 ký tự trở xuống; kết quả tìm kiếm sẽ hiển thị nó"
+   "Không có mô tả trang cho công cụ tìm kiếm (meta description)",
+   "Tùy chọn: viết một đoạn tóm tắt ngắn về trang; công cụ tìm kiếm có thể hiển thị nó trong kết quả, hoặc viết lại"
   ],
   "launch-no-share-image": [
    "Không có ảnh chia sẻ (og:image)",
-   "Đặt một ảnh 1200×630 để liên kết dán vào mạng xã hội và tin nhắn không bị trống"
+   "Tùy chọn: đặt một ảnh Open Graph để bản xem trước liên kết trên mạng xã hội và ứng dụng nhắn tin hiện hình ảnh thay vì thẻ trống"
   ],
   "launch-no-favicon": [
    "Không có favicon",
-   "Thêm biểu tượng trang; nó hiện trên thẻ trình duyệt và dấu trang"
+   "Tùy chọn: thêm biểu tượng trang nếu có; nó hiện trên thẻ trình duyệt và dấu trang"
   ],
   "launch-placeholder-contact": [
    "Thông tin liên hệ vẫn là dữ liệu mẫu (email example.com, số 555…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Khối nền chuyển màu cỡ lớn",
-   "Dùng khối màu trơn; để dành màu nhấn cho nút và các con số chính"
+   "Ghi chú phong cách, có thể là chủ ý: khối màu trơn thường trông điềm tĩnh hơn, còn màu nhấn để dành cho nút và số liệu chính"
   ],
   "gradient-text": [
    "Chữ chuyển màu",
-   "Dùng chữ màu trơn; tạo thứ bậc bằng cỡ chữ và độ đậm"
+   "Ghi chú phong cách, có thể là chủ ý: chữ màu trơn, phân cấp bằng cỡ chữ và độ đậm, sẽ dễ đọc hơn"
   ],
   "glow": [
    "Bóng phát sáng có màu",
-   "Bỏ hiệu ứng phát sáng; muốn có chiều sâu thì dùng bóng xám nhạt hoặc viền mảnh"
+   "Ghi chú phong cách, có thể là chủ ý: bóng xám nhạt hoặc viền mảnh tạo chiều sâu mà ít rối mắt hơn"
   ],
   "glass-card": [
    "Hiệu ứng kính / kính mờ trên thẻ nội dung",
-   "Chỉ dùng kính cho lớp nổi (thanh điều hướng, cửa sổ bật lên); thẻ nội dung nên dùng nền đặc, không trong suốt"
+   "Ghi chú phong cách: kính mờ hợp nhất với các lớp nổi (thanh điều hướng, popover); hãy kiểm tra độ tương phản của chữ trên thẻ"
   ],
   "pill-eyebrow": [
    "Nhãn hình viên thuốc phía trên tiêu đề chính",
-   "Bỏ đi, hoặc đổi thành một câu cụ thể trong tiêu đề phụ"
+   "Ghi chú phong cách, có thể là chủ ý: một câu cụ thể trong tiêu đề phụ thường nói được nhiều hơn"
   ],
   "emoji-heading": [
    "Emoji trong tiêu đề: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "{n} thẻ na ná nhau kiểu “biểu tượng + tiêu đề + một dòng”",
-   "Mở đầu bằng một điểm chính và ảnh chụp màn hình thật; phần còn lại viết thành danh sách có đường phân cách mảnh"
+   "Ghi chú phong cách, có thể là chủ ý: một ý chính kèm ảnh chụp màn hình thật thường hiệu quả hơn một hàng thẻ giống nhau"
   ],
   "purple": [
-   "Màu tím/chàm chiếm ưu thế ({pct}% diện tích có màu)",
-   "Chọn màu hợp với ngành nghề; chuyển màu tím-xanh là phối màu mặc định phổ biến nhất của AI"
+   "Màu tím / chàm chiếm {pct}% diện tích có màu",
+   "Ghi chú phong cách, có thể là chủ ý: tím-xanh là màu mặc định rất phổ biến ở các trang được tạo tự động; giữ lại nếu đó là màu thương hiệu"
   ],
   "all-centered": [
    "Phần lớn các khối được căn giữa",
-   "Căn trái đoạn văn và danh sách; chỉ căn giữa vài tiêu đề ngắn"
+   "Ghi chú phong cách, có thể là chủ ý: nội dung và danh sách căn trái dễ đọc hơn"
   ],
   "default-font": [
    "Phông chữ chính là {font}",
-   "Dùng được, nhưng nên kết hợp với một phông tiêu đề có cá tính, hoặc đổi phông"
+   "Ghi chú phong cách: đây là phông mặc định phổ biến; có thể giữ, hoặc kết hợp với một phông tiêu đề hợp với thương hiệu"
   ],
   "lorem": [
    "Còn sót chữ tạm Lorem ipsum",
@@ -390,8 +392,8 @@
    "Dùng năm hiện tại (hoặc tạo tự động)"
   ],
   "vague-link": [
-   "Chữ liên kết “{text}” không cho biết dẫn tới đâu",
-   "Ghi rõ đích đến, vd. “Xem bảng giá”"
+   "Chữ liên kết “{text}” khi đọc riêng có thể không cho biết dẫn tới đâu",
+   "Gợi ý câu chữ: ghi rõ đích đến, vd. “Xem bảng giá”, hoặc đảm bảo phần chữ xung quanh nói rõ mục đích"
   ],
   "pct-sum": [
    "Các tỉ lệ cộng lại thành {sum}%",
@@ -418,8 +420,8 @@
    "Viết lỗi cạnh ô nhập và đặt aria-invalid"
   ],
   "symbol-button": [
-   "Nút chỉ có ký hiệu “{text}”; trình đọc màn hình đọc tên ký hiệu",
-   "Thêm aria-label nói nút làm gì, vd. aria-label=\"Mở menu\""
+   "Chữ trên nút chỉ là ký hiệu “{text}”; trình đọc màn hình có thể đọc tên ký hiệu thay vì chức năng của nút",
+   "Đặt cho nút một tên truy cập được nói rõ nó làm gì, vd. aria-label=\"Mở menu\"; nếu đủ chỗ thì chữ hiển thị tốt hơn"
   ],
   "placeholder-label": [
    "Ô nhập chỉ có chữ gợi ý “{v}” làm nhãn",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Biểu đồ không có văn bản thay thế; người dùng trình đọc màn hình không nhận được dữ liệu",
-   "Cho svg role=\"img\" và aria-label nêu các con số chính, hoặc đặt bên dưới một câu kết luận hay bảng dữ liệu (role=\"img\" sẽ ẩn các điểm tương tác)"
+   "Đặt cạnh biểu đồ một câu kết luận và dữ liệu dạng bảng (hoặc danh sách). Chỉ dùng role=\"img\" kèm aria-label cho biểu đồ không có tương tác; trên biểu đồ tương tác nó sẽ ẩn các điểm dữ liệu"
   ],
   "img-dimensions": [
    "{n} hình ảnh không có chiều rộng/cao; trang bị giật khi tải",
@@ -466,8 +468,8 @@
    "Tìm phần tử rộng nhất và cho nó max-width: 100%; trong cột grid hoặc flex, cho cột đó min-width: 0; cho địa chỉ dài xuống dòng bằng overflow-wrap: anywhere; đặt bảng rộng và mã vào một khung có overflow-x: auto"
   ],
   "tap-target": [
-   "{n} vùng chạm trên điện thoại quá nhỏ (dưới 24px)",
-   "Tối thiểu 24×24px, 44×44px cho thao tác thường dùng, có khoảng cách giữa chúng"
+   "{n} vùng chạm trên điện thoại nhỏ hơn 24px và cách vùng khác chưa tới 24px",
+   "Làm chúng ít nhất 24×24px, hoặc giãn ra để hình tròn 24px đặt trên mỗi vùng không chạm vùng nào khác. 44×44px dễ chạm hơn nhưng vượt quá mức tối thiểu của WCAG"
   ],
   "too-many-sizes": [
    "Đang dùng {n} cỡ chữ ({list}px)",

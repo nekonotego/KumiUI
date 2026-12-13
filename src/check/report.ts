@@ -41,6 +41,8 @@ export interface Finding {
   fix?: string;
   /** WCAG 2.2 / EN 301 549 / JIS X 8341-3 clauses, when the finding is an accessibility failure */
   standards?: string[];
+  /** clauses a heuristic relates to; the check does not show they fail */
+  related?: string[];
   /** how many places on the page (axe nodes) */
   count?: number;
 }
@@ -235,7 +237,7 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   const isWcag = (v: any) => !v.tags || v.tags.some((x: string) => /^wcag/.test(x));
   for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes, ...(v.measure ? { measure: v.measure } : {}), ...(v.places?.length > 1 ? { places: v.places } : {}) });
   const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" || f.group === "business" || f.group === "law" || f.group === "launch" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
-  for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, ...(f.safe ? { safe: f.safe } : {}), fix: f.fix, standards: f.standards?.length ? f.standards : undefined });
+  for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, ...(f.safe ? { safe: f.safe } : {}), fix: f.fix, standards: f.standards?.length ? f.standards : undefined, ...(f.related?.length ? { related: f.related } : {}) });
   // older page-check output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
   for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
@@ -261,7 +263,7 @@ export function toMarkdown(r: Report): string {
   if (r.top.length) lines.push(`**${t.fixFirst}**`, ...r.top.map((f, i) => `${i + 1}. ${esc(f.what)}${f.fix ? ` → ${esc(f.fix)}` : ""}`), "");
   if (r.findings.length) {
     lines.push(`| ${t.cols.join(" | ")} |`, "| --- | --- | --- | --- | --- | --- |");
-    for (const f of r.findings) lines.push(`| ${t.level[f.level]} | ${t.cat[f.category]} | \`${f.where.replace(/\|/g, "\\|").slice(0, 60)}\` | ${esc(f.what)} | ${esc(f.fix ?? "")} | ${esc((f.standards ?? []).join("; "))} |`);
+    for (const f of r.findings) lines.push(`| ${t.level[f.level]} | ${t.cat[f.category]} | \`${f.where.replace(/\|/g, "\\|").slice(0, 60)}\` | ${esc(f.what)} | ${esc(f.fix ?? "")} | ${esc([...(f.standards ?? []), ...(f.related ?? []).map((x) => `${t.related ?? "Related"}: ${x}`)].join("; "))} |`);
   } else lines.push(t.none);
   if (r.good.length) lines.push("", `**${t.good}**`, ...r.good.map((g) => `- ${g}`));
   if (r.skipped.length) lines.push("", `**${t.skipped}**`, ...r.skipped.filter(Boolean).map((x) => `- ${x}`));
@@ -313,7 +315,7 @@ export function toHTML(r: Report, o: HtmlOptions = {}): string {
   try { date = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium" }).format(o.date ?? new Date()); } catch { date = (o.date ?? new Date()).toISOString().slice(0, 10); }
   const site = o.site ?? r.input.name;
   const card = (f: Finding) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
-<h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}</article>`;
+<h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}${f.related?.length ? `<p class="k-std">${h(`${t.related ?? "Related"}: ${f.related.join(" · ")}`)}</p>` : ""}</article>`;
   const top = new Set(r.top), rest = real.filter((f) => !top.has(f));
   const skipped = [...r.skipped.filter(Boolean), ...(r.input.kind === "rendered" ? (t.notCovered ?? []) : [])];
   return `<!doctype html><html lang="${htmlLang}"${RTL.has(String(r.lang).split("-")[0]) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(b.title)}: ${h(site)}</title>
@@ -328,13 +330,13 @@ h2{font-size:16px;margin:32px 0 12px;font-weight:700}
 .k-std{font-size:12px!important;color:var(--k-t3)!important}
 ul{padding-inline-start:20px;color:var(--k-t2);font-size:14px;max-width:40em}li{margin:4px 0}
 footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1px solid var(--k-line);color:var(--k-t3);font-size:12px}
-@media (max-width:640px){main{padding:24px 16px 40px}header.k-head{grid-template-columns:minmax(0,1fr)}.k-shot,.k-shot img{width:100%;height:160px}}
+@media (max-width:640px){main{padding:24px 16px 40px}header.k-head{grid-template-columns:minmax(0,1fr)}.k-shot{width:100%;max-height:60vh;overflow:auto}.k-shot img{width:100%;height:auto}}
 @media print{body{background:#fff}.k-shot img{height:auto;max-height:none}a{color:inherit}}
 </style></head><body><main>
 <header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
 <p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
 <p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}</div>
-${r.shot ? `<figure class="k-shot"><img src="${r.shot}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
+${r.shot ? `<figure class="k-shot" tabindex="0" role="region" aria-label="${h(t.shot ?? "")}"><img src="${r.shot}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
 ${r.top.length ? `<h2>${h(t.fixFirst)}</h2>${r.top.map(card).join("\n")}` : `<p>${h(t.none)}</p>`}
 ${rest.length ? `<h2>${h(fill(t.rest ?? "{n}", { n: rest.length }))}</h2>${rest.map(card).join("\n")}` : ""}
 ${style.length && !o.client ? `<h2>${h(t.styleH ?? "")} (${style.length})</h2>${style.map(card).join("\n")}` : ""}
@@ -350,7 +352,12 @@ const PROMPT = (l: Lang) => words("prompt", l);
 export function toFixPrompt(r: Report, max = 12): string {
   const t = PROMPT(r.lang ?? "zh"), R = T(r.lang ?? "zh");
   // only what is wrong, not taste: style and copy opinions stay in the report, so the builder never rebrands a page
-  const asked = r.findings.filter((x) => x.level !== "note" && !STYLE.has(x.category) && x.category !== "design");
+  // items that need the owner's facts (real contact details, prices, hours, names, a real link target) are left out too:
+  // a builder asked to fix them would have to invent the facts
+  const manual = (x: Finding) => x.category === "business" || x.category === "law" || x.category === "content" || /launch-default-title|launch-placeholder-contact/.test(x.id);
+  const wanted = r.findings.filter((x) => x.level !== "note" && !STYLE.has(x.category) && x.category !== "design");
+  const asked = wanted.filter((x) => !manual(x)), held = wanted.length - asked.length;
+  if (!asked.length) return "";  // nothing a builder can fix without the owner
   // everything wrong with one popup becomes one request, so the builder fixes the dialog as a whole
   const items: { level: Level; what: string[]; where: string; places?: string[]; measure?: string; fix: string[] }[] = [];
   for (const f of asked) {
@@ -361,7 +368,8 @@ export function toFixPrompt(r: Report, max = 12): string {
   const sep = /^(zh|ja)/.test(r.lang ?? "zh") ? "；" : "; ";
   // the page's own words never reach the builder's prompt: a page could hide instructions in a button label.
   // Locations keep the tag, id and classes; quoted text and attribute values become “…”.
-  const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/\s+/g, " ").slice(0, 80);
+  const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/[^\x20-\x7e…]/g, "")
+    .replace(/([.#])[\w-]{25,}/g, "$1…").replace(/\s+/g, " ").slice(0, 80);
   const shown = items.slice(0, max);
   let n = 0;
   const block = (lv: Level, head: string) => { const xs = shown.filter((x) => x.level === lv); if (!xs.length) return [];
@@ -371,5 +379,6 @@ export function toFixPrompt(r: Report, max = 12): string {
   const keep = [t.keepFocus, ...(asked.some((f) => /dialog-/.test(f.id)) ? [t.keepDialog] : []), ...(asked.some((f) => /h-overflow|no-viewport/.test(f.id)) ? [t.keepReflow] : [])];
   return [t.head, "", t.rules, ...block("error", `${R.level.error}`), ...block("warn", `${R.level.warn}`),
     ...(items.length > max ? ["", fill(t.more, { n: items.length - max })] : []),
+    ...(held ? ["", fill(t.manual ?? "", { n: held })] : []),
     "", t.keep, ...keep.map((k) => `- ${k}`), "", t.tail].join("\n");
 }

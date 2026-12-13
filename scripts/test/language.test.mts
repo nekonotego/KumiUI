@@ -18,10 +18,10 @@ try {
   const ja = await ids("lang-wrong-ja.html");
   ok(ja.length === 1 && ja[0].level === "error", `lang="en" on Japanese text (with an English link in the nav): error (${ja.map((x: any) => x.what).join(" | ")})`);
   const rtl = await ids("rtl-missing.html");
-  ok(rtl.some((x: any) => x.id === "rtl-missing" && x.level === "error") && !rtl.some((x: any) => x.id === "lang-mismatch"), `Arabic laid out left to right: rtl-missing, and lang="ar" is right (${rtl.map((x: any) => x.id).join(", ")})`);
+  ok(rtl.some((x: any) => x.id === "rtl-missing" && x.level === "warn") && !rtl.some((x: any) => x.id === "lang-mismatch"), `Arabic laid out left to right: rtl-missing, and lang="ar" is right (${rtl.map((x: any) => x.id).join(", ")})`);
   ok((await ids("rtl-good.html")).length === 0, `Arabic with dir="rtl": nothing`);
   const ru = await ids("lang-wrong-ru.html");
-  ok(ru.length === 1 && ru[0].level === "error" && /Russian/.test(ru[0].what), `lang="en" on Russian text: error (${ru.map((x: any) => x.what).join(" | ")})`);
+  ok(ru.length === 1 && ru[0].level === "error" && /Cyrillic/.test(ru[0].what) && /ru \/ uk/.test(ru[0].fix), `lang="en" on Russian text: error (${ru.map((x: any) => x.what).join(" | ")})`);
   const pl = await ids("lang-wrong-pl.html");
   ok(pl.length === 1 && pl[0].level === "warn" && /Polish/.test(pl[0].what), `lang="en" on Polish text: warning (${pl.map((x: any) => x.what).join(" | ")})`);
   ok((await ids("lang-right-pl.html")).length === 0, `lang="pl" on Polish text: nothing`);

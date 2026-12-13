@@ -1,7 +1,7 @@
 {
  "report": {
-  "errors": "Hatalar",
-  "warns": "Uyarılar",
+  "errors": "Zorunlu",
+  "warns": "Önerilen",
   "notes": "Notlar",
   "count": "{w}: {n}",
   "kind": "sayfa türü",
@@ -11,8 +11,8 @@
   "good": "Zaten doğru olanlar",
   "skipped": "Bu kez denetlenmeyenler",
   "level": {
-   "error": "Hata",
-   "warn": "Uyarı",
+   "error": "Zorunlu",
+   "warn": "Önerilen",
    "note": "Not"
   },
   "cols": [
@@ -75,7 +75,8 @@
    "Form hata mesajları ve form gönderme",
    "Video ve ses için altyazılar",
    "Alternatif metinlerin ve bağlantı metinlerinin doğru olup olmadığı"
-  ]
+  ],
+  "related": "İlgili, ölçülmüş bir hata değil"
  },
  "prompt": {
   "head": "Bu sayfadaki aşağıdaki sorunları düzelt.",
@@ -83,7 +84,7 @@
   "how": "Düzeltme",
   "tail": "Bitince her madde için tek satırla yanıt ver: düzeltildi ya da atlandı ve nedeni. Sonra sayfayı yeniden denetle.",
   "more": "Burada listelenmeyen {n} sorun daha var; bunlar düzeltildikten sonra sayfayı yeniden denetle.",
-  "rules": "Kurallar:\n- Her maddede yalnızca gerekeni değiştir; yerleşimi, renkleri, yazı tiplerini, metinleri ve davranışı olduğu gibi bırak.\n- İçerik uydurma (fiyatlar, çalışma saatleri, adresler, müşteri yorumları, sayılar). Bir madde bilmediğin bilgiler gerektiriyorsa bir TODO yorumu bırak ve sonda listele.\n- Bir madde kodla uyuşmuyorsa (örneğin aslında kenar çubuğu olan bir “açılır pencere”), onu atla ve nedenini söyle.\n- Yeni kütüphane ekleme.",
+  "rules": "Kurallar:\n- Her maddede yalnızca gerekeni değiştir; yerleşimi, renkleri, yazı tiplerini, metinleri ve davranışı olduğu gibi bırak.\n- İçerik uydurma (fiyatlar, çalışma saatleri, adresler, müşteri yorumları, sayılar). Bir madde bilmediğin bilgiler gerektiriyorsa onu değiştirmeden bırak ve sonda listele; sayfaya asla yer tutucu metin koyma.\n- Bir madde kodla uyuşmuyorsa (örneğin aslında kenar çubuğu olan bir “açılır pencere”), onu atla ve nedenini söyle.\n- Yeni kütüphane ekleme.",
   "must": "Mutlaka düzeltilmeli",
   "should": "Düzeltilmesi önerilir",
   "measured": "Ölçülen: {m}",
@@ -91,13 +92,14 @@
   "keep": "Bunlar çalışmaya devam etmeli:",
   "keepFocus": "Tab her etkileşimli öğeye ulaşıyor ve odak çerçevesi her zaman görünüyor.",
   "keepDialog": "Açılır pencere odağı alıyor, içinde tutuyor, Esc ile kapanıyor ve odağı kendi düğmesine geri veriyor.",
-  "keepReflow": "320px genişlikte hiçbir şey yana kaymıyor."
+  "keepReflow": "320px genişlikte hiçbir şey yana kaymıyor.",
+  "manual": "Bilgisi yalnızca site sahibinde olan (iletişim bilgileri, fiyatlar, çalışma saatleri, isimler, bağlantı hedefleri) {n} madde daha var; bunlar bu istekte değil, raporda."
  },
  "panel": {
   "title": "KumiUI sayfa denetimi",
   "running": "Bu sayfa denetleniyor… genellikle 10–30 saniye sürer.",
-  "errors": "hata",
-  "warns": "uyarı",
+  "errors": "zorunlu",
+  "warns": "önerilen",
   "notes": "not",
   "top": "Önce bunları düzeltin",
   "copy": "Yapay zekâ aracı için düzeltme isteğini kopyala",
@@ -111,15 +113,15 @@
   "where": "Nerede",
   "fix": "Düzeltme",
   "pass": "Geçti",
-  "fail": "Geçmedi",
+  "fail": "Düzeltme gerekiyor",
   "privacy": "Denetim tarayıcınızda çalışır; sayfa hiçbir yere gönderilmez."
  },
  "batch": {
   "prepared": "Hazırlayan",
   "title": "Site denetimi",
   "site": "Site",
-  "errors": "Hatalar",
-  "warns": "Uyarılar",
+  "errors": "Zorunlu",
+  "warns": "Önerilen",
   "notes": "Notlar",
   "report": "Rapor",
   "failed": "Denetlenemedi",
@@ -201,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Metin ile arka plan kontrastını en az 4,5:1’e çıkarın (büyük metin için 3:1)",
   "image-alt": "img’ye ne gösterdiğini söyleyen bir alt verin; süs görselleri için alt=\"\"",
-  "button-name": "Düğmeye görünür metin ya da aria-label verin",
+  "button-name": "Düğmeye erişilebilir bir ad verin; tercihen ne yaptığını söyleyen görünür bir metin",
   "label": "Alanı bir <label for> ile bağlayın ya da aria-label ekleyin; yer tutucu etiket değildir",
   "select-name": "Listeyi bir <label for> ile bağlayın",
   "link-name": "Bağlantıya metin ya da aria-label verin",
@@ -286,12 +288,12 @@
    "<html lang=\"{code}\"> yapın. Ekran okuyucular sesi, tarayıcılar yazı tipini ve hecelemeyi (tirelemeyi) buna göre seçer; çeviri araçları da buna güvenir"
   ],
   "rtl-missing": [
-   "Metin sağdan sola yazılan bir dilde ({actual}), ama sayfa soldan sağa dizilmiş",
-   "<html>’e (lang’ın yanına) dir=\"rtl\" ekleyin ve left/right yerine margin-inline-start ve text-align: start gibi mantıksal CSS kullanın"
+   "Metin sağdan sola okunan bir dilde (dil: {actual}), ama sayfa soldan sağa ayarlanmış; okuma sırasını ve yerleşimi gözle kontrol edin",
+   "Sayfa sağdan sola okunacaksa <html> öğesine (lang özniteliğinin yanına) dir=\"rtl\" ekleyin ve margin-inline-start ve text-align: start gibi mantıksal CSS kullanın"
   ],
   "text-clipped": [
    "{n} düğme ya da bağlantının metni kesilmiş: {text}",
-   "Metnin alt satıra geçmesine izin verin ya da öğeyi genişletin; çeviri metinler İngilizceden çoğu zaman %30 daha uzundur, Almanca daha da uzun"
+   "Etiketin alt satıra geçmesine izin verin ya da öğeyi genişletin; çeviriler çoğu zaman İngilizceden uzundur, özellikle Almanca"
   ],
   "edge-tight": [
    "Telefonda {n} metin bloğu ekranın kenarına değiyor",
@@ -306,16 +308,16 @@
    "Sitenin ve sayfanın adını yazın, ör. “Riverside Tesisat · 7/24 onarım”. Tarayıcı sekmelerinde ve arama sonuçlarında görünür"
   ],
   "launch-no-description": [
-   "Arama sonuçları için açıklama (meta description) yok",
-   "En fazla 155 karakter civarında tek bir cümle yazın; arama sonuçları bunu gösterir"
+   "Arama motorları için sayfa açıklaması (meta description) yok",
+   "İsteğe bağlı: sayfanın kısa bir özetini yazın; arama motorları bunu sonuçlarda gösterebilir ya da yeniden yazabilir"
   ],
   "launch-no-share-image": [
    "Paylaşım görseli (og:image) yok",
-   "1200×630 bir paylaşım görseli ayarlayın ki sosyal medyada ve sohbetlerde paylaşılan bağlantılar boş görünmesin"
+   "İsteğe bağlı: bir Open Graph görseli ayarlayın ki sosyal uygulamalardaki ve sohbetlerdeki bağlantı önizlemeleri boş bir kart yerine resim göstersin"
   ],
   "launch-no-favicon": [
    "Favicon yok",
-   "Bir site simgesi ekleyin; tarayıcı sekmelerinde ve yer imlerinde görünür"
+   "İsteğe bağlı: varsa site simgesini ekleyin; tarayıcı sekmelerinde ve yer imlerinde görünür"
   ],
   "launch-placeholder-contact": [
    "İletişim bilgileri hâlâ şablon değerleri (example.com e-postası, 555 numarası…)",
@@ -323,23 +325,23 @@
   ],
   "gradient-hero": [
    "Büyük gradyanlı arka plan bloğu",
-   "Düz renk bir blok kullanın; vurgu rengini düğmeler ve önemli sayılar için saklayın"
+   "Stil notu, kasıtlı olabilir: düz renkli bir blok çoğu zaman daha sakin görünür; vurgu rengi düğmeler ve önemli sayılar için kalır"
   ],
   "gradient-text": [
    "Gradyanlı metin",
-   "Düz renk metin kullanın; hiyerarşiyi boyut ve kalınlıkla kurun"
+   "Stil notu, kasıtlı olabilir: hiyerarşiyi boyut ve kalınlıkla kuran düz renkli metin daha kolay okunur"
   ],
   "glow": [
    "Renkli parlama gölgesi",
-   "Parlamayı kaldırın; derinlik için hafif gri bir gölge ya da ince bir kenarlık kullanın"
+   "Stil notu, kasıtlı olabilir: hafif gri bir gölge ya da ince bir kenarlık daha az gürültüyle derinlik verir"
   ],
   "glass-card": [
    "İçerik kartında cam / buzlu cam efekti",
-   "Camı yalnızca yüzen katmanlarda (gezinme, açılır pencereler) kullanın; içerik kartları opak olmalı"
+   "Stil notu: buzlu cam en iyi yüzen katmanlarda (gezinme, açılır kutular) durur; kartlardaki metin kontrastını kontrol edin"
   ],
   "pill-eyebrow": [
    "Başlığın üstünde hap biçimli etiket",
-   "Kaldırın ya da alt başlıkta somut bir cümleye çevirin"
+   "Stil notu, kasıtlı olabilir: alt başlıktaki somut bir cümle çoğu zaman daha çok şey söyler"
   ],
   "emoji-heading": [
    "Başlıkta emoji: {text}",
@@ -355,19 +357,19 @@
   ],
   "icon-card-row": [
    "Birbirine benzeyen {n} “simge + başlık + tek satır” kartı",
-   "Tek bir ana noktayla ve gerçek bir ekran görüntüsüyle başlayın; gerisini ince ayraçlı bir listeyle verin"
+   "Stil notu, kasıtlı olabilir: tek bir ana fikir ve gerçek bir ekran görüntüsü, bir sıra eş karttan çoğu zaman daha iyi etki eder"
   ],
   "purple": [
-   "Mor/çivit baskın (renkli alandaki oranı %{pct})",
-   "İşe uygun bir renk seçin; mor-mavi gradyanlar yapay zekânın en yaygın varsayılan rengidir"
+   "Mor / çivit renkli alanın %{pct} kadarını kaplıyor",
+   "Stil notu, kasıtlı olabilir: mor-mavi, üretilmiş sayfalarda çok yaygın bir varsayılan renktir; marka rengiyse koruyun"
   ],
   "all-centered": [
    "Blokların çoğu ortalanmış",
-   "Gövde metnini ve listeleri sola hizalayın; yalnızca birkaç kısa başlığı ortalayın"
+   "Stil notu, kasıtlı olabilir: sola hizalı gövde metni ve listeler daha kolay okunur"
   ],
   "default-font": [
-   "Ana yazı tipi {font}",
-   "Olur, ama karakterli bir başlık yazı tipiyle eşleştirin ya da değiştirin"
+   "Ana yazı tipi: {font}",
+   "Stil notu: yaygın bir varsayılan yazı tipi; kalabilir ya da markaya uyan bir başlık yazı tipiyle eşleştirilebilir"
   ],
   "lorem": [
    "Lorem ipsum yer tutucu metni kalmış",
@@ -390,8 +392,8 @@
    "Bu yılı kullanın (ya da otomatik oluşturun)"
   ],
   "vague-link": [
-   "“{text}” bağlantı metni nereye gittiğini söylemiyor",
-   "Hedefi adlandırın, ör. “Fiyatları gör”"
+   "“{text}” bağlantı metni tek başına okunduğunda nereye gittiğini söylemiyor olabilir",
+   "Metin önerisi: hedefi adlandırın, ör. “Fiyatları gör”, ya da çevresindeki metnin amacı anlattığından emin olun"
   ],
   "pct-sum": [
    "Paylar toplamda %{sum} ediyor",
@@ -418,8 +420,8 @@
    "Hatayı alanın yanına yazın ve aria-invalid ayarlayın"
   ],
   "symbol-button": [
-   "Düğmede yalnızca “{text}” simgesi var; ekran okuyucular simgenin adını okur",
-   "Ne yaptığını söyleyen bir aria-label ekleyin, ör. aria-label=\"Menüyü aç\""
+   "Düğme metni yalnızca “{text}” simgesi; ekran okuyucular düğmenin ne yaptığı yerine simgenin adını okuyabilir",
+   "Ne yaptığını söyleyen erişilebilir bir ad verin, ör. aria-label=\"Menüyü aç\"; sığıyorsa görünür metin daha iyidir"
   ],
   "placeholder-label": [
    "Giriş alanının etiketi yalnızca yer tutucu “{v}”",
@@ -451,7 +453,7 @@
   ],
   "chart-text": [
    "Grafiğin metin alternatifi yok; ekran okuyucu kullanıcıları veriyi alamıyor",
-   "svg’ye role=\"img\" ve temel sayıları içeren bir aria-label verin ya da altına tek satırlık bir sonuç veya veri tablosu koyun (role=\"img\" etkileşimli noktaları gizler)"
+   "Grafiğin yanına tek satırlık bir sonuç ve verileri tablo (ya da liste) olarak koyun. role=\"img\" ile aria-label’ı yalnızca etkileşimsiz grafiklerde kullanın; etkileşimli grafiklerde noktaları gizler"
   ],
   "img-dimensions": [
    "{n} görselin genişliği/yüksekliği yok; sayfa yüklenirken zıplıyor",
@@ -466,8 +468,8 @@
    "En geniş öğeyi bulun ve ona max-width: 100% verin; grid ya da flex sütunu içindeyse o sütuna min-width: 0 verin; uzun adresleri overflow-wrap: anywhere ile kaydırın; geniş tabloları ve kodu overflow-x: auto olan bir kutuya koyun"
   ],
   "tap-target": [
-   "Telefonda {n} dokunma alanı çok küçük (24px altında)",
-   "En az 24×24px, sık kullanılan işlemler için 44×44px, aralarında boşlukla"
+   "Telefonda {n} dokunma alanı 24px’ten küçük ve başka bir alana 24px’ten yakın",
+   "Onları en az 24×24px yapın ya da her birinin üzerindeki 24px’lik bir daire başka alana değmeyecek kadar aralayın. 44×44px’e dokunmak daha kolaydır ama WCAG asgarisinin ötesine geçer"
   ],
   "too-many-sizes": [
    "{n} farklı yazı boyutu kullanılıyor ({list}px)",
