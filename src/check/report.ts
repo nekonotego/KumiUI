@@ -45,6 +45,10 @@ export interface Finding {
   related?: string[];
   /** how many places on the page (axe nodes) */
   count?: number;
+  /** pages of the site it was found on, when several pages were checked (paths) */
+  pages?: string[];
+  /** compared with the last check: not seen then */
+  isNew?: boolean;
 }
 export interface Report {
   input: { kind: "spec" | "a2ui" | "rendered"; name: string };
@@ -245,6 +249,36 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   return finish({ input: { kind: "rendered", name: name ?? rep.url }, lang, findings, good: [], skipped, shot });
 }
 
+/* ── several pages of one site, and the change since the last check ──────────────────────────────────────────── */
+const keyOf = (f: Finding) => `${f.id}\u0000${f.where}`;
+const pathOf = (u: string) => { try { const x = new URL(u); return x.pathname || "/"; } catch { return u; } };
+
+/** one report for a site from the reports of its pages: the same problem on several pages is listed once, with its pages */
+export function mergeSite(reports: Report[], urls: string[]): Report {
+  if (reports.length === 1) return reports[0];
+  const byKey = new Map<string, Finding>();
+  reports.forEach((r, i) => {
+    for (const f of r.findings) {
+      const k = keyOf(f), had = byKey.get(k), p = pathOf(urls[i]);
+      if (had) { if (!had.pages!.includes(p)) had.pages!.push(p); had.count = (had.count ?? 1) + (f.count ?? 1); }
+      else byKey.set(k, { ...f, pages: [p] });
+    }
+  });
+  const first = reports[0];
+  return finish({ input: { kind: first.input.kind, name: urls[0] }, lang: first.lang, findings: [...byKey.values()],
+    good: first.good, skipped: [...new Set(reports.flatMap((r) => r.skipped))], shot: first.shot });
+}
+
+/** compare with the last check of the same page or site: what was fixed, what is new (new ones are marked) */
+export function compareReports(prev: Report, cur: Report): { fixed: Finding[]; added: number; still: number } {
+  const before = new Set(prev.findings.map(keyOf)), now = new Set(cur.findings.map(keyOf));
+  let added = 0;
+  for (const f of cur.findings) if (!before.has(keyOf(f))) { f.isNew = true; if (f.level !== "note") added++; }
+  const fixed = prev.findings.filter((f) => !now.has(keyOf(f)) && f.level !== "note");
+  const still = cur.findings.filter((f) => !f.isNew && f.level !== "note").length;
+  return { fixed, added, still };
+}
+
 /** what kind of input a parsed JSON value is */
 export function detect(json: any): "spec" | "a2ui" | null {
   if (json && typeof json === "object" && !Array.isArray(json) && json.root && json.elements) return "spec";
@@ -295,6 +329,10 @@ export interface HtmlOptions {
   /** one line under the header, e.g. that the report describes a fixed local copy */
   note?: string;
   date?: Date;
+  /** the pages checked, when a report covers several pages of one site */
+  pages?: string[];
+  /** compared with the last check (compareReports), and its date */
+  since?: { fixed: Finding[]; added: number; still: number; date?: string };
 }
 
 /**
@@ -314,8 +352,8 @@ export function toHTML(r: Report, o: HtmlOptions = {}): string {
   let date = "";
   try { date = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium" }).format(o.date ?? new Date()); } catch { date = (o.date ?? new Date()).toISOString().slice(0, 10); }
   const site = o.site ?? r.input.name;
-  const card = (f: Finding) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
-<h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}${f.related?.length ? `<p class="k-std">${h(`${t.related ?? "Related"}: ${f.related.join(" · ")}`)}</p>` : ""}</article>`;
+  const card = (f: Finding) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.isNew && o.since ? `<span class="k-new">${h(t.newBadge ?? "New")}</span>` : ""}${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
+<h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.pages && o.pages && o.pages.length > 1 ? `<p class="k-std">${h(t.onPages ?? "On")}: ${h(f.pages.join(" · "))}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}${f.related?.length ? `<p class="k-std">${h(`${t.related ?? "Related"}: ${f.related.join(" · ")}`)}</p>` : ""}</article>`;
   const top = new Set(r.top), rest = real.filter((f) => !top.has(f));
   const skipped = [...r.skipped.filter(Boolean), ...(r.input.kind === "rendered" ? (t.notCovered ?? []) : [])];
   return `<!doctype html><html lang="${htmlLang}"${RTL.has(String(r.lang).split("-")[0]) ? ' dir="rtl"' : ""}><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>${h(b.title)}: ${h(site)}</title>
@@ -328,6 +366,7 @@ h2{font-size:16px;margin:32px 0 12px;font-weight:700}
 .k-shot{margin:0;width:240px}.k-shot img{display:block;width:240px;height:180px;object-fit:cover;object-position:top;border:1px solid var(--k-line);border-radius:8px;background:var(--k-card)}
 .k-shot figcaption{font-size:12px;color:var(--k-t3);margin-top:4px}
 .k-std{font-size:12px!important;color:var(--k-t3)!important}
+.k-new{font-weight:700;color:var(--k-err)}.k-since{margin:12px 0 0;padding:8px 12px;border-radius:8px;background:var(--k-card);border:1px solid var(--k-line);font-size:14px}.k-fixed{padding-inline-start:20px}.k-fixed li span{color:var(--k-ok)}
 ul{padding-inline-start:20px;color:var(--k-t2);font-size:14px;max-width:40em}li{margin:4px 0}
 footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1px solid var(--k-line);color:var(--k-t3);font-size:12px}
 @media (max-width:640px){main{padding:24px 16px 40px}header.k-head{grid-template-columns:minmax(0,1fr)}.k-shot{width:100%;max-height:60vh;overflow:auto}.k-shot img{width:100%;height:auto}}
@@ -335,8 +374,9 @@ footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1p
 </style></head><body><main>
 <header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
 <p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
-<p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}</div>
+<p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}${o.pages && o.pages.length > 1 ? `<p class="k-sub">${h(fill(t.pagesChecked ?? "{n}", { n: o.pages.length }))}: ${h(o.pages.map(pathOf).join(" · "))}</p>` : ""}${o.since ? `<p class="k-since"><b>${h(fill(t.sinceH ?? "{date}", { date: o.since.date ?? "" }))}</b> ${h(fill(t.sinceLine ?? "{fixed} {added} {still}", { fixed: o.since.fixed.length, added: o.since.added, still: o.since.still }))}</p>` : ""}</div>
 ${r.shot ? `<figure class="k-shot" tabindex="0" role="region" aria-label="${h(t.shot ?? "")}"><img src="${r.shot}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
+${o.since?.fixed.length ? `<h2>${h(fill(t.fixedH ?? "{n}", { n: o.since.fixed.length }))}</h2><ul class="k-fixed">${o.since.fixed.map((f) => `<li><span aria-hidden="true">${SHAPE.ok}</span> ${h(f.what)}</li>`).join("")}</ul>` : ""}
 ${r.top.length ? `<h2>${h(t.fixFirst)}</h2>${r.top.map(card).join("\n")}` : `<p>${h(t.none)}</p>`}
 ${rest.length ? `<h2>${h(fill(t.rest ?? "{n}", { n: rest.length }))}</h2>${rest.map(card).join("\n")}` : ""}
 ${style.length && !o.client ? `<h2>${h(t.styleH ?? "")} (${style.length})</h2>${style.map(card).join("\n")}` : ""}

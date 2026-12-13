@@ -76,7 +76,13 @@
       "Takarir (caption) untuk video dan audio",
       "Apakah teks alternatif dan teks tautan sudah akurat"
     ],
-    "related": "Terkait, bukan kegagalan terukur"
+    "related": "Terkait, bukan kegagalan terukur",
+    "pagesChecked": "{n} halaman diperiksa",
+    "onPages": "Di halaman",
+    "sinceH": "Sejak pemeriksaan terakhir ({date}):",
+    "sinceLine": "{fixed} diperbaiki, {added} baru, {still} masih terbuka",
+    "fixedH": "Diperbaiki sejak pemeriksaan terakhir ({n})",
+    "newBadge": "Baru"
   },
   "prompt": {
     "head": "Perbaiki masalah di bawah ini pada halaman ini.",
@@ -127,7 +133,9 @@
     "notes": "Catatan",
     "report": "Laporan",
     "failed": "Tidak dapat diperiksa",
-    "note": "Pemeriksaan otomatis menemukan banyak masalah umum, tetapi tidak semuanya; ini bukan sertifikat kepatuhan hukum."
+    "note": "Pemeriksaan otomatis menemukan banyak masalah umum, tetapi tidak semuanya; ini bukan sertifikat kepatuhan hukum.",
+    "fixedCol": "Diperbaiki",
+    "newCol": "Baru"
   },
   "words": {
     "scroll": "Konten yang dapat digulir",

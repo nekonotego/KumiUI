@@ -20,7 +20,7 @@ export const REPORT = {
       manual: "读屏软件的真实朗读：已经实际按过 Tab、打开过菜单和弹窗、按过 Esc，但读屏念出来是否通顺仍需真人试",
       noInteract: "键盘和弹窗的实际操作：这次没有做",
     },
-    verdict: { no: "上线前有必须修改的问题", warn: "自动检查没有发现必须修改的问题，但有建议改进的地方", ok: "自动检查没有发现问题" }, preparedFor: "检查的页面：{site}", fixedCopy: "这份报告检查的是你电脑上改好的副本，不是线上的网站。", styleH: "风格方面的意见（不是错误）", related: "相关条款（未测得不合格）", notCovered: ["读屏软件的实际朗读和真实用户测试", "网站的其他页面和其他状态（登录后、购物车、空状态和出错状态）", "文字放大到 200% 和自定义文字间距", "表单的出错提示和提交", "视频和音频的字幕", "替代文字和链接文字写得是否准确"], preparedBy: "制作：{by}", rest: "其余问题（{n}）", footer: "这是上线前的自动检查。它能发现很多常见问题，但不是全部，也不是 WCAG 或无障碍法规的合规证明。", madeWith: "由 KumiUI 生成", shot: "检查时的页面",
+    verdict: { no: "上线前有必须修改的问题", warn: "自动检查没有发现必须修改的问题，但有建议改进的地方", ok: "自动检查没有发现问题" }, preparedFor: "检查的页面：{site}", fixedCopy: "这份报告检查的是你电脑上改好的副本，不是线上的网站。", styleH: "风格方面的意见（不是错误）", related: "相关条款（未测得不合格）", pagesChecked: "检查了 {n} 个页面", onPages: "出现在", sinceH: "和上次检查（{date}）相比：", sinceLine: "修好 {fixed} 条，新出现 {added} 条，还没修 {still} 条", fixedH: "上次以来修好的问题（{n}）", newBadge: "新出现", notCovered: ["读屏软件的实际朗读和真实用户测试", "网站的其他页面和其他状态（登录后、购物车、空状态和出错状态）", "文字放大到 200% 和自定义文字间距", "表单的出错提示和提交", "视频和音频的字幕", "替代文字和链接文字写得是否准确"], preparedBy: "制作：{by}", rest: "其余问题（{n}）", footer: "这是上线前的自动检查。它能发现很多常见问题，但不是全部，也不是 WCAG 或无障碍法规的合规证明。", madeWith: "由 KumiUI 生成", shot: "检查时的页面",
     patternMiss: "好页面通常这样做，这页还没有：{s}", patternRef: "参照：{s}",
   },
   en: {
@@ -40,7 +40,7 @@ export const REPORT = {
       manual: "Real screen-reader output: the check pressed Tab, opened menus and dialogs and pressed Esc, but whether it reads well still needs a person",
       noInteract: "Keyboard and dialog operation: not done this time",
     },
-    verdict: { no: "Problems to fix before launch", warn: "No blocking problems found by the automated checks; some things to improve", ok: "No problems found by the automated checks" }, preparedFor: "Page checked: {site}", fixedCopy: "This report describes the fixed copy on your computer, not the live site.", styleH: "Style notes (opinions, not errors)", related: "Related, not a measured failure", notCovered: ["Listening with a screen reader, and testing with real users", "Other pages of the site and other states (signed in, cart, empty and error states)", "Text enlarged to 200% and custom text spacing", "Form error messages and submitting forms", "Captions for video and audio", "Whether alt text and link text are accurate"], preparedBy: "by {by}", rest: "Everything else ({n})", footer: "Automated pre-launch check. It finds many common problems but not all of them, and it is not a WCAG or ADA compliance certificate.", madeWith: "Made with KumiUI", shot: "The page as checked",
+    verdict: { no: "Problems to fix before launch", warn: "No blocking problems found by the automated checks; some things to improve", ok: "No problems found by the automated checks" }, preparedFor: "Page checked: {site}", fixedCopy: "This report describes the fixed copy on your computer, not the live site.", styleH: "Style notes (opinions, not errors)", related: "Related, not a measured failure", pagesChecked: "{n} pages checked", onPages: "On", sinceH: "Since the last check ({date}):", sinceLine: "{fixed} fixed, {added} new, {still} still open", fixedH: "Fixed since the last check ({n})", newBadge: "New", notCovered: ["Listening with a screen reader, and testing with real users", "Other pages of the site and other states (signed in, cart, empty and error states)", "Text enlarged to 200% and custom text spacing", "Form error messages and submitting forms", "Captions for video and audio", "Whether alt text and link text are accurate"], preparedBy: "by {by}", rest: "Everything else ({n})", footer: "Automated pre-launch check. It finds many common problems but not all of them, and it is not a WCAG or ADA compliance certificate.", madeWith: "Made with KumiUI", shot: "The page as checked",
     patternMiss: "Good pages usually do this; this one does not yet: {s}", patternRef: "Reference: {s}",
   },
   ja: {
@@ -60,7 +60,7 @@ export const REPORT = {
       manual: "実際の読み上げ：Tab 移動・メニューとダイアログの開閉・Esc は実際に操作して確認済み。読み上げの自然さは人が試すこと",
       noInteract: "キーボードとダイアログの実操作：今回は行っていない",
     },
-    verdict: { no: "公開前に直すべき問題があります", warn: "自動チェックでは必須の修正は見つかりませんでしたが、改善点があります", ok: "自動チェックでは問題は見つかりませんでした" }, preparedFor: "チェックしたページ：{site}", fixedCopy: "このレポートはお手元の修正版をチェックしたもので、公開中のサイトではありません。", styleH: "デザイン面の意見（エラーではありません）", related: "関連する基準（不適合と測定されたわけではありません）", notCovered: ["スクリーンリーダーでの実際の読み上げと、実際のユーザーによるテスト", "サイトのほかのページやほかの状態（ログイン後、カート、空の状態、エラー表示）", "文字を 200% に拡大した表示と、文字間隔の変更", "フォームのエラー表示と送信", "動画・音声の字幕", "代替テキストやリンクの文言が正確かどうか"], preparedBy: "作成：{by}", rest: "その他の問題（{n}）", footer: "公開前の自動チェックです。よくある問題の多くを見つけますが、すべてではありません。WCAG やアクセシビリティ関連法令への適合を証明するものではありません。", madeWith: "KumiUI で作成", shot: "チェックしたページ",
+    verdict: { no: "公開前に直すべき問題があります", warn: "自動チェックでは必須の修正は見つかりませんでしたが、改善点があります", ok: "自動チェックでは問題は見つかりませんでした" }, preparedFor: "チェックしたページ：{site}", fixedCopy: "このレポートはお手元の修正版をチェックしたもので、公開中のサイトではありません。", styleH: "デザイン面の意見（エラーではありません）", related: "関連する基準（不適合と測定されたわけではありません）", pagesChecked: "{n} ページをチェック", onPages: "該当ページ", sinceH: "前回のチェック（{date}）と比べて：", sinceLine: "修正済み {fixed} 件、新たに {added} 件、未修正 {still} 件", fixedH: "前回から修正された問題（{n}）", newBadge: "新規", notCovered: ["スクリーンリーダーでの実際の読み上げと、実際のユーザーによるテスト", "サイトのほかのページやほかの状態（ログイン後、カート、空の状態、エラー表示）", "文字を 200% に拡大した表示と、文字間隔の変更", "フォームのエラー表示と送信", "動画・音声の字幕", "代替テキストやリンクの文言が正確かどうか"], preparedBy: "作成：{by}", rest: "その他の問題（{n}）", footer: "公開前の自動チェックです。よくある問題の多くを見つけますが、すべてではありません。WCAG やアクセシビリティ関連法令への適合を証明するものではありません。", madeWith: "KumiUI で作成", shot: "チェックしたページ",
     patternMiss: "良いページはこうしているが、このページはまだ：{s}", patternRef: "参考：{s}",
   },
 };
@@ -90,7 +90,7 @@ export const PANEL = {
 };
 
 export const BATCH = {
-  en: { prepared: "Prepared by", title: "Site check", site: "Site", errors: "Must fix", warns: "Should fix", notes: "Notes", report: "Report", failed: "Could not check", note: "Automated checks find many common problems but not all of them; this is not a legal compliance certificate." },
-  zh: { prepared: "制作方", title: "网站检查", site: "网站", errors: "必须改", warns: "应该改", notes: "提示", report: "报告", failed: "没能检查", note: "自动检查能发现很多常见问题，但不是全部；这不是法律合规证明。" },
-  ja: { prepared: "作成", title: "サイトチェック", site: "サイト", errors: "要修正", warns: "修正推奨", notes: "ヒント", report: "レポート", failed: "チェックできませんでした", note: "自動チェックは多くの一般的な問題を見つけますが、すべてではありません。法令適合の証明ではありません。" },
+  en: { prepared: "Prepared by", fixedCol: "Fixed", newCol: "New", title: "Site check", site: "Site", errors: "Must fix", warns: "Should fix", notes: "Notes", report: "Report", failed: "Could not check", note: "Automated checks find many common problems but not all of them; this is not a legal compliance certificate." },
+  zh: { prepared: "制作方", fixedCol: "修好", newCol: "新出现", title: "网站检查", site: "网站", errors: "必须改", warns: "应该改", notes: "提示", report: "报告", failed: "没能检查", note: "自动检查能发现很多常见问题，但不是全部；这不是法律合规证明。" },
+  ja: { prepared: "作成", fixedCol: "修正済み", newCol: "新規", title: "サイトチェック", site: "サイト", errors: "要修正", warns: "修正推奨", notes: "ヒント", report: "レポート", failed: "チェックできませんでした", note: "自動チェックは多くの一般的な問題を見つけますが、すべてではありません。法令適合の証明ではありません。" },
 };

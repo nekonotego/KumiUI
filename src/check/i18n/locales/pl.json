@@ -76,7 +76,13 @@
       "Napisy do wideo i audio",
       "Czy teksty alternatywne i teksty linków są trafne"
     ],
-    "related": "Powiązane, bez zmierzonej niezgodności"
+    "related": "Powiązane, bez zmierzonej niezgodności",
+    "pagesChecked": "Sprawdzone strony: {n}",
+    "onPages": "Na stronach",
+    "sinceH": "Od ostatniego sprawdzenia ({date}):",
+    "sinceLine": "naprawione: {fixed}, nowe: {added}, nadal otwarte: {still}",
+    "fixedH": "Naprawione od ostatniego sprawdzenia ({n})",
+    "newBadge": "Nowe"
   },
   "prompt": {
     "head": "Popraw na tej stronie problemy wymienione poniżej.",
@@ -127,7 +133,9 @@
     "notes": "Uwagi",
     "report": "Raport",
     "failed": "Nie udało się sprawdzić",
-    "note": "Automatyczne kontrole znajdują wiele typowych problemów, ale nie wszystkie; to nie jest certyfikat zgodności z prawem."
+    "note": "Automatyczne kontrole znajdują wiele typowych problemów, ale nie wszystkie; to nie jest certyfikat zgodności z prawem.",
+    "fixedCol": "Naprawione",
+    "newCol": "Nowe"
   },
   "words": {
     "scroll": "Przewijana treść",

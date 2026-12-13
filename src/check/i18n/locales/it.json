@@ -76,7 +76,13 @@
       "I sottotitoli di video e audio",
       "Se il testo alternativo e il testo dei link sono corretti"
     ],
-    "related": "Correlato, nessun errore misurato"
+    "related": "Correlato, nessun errore misurato",
+    "pagesChecked": "Pagine controllate: {n}",
+    "onPages": "In",
+    "sinceH": "Dall’ultimo controllo ({date}):",
+    "sinceLine": "{fixed} risolti, {added} nuovi, {still} ancora aperti",
+    "fixedH": "Risolti dall’ultimo controllo ({n})",
+    "newBadge": "Nuovo"
   },
   "prompt": {
     "head": "Correggi i problemi qui sotto in questa pagina.",
@@ -127,7 +133,9 @@
     "notes": "Note",
     "report": "Report",
     "failed": "Controllo non riuscito",
-    "note": "I controlli automatici trovano molti problemi comuni, ma non tutti; questo non è un certificato di conformità legale."
+    "note": "I controlli automatici trovano molti problemi comuni, ma non tutti; questo non è un certificato di conformità legale.",
+    "fixedCol": "Risolti",
+    "newCol": "Nuovi"
   },
   "words": {
     "scroll": "Contenuto scorrevole",

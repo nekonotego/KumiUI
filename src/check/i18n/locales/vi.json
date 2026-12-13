@@ -76,7 +76,13 @@
       "Phụ đề cho video và âm thanh",
       "Văn bản thay thế và chữ của liên kết có chính xác không"
     ],
-    "related": "Liên quan, không phải lỗi đo được"
+    "related": "Liên quan, không phải lỗi đo được",
+    "pagesChecked": "Đã kiểm tra {n} trang",
+    "onPages": "Trên trang",
+    "sinceH": "So với lần kiểm tra trước ({date}):",
+    "sinceLine": "đã sửa {fixed}, mới {added}, còn lại {still}",
+    "fixedH": "Đã sửa kể từ lần kiểm tra trước ({n})",
+    "newBadge": "Mới"
   },
   "prompt": {
     "head": "Hãy sửa các vấn đề dưới đây trên trang này.",
@@ -127,7 +133,9 @@
     "notes": "Ghi chú",
     "report": "Báo cáo",
     "failed": "Không kiểm tra được",
-    "note": "Kiểm tra tự động tìm được nhiều lỗi thường gặp nhưng không phải tất cả; đây không phải chứng nhận tuân thủ pháp luật."
+    "note": "Kiểm tra tự động tìm được nhiều lỗi thường gặp nhưng không phải tất cả; đây không phải chứng nhận tuân thủ pháp luật.",
+    "fixedCol": "Đã sửa",
+    "newCol": "Mới"
   },
   "words": {
     "scroll": "Nội dung cuộn được",

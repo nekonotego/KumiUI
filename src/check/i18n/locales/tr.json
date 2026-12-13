@@ -76,7 +76,13 @@
       "Video ve ses için altyazılar",
       "Alternatif metinlerin ve bağlantı metinlerinin doğru olup olmadığı"
     ],
-    "related": "İlgili, ölçülmüş bir hata değil"
+    "related": "İlgili, ölçülmüş bir hata değil",
+    "pagesChecked": "Kontrol edilen sayfa: {n}",
+    "onPages": "Sayfalar",
+    "sinceH": "Son kontrolden ({date}) bu yana:",
+    "sinceLine": "Düzeltilen: {fixed}, yeni: {added}, hâlâ açık: {still}",
+    "fixedH": "Son kontrolden bu yana düzeltilenler ({n})",
+    "newBadge": "Yeni"
   },
   "prompt": {
     "head": "Bu sayfadaki aşağıdaki sorunları düzelt.",
@@ -127,7 +133,9 @@
     "notes": "Notlar",
     "report": "Rapor",
     "failed": "Denetlenemedi",
-    "note": "Otomatik denetimler sık görülen birçok sorunu bulur ama hepsini bulmaz; bu bir yasal uygunluk belgesi değildir."
+    "note": "Otomatik denetimler sık görülen birçok sorunu bulur ama hepsini bulmaz; bu bir yasal uygunluk belgesi değildir.",
+    "fixedCol": "Düzeltilen",
+    "newCol": "Yeni"
   },
   "words": {
     "scroll": "Kaydırılabilir içerik",

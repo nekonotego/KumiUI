@@ -13,6 +13,7 @@ import { createRequire } from "node:module";
 import { chromium, type Browser, type Route } from "playwright-core";
 import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
 import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
+import * as A from "./assets";
 import { egressArgs, startEgress } from "./egress";
 
 const require = createRequire(import.meta.url);
@@ -158,4 +159,37 @@ export async function fixFile(input: string, o: { out?: string; lang?: Lang; san
     if (timedOut) throw new Error("修复超时：页面一直没有响应，已停止");
     throw e;
   } finally { clearTimeout(timer); if (!o.browser) await browser.close().catch(() => {}); }
+}
+
+/* ── a few pages of one site ────────────────────────────────────────────────────────────────────────────────── */
+// pages a client looks at before launch, in many languages; pages that are not worth a check (legal, login, cart,
+// feeds, files) are left out
+const WANT = /about|service|work|portfolio|project|case|contact|pricing|price|plans|team|product|shop|menu|book|faq|blog|careers|uber|über|leistung|kontakt|preise|nosotros|servicios|contacto|precios|propos|tarif|contatti|prezzi|会社|サービス|料金|お問い合わせ|事例|关于|服务|联系|价格|案例/i;
+const SKIP = /privacy|terms|cookie|legal|impressum|datenschutz|login|log-in|signin|sign-in|signup|register|account|cart|checkout|basket|logout|wp-admin|wp-login|feed|rss|sitemap|\.(pdf|jpe?g|png|gif|webp|svg|zip|docx?|xlsx?|mp4|mp3)$|\/tag\/|\/category\/|\/author\/|\/page\/\d/i;
+
+/** pick up to n pages of the site at url (the url itself first): navigation links first, then body, then footer */
+export async function discoverPages(url: string, n: number, o: { browser?: Browser; publicOnly?: boolean } = {}): Promise<string[]> {
+  if (n <= 1) return [url];
+  const publicOnly = o.publicOnly || process.env.KUMI_URLCHECK_PUBLIC_ONLY === "1";
+  if (publicOnly && !(await isPublic(url))) throw new Error(`拒绝检查内网或本机地址：${url}`);
+  const browser = o.browser ?? (await launch({ egress: publicOnly }));
+  try {
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+    const pg = await ctx.newPage();
+    if (publicOnly) await pg.route("**/*", async (r: Route) => ((await isPublic(r.request().url())) ? r.continue() : r.abort()));
+    await pg.goto(url, { waitUntil: "load", timeout: 60_000 });
+    await pg.waitForTimeout(1200);
+    const links = (await pg.evaluate(`(${A.LINKS})()`)) as { href: string; path: string; text: string; area: number }[];
+    await ctx.close();
+    const best = new Map<string, number>();
+    for (const l of links) {
+      if (SKIP.test(l.path)) continue;
+      const depth = l.path.split("/").filter(Boolean).length;
+      if (depth > 3) continue;
+      const score = l.area * 10 + (WANT.test(l.path + " " + l.text) ? 20 : 0) - depth * 2;
+      best.set(l.href, Math.max(best.get(l.href) ?? -Infinity, score));
+    }
+    const picked = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([h]) => h);
+    return [url, ...picked].filter((u, i, a) => a.indexOf(u) === i).slice(0, n);
+  } finally { if (!o.browser) await browser.close().catch(() => {}); }
 }

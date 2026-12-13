@@ -76,7 +76,13 @@
       "Les sous-titres des vidéos et des contenus audio",
       "L’exactitude des textes alternatifs et des intitulés de liens"
     ],
-    "related": "Lié, sans échec mesuré"
+    "related": "Lié, sans échec mesuré",
+    "pagesChecked": "Pages vérifiées : {n}",
+    "onPages": "Sur",
+    "sinceH": "Depuis la dernière vérification ({date}) :",
+    "sinceLine": "{fixed} corrigés, {added} nouveaux, {still} encore ouverts",
+    "fixedH": "Corrigés depuis la dernière vérification ({n})",
+    "newBadge": "Nouveau"
   },
   "prompt": {
     "head": "Corrige les problèmes ci-dessous sur cette page.",
@@ -127,7 +133,9 @@
     "notes": "Remarques",
     "report": "Rapport",
     "failed": "Vérification impossible",
-    "note": "Les vérifications automatiques trouvent beaucoup de problèmes courants, mais pas tous ; ce n’est pas un certificat de conformité légale."
+    "note": "Les vérifications automatiques trouvent beaucoup de problèmes courants, mais pas tous ; ce n’est pas un certificat de conformité légale.",
+    "fixedCol": "Corrigés",
+    "newCol": "Nouveaux"
   },
   "words": {
     "scroll": "Contenu défilant",

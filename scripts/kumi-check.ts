@@ -9,6 +9,8 @@
  *   --md report.md            Markdown report (e.g. for a pull-request comment)
  *   --json report.json        machine-readable report
  *   --html report.html        one file to send to a client or a manager (opens in any browser, includes a screenshot)
+ *   --pages 5                 a URL: check up to 5 pages of the site (the URL plus pages linked from its navigation), one report
+ *   --since old.json          compare with an earlier --json report: what was fixed, what is new
  *   --lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de           report language (default zh)
  *   --site example.com --by "Studio"   a client report: the site it is for, who prepared it (style notes left out)
  *   --prompt-out prompt.txt   also write that request to a file (alongside the report, one run)
@@ -19,7 +21,7 @@
  */
 import { isLang, LANGS, words } from "../src/check/i18n";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
+import { checkA2UI, checkSpec, compareReports, detect, fromRendered, mergeSite, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
@@ -29,6 +31,8 @@ const json = opt("json");
 const html = opt("html");
 // a client report: whose site it is and who prepared it
 const site = opt("site"), by = opt("by");
+const nPages = Math.max(1, Math.min(20, Number(opt("pages") ?? 1) || 1));
+const sinceFile = opt("since");
 const promptOut = opt("prompt-out");
 const lang = (opt("lang") ?? "zh") as Lang;
 if (!isLang(lang)) { console.error(`--lang: ${LANGS.join(", ")}`); process.exit(2); }
@@ -67,14 +71,24 @@ if (fixAt >= 0) {
 await import("../src/packs").catch(() => {});
 
 let report: Report;
+const checked: string[] = [];
 const isPage = /^https?:\/\//i.test(target) || /\.html?$/i.test(target);
 if (isPage) {
-  const { checkPage } = await import("../src/check/page/node");
-  let rep;
+  const { checkPage, discoverPages, launch } = await import("../src/check/page/node");
+  const isUrl = /^https?:\/\//i.test(target);
+  const browser = await launch({});
   try {
-    rep = await checkPage(target, { lang, shot: !!html, noMobile: flags.includes("--no-mobile"), noInteract: flags.includes("--no-interact") });
-  } catch (e) { console.error(e instanceof Error ? e.message : String(e)); process.exit(2); }
-  report = fromRendered(rep, target, rep.shot);
+    const pages = isUrl && nPages > 1 ? await discoverPages(target, nPages, { browser }) : [target];
+    const parts: Report[] = [];
+    for (const [k, pu] of pages.entries()) {
+      try {
+        const rep = await checkPage(pu, { browser, lang, shot: !!html && k === 0, noMobile: flags.includes("--no-mobile"), noInteract: flags.includes("--no-interact") });
+        parts.push(fromRendered(rep, pu, rep.shot)); checked.push(pu);
+      } catch (e) { if (k === 0) throw e; }
+    }
+    report = mergeSite(parts, checked);
+  } catch (e) { console.error(e instanceof Error ? e.message : String(e)); await browser.close().catch(() => {}); process.exit(2); }
+  await browser.close().catch(() => {});
 } else {
   if (!existsSync(target)) { console.error(`找不到文件：${target}`); process.exit(2); }
   const data = JSON.parse(readFileSync(target, "utf8"));
@@ -84,11 +98,20 @@ if (isPage) {
   else { console.error("认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组"); process.exit(2); }
 }
 
+// compared with an earlier --json report of the same page or site
+let since: { fixed: Report["findings"]; added: number; still: number; date?: string } | undefined;
+if (sinceFile) {
+  if (!existsSync(sinceFile)) { console.error(`--since: no such file: ${sinceFile}`); process.exit(2); }
+  const old = JSON.parse(readFileSync(sinceFile, "utf8"));
+  since = { ...compareReports(old.report ?? old, report), date: old.date };
+}
 if (promptAt >= 0) { console.log(toFixPrompt(report)); process.exit(0); }
 console.log(toText(report));
+if (checked.length > 1) console.log(`(${checked.length} pages: ${checked.join(", ")})`);
+if (since) console.log(`Since ${since.date ?? "the last check"}: ${since.fixed.length} fixed, ${since.added} new, ${since.still} still open`);
 if (md) writeFileSync(md, toMarkdown(report) + "\n");
-if (json) writeFileSync(json, JSON.stringify({ ...report, shot: undefined }, null, 1));
-if (html) writeFileSync(html, toHTML(report, { site, by, client: !!by }));
+if (json) writeFileSync(json, JSON.stringify({ ...report, shot: undefined, date: new Date().toLocaleDateString("sv"), pages: checked.length ? checked : undefined }, null, 1));
+if (html) writeFileSync(html, toHTML(report, { site, by, client: !!by, pages: checked.length > 1 ? checked : undefined, since }));
 if (promptOut) writeFileSync(promptOut, s0(report) ? toFixPrompt(report) + "\n" : "");
 const s = report.summary;
 function s0(r: Report) { return r.summary.errors + r.summary.warns > 0; }

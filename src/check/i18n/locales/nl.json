@@ -76,7 +76,13 @@
       "Ondertiteling voor video en audio",
       "Of alt-teksten en linkteksten kloppen"
     ],
-    "related": "Gerelateerd, geen gemeten fout"
+    "related": "Gerelateerd, geen gemeten fout",
+    "pagesChecked": "Gecontroleerde pagina’s: {n}",
+    "onPages": "Op",
+    "sinceH": "Sinds de vorige controle ({date}):",
+    "sinceLine": "{fixed} opgelost, {added} nieuw, {still} nog open",
+    "fixedH": "Opgelost sinds de vorige controle ({n})",
+    "newBadge": "Nieuw"
   },
   "prompt": {
     "head": "Los de problemen hieronder op deze pagina op.",
@@ -127,7 +133,9 @@
     "notes": "Opmerkingen",
     "report": "Rapport",
     "failed": "Controle niet gelukt",
-    "note": "Automatische controles vinden veel veelvoorkomende problemen, maar niet alle; dit is geen bewijs van wettelijke naleving."
+    "note": "Automatische controles vinden veel veelvoorkomende problemen, maar niet alle; dit is geen bewijs van wettelijke naleving.",
+    "fixedCol": "Opgelost",
+    "newCol": "Nieuw"
   },
   "words": {
     "scroll": "Scrollbare inhoud",

@@ -76,7 +76,13 @@
       "Legendas de vídeo e áudio",
       "Se o texto alternativo e o texto dos links estão corretos"
     ],
-    "related": "Relacionado, sem falha medida"
+    "related": "Relacionado, sem falha medida",
+    "pagesChecked": "Páginas verificadas: {n}",
+    "onPages": "Em",
+    "sinceH": "Desde a última verificação ({date}):",
+    "sinceLine": "{fixed} corrigidos, {added} novos, {still} ainda abertos",
+    "fixedH": "Corrigidos desde a última verificação ({n})",
+    "newBadge": "Novo"
   },
   "prompt": {
     "head": "Corrija os problemas abaixo nesta página.",
@@ -127,7 +133,9 @@
     "notes": "Observações",
     "report": "Relatório",
     "failed": "Não foi possível verificar",
-    "note": "Verificações automáticas encontram muitos problemas comuns, mas não todos; isto não é um certificado de conformidade legal."
+    "note": "Verificações automáticas encontram muitos problemas comuns, mas não todos; isto não é um certificado de conformidade legal.",
+    "fixedCol": "Corrigidos",
+    "newCol": "Novos"
   },
   "words": {
     "scroll": "Conteúdo com rolagem",

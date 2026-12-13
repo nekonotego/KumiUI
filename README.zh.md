@@ -16,7 +16,7 @@
 ## 四种用法
 
 1. **书签（不用装任何东西）**：在检查页把“KumiUI 检查”按钮拖到书签栏。打开任何网页点一下，右侧列出问题，可以“复制给 AI 的修改要求”或“下载报告”。检查在你的浏览器里跑，页面不会上传。
-2. **一次查很多网站（给客户的报告）**：`npx -y github:nekonotego/KumiUI#cli batch urls.txt --lang zh --by "你的工作室"`，每个网站一份报告，外加 `index.html` 和 `summary.csv`。
+2. **一次查很多网站（给客户的报告）**：`npx -y github:nekonotego/KumiUI#cli batch urls.txt --lang zh --by "你的工作室"`，每个网站一份报告，外加 `index.html` 和 `summary.csv`。加 `--pages 5` 每个网站查最多 5 个页面（给的地址，加上导航里链到的关于、服务、联系等页面；隐私条款、登录、购物车和文件不查），每条问题注明出现在哪些页面；加 `--since 上次的文件夹` 和上一次结果比较，报告开头写修好几条、新出现几条、还剩几条。
 3. **命令行 / CI 查一页**：`npx -y github:nekonotego/KumiUI#cli check https://example.com --prompt`。
 4. **在 AI agent 里**：Claude Code 里 `/plugin install kumiui --marketplace nekonotego/KumiUI`，agent 说“做完了”之前先检查改过的页面，有错误就带着修改清单继续改（最多 3 轮）。Codex、Cursor 的配置在 `integrations/`。
 

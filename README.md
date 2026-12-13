@@ -38,6 +38,9 @@ npx -y github:nekonotego/KumiUI#cli batch urls.txt --lang en --by "Your Studio"
 
 This writes one report per site under your studio's name, an `index.html`, and `summary.csv`. Error pages (404, 500) are marked as failed rather than checked. Only public addresses are checked unless you add `--allow-local` for your own staging site.
 
+- `--pages 5` checks up to five pages of each site: the address you gave plus pages linked from its navigation (about, services, contact…; legal pages, logins, carts and files are left out). One report per site; each problem says which pages it is on.
+- `--since <earlier-folder>` compares with an earlier run: each report opens with what was fixed, what is new and what is still open, and the summary has *Fixed* and *New* columns. Every run keeps its reports as `.json` next to the `.html` for this.
+
 **3. One page, from the command line or CI.**
 
 ```bash
