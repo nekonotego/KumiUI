@@ -198,6 +198,8 @@ export const quant: Recipe<{ eq: DatasetProfile; date: string; nav: string; benc
       const posTable = b.el("DataTable", {
         title: tr("持仓"),
         source: p.name,
+        // the sample holdings are A-shares, priced in yuan in every language (zh shows CNY by default anyway)
+        ...(p.name === "positions" ? { currency: "CNY" } : {}),
         columns: p.fields.filter((f) => f.kind !== "id" || /symbol/i.test(f.name)).slice(0, 7).map((f) => ({ field: f.name, label: label(f.name), format: f.kind === "currency" ? "currency" : f.kind === "percent" ? "percent" : f.kind === "number" ? "number" : undefined })),
         sort: posW ? { field: posW, desc: true } : undefined,
         pageSize: 10,

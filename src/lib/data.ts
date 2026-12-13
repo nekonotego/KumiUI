@@ -31,8 +31,17 @@ export interface Where {
 // numbers and money read in the reader's language; sample amounts show in the local currency
 const LOC = UI_CODE[UI_LANG];
 export const DEFAULT_CURRENCY = UI_LANG === "en" ? "USD" : UI_LANG === "ja" ? "JPY" : "CNY";
-/** a sample amount written into page copy ("¥ 836" in Chinese, "$836" in English, "￥836" in Japanese) */
-export const money = (n: number) => (UI_LANG === "zh" ? `¥ ${n.toLocaleString("en-US")}` : fmt(n, "currency"));
+// Sample amounts are written in yuan. A reader in another language sees the same business at local price levels:
+// a salary, a rent, a tea order and a SaaS plan in dollars or yen that look plausible there, not a converted figure.
+const LEVEL: Record<string, Record<string, number>> = {
+  en: { transactions: 0.4, deals: 0.5, orders: 0.12, saas: 0.5, inventory: 0.15 },
+  ja: { transactions: 20, deals: 30, orders: 15, saas: 20, inventory: 15 },
+};
+const nice = (v: number) => { const a = Math.abs(v); const step = a >= 10000 ? 100 : a >= 1000 ? 10 : a >= 100 ? 1 : 0.01; return Math.round(v / step) * step; };
+/** a sample amount (in yuan) at the reader's local price level for that kind of business */
+export const atLevel = (n: number, kind: string) => { const k = LEVEL[UI_LANG]?.[kind]; return k ? nice(n * k) : n; };
+/** a sample amount written into page copy ("¥ 836" in Chinese, "$100.32" in English, "￥12,540" in Japanese) */
+export const money = (n: number, kind = "orders") => (UI_LANG === "zh" ? `¥ ${n.toLocaleString("en-US")}` : fmt(atLevel(n, kind), "currency"));
 
 export function fmt(v: unknown, f: Format | null | undefined, currency = DEFAULT_CURRENCY): string {
   if (v === null || v === undefined || v === "") return "—";

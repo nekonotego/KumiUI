@@ -1,6 +1,7 @@
 /** Deterministic sample data (seeded), so the demo and CLI give the same result every run. */
 import type { Row } from "../engine/infer";
-import { trIn } from "../i18n/ui";
+import { UI_LANG, trIn } from "../i18n/ui";
+import { atLevel } from "../lib/data";
 const tr = trIn("data");
 
 // Shown values (names, shops, products, notes) are translated; keys, statuses, stages and priorities stay
@@ -257,18 +258,24 @@ function inventory(): Row[] {
   });
 }
 
+const MONEY = /^(amount|mrr|unit_cost|price|total|revenue|value)$/;
+function local(name: string, rows: Row[]): Row[] {
+  if (UI_LANG === "zh") return rows;
+  return rows.map((r) => Object.fromEntries(Object.entries(r).map(([f, v]) => [f, MONEY.test(f) && typeof v === "number" ? atLevel(v, name) : v])));
+}
+
 export const samples: Record<string, Row[]> = {
-  transactions: transactions(),
-  deals: deals(),
+  transactions: local("transactions", transactions()),
+  deals: local("deals", deals()),
   activities: activities(),
   equity: equity(),
   positions: positions(),
   trades: trades(),
-  orders: orders(),
-  saas: saas(),
+  orders: local("orders", orders()),
+  saas: local("saas", saas()),
   tickets: tickets(),
   tasks: tasks(),
-  inventory: inventory(),
+  inventory: local("inventory", inventory()),
   order_events: orderEvents(),
   customer_events: customerEvents(),
 };
