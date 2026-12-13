@@ -26,6 +26,29 @@ async function ensureLang(l: Lang) {
 }
 const COLON = /^(zh|ja)/.test(L) ? "：" : ": ";
 
+/** find a finding's element: axe gives CSS selectors; our own checks give "tag.class \"text\"" */
+function locate(f: { where?: string; places?: string[] } | undefined, host: Element): Element | null {
+  if (!f) return null;
+  for (const c of [...(f.places ?? []), f.where ?? ""]) {
+    const m = c.match(/^(.*?)(?:\s+"([^"]*)")?$/); if (!m || !m[1].trim()) continue;
+    try {
+      const els = [...document.querySelectorAll(m[1].trim())].filter((e) => !host.contains(e) && (e as HTMLElement).getClientRects().length);
+      const want = (m[2] ?? "").replace(/…$/, "");
+      const hit = want ? els.find((e) => (e.getAttribute("aria-label") || e.textContent || "").trim().replace(/\s+/g, " ").startsWith(want)) : els[0];
+      if (hit) return hit;
+    } catch { /* not a selector */ }
+  }
+  return null;
+}
+/** a box drawn over the element for a few seconds; the page's own styles are not touched */
+function outline(el: Element) {
+  const r = el.getBoundingClientRect(), box = document.createElement("div");
+  box.setAttribute("aria-hidden", "true");
+  box.style.cssText = `position:fixed;left:${r.left - 4}px;top:${r.top - 4}px;width:${r.width + 8}px;height:${r.height + 8}px;outline:3px solid #B42318;box-shadow:0 0 0 6px rgba(255,255,255,.9);pointer-events:none;z-index:2147483646;border-radius:4px`;
+  document.documentElement.appendChild(box);
+  setTimeout(() => box.remove(), 3500);
+}
+
 const CSS = `
 :host { all: initial; }
 .p { position: fixed; top: 12px; inset-inline-end: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); z-index: 2147483647; display: flex; flex-direction: column;
@@ -69,7 +92,9 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
   const real = r.findings.filter((f) => !STYLE.has(f.category)), n = (lv: string) => real.filter((f) => f.level === lv).length;
   const verdict = n("error") ? "no" : n("warn") ? "warn" : "ok";
   const c = (n: number, w: string) => fill(R.count ?? "{n} {w}", { n, w });
-  const card = (f: Report["findings"][number]) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${esc(R.level[f.level])}</span>${f.where && f.where !== R.page ? `<code class="k-where">${esc(f.where.slice(0, 60))}</code>` : ""}</div><h3>${esc(f.what)}</h3>${f.fix ? `<p>${esc(f.fix)}</p>` : ""}</article>`;
+  const shown: Report["findings"] = [];
+  const card = (f: Report["findings"][number]) => { const i = shown.push(f) - 1; const at = f.where && f.where !== R.page && f.where !== "page" && f.where !== "html";
+    return `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${esc(R.level[f.level])}</span>${at ? `<code class="k-where">${esc(f.where.slice(0, 60))}</code>` : ""}</div><h3>${esc(f.what)}</h3>${f.fix ? `<p>${esc(f.fix)}</p>` : ""}${at ? `<button class="small show" data-show="${i}">${esc(T.show ?? "Show on page")}</button>` : ""}</article>`; };
   const top = new Set(r.top), isStyle = (f: Report["findings"][number]) => STYLE.has(f.category);
   const rest = r.findings.filter((f) => !top.has(f) && !isStyle(f)), style = r.findings.filter((f) => !top.has(f) && isStyle(f));
   const prompt = toFixPrompt(r);
@@ -80,6 +105,17 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
     ${style.length ? `<details><summary class="small">${esc(R.styleH ?? "")} (${style.length})</summary>${style.map(card).join("")}</details>` : ""}
     ${r.skipped?.length ? `<details class="small"><summary>${esc(T.skipped)} ${r.skipped.length}</summary><ul>${r.skipped.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
     <p class="small">${esc(T.privacy)}</p>`;
+  // "Show on page": scroll to the element and draw a box around it for a few seconds, without touching the page's own styles
+  // the panel is in a closed shadow root; tests reach "Show on page" through this hook
+  (window as any).__kumiShow = (i = 0) => { const b = ui.$(".body").querySelectorAll("[data-show]")[i] as HTMLElement | undefined; b?.click(); return ui.$(".body").querySelectorAll("[data-show]").length; };
+  ui.$(".body").addEventListener("click", (ev: Event) => {
+    const b = (ev.target as HTMLElement).closest?.("[data-show]") as HTMLElement | null; if (!b) return;
+    const el = locate(shown[Number(b.dataset.show)], document.querySelector("kumi-check-ui") ?? document.body);
+    const status = ui.$("footer .status") as HTMLElement | null;
+    if (!el) { if (status) status.textContent = T.notFound ?? ""; return; }
+    el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
+    setTimeout(() => outline(el), 350);
+  });
   const foot = ui.$("footer");
   foot.hidden = false;
   foot.innerHTML = `${!prompt ? "" : `<button class="primary" data-a="copy">${esc(T.copy)}</button>`}<button data-a="html">${esc(T.md)}</button><button data-a="again">${esc(T.again)}</button><p class="small status" role="status"></p>`;

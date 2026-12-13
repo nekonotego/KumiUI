@@ -1,583 +1,585 @@
 {
- "report": {
-  "errors": "Do poprawy",
-  "warns": "Warto poprawić",
-  "notes": "Uwagi",
-  "count": "{w}: {n}",
-  "kind": "typ strony",
-  "none": "Nie znaleziono problemów.",
-  "all": "Wszystkie problemy",
-  "fixFirst": "Do poprawienia w pierwszej kolejności",
-  "good": "Już dobrze",
-  "skipped": "Tym razem niesprawdzone",
-  "level": {
-   "error": "Do poprawy",
-   "warn": "Warto poprawić",
-   "note": "Uwaga"
+  "report": {
+    "errors": "Do poprawy",
+    "warns": "Warto poprawić",
+    "notes": "Uwagi",
+    "count": "{w}: {n}",
+    "kind": "typ strony",
+    "none": "Nie znaleziono problemów.",
+    "all": "Wszystkie problemy",
+    "fixFirst": "Do poprawienia w pierwszej kolejności",
+    "good": "Już dobrze",
+    "skipped": "Tym razem niesprawdzone",
+    "level": {
+      "error": "Do poprawy",
+      "warn": "Warto poprawić",
+      "note": "Uwaga"
+    },
+    "cols": [
+      "Poziom",
+      "Kategoria",
+      "Gdzie",
+      "Problem",
+      "Jak poprawić",
+      "Norma"
+    ],
+    "page": "cała strona",
+    "title": "Kontrola KumiUI",
+    "cat": {
+      "data": "Dane",
+      "a11y": "Dostępność",
+      "mobile": "Telefon",
+      "content": "Treść zastępcza",
+      "copy": "Teksty",
+      "design": "Typografia",
+      "layout": "Układ",
+      "aiTell": "Wygląd „z AI”",
+      "structure": "Struktura",
+      "pattern": "Wzorzec dobrej strony",
+      "business": "Czego szukają klienci",
+      "law": "Przepisy",
+      "launch": "Gotowość do publikacji"
+    },
+    "skip": {
+      "foreign": "Reguły struktury i układu: strona używa komponentów spoza naszego katalogu (liczba: {n}; {l}); wykonano tylko ogólne kontrole tekstu, danych i atrybutów dostępności",
+      "noData": "Dane: strona nie zawiera danych (state.data), więc liczb nie dało się sprawdzić",
+      "noKind": "Wzorce dobrych stron: nie udało się ustalić typu strony (lista, raport tygodniowy, pulpit, strona docelowa, kroki)",
+      "render": "Kontrole po wyrenderowaniu (kontrast, rozmiary czcionek, szerokość telefonu): wyrenderuj stronę i uruchom kontrolę adresu URL",
+      "a2ui": "Komponenty A2UI, których nie udało się przekształcić ({n}): {l}",
+      "renderedData": "Definicje danych: wyrenderowana strona nie pokazuje, skąd pochodzą liczby; sprawdzono tylko widoczne liczby (sumy, udziały, daty, waluty)",
+      "renderedPattern": "Wzorce dobrych stron: potrzebna jest struktura strony; kontrola adresu URL widzi tylko wyrenderowany wynik",
+      "noMobile": "Szerokość telefonu: tym razem niesprawdzona",
+      "lintZh": "Reguły właściwe dla komponentów KumiUI są na razie po chińsku",
+      "manual": "Rzeczywiste odczytanie przez czytnik ekranu: kontrola naciskała Tab, otwierała menu i okna dialogowe i naciskała Esc, ale czy całość dobrze się czyta, musi sprawdzić człowiek",
+      "noInteract": "Rzeczywista obsługa klawiaturą i okien dialogowych: tym razem niesprawdzona"
+    },
+    "patternMiss": "Dobre strony zwykle tak robią, ta jeszcze nie: {s}",
+    "patternRef": "Wzór: {s}",
+    "verdict": {
+      "no": "Problemy do poprawienia przed publikacją",
+      "warn": "Automatyczne kontrole nie znalazły nic blokującego; jest kilka rzeczy do poprawy",
+      "ok": "Automatyczne kontrole nie znalazły problemów"
+    },
+    "preparedFor": "Sprawdzona strona: {site}",
+    "preparedBy": "Autor: {by}",
+    "rest": "Pozostałe problemy: {n}",
+    "footer": "Automatyczna kontrola przed publikacją. Znajduje wiele typowych problemów, ale nie wszystkie, i nie jest certyfikatem zgodności z WCAG ani z prawem.",
+    "madeWith": "Utworzono w KumiUI",
+    "shot": "Sprawdzona strona",
+    "fixedCopy": "Ten raport opisuje poprawioną kopię na Twoim komputerze, a nie stronę dostępną w sieci.",
+    "styleH": "Uwagi o stylu (opinie, nie błędy)",
+    "notCovered": [
+      "Odsłuchanie strony czytnikiem ekranu i testy z prawdziwymi użytkownikami",
+      "Inne strony serwisu i inne stany (po zalogowaniu, koszyk, stany puste i stany błędów)",
+      "Tekst powiększony do 200% i własne odstępy w tekście",
+      "Komunikaty o błędach w formularzach i wysyłanie formularzy",
+      "Napisy do wideo i audio",
+      "Czy teksty alternatywne i teksty linków są trafne"
+    ],
+    "related": "Powiązane, bez zmierzonej niezgodności"
   },
-  "cols": [
-   "Poziom",
-   "Kategoria",
-   "Gdzie",
-   "Problem",
-   "Jak poprawić",
-   "Norma"
-  ],
-  "page": "cała strona",
-  "title": "Kontrola KumiUI",
-  "cat": {
-   "data": "Dane",
-   "a11y": "Dostępność",
-   "mobile": "Telefon",
-   "content": "Treść zastępcza",
-   "copy": "Teksty",
-   "design": "Typografia",
-   "layout": "Układ",
-   "aiTell": "Wygląd „z AI”",
-   "structure": "Struktura",
-   "pattern": "Wzorzec dobrej strony",
-   "business": "Czego szukają klienci",
-   "law": "Przepisy",
-   "launch": "Gotowość do publikacji"
+  "prompt": {
+    "head": "Popraw na tej stronie problemy wymienione poniżej.",
+    "at": "Gdzie",
+    "how": "Poprawka",
+    "tail": "Na koniec odpowiedz jedną linijką na każdy punkt: poprawione albo pominięte i dlaczego. Potem sprawdź stronę ponownie.",
+    "more": "Problemy, których tu nie wymieniono: {n}; sprawdź stronę ponownie, gdy poprawisz te powyżej.",
+    "rules": "Zasady:\n- Zmieniaj tylko to, czego wymaga dany punkt; układ, kolory, fonty, teksty i działanie zostaw bez zmian.\n- Nie wymyślaj treści (cen, godzin otwarcia, adresów, opinii klientów, liczb). Jeśli punkt wymaga faktów, których nie masz, zostaw go bez zmian i wypisz na końcu; nigdy nie wstawiaj na stronę tekstu zastępczego.\n- Jeśli punkt nie pasuje do kodu (na przykład „okienko”, które w rzeczywistości jest panelem bocznym), pomiń go i napisz dlaczego.\n- Nie dodawaj nowych bibliotek.",
+    "must": "Trzeba poprawić",
+    "should": "Warto poprawić",
+    "measured": "Zmierzono: {m}",
+    "places": "Miejsca ({n})",
+    "keep": "To musi dalej działać:",
+    "keepFocus": "Klawiszem Tab da się dojść do każdego elementu sterującego, a obwódka fokusu jest zawsze widoczna.",
+    "keepDialog": "Okienko przejmuje fokus, trzyma go w środku, zamyka się klawiszem Esc i oddaje fokus swojemu przyciskowi.",
+    "keepReflow": "Przy szerokości 320px nic nie przewija się w bok.",
+    "manual": "Pozostałe punkty wymagające faktów, które zna tylko właściciel witryny (dane kontaktowe, ceny, godziny otwarcia, nazwiska, cele linków), są w raporcie, a nie w tej prośbie. Ich liczba: {n}."
   },
-  "skip": {
-   "foreign": "Reguły struktury i układu: strona używa komponentów spoza naszego katalogu (liczba: {n}; {l}); wykonano tylko ogólne kontrole tekstu, danych i atrybutów dostępności",
-   "noData": "Dane: strona nie zawiera danych (state.data), więc liczb nie dało się sprawdzić",
-   "noKind": "Wzorce dobrych stron: nie udało się ustalić typu strony (lista, raport tygodniowy, pulpit, strona docelowa, kroki)",
-   "render": "Kontrole po wyrenderowaniu (kontrast, rozmiary czcionek, szerokość telefonu): wyrenderuj stronę i uruchom kontrolę adresu URL",
-   "a2ui": "Komponenty A2UI, których nie udało się przekształcić ({n}): {l}",
-   "renderedData": "Definicje danych: wyrenderowana strona nie pokazuje, skąd pochodzą liczby; sprawdzono tylko widoczne liczby (sumy, udziały, daty, waluty)",
-   "renderedPattern": "Wzorce dobrych stron: potrzebna jest struktura strony; kontrola adresu URL widzi tylko wyrenderowany wynik",
-   "noMobile": "Szerokość telefonu: tym razem niesprawdzona",
-   "lintZh": "Reguły właściwe dla komponentów KumiUI są na razie po chińsku",
-   "manual": "Rzeczywiste odczytanie przez czytnik ekranu: kontrola naciskała Tab, otwierała menu i okna dialogowe i naciskała Esc, ale czy całość dobrze się czyta, musi sprawdzić człowiek",
-   "noInteract": "Rzeczywista obsługa klawiaturą i okien dialogowych: tym razem niesprawdzona"
+  "panel": {
+    "title": "Kontrola strony KumiUI",
+    "running": "Sprawdzam tę stronę… zwykle 10–30 sekund.",
+    "errors": "do poprawy",
+    "warns": "warto poprawić",
+    "notes": "uwagi",
+    "top": "Do poprawienia w pierwszej kolejności",
+    "copy": "Skopiuj prośbę o poprawki dla swojej AI",
+    "copied": "Skopiowano. Wklej to do AI, której używasz (Claude, ChatGPT, Lovable…).",
+    "md": "Pobierz pełny raport",
+    "close": "Zamknij",
+    "again": "Sprawdź ponownie",
+    "none": "Nie znaleziono błędów ani ostrzeżeń.",
+    "skipped": "Tym razem niesprawdzone:",
+    "failed": "Kontrola nie mogła się zakończyć:",
+    "where": "Gdzie",
+    "fix": "Poprawka",
+    "pass": "Zaliczone",
+    "fail": "Do poprawy",
+    "privacy": "Kontrola działa w Twojej przeglądarce; strona nigdzie nie jest wysyłana.",
+    "show": "Pokaż na stronie",
+    "notFound": "Nie można teraz znaleźć tego na stronie (może jest w menu lub wyskakującym oknie)"
   },
-  "patternMiss": "Dobre strony zwykle tak robią, ta jeszcze nie: {s}",
-  "patternRef": "Wzór: {s}",
-  "verdict": {
-   "no": "Problemy do poprawienia przed publikacją",
-   "warn": "Automatyczne kontrole nie znalazły nic blokującego; jest kilka rzeczy do poprawy",
-   "ok": "Automatyczne kontrole nie znalazły problemów"
+  "batch": {
+    "prepared": "Przygotowane przez",
+    "title": "Kontrola witryny",
+    "site": "Witryna",
+    "errors": "Do poprawy",
+    "warns": "Warto poprawić",
+    "notes": "Uwagi",
+    "report": "Raport",
+    "failed": "Nie udało się sprawdzić",
+    "note": "Automatyczne kontrole znajdują wiele typowych problemów, ale nie wszystkie; to nie jest certyfikat zgodności z prawem."
   },
-  "preparedFor": "Sprawdzona strona: {site}",
-  "preparedBy": "Autor: {by}",
-  "rest": "Pozostałe problemy: {n}",
-  "footer": "Automatyczna kontrola przed publikacją. Znajduje wiele typowych problemów, ale nie wszystkie, i nie jest certyfikatem zgodności z WCAG ani z prawem.",
-  "madeWith": "Utworzono w KumiUI",
-  "shot": "Sprawdzona strona",
-  "fixedCopy": "Ten raport opisuje poprawioną kopię na Twoim komputerze, a nie stronę dostępną w sieci.",
-  "styleH": "Uwagi o stylu (opinie, nie błędy)",
-  "notCovered": [
-   "Odsłuchanie strony czytnikiem ekranu i testy z prawdziwymi użytkownikami",
-   "Inne strony serwisu i inne stany (po zalogowaniu, koszyk, stany puste i stany błędów)",
-   "Tekst powiększony do 200% i własne odstępy w tekście",
-   "Komunikaty o błędach w formularzach i wysyłanie formularzy",
-   "Napisy do wideo i audio",
-   "Czy teksty alternatywne i teksty linków są trafne"
-  ],
-  "related": "Powiązane, bez zmierzonej niezgodności"
- },
- "prompt": {
-  "head": "Popraw na tej stronie problemy wymienione poniżej.",
-  "at": "Gdzie",
-  "how": "Poprawka",
-  "tail": "Na koniec odpowiedz jedną linijką na każdy punkt: poprawione albo pominięte i dlaczego. Potem sprawdź stronę ponownie.",
-  "more": "Problemy, których tu nie wymieniono: {n}; sprawdź stronę ponownie, gdy poprawisz te powyżej.",
-  "rules": "Zasady:\n- Zmieniaj tylko to, czego wymaga dany punkt; układ, kolory, fonty, teksty i działanie zostaw bez zmian.\n- Nie wymyślaj treści (cen, godzin otwarcia, adresów, opinii klientów, liczb). Jeśli punkt wymaga faktów, których nie masz, zostaw go bez zmian i wypisz na końcu; nigdy nie wstawiaj na stronę tekstu zastępczego.\n- Jeśli punkt nie pasuje do kodu (na przykład „okienko”, które w rzeczywistości jest panelem bocznym), pomiń go i napisz dlaczego.\n- Nie dodawaj nowych bibliotek.",
-  "must": "Trzeba poprawić",
-  "should": "Warto poprawić",
-  "measured": "Zmierzono: {m}",
-  "places": "Miejsca ({n})",
-  "keep": "To musi dalej działać:",
-  "keepFocus": "Klawiszem Tab da się dojść do każdego elementu sterującego, a obwódka fokusu jest zawsze widoczna.",
-  "keepDialog": "Okienko przejmuje fokus, trzyma go w środku, zamyka się klawiszem Esc i oddaje fokus swojemu przyciskowi.",
-  "keepReflow": "Przy szerokości 320px nic nie przewija się w bok.",
-  "manual": "Pozostałe punkty wymagające faktów, które zna tylko właściciel witryny (dane kontaktowe, ceny, godziny otwarcia, nazwiska, cele linków), są w raporcie, a nie w tej prośbie. Ich liczba: {n}."
- },
- "panel": {
-  "title": "Kontrola strony KumiUI",
-  "running": "Sprawdzam tę stronę… zwykle 10–30 sekund.",
-  "errors": "do poprawy",
-  "warns": "warto poprawić",
-  "notes": "uwagi",
-  "top": "Do poprawienia w pierwszej kolejności",
-  "copy": "Skopiuj prośbę o poprawki dla swojej AI",
-  "copied": "Skopiowano. Wklej to do AI, której używasz (Claude, ChatGPT, Lovable…).",
-  "md": "Pobierz pełny raport",
-  "close": "Zamknij",
-  "again": "Sprawdź ponownie",
-  "none": "Nie znaleziono błędów ani ostrzeżeń.",
-  "skipped": "Tym razem niesprawdzone:",
-  "failed": "Kontrola nie mogła się zakończyć:",
-  "where": "Gdzie",
-  "fix": "Poprawka",
-  "pass": "Zaliczone",
-  "fail": "Do poprawy",
-  "privacy": "Kontrola działa w Twojej przeglądarce; strona nigdzie nie jest wysyłana."
- },
- "batch": {
-  "prepared": "Przygotowane przez",
-  "title": "Kontrola witryny",
-  "site": "Witryna",
-  "errors": "Do poprawy",
-  "warns": "Warto poprawić",
-  "notes": "Uwagi",
-  "report": "Raport",
-  "failed": "Nie udało się sprawdzić",
-  "note": "Automatyczne kontrole znajdują wiele typowych problemów, ale nie wszystkie; to nie jest certyfikat zgodności z prawem."
- },
- "words": {
-  "scroll": "Przewijana treść",
-  "was": "Było ",
-  "menu": "Menu",
-  "close": "Zamknij",
-  "prev": "Wstecz",
-  "next": "Dalej",
-  "add": "Dodaj",
-  "more": "Więcej",
-  "search": "Szukaj",
-  "remove": "Zmniejsz"
- },
- "done": {
-  "name": "Przyciski, których nazwa zaczyna się teraz od widocznego tekstu: {n}",
-  "measure": "Ograniczono długość wierszy akapitów",
-  "lang": "Język strony lang=\"{v}\"",
-  "viewport": "Viewport dla telefonów",
-  "label": "Pola, które dostały aria-label z tekstu podpowiedzi: {n}",
-  "symbol": "Przyciski z symbolem, które dostały nazwę: {n}",
-  "focus": "Obramowanie fokusu (:focus-visible)",
-  "sr-price": "Przekreślone ceny z dodanym tekstem dla czytnika ekranu: {n}",
-  "dialog": "Okienka ({n}): rola dialog, nazwa, fokus wchodzi przy otwarciu, Tab zostaje w środku, Esc zamyka, fokus wraca",
-  "expanded": "Przyciski menu z dodanym aria-expanded: {n}",
-  "key": "Elementy, które działały tylko myszą, a teraz działają z klawiatury: {n}",
-  "img": "Obrazy z dodaną szerokością i wysokością: {n}",
-  "wide": "Zbyt szerokie bloki, które mieszczą się teraz na ekranie: {n}",
-  "motion": "Ustawienie „ogranicz ruch” jest respektowane",
-  "year": "Rok w nocie o prawach autorskich ustawiono na {v}"
- },
- "person": {
-  "color-contrast": "Kolory zależą od marki; musi je wybrać człowiek",
-  "image-alt": "Tekst alternatywny musi mówić, co pokazuje obraz; musi go napisać człowiek",
-  "lorem": "Potrzebna prawdziwa treść",
-  "fake-person": "Użyj prawdziwego klienta albo usuń",
-  "fake-logos": "Użyj prawdziwych klientów albo usuń",
-  "dead-link": "Potrzebny prawdziwy adres",
-  "tap-target": "Większe pola dotyku zmieniają układ; trzeba dopasować na oko",
-  "contrast-review": "Kontrast musi obejrzeć człowiek",
-  "link-name": "Nazwa linku musi mówić, dokąd prowadzi; musi ją napisać człowiek",
-  "button-name": "Nazwa przycisku musi mówić, co robi; musi ją napisać człowiek",
-  "data": "Problemy z danymi poprawia się u źródła",
-  "copy": "Teksty potrzebują konkretnych faktów; musi je przepisać człowiek",
-  "look": "To decyzja projektowa; decyduje człowiek",
-  "structure": "Najpierw ustal główne części strony, potem dodaj punkty orientacyjne i poziomy nagłówków",
-  "type": "Rozmiary czcionek zmieniają cały układ; trzeba dopasować na oko",
-  "meaning": "Napisz słowami, co znaczy kolor (np. „Wysłano”, „Hasło za krótkie”)",
-  "business": "Godziny otwarcia, adres, ceny i informacje wymagane prawem zna tylko firma; musi je wpisać człowiek"
- },
- "axeName": {
-  "color-contrast": "Za mały kontrast tekstu i tła",
-  "image-alt": "Obraz bez tekstu alternatywnego",
-  "button-name": "Przycisk bez nazwy (czytnik ekranu nie może go odczytać)",
-  "label": "Pole bez etykiety",
-  "select-name": "Lista rozwijana bez etykiety",
-  "link-name": "Link bez nazwy",
-  "html-has-lang": "Strona nie podaje swojego języka",
-  "document-title": "Strona nie ma tytułu",
-  "region": "Treść poza obszarami strony (punktami orientacyjnymi)",
-  "target-size": "Za małe pole dotyku (poniżej 24px)",
-  "heading-order": "Pominięte poziomy nagłówków",
-  "landmark-one-main": "Brak obszaru main",
-  "page-has-heading-one": "Brak nagłówka pierwszego poziomu",
-  "scrollable-region-focusable": "Do przewijanego obszaru nie da się wejść klawiaturą",
-  "bypass": "Brak sposobu, by przejść od razu do treści",
-  "list": "Nieprawidłowa struktura listy",
-  "listitem": "Element listy poza listą",
-  "label-content-name-mismatch": "Widocznego tekstu przycisku nie ma w jego dostępnej nazwie (sterowanie głosem go nie znajdzie)",
-  "aria-dialog-name": "Okno dialogowe bez nazwy",
-  "nested-interactive": "Element interaktywny wewnątrz innego",
-  "link-in-text-block": "Linki w tekście wyróżnione tylko kolorem",
-  "frame-title": "Osadzona ramka bez tytułu",
-  "duplicate-id-aria": "Wskazywany identyfikator id się powtarza"
- },
- "axeFix": {
-  "color-contrast": "Podnieś kontrast tekstu i tła do co najmniej 4,5:1 (3:1 dla dużego tekstu)",
-  "image-alt": "Dodaj do img alt opisujący, co pokazuje; alt=\"\" dla ozdobników",
-  "button-name": "Nadaj przyciskowi dostępną nazwę; najlepiej widoczny tekst, który mówi, co robi",
-  "label": "Powiąż pole z <label for> albo dodaj aria-label; podpowiedź nie jest etykietą",
-  "select-name": "Powiąż listę z <label for>",
-  "link-name": "Daj linkowi tekst albo aria-label",
-  "html-has-lang": "Podaj język strony: <html lang=\"pl\"> (en, de …)",
-  "scrollable-region-focusable": "Daj przewijanemu obszarowi tabindex=\"0\", role=\"region\" i aria-label",
-  "target-size": "Zrób pole dotyku co najmniej 24×24px albo zostaw tyle miejsca, by koło o średnicy 24px wyśrodkowane na nim nie dotykało żadnego innego celu",
-  "bypass": "Dodaj link „przejdź do treści” albo oznacz treść jako <main>",
-  "region": "Umieść treść w punktach orientacyjnych, takich jak header, main i footer",
-  "heading-order": "Nie pomijaj poziomów nagłówków (h2 → h3, nie h2 → h4)",
-  "landmark-one-main": "Obejmij główną treść elementem <main>",
-  "page-has-heading-one": "Daj stronie jeden <h1>",
-  "label-content-name-mismatch": "Niech aria-label zaczyna się od widocznego tekstu albo usuń aria-label",
-  "aria-dialog-name": "Wskaż w aria-labelledby nagłówek okna dialogowego",
-  "nested-interactive": "Wyjmij wewnętrzny przycisk lub link na zewnątrz",
-  "link-in-text-block": "Podkreśl linki w tekście",
-  "frame-title": "Dodaj title do iframe",
-  "duplicate-id-aria": "Używaj każdego id tylko raz"
- },
- "msg": {
-  "jp-tax-excluded": [
-   "Ceny podano tylko bez podatku (税抜), bez kwoty z podatkiem",
-   "Japońska ustawa o podatku konsumpcyjnym wymaga pokazywania konsumentom pełnej ceny z podatkiem (総額表示), np. „1100 ¥ (z podatkiem)”"
-  ],
-  "jp-med-superlative": [
-   "Strona medyczna używa superlatywów, np. „nr 1 w Japonii” albo „najnowocześniejszy”",
-   "Japońskie wytyczne reklamy medycznej zakazują porównań z innymi placówkami i nazywania się najlepszym. Podaj konkretne fakty"
-  ],
-  "jp-med-guarantee": [
-   "Strona medyczna obiecuje wyniki („całkowicie bezpieczne”, „zostaniesz wyleczony”)",
-   "Żadne leczenie nie jest gwarantowane; wytyczne traktują to jako reklamę wprowadzającą w błąd. Usuń obietnicę i podaj ryzyko oraz skutki uboczne"
-  ],
-  "jp-med-testimonial": [
-   "Strona medyczna pokazuje opinie lub relacje pacjentów",
-   "Wytyczne zakazują na stronie placówki opinii pacjentów o leczeniu i jego efektach. Usuń je"
-  ],
-  "jp-med-before-after": [
-   "Strona medyczna pokazuje zdjęcia przed i po",
-   "Dozwolone tylko obok opisu zabiegu, kosztów, ryzyka i skutków ubocznych; same zdjęcia nie"
-  ],
-  "biz-no-hours": [
-   "Brak godzin otwarcia na stronie",
-   "Wpisz godziny dla każdego dnia, np. „10:00–20:00, we wtorki nieczynne”. Tego ludzie szukają najczęściej"
-  ],
-  "biz-hours-unreadable": [
-   "Godziny otwarcia są wspomniane, ale nieczytelne (pewnie na obrazku)",
-   "Napisz godziny tekstem. Tekstu z obrazka nie odczytają czytniki ekranu, wyszukiwarki ani mapy, a po powiększeniu na telefonie się rozmywa"
-  ],
-  "biz-no-closed-day": [
-   "Podano godziny otwarcia, ale nie dni, w które lokal jest nieczynny",
-   "Napisz, w które dni jest nieczynne, albo „otwarte codziennie”, żeby nikt nie przyszedł na próżno"
-  ],
-  "biz-no-address": [
-   "Brak adresu na stronie",
-   "Wpisz pełny adres i dojazd (najbliższy przystanek, minuty pieszo) oraz link do mapy"
-  ],
-  "biz-address-only-map": [
-   "Adres jest tylko na mapie, nie napisany tekstem",
-   "Napisz adres tekstem. Osadzone mapy często nie ładują się na telefonie i nie da się ich skopiować do nawigacji"
-  ],
-  "biz-phone-not-link": [
-   "Numeru telefonu nie da się stuknąć, żeby zadzwonić",
-   "Zrób z niego link (<a href=\"tel:…\">), żeby dzwonić jednym stuknięciem"
-  ],
-  "biz-no-phone": [
-   "Brak telefonu i innego sposobu kontaktu",
-   "Podaj numer, jeśli odbierasz telefony; jeśli nie, napisz, jak się skontaktować (formularz rezerwacji, czat, e-mail)"
-  ],
-  "biz-menu-no-price": [
-   "Menu lub lista usług bez cen",
-   "Podaj ceny albo „na zapytanie” lub „od 30 zł”. Kto nie widzi ceny, często odchodzi"
-  ],
-  "biz-no-structured": [
-   "Brak danych firmy dla wyszukiwarek i map (dane strukturalne)",
-   "Dodaj JSON-LD LocalBusiness z nazwą, adresem, telefonem i godzinami, żeby wyszukiwarka i Mapy Google je pokazywały"
-  ],
-  "biz-ld-no-hours": [
-   "Dane strukturalne nie zawierają godzin otwarcia",
-   "Dodaj openingHoursSpecification do LocalBusiness, żeby wyniki wyszukiwania pokazywały „Otwarte teraz”"
-  ],
-  "lang-mismatch": [
-   "Strona deklaruje język „{declared}”, ale wykryty język tekstu to {actual}",
-   "Ustaw <html lang=\"{code}\">. Czytniki ekranu wybierają według niego głos, przeglądarki czcionkę i dzielenie wyrazów, a narzędzia do tłumaczenia na nim polegają"
-  ],
-  "rtl-missing": [
-   "Język tekstu ({actual}) czyta się od prawej do lewej, ale strona jest ustawiona od lewej do prawej; sprawdź wzrokowo kolejność czytania i układ",
-   "Jeśli strona ma być czytana od prawej do lewej, dodaj dir=\"rtl\" do <html> (obok lang) i używaj logicznego CSS, np. margin-inline-start i text-align: start"
-  ],
-  "text-clipped": [
-   "Przyciski lub linki z uciętym tekstem ({n}): {text}",
-   "Pozwól etykiecie się zawijać albo poszerz element; tłumaczenia bywają dłuższe niż angielski, zwłaszcza niemieckie"
-  ],
-  "edge-tight": [
-   "Bloki tekstu dotykające krawędzi ekranu na telefonie: {n}",
-   "Daj kontenerowi boczny padding (16px lub więcej); sprawdź, czy skrócony zapis padding nie wyzerował boków"
-  ],
-  "launch-broken-img": [
-   "Obrazy, które się nie wczytują: {n} (zły adres lub brak pliku)",
-   "Popraw adresy obrazów; przed publikacją każdy obraz musi się otwierać"
-  ],
-  "launch-default-title": [
-   "Tytuł strony jest wciąż domyślny („{t}”)",
-   "Podaj nazwę witryny i strony, np. „Hydraulik Riverside · Pogotowie 24 h”. Widać go na kartach przeglądarki i w wynikach wyszukiwania"
-  ],
-  "launch-no-description": [
-   "Brak opisu strony dla wyszukiwarek (meta description)",
-   "Opcjonalnie: napisz krótkie podsumowanie strony; wyszukiwarki mogą je pokazać w wynikach albo przeredagować"
-  ],
-  "launch-no-share-image": [
-   "Brak obrazu do udostępniania (og:image)",
-   "Opcjonalnie: ustaw obraz Open Graph, aby podglądy linków w mediach społecznościowych i czatach pokazywały obrazek zamiast pustej karty"
-  ],
-  "launch-no-favicon": [
-   "Brak favikony",
-   "Opcjonalnie: dodaj ikonę witryny, jeśli istnieje; widać ją na kartach przeglądarki i w zakładkach"
-  ],
-  "launch-placeholder-contact": [
-   "Dane kontaktowe to wciąż wartości z szablonu (e-mail example.com, numer 555…)",
-   "Zamień je na prawdziwy e-mail i telefon i sprawdź przed publikacją"
-  ],
-  "gradient-hero": [
-   "Duży blok tła z gradientem",
-   "Uwaga o stylu, być może zamierzone: jednolity blok często wygląda spokojniej, a kolor akcentu można zostawić dla przycisków i kluczowych liczb"
-  ],
-  "gradient-text": [
-   "Tekst z gradientem",
-   "Uwaga o stylu, być może zamierzone: jednolity tekst z hierarchią budowaną rozmiarem i grubością łatwiej się czyta"
-  ],
-  "glow": [
-   "Kolorowy cień z poświatą",
-   "Uwaga o stylu, być może zamierzone: delikatny szary cień lub cienka ramka dają głębię przy mniejszym szumie"
-  ],
-  "glass-card": [
-   "Efekt szkła / matowego szkła na karcie z treścią",
-   "Uwaga o stylu: matowe szkło najlepiej wygląda na warstwach pływających (nawigacja, dymki); sprawdź kontrast tekstu na kartach"
-  ],
-  "pill-eyebrow": [
-   "Etykieta w kształcie pigułki nad nagłówkiem",
-   "Uwaga o stylu, być może zamierzone: konkretne zdanie w podtytule często mówi więcej"
-  ],
-  "emoji-heading": [
-   "Emoji w nagłówku: {text}",
-   "Usuń emoji; napisz, co użytkownik dostaje"
-  ],
-  "hype-copy": [
-   "Napuszony język marketingowy: {word}",
-   "Zamień na konkretny fakt, np. „importuje 30 000 wierszy w 2 sekundy”"
-  ],
-  "vague-cta": [
-   "Niejasny tekst przycisku: {text}",
-   "Napisz, co się stanie po kliknięciu, np. „Zaimportuj pierwszy plik”"
-  ],
-  "icon-card-row": [
-   "Podobne karty „ikona + nagłówek + jedno zdanie”: {n}",
-   "Uwaga o stylu, być może zamierzone: jedna główna rzecz z prawdziwym zrzutem ekranu często trafia lepiej niż rząd jednakowych kart"
-  ],
-  "purple": [
-   "Fiolet / indygo zajmuje {pct}% kolorowej powierzchni",
-   "Uwaga o stylu, być może zamierzone: fioletowo-niebieski to bardzo częsty domyślny kolor generowanych stron; zostaw go, jeśli to kolor marki"
-  ],
-  "all-centered": [
-   "Większość bloków jest wyśrodkowana",
-   "Uwaga o stylu, być może zamierzone: tekst i listy wyrównane do lewej łatwiej się czyta"
-  ],
-  "default-font": [
-   "Główna czcionka to {font}",
-   "Uwaga o stylu: to popularna domyślna czcionka; możesz ją zostawić albo połączyć z czcionką nagłówków pasującą do marki"
-  ],
-  "lorem": [
-   "Został tekst zastępczy Lorem ipsum",
-   "Zastąp go prawdziwą treścią albo usuń blok, dopóki jej nie ma"
-  ],
-  "fake-person": [
-   "Wygląda na zmyśloną opinię lub nazwisko: {text}",
-   "Użyj prawdziwego klienta i sprawdzalnej liczby albo zrezygnuj z opinii"
-  ],
-  "fake-logos": [
-   "„Logotypy klientów” to fikcyjne firmy: {names}",
-   "Pokazuj tylko prawdziwych klientów albo usuń ten wiersz"
-  ],
-  "dead-link": [
-   "Linki lub przyciski, które prowadzą do # i nic nie robią: {n}",
-   "Wpisz prawdziwy adres albo je usuń"
-  ],
-  "stale-year": [
-   "Rok w nocie o prawach autorskich to {y}",
-   "Użyj bieżącego roku (albo generuj go automatycznie)"
-  ],
-  "vague-link": [
-   "Tekst linku „{text}” czytany osobno może nie mówić, dokąd prowadzi",
-   "Sugestia redakcyjna: nazwij cel, np. „Zobacz cennik”, albo upewnij się, że otaczający tekst wyjaśnia, do czego służy link"
-  ],
-  "pct-sum": [
-   "Udziały sumują się do {sum}%",
-   "Sprawdź dane: wykluczające się kategorie muszą dać 100%; jeśli się nakładają, napisz to"
-  ],
-  "negative-rate": [
-   "Ujemny wskaźnik: {v}",
-   "Sprawdź wzór; ujemny wskaźnik zwrotów czy konwersji to zwykle błąd"
-  ],
-  "mixed-dates": [
-   "Kolumna „{col}” miesza formaty dat: {fmts}",
-   "Jeden format na kolumnę, np. 2026-12-01"
-  ],
-  "mixed-currency": [
-   "Kolumna „{col}” miesza waluty: {curs}",
-   "Użyj jednej waluty albo dodaj kolumnę waluty i sumuj każdą osobno"
-  ],
-  "total-mismatch": [
-   "Suma podaje {stated}, a wiersze dają {sum}",
-   "Licz sumę z wierszy zamiast wpisywać ją ręcznie"
-  ],
-  "error-color-only": [
-   "Pole sygnalizuje błąd tylko czerwoną ramką",
-   "Napisz komunikat obok pola i ustaw aria-invalid"
-  ],
-  "symbol-button": [
-   "Tekst przycisku to tylko symbol „{text}”; czytniki ekranu mogą odczytać nazwę symbolu zamiast tego, co robi przycisk",
-   "Nadaj mu dostępną nazwę, która mówi, co robi, np. aria-label=\"Otwórz menu\"; widoczny tekst jest lepszy, jeśli się mieści"
-  ],
-  "placeholder-label": [
-   "Pole ma jako etykietę tylko podpowiedź „{v}”",
-   "Dodaj widoczny <label for> nad polem; podpowiedź zostaw tylko jako przykład"
-  ],
-  "ambiguous-number": [
-   "Duża liczba „{v}” ma znak plus: suma czy zmiana?",
-   "Wyjaśnij: sumy bez znaku; zmiany pisz jako „+2350 względem poprzedniego miesiąca”"
-  ],
-  "no-skip-link": [
-   "Brak linku „przejdź do treści”",
-   "Dodaj go na górze, żeby użytkownicy klawiatury mogli pominąć nawigację; strony instytucji publicznych zwykle go wymagają"
-  ],
-  "tap-comfort": [
-   "Małe i ciasno ułożone pola dotyku na telefonie: {n}; łatwo chybić",
-   "Częste akcje zrób w rozmiarze 44×44px z odstępem co najmniej 8px"
-  ],
-  "color-only": [
-   "Stan jest pokazany tylko kolorową kropką",
-   "Dodaj słowo obok kropki (np. „Wysłano”) dla osób z zaburzeniami widzenia barw i użytkowników czytników ekranu"
-  ],
-  "no-focus-style": [
-   "Usunięto obramowanie fokusu (:focus { outline: none }) bez zamiennika :focus-visible",
-   "Zachowaj obramowanie albo narysuj wyraźny styl :focus-visible"
-  ],
-  "motion": [
-   "Animacje, które ruszają się bez przerwy i nie da się ich wstrzymać: {n}",
-   "Dodaj przycisk pauzy albo zatrzymaj je w ciągu 5 sekund, a do tego zatrzymaj je w @media (prefers-reduced-motion: reduce)"
-  ],
-  "chart-text": [
-   "Wykres nie ma alternatywy tekstowej; użytkownicy czytników ekranu nie dostają danych",
-   "Obok wykresu umieść jednozdaniowy wniosek i dane w tabeli (lub liście). role=\"img\" z aria-label stosuj tylko do wykresu bez interakcji; na interaktywnym ukrywa punkty"
-  ],
-  "img-dimensions": [
-   "Obrazy bez szerokości/wysokości: {n}; strona skacze podczas ładowania",
-   "Ustaw width i height na img (albo aspect-ratio w CSS)"
-  ],
-  "no-viewport": [
-   "Brak metatagu viewport; na telefonie strona kurczy się do malutkiego bloku",
-   "Dodaj <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> do <head>"
-  ],
-  "h-overflow": [
-   "Przy szerokości telefonu strona przewija się w bok (treść {w}px, ekran {vw}px)",
-   "Znajdź najszerszy element i daj mu max-width: 100%; w kolumnie grid lub flex daj tej kolumnie min-width: 0; długie adresy łam przez overflow-wrap: anywhere; szerokie tabele i kod umieść w kontenerze z overflow-x: auto"
-  ],
-  "tap-target": [
-   "Pola dotyku na telefonie mniejsze niż 24px i bliżej niż 24px od innego pola: {n}",
-   "Zrób je co najmniej 24×24px albo rozsuń tak, by okrąg 24px na każdym z nich nie dotykał innego pola. 44×44px łatwiej trafić, ale to więcej niż minimum WCAG"
-  ],
-  "too-many-sizes": [
-   "Użyto {n} rozmiarów czcionki ({list}px)",
-   "Ogranicz do skali 5–6 stopni; hierarchię buduj rozmiarem i grubością"
-  ],
-  "many-sizes": [
-   "Użyto {n} rozmiarów czcionki",
-   "Zwykle wystarcza 5–6 stopni"
-  ],
-  "body-too-small": [
-   "Tekst główny ma tylko {px}px",
-   "14–16px na komputerze (minimum 13px w gęstych narzędziach)"
-  ],
-  "body-small": [
-   "Tekst główny ma {px}px",
-   "14px w narzędziach i 16px na stronach i w długich tekstach czyta się łatwiej"
-  ],
-  "tiny-text": [
-   "{pct}% tekstu ma mniej niż 12px",
-   "Minimum 12px i tylko dla informacji pomocniczych, jak godziny i jednostki"
-  ],
-  "small-labels": [
-   "{pct}% tekstu ma drobny rozmiar 12px",
-   "Etykiety i podpowiedzi co najmniej 12px; ważne etykiety w rozmiarze tekstu głównego"
-  ],
-  "long-lines-cjk": [
-   "Wiersze akapitów mają około {n} znaków",
-   "Wiersze po chińsku, japońsku lub koreańsku do 40 znaków (maks. 48): max-width: 40em"
-  ],
-  "long-lines": [
-   "Wiersze akapitów mają około {n} znaków",
-   "Utrzymuj wiersze w zakresie 50–75 znaków: max-width: 65ch"
-  ],
-  "tight-leading": [
-   "Akapity z interlinią poniżej 1,4: {n}",
-   "Dla tekstu głównego line-height: 1.5–1.7 (około line-height: 1.7 dla chińskiego, japońskiego i koreańskiego)"
-  ],
-  "many-text-colors": [
-   "Użyto {n} kolorów tekstu",
-   "Trzy kolory tekstu na tło (główny, drugorzędny, przygaszony) plus jeden akcent"
-  ],
-  "contrast-review": [
-   "Elementy, dla których nie dało się automatycznie zmierzyć kontrastu (tekst na obrazie lub gradiencie albo symbole zamiast tekstu): {n}",
-   "Sprawdź je na oko: tekst potrzebuje co najmniej 4,5:1; symbole takie jak ● czy +, jeśli niosą znaczenie, potrzebują 3:1"
-  ],
-  "click-only": [
-   "Elementy, które wyglądają na klikalne (kursor dłoni), ale są nieosiągalne z klawiatury: {n}",
-   "Jeśli prowadzi w inne miejsce, zrób z niego <a href>; jeśli coś wykonuje, <button>. Jeśli musi zostać div, dodaj tabindex=\"0\", odpowiednią rolę i obsługę Enter (a dla przycisków także spacji)"
-  ],
-  "mouse-only": [
-   "Przycisk działa po kliknięciu myszą, ale nie po naciśnięciu Enter",
-   "Użyj prawdziwego <button>; własne przyciski muszą obsługiwać Enter i spację"
-  ],
-  "key-trap": [
-   "Fokus klawiatury utyka w jednym miejscu",
-   "Sprawdź tu obsługę klawiszy i nie przechwytuj Tab; tylko okno modalne może zatrzymać fokus"
-  ],
-  "label-in-name": [
-   "Przycisk pokazuje „{vis}”, ale czytniki ekranu i sterowanie głosem słyszą „{name}”",
-   "Niech aria-label zawiera widoczny tekst (najlepiej od niego się zaczyna) albo usuń aria-label"
-  ],
-  "struck-price": [
-   "Przekreślone stare ceny, które w czytniku ekranu brzmią jak cena aktualna: {n}",
-   "Dodaj tekst dla czytnika, np. <span class=\"sr-only\">Było</span>, albo aria-label"
-  ],
-  "dialog-role": [
-   "Okienko nie ma roli dialog; czytnik ekranu nie wie, że otworzyło się okno dialogowe",
-   "Jeśli blokuje stronę, użyj <dialog> otwieranego przez showModal(). Jeśli strona pod spodem pozostaje używalna, użyj role=\"dialog\" bez aria-modal (albo atrybutu popover) i nie przenoś do niego fokusu przy ładowaniu strony"
-  ],
-  "dialog-name": [
-   "Okno dialogowe nie ma nazwy",
-   "Wskaż w aria-labelledby nagłówek okna"
-  ],
-  "dialog-focus": [
-   "Po otwarciu okienka fokus zostaje na stronie pod spodem",
-   "Przy otwarciu przenieś fokus do okna (pierwsze pole lub przycisk zamknięcia); <dialog>.showModal() robi to sam"
-  ],
-  "dialog-leak": [
-   "Przy otwartym okienku Tab przenosi fokus na stronę pod spodem",
-   "Zatrzymaj fokus w środku: użyj <dialog>.showModal() albo ustaw tło jako inert"
-  ],
-  "dialog-esc": [
-   "Esc nie zamyka okienka",
-   "Zamykaj je klawiszem Esc (<dialog> robi to sam)"
-  ],
-  "dialog-return": [
-   "Po zamknięciu okienka fokus nie wraca do przycisku, który je otworzył",
-   "Przy zamknięciu oddaj fokus przyciskowi, który otworzył okno"
-  ],
-  "no-expanded": [
-   "„{text}” otwiera menu, ale nigdy nie mówi, czy jest rozwinięte, czy zwinięte",
-   "Dodaj do przycisku aria-expanded: true, gdy otwarte, false, gdy zamknięte"
-  ],
-  "focus-invisible": [
-   "Miejsca zatrzymania fokusu bez widocznego fokusu: {n}",
-   "Narysuj wyraźny styl :focus-visible, np. outline: 2px solid z outline-offset"
-  ],
-  "focus-obscured": [
-   "Miejsca zatrzymania fokusu całkowicie zasłonięte przez przyklejony nagłówek lub baner: {n}",
-   "Dodaj do html scroll-padding równy wysokości przyklejonego nagłówka lub dolnego banera i zostaw tyle samo miejsca na końcu strony, żeby ostatnie elementy dało się przewinąć nad baner"
-  ],
-  "focus-hidden": [
-   "Miejsca zatrzymania fokusu, które są niewidoczne: {n}",
-   "Usuń ukryte elementy z kolejności tabulacji (display:none, inert lub tabindex=\"-1\")"
-  ],
-  "h-overflow-tablet": [
-   "Przy szerokości tabletu (820px) strona przewija się w bok (treść ma {w}px)",
-   "Sprawdź punkty przełamania między 768 a 1024px i daj szerokim elementom max-width: 100%"
-  ]
- }
+  "words": {
+    "scroll": "Przewijana treść",
+    "was": "Było ",
+    "menu": "Menu",
+    "close": "Zamknij",
+    "prev": "Wstecz",
+    "next": "Dalej",
+    "add": "Dodaj",
+    "more": "Więcej",
+    "search": "Szukaj",
+    "remove": "Zmniejsz"
+  },
+  "done": {
+    "name": "Przyciski, których nazwa zaczyna się teraz od widocznego tekstu: {n}",
+    "measure": "Ograniczono długość wierszy akapitów",
+    "lang": "Język strony lang=\"{v}\"",
+    "viewport": "Viewport dla telefonów",
+    "label": "Pola, które dostały aria-label z tekstu podpowiedzi: {n}",
+    "symbol": "Przyciski z symbolem, które dostały nazwę: {n}",
+    "focus": "Obramowanie fokusu (:focus-visible)",
+    "sr-price": "Przekreślone ceny z dodanym tekstem dla czytnika ekranu: {n}",
+    "dialog": "Okienka ({n}): rola dialog, nazwa, fokus wchodzi przy otwarciu, Tab zostaje w środku, Esc zamyka, fokus wraca",
+    "expanded": "Przyciski menu z dodanym aria-expanded: {n}",
+    "key": "Elementy, które działały tylko myszą, a teraz działają z klawiatury: {n}",
+    "img": "Obrazy z dodaną szerokością i wysokością: {n}",
+    "wide": "Zbyt szerokie bloki, które mieszczą się teraz na ekranie: {n}",
+    "motion": "Ustawienie „ogranicz ruch” jest respektowane",
+    "year": "Rok w nocie o prawach autorskich ustawiono na {v}"
+  },
+  "person": {
+    "color-contrast": "Kolory zależą od marki; musi je wybrać człowiek",
+    "image-alt": "Tekst alternatywny musi mówić, co pokazuje obraz; musi go napisać człowiek",
+    "lorem": "Potrzebna prawdziwa treść",
+    "fake-person": "Użyj prawdziwego klienta albo usuń",
+    "fake-logos": "Użyj prawdziwych klientów albo usuń",
+    "dead-link": "Potrzebny prawdziwy adres",
+    "tap-target": "Większe pola dotyku zmieniają układ; trzeba dopasować na oko",
+    "contrast-review": "Kontrast musi obejrzeć człowiek",
+    "link-name": "Nazwa linku musi mówić, dokąd prowadzi; musi ją napisać człowiek",
+    "button-name": "Nazwa przycisku musi mówić, co robi; musi ją napisać człowiek",
+    "data": "Problemy z danymi poprawia się u źródła",
+    "copy": "Teksty potrzebują konkretnych faktów; musi je przepisać człowiek",
+    "look": "To decyzja projektowa; decyduje człowiek",
+    "structure": "Najpierw ustal główne części strony, potem dodaj punkty orientacyjne i poziomy nagłówków",
+    "type": "Rozmiary czcionek zmieniają cały układ; trzeba dopasować na oko",
+    "meaning": "Napisz słowami, co znaczy kolor (np. „Wysłano”, „Hasło za krótkie”)",
+    "business": "Godziny otwarcia, adres, ceny i informacje wymagane prawem zna tylko firma; musi je wpisać człowiek"
+  },
+  "axeName": {
+    "color-contrast": "Za mały kontrast tekstu i tła",
+    "image-alt": "Obraz bez tekstu alternatywnego",
+    "button-name": "Przycisk bez nazwy (czytnik ekranu nie może go odczytać)",
+    "label": "Pole bez etykiety",
+    "select-name": "Lista rozwijana bez etykiety",
+    "link-name": "Link bez nazwy",
+    "html-has-lang": "Strona nie podaje swojego języka",
+    "document-title": "Strona nie ma tytułu",
+    "region": "Treść poza obszarami strony (punktami orientacyjnymi)",
+    "target-size": "Za małe pole dotyku (poniżej 24px)",
+    "heading-order": "Pominięte poziomy nagłówków",
+    "landmark-one-main": "Brak obszaru main",
+    "page-has-heading-one": "Brak nagłówka pierwszego poziomu",
+    "scrollable-region-focusable": "Do przewijanego obszaru nie da się wejść klawiaturą",
+    "bypass": "Brak sposobu, by przejść od razu do treści",
+    "list": "Nieprawidłowa struktura listy",
+    "listitem": "Element listy poza listą",
+    "label-content-name-mismatch": "Widocznego tekstu przycisku nie ma w jego dostępnej nazwie (sterowanie głosem go nie znajdzie)",
+    "aria-dialog-name": "Okno dialogowe bez nazwy",
+    "nested-interactive": "Element interaktywny wewnątrz innego",
+    "link-in-text-block": "Linki w tekście wyróżnione tylko kolorem",
+    "frame-title": "Osadzona ramka bez tytułu",
+    "duplicate-id-aria": "Wskazywany identyfikator id się powtarza"
+  },
+  "axeFix": {
+    "color-contrast": "Podnieś kontrast tekstu i tła do co najmniej 4,5:1 (3:1 dla dużego tekstu)",
+    "image-alt": "Dodaj do img alt opisujący, co pokazuje; alt=\"\" dla ozdobników",
+    "button-name": "Nadaj przyciskowi dostępną nazwę; najlepiej widoczny tekst, który mówi, co robi",
+    "label": "Powiąż pole z <label for> albo dodaj aria-label; podpowiedź nie jest etykietą",
+    "select-name": "Powiąż listę z <label for>",
+    "link-name": "Daj linkowi tekst albo aria-label",
+    "html-has-lang": "Podaj język strony: <html lang=\"pl\"> (en, de …)",
+    "scrollable-region-focusable": "Daj przewijanemu obszarowi tabindex=\"0\", role=\"region\" i aria-label",
+    "target-size": "Zrób pole dotyku co najmniej 24×24px albo zostaw tyle miejsca, by koło o średnicy 24px wyśrodkowane na nim nie dotykało żadnego innego celu",
+    "bypass": "Dodaj link „przejdź do treści” albo oznacz treść jako <main>",
+    "region": "Umieść treść w punktach orientacyjnych, takich jak header, main i footer",
+    "heading-order": "Nie pomijaj poziomów nagłówków (h2 → h3, nie h2 → h4)",
+    "landmark-one-main": "Obejmij główną treść elementem <main>",
+    "page-has-heading-one": "Daj stronie jeden <h1>",
+    "label-content-name-mismatch": "Niech aria-label zaczyna się od widocznego tekstu albo usuń aria-label",
+    "aria-dialog-name": "Wskaż w aria-labelledby nagłówek okna dialogowego",
+    "nested-interactive": "Wyjmij wewnętrzny przycisk lub link na zewnątrz",
+    "link-in-text-block": "Podkreśl linki w tekście",
+    "frame-title": "Dodaj title do iframe",
+    "duplicate-id-aria": "Używaj każdego id tylko raz"
+  },
+  "msg": {
+    "jp-tax-excluded": [
+      "Ceny podano tylko bez podatku (税抜), bez kwoty z podatkiem",
+      "Japońska ustawa o podatku konsumpcyjnym wymaga pokazywania konsumentom pełnej ceny z podatkiem (総額表示), np. „1100 ¥ (z podatkiem)”"
+    ],
+    "jp-med-superlative": [
+      "Strona medyczna używa superlatywów, np. „nr 1 w Japonii” albo „najnowocześniejszy”",
+      "Japońskie wytyczne reklamy medycznej zakazują porównań z innymi placówkami i nazywania się najlepszym. Podaj konkretne fakty"
+    ],
+    "jp-med-guarantee": [
+      "Strona medyczna obiecuje wyniki („całkowicie bezpieczne”, „zostaniesz wyleczony”)",
+      "Żadne leczenie nie jest gwarantowane; wytyczne traktują to jako reklamę wprowadzającą w błąd. Usuń obietnicę i podaj ryzyko oraz skutki uboczne"
+    ],
+    "jp-med-testimonial": [
+      "Strona medyczna pokazuje opinie lub relacje pacjentów",
+      "Wytyczne zakazują na stronie placówki opinii pacjentów o leczeniu i jego efektach. Usuń je"
+    ],
+    "jp-med-before-after": [
+      "Strona medyczna pokazuje zdjęcia przed i po",
+      "Dozwolone tylko obok opisu zabiegu, kosztów, ryzyka i skutków ubocznych; same zdjęcia nie"
+    ],
+    "biz-no-hours": [
+      "Brak godzin otwarcia na stronie",
+      "Wpisz godziny dla każdego dnia, np. „10:00–20:00, we wtorki nieczynne”. Tego ludzie szukają najczęściej"
+    ],
+    "biz-hours-unreadable": [
+      "Godziny otwarcia są wspomniane, ale nieczytelne (pewnie na obrazku)",
+      "Napisz godziny tekstem. Tekstu z obrazka nie odczytają czytniki ekranu, wyszukiwarki ani mapy, a po powiększeniu na telefonie się rozmywa"
+    ],
+    "biz-no-closed-day": [
+      "Podano godziny otwarcia, ale nie dni, w które lokal jest nieczynny",
+      "Napisz, w które dni jest nieczynne, albo „otwarte codziennie”, żeby nikt nie przyszedł na próżno"
+    ],
+    "biz-no-address": [
+      "Brak adresu na stronie",
+      "Wpisz pełny adres i dojazd (najbliższy przystanek, minuty pieszo) oraz link do mapy"
+    ],
+    "biz-address-only-map": [
+      "Adres jest tylko na mapie, nie napisany tekstem",
+      "Napisz adres tekstem. Osadzone mapy często nie ładują się na telefonie i nie da się ich skopiować do nawigacji"
+    ],
+    "biz-phone-not-link": [
+      "Numeru telefonu nie da się stuknąć, żeby zadzwonić",
+      "Zrób z niego link (<a href=\"tel:…\">), żeby dzwonić jednym stuknięciem"
+    ],
+    "biz-no-phone": [
+      "Brak telefonu i innego sposobu kontaktu",
+      "Podaj numer, jeśli odbierasz telefony; jeśli nie, napisz, jak się skontaktować (formularz rezerwacji, czat, e-mail)"
+    ],
+    "biz-menu-no-price": [
+      "Menu lub lista usług bez cen",
+      "Podaj ceny albo „na zapytanie” lub „od 30 zł”. Kto nie widzi ceny, często odchodzi"
+    ],
+    "biz-no-structured": [
+      "Brak danych firmy dla wyszukiwarek i map (dane strukturalne)",
+      "Dodaj JSON-LD LocalBusiness z nazwą, adresem, telefonem i godzinami, żeby wyszukiwarka i Mapy Google je pokazywały"
+    ],
+    "biz-ld-no-hours": [
+      "Dane strukturalne nie zawierają godzin otwarcia",
+      "Dodaj openingHoursSpecification do LocalBusiness, żeby wyniki wyszukiwania pokazywały „Otwarte teraz”"
+    ],
+    "lang-mismatch": [
+      "Strona deklaruje język „{declared}”, ale wykryty język tekstu to {actual}",
+      "Ustaw <html lang=\"{code}\">. Czytniki ekranu wybierają według niego głos, przeglądarki czcionkę i dzielenie wyrazów, a narzędzia do tłumaczenia na nim polegają"
+    ],
+    "rtl-missing": [
+      "Język tekstu ({actual}) czyta się od prawej do lewej, ale strona jest ustawiona od lewej do prawej; sprawdź wzrokowo kolejność czytania i układ",
+      "Jeśli strona ma być czytana od prawej do lewej, dodaj dir=\"rtl\" do <html> (obok lang) i używaj logicznego CSS, np. margin-inline-start i text-align: start"
+    ],
+    "text-clipped": [
+      "Przyciski lub linki z uciętym tekstem ({n}): {text}",
+      "Pozwól etykiecie się zawijać albo poszerz element; tłumaczenia bywają dłuższe niż angielski, zwłaszcza niemieckie"
+    ],
+    "edge-tight": [
+      "Bloki tekstu dotykające krawędzi ekranu na telefonie: {n}",
+      "Daj kontenerowi boczny padding (16px lub więcej); sprawdź, czy skrócony zapis padding nie wyzerował boków"
+    ],
+    "launch-broken-img": [
+      "Obrazy, które się nie wczytują: {n} (zły adres lub brak pliku)",
+      "Popraw adresy obrazów; przed publikacją każdy obraz musi się otwierać"
+    ],
+    "launch-default-title": [
+      "Tytuł strony jest wciąż domyślny („{t}”)",
+      "Podaj nazwę witryny i strony, np. „Hydraulik Riverside · Pogotowie 24 h”. Widać go na kartach przeglądarki i w wynikach wyszukiwania"
+    ],
+    "launch-no-description": [
+      "Brak opisu strony dla wyszukiwarek (meta description)",
+      "Opcjonalnie: napisz krótkie podsumowanie strony; wyszukiwarki mogą je pokazać w wynikach albo przeredagować"
+    ],
+    "launch-no-share-image": [
+      "Brak obrazu do udostępniania (og:image)",
+      "Opcjonalnie: ustaw obraz Open Graph, aby podglądy linków w mediach społecznościowych i czatach pokazywały obrazek zamiast pustej karty"
+    ],
+    "launch-no-favicon": [
+      "Brak favikony",
+      "Opcjonalnie: dodaj ikonę witryny, jeśli istnieje; widać ją na kartach przeglądarki i w zakładkach"
+    ],
+    "launch-placeholder-contact": [
+      "Dane kontaktowe to wciąż wartości z szablonu (e-mail example.com, numer 555…)",
+      "Zamień je na prawdziwy e-mail i telefon i sprawdź przed publikacją"
+    ],
+    "gradient-hero": [
+      "Duży blok tła z gradientem",
+      "Uwaga o stylu, być może zamierzone: jednolity blok często wygląda spokojniej, a kolor akcentu można zostawić dla przycisków i kluczowych liczb"
+    ],
+    "gradient-text": [
+      "Tekst z gradientem",
+      "Uwaga o stylu, być może zamierzone: jednolity tekst z hierarchią budowaną rozmiarem i grubością łatwiej się czyta"
+    ],
+    "glow": [
+      "Kolorowy cień z poświatą",
+      "Uwaga o stylu, być może zamierzone: delikatny szary cień lub cienka ramka dają głębię przy mniejszym szumie"
+    ],
+    "glass-card": [
+      "Efekt szkła / matowego szkła na karcie z treścią",
+      "Uwaga o stylu: matowe szkło najlepiej wygląda na warstwach pływających (nawigacja, dymki); sprawdź kontrast tekstu na kartach"
+    ],
+    "pill-eyebrow": [
+      "Etykieta w kształcie pigułki nad nagłówkiem",
+      "Uwaga o stylu, być może zamierzone: konkretne zdanie w podtytule często mówi więcej"
+    ],
+    "emoji-heading": [
+      "Emoji w nagłówku: {text}",
+      "Usuń emoji; napisz, co użytkownik dostaje"
+    ],
+    "hype-copy": [
+      "Napuszony język marketingowy: {word}",
+      "Zamień na konkretny fakt, np. „importuje 30 000 wierszy w 2 sekundy”"
+    ],
+    "vague-cta": [
+      "Niejasny tekst przycisku: {text}",
+      "Napisz, co się stanie po kliknięciu, np. „Zaimportuj pierwszy plik”"
+    ],
+    "icon-card-row": [
+      "Podobne karty „ikona + nagłówek + jedno zdanie”: {n}",
+      "Uwaga o stylu, być może zamierzone: jedna główna rzecz z prawdziwym zrzutem ekranu często trafia lepiej niż rząd jednakowych kart"
+    ],
+    "purple": [
+      "Fiolet / indygo zajmuje {pct}% kolorowej powierzchni",
+      "Uwaga o stylu, być może zamierzone: fioletowo-niebieski to bardzo częsty domyślny kolor generowanych stron; zostaw go, jeśli to kolor marki"
+    ],
+    "all-centered": [
+      "Większość bloków jest wyśrodkowana",
+      "Uwaga o stylu, być może zamierzone: tekst i listy wyrównane do lewej łatwiej się czyta"
+    ],
+    "default-font": [
+      "Główna czcionka to {font}",
+      "Uwaga o stylu: to popularna domyślna czcionka; możesz ją zostawić albo połączyć z czcionką nagłówków pasującą do marki"
+    ],
+    "lorem": [
+      "Został tekst zastępczy Lorem ipsum",
+      "Zastąp go prawdziwą treścią albo usuń blok, dopóki jej nie ma"
+    ],
+    "fake-person": [
+      "Wygląda na zmyśloną opinię lub nazwisko: {text}",
+      "Użyj prawdziwego klienta i sprawdzalnej liczby albo zrezygnuj z opinii"
+    ],
+    "fake-logos": [
+      "„Logotypy klientów” to fikcyjne firmy: {names}",
+      "Pokazuj tylko prawdziwych klientów albo usuń ten wiersz"
+    ],
+    "dead-link": [
+      "Linki lub przyciski, które prowadzą do # i nic nie robią: {n}",
+      "Wpisz prawdziwy adres albo je usuń"
+    ],
+    "stale-year": [
+      "Rok w nocie o prawach autorskich to {y}",
+      "Użyj bieżącego roku (albo generuj go automatycznie)"
+    ],
+    "vague-link": [
+      "Tekst linku „{text}” czytany osobno może nie mówić, dokąd prowadzi",
+      "Sugestia redakcyjna: nazwij cel, np. „Zobacz cennik”, albo upewnij się, że otaczający tekst wyjaśnia, do czego służy link"
+    ],
+    "pct-sum": [
+      "Udziały sumują się do {sum}%",
+      "Sprawdź dane: wykluczające się kategorie muszą dać 100%; jeśli się nakładają, napisz to"
+    ],
+    "negative-rate": [
+      "Ujemny wskaźnik: {v}",
+      "Sprawdź wzór; ujemny wskaźnik zwrotów czy konwersji to zwykle błąd"
+    ],
+    "mixed-dates": [
+      "Kolumna „{col}” miesza formaty dat: {fmts}",
+      "Jeden format na kolumnę, np. 2026-12-01"
+    ],
+    "mixed-currency": [
+      "Kolumna „{col}” miesza waluty: {curs}",
+      "Użyj jednej waluty albo dodaj kolumnę waluty i sumuj każdą osobno"
+    ],
+    "total-mismatch": [
+      "Suma podaje {stated}, a wiersze dają {sum}",
+      "Licz sumę z wierszy zamiast wpisywać ją ręcznie"
+    ],
+    "error-color-only": [
+      "Pole sygnalizuje błąd tylko czerwoną ramką",
+      "Napisz komunikat obok pola i ustaw aria-invalid"
+    ],
+    "symbol-button": [
+      "Tekst przycisku to tylko symbol „{text}”; czytniki ekranu mogą odczytać nazwę symbolu zamiast tego, co robi przycisk",
+      "Nadaj mu dostępną nazwę, która mówi, co robi, np. aria-label=\"Otwórz menu\"; widoczny tekst jest lepszy, jeśli się mieści"
+    ],
+    "placeholder-label": [
+      "Pole ma jako etykietę tylko podpowiedź „{v}”",
+      "Dodaj widoczny <label for> nad polem; podpowiedź zostaw tylko jako przykład"
+    ],
+    "ambiguous-number": [
+      "Duża liczba „{v}” ma znak plus: suma czy zmiana?",
+      "Wyjaśnij: sumy bez znaku; zmiany pisz jako „+2350 względem poprzedniego miesiąca”"
+    ],
+    "no-skip-link": [
+      "Brak linku „przejdź do treści”",
+      "Dodaj go na górze, żeby użytkownicy klawiatury mogli pominąć nawigację; strony instytucji publicznych zwykle go wymagają"
+    ],
+    "tap-comfort": [
+      "Małe i ciasno ułożone pola dotyku na telefonie: {n}; łatwo chybić",
+      "Częste akcje zrób w rozmiarze 44×44px z odstępem co najmniej 8px"
+    ],
+    "color-only": [
+      "Stan jest pokazany tylko kolorową kropką",
+      "Dodaj słowo obok kropki (np. „Wysłano”) dla osób z zaburzeniami widzenia barw i użytkowników czytników ekranu"
+    ],
+    "no-focus-style": [
+      "Usunięto obramowanie fokusu (:focus { outline: none }) bez zamiennika :focus-visible",
+      "Zachowaj obramowanie albo narysuj wyraźny styl :focus-visible"
+    ],
+    "motion": [
+      "Animacje, które ruszają się bez przerwy i nie da się ich wstrzymać: {n}",
+      "Dodaj przycisk pauzy albo zatrzymaj je w ciągu 5 sekund, a do tego zatrzymaj je w @media (prefers-reduced-motion: reduce)"
+    ],
+    "chart-text": [
+      "Wykres nie ma alternatywy tekstowej; użytkownicy czytników ekranu nie dostają danych",
+      "Obok wykresu umieść jednozdaniowy wniosek i dane w tabeli (lub liście). role=\"img\" z aria-label stosuj tylko do wykresu bez interakcji; na interaktywnym ukrywa punkty"
+    ],
+    "img-dimensions": [
+      "Obrazy bez szerokości/wysokości: {n}; strona skacze podczas ładowania",
+      "Ustaw width i height na img (albo aspect-ratio w CSS)"
+    ],
+    "no-viewport": [
+      "Brak metatagu viewport; na telefonie strona kurczy się do malutkiego bloku",
+      "Dodaj <meta name=\"viewport\" content=\"width=device-width,initial-scale=1\"> do <head>"
+    ],
+    "h-overflow": [
+      "Przy szerokości telefonu strona przewija się w bok (treść {w}px, ekran {vw}px)",
+      "Znajdź najszerszy element i daj mu max-width: 100%; w kolumnie grid lub flex daj tej kolumnie min-width: 0; długie adresy łam przez overflow-wrap: anywhere; szerokie tabele i kod umieść w kontenerze z overflow-x: auto"
+    ],
+    "tap-target": [
+      "Pola dotyku na telefonie mniejsze niż 24px i bliżej niż 24px od innego pola: {n}",
+      "Zrób je co najmniej 24×24px albo rozsuń tak, by okrąg 24px na każdym z nich nie dotykał innego pola. 44×44px łatwiej trafić, ale to więcej niż minimum WCAG"
+    ],
+    "too-many-sizes": [
+      "Użyto {n} rozmiarów czcionki ({list}px)",
+      "Ogranicz do skali 5–6 stopni; hierarchię buduj rozmiarem i grubością"
+    ],
+    "many-sizes": [
+      "Użyto {n} rozmiarów czcionki",
+      "Zwykle wystarcza 5–6 stopni"
+    ],
+    "body-too-small": [
+      "Tekst główny ma tylko {px}px",
+      "14–16px na komputerze (minimum 13px w gęstych narzędziach)"
+    ],
+    "body-small": [
+      "Tekst główny ma {px}px",
+      "14px w narzędziach i 16px na stronach i w długich tekstach czyta się łatwiej"
+    ],
+    "tiny-text": [
+      "{pct}% tekstu ma mniej niż 12px",
+      "Minimum 12px i tylko dla informacji pomocniczych, jak godziny i jednostki"
+    ],
+    "small-labels": [
+      "{pct}% tekstu ma drobny rozmiar 12px",
+      "Etykiety i podpowiedzi co najmniej 12px; ważne etykiety w rozmiarze tekstu głównego"
+    ],
+    "long-lines-cjk": [
+      "Wiersze akapitów mają około {n} znaków",
+      "Wiersze po chińsku, japońsku lub koreańsku do 40 znaków (maks. 48): max-width: 40em"
+    ],
+    "long-lines": [
+      "Wiersze akapitów mają około {n} znaków",
+      "Utrzymuj wiersze w zakresie 50–75 znaków: max-width: 65ch"
+    ],
+    "tight-leading": [
+      "Akapity z interlinią poniżej 1,4: {n}",
+      "Dla tekstu głównego line-height: 1.5–1.7 (około line-height: 1.7 dla chińskiego, japońskiego i koreańskiego)"
+    ],
+    "many-text-colors": [
+      "Użyto {n} kolorów tekstu",
+      "Trzy kolory tekstu na tło (główny, drugorzędny, przygaszony) plus jeden akcent"
+    ],
+    "contrast-review": [
+      "Elementy, dla których nie dało się automatycznie zmierzyć kontrastu (tekst na obrazie lub gradiencie albo symbole zamiast tekstu): {n}",
+      "Sprawdź je na oko: tekst potrzebuje co najmniej 4,5:1; symbole takie jak ● czy +, jeśli niosą znaczenie, potrzebują 3:1"
+    ],
+    "click-only": [
+      "Elementy, które wyglądają na klikalne (kursor dłoni), ale są nieosiągalne z klawiatury: {n}",
+      "Jeśli prowadzi w inne miejsce, zrób z niego <a href>; jeśli coś wykonuje, <button>. Jeśli musi zostać div, dodaj tabindex=\"0\", odpowiednią rolę i obsługę Enter (a dla przycisków także spacji)"
+    ],
+    "mouse-only": [
+      "Przycisk działa po kliknięciu myszą, ale nie po naciśnięciu Enter",
+      "Użyj prawdziwego <button>; własne przyciski muszą obsługiwać Enter i spację"
+    ],
+    "key-trap": [
+      "Fokus klawiatury utyka w jednym miejscu",
+      "Sprawdź tu obsługę klawiszy i nie przechwytuj Tab; tylko okno modalne może zatrzymać fokus"
+    ],
+    "label-in-name": [
+      "Przycisk pokazuje „{vis}”, ale czytniki ekranu i sterowanie głosem słyszą „{name}”",
+      "Niech aria-label zawiera widoczny tekst (najlepiej od niego się zaczyna) albo usuń aria-label"
+    ],
+    "struck-price": [
+      "Przekreślone stare ceny, które w czytniku ekranu brzmią jak cena aktualna: {n}",
+      "Dodaj tekst dla czytnika, np. <span class=\"sr-only\">Było</span>, albo aria-label"
+    ],
+    "dialog-role": [
+      "Okienko nie ma roli dialog; czytnik ekranu nie wie, że otworzyło się okno dialogowe",
+      "Jeśli blokuje stronę, użyj <dialog> otwieranego przez showModal(). Jeśli strona pod spodem pozostaje używalna, użyj role=\"dialog\" bez aria-modal (albo atrybutu popover) i nie przenoś do niego fokusu przy ładowaniu strony"
+    ],
+    "dialog-name": [
+      "Okno dialogowe nie ma nazwy",
+      "Wskaż w aria-labelledby nagłówek okna"
+    ],
+    "dialog-focus": [
+      "Po otwarciu okienka fokus zostaje na stronie pod spodem",
+      "Przy otwarciu przenieś fokus do okna (pierwsze pole lub przycisk zamknięcia); <dialog>.showModal() robi to sam"
+    ],
+    "dialog-leak": [
+      "Przy otwartym okienku Tab przenosi fokus na stronę pod spodem",
+      "Zatrzymaj fokus w środku: użyj <dialog>.showModal() albo ustaw tło jako inert"
+    ],
+    "dialog-esc": [
+      "Esc nie zamyka okienka",
+      "Zamykaj je klawiszem Esc (<dialog> robi to sam)"
+    ],
+    "dialog-return": [
+      "Po zamknięciu okienka fokus nie wraca do przycisku, który je otworzył",
+      "Przy zamknięciu oddaj fokus przyciskowi, który otworzył okno"
+    ],
+    "no-expanded": [
+      "„{text}” otwiera menu, ale nigdy nie mówi, czy jest rozwinięte, czy zwinięte",
+      "Dodaj do przycisku aria-expanded: true, gdy otwarte, false, gdy zamknięte"
+    ],
+    "focus-invisible": [
+      "Miejsca zatrzymania fokusu bez widocznego fokusu: {n}",
+      "Narysuj wyraźny styl :focus-visible, np. outline: 2px solid z outline-offset"
+    ],
+    "focus-obscured": [
+      "Miejsca zatrzymania fokusu całkowicie zasłonięte przez przyklejony nagłówek lub baner: {n}",
+      "Dodaj do html scroll-padding równy wysokości przyklejonego nagłówka lub dolnego banera i zostaw tyle samo miejsca na końcu strony, żeby ostatnie elementy dało się przewinąć nad baner"
+    ],
+    "focus-hidden": [
+      "Miejsca zatrzymania fokusu, które są niewidoczne: {n}",
+      "Usuń ukryte elementy z kolejności tabulacji (display:none, inert lub tabindex=\"-1\")"
+    ],
+    "h-overflow-tablet": [
+      "Przy szerokości tabletu (820px) strona przewija się w bok (treść ma {w}px)",
+      "Sprawdź punkty przełamania między 768 a 1024px i daj szerokim elementom max-width: 100%"
+    ]
+  }
 }

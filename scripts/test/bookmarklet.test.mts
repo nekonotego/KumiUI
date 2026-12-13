@@ -38,13 +38,18 @@ const run = async (path: string, locale = "zh-CN", fromUrl = false) => {
   await p.waitForFunction(() => (window as any).__kumiLastReport, null, { timeout: 90000 });
   const r = await p.evaluate(() => (window as any).__kumiLastReport);
   const panel = await p.evaluate(() => !!document.querySelector("kumi-check-ui"));
+  // "Show on page" on the first finding that has a place: a box appears over the element
+  const shows = await p.evaluate(() => (window as any).__kumiShow?.(0) ?? 0);
+  await p.waitForTimeout(900);
+  const boxed = await p.evaluate(() => [...document.documentElement.children].some((e: any) => e.getAttribute("aria-hidden") === "true" && e.style.zIndex === "2147483646"));
   await ctx.close();
-  return { ...r, errs, panel };
+  return { ...r, errs, panel, shows, boxed };
 };
 try {
   const cafe = await run("business/cafe-bad.html", "ja-JP");
   for (const id of ["business:biz-hours-unreadable", "business:biz-address-only-map", "business:biz-phone-not-link", "business:biz-menu-no-price"]) ok(cafe.ids.includes(id), `咖啡店：查出 ${id}`);
   ok(cafe.panel && !cafe.errs.length, "面板出现，页面没有报错");
+  ok(cafe.shows > 0 && cafe.boxed, `“在页面上标出”：${cafe.shows} 条可以标出，点了以后页面上出现框`);
   ok(!cafe.skipped.some((s: string) => /手机|スマホ|phone/i.test(s)), "手机宽度也查了");
   const clinic = await run("business/clinic-bad.html");
   ok(["law:jp-tax-excluded", "law:jp-med-superlative", "law:jp-med-guarantee", "law:jp-med-testimonial"].every((i) => clinic.ids.includes(i)), "诊所：法规问题都查出");

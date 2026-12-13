@@ -331,7 +331,7 @@ h2{font-size:16px;margin:32px 0 12px;font-weight:700}
 ul{padding-inline-start:20px;color:var(--k-t2);font-size:14px;max-width:40em}li{margin:4px 0}
 footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1px solid var(--k-line);color:var(--k-t3);font-size:12px}
 @media (max-width:640px){main{padding:24px 16px 40px}header.k-head{grid-template-columns:minmax(0,1fr)}.k-shot{width:100%;max-height:60vh;overflow:auto}.k-shot img{width:100%;height:auto}}
-@media print{body{background:#fff}.k-shot img{height:auto;max-height:none}a{color:inherit}}
+@page{margin:16mm}@media print{body{background:#fff}.k-shot{max-height:none;overflow:visible}.k-shot img{height:auto;max-height:none}a{color:inherit}.k-f,.k-verdict,figure{break-inside:avoid}h2,h3{break-after:avoid}summary{list-style:none}details::details-content{content-visibility:visible;display:block}}
 </style></head><body><main>
 <header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
 <p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
