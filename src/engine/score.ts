@@ -1,6 +1,8 @@
 /** Page score = 100 − lint penalty − coverage penalty (things the request asked for but the page lacks). */
 import type { Issue } from "./lint";
 import { walk, type Spec } from "./spec";
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 
 export interface Score {
   total: number; // 0-100
@@ -9,19 +11,19 @@ export interface Score {
   missing: string[]; // things the user asked for that the page does not have
 }
 
-/** words in the request → components that should then exist on the page */
+/** words in the request → components that should then exist on the page; the label is shown (and keys MISSING_TO in editor/coach.ts) */
 const ASKED: [RegExp, string[], string][] = [
-  [/(上传|导入|upload|import)/i, ["Upload"], "上传"],
-  [/(价格|定价|套餐|方案|pricing|plan)/i, ["PlanPicker"], "价格/方案选择"],
-  [/(问答|常见问题|faq)/i, ["Accordion"], "常见问题"],
-  [/(看板|管道|pipeline|kanban)/i, ["Kanban"], "看板"],
-  [/(趋势|走势|曲线|trend)/i, ["LineChart"], "趋势图"],
-  [/(明细|表格|列表|table)/i, ["DataTable"], "明细表"],
-  [/(步骤|向导|流程|wizard|step)/i, ["Stepper"], "步骤条"],
-  [/(标签页|tab)/i, ["TabBar"], "标签页"],
-  [/(轮播|封面|cover ?flow|carousel)/i, ["CoverFlow", "Hero"], "封面轮播"],
-  [/(搜索|命令|command|⌘k)/i, ["CommandMenu", "FilterBar"], "搜索/命令面板"],
-  [/(日期范围|时间范围|date range)/i, ["AxDateRange", "FilterBar"], "日期范围"],
+  [/(上传|导入|upload|import)/i, ["Upload"], tr("上传")], // i18n-skip (regex reads the request)
+  [/(价格|定价|套餐|方案|pricing|plan)/i, ["PlanPicker"], tr("价格/方案选择")], // i18n-skip (regex reads the request)
+  [/(问答|常见问题|faq)/i, ["Accordion"], tr("常见问题")], // i18n-skip (regex reads the request)
+  [/(看板|管道|pipeline|kanban)/i, ["Kanban"], tr("看板")], // i18n-skip (regex reads the request)
+  [/(趋势|走势|曲线|trend)/i, ["LineChart"], tr("趋势图")], // i18n-skip (regex reads the request)
+  [/(明细|表格|列表|table)/i, ["DataTable"], tr("明细表")], // i18n-skip (regex reads the request)
+  [/(步骤|向导|流程|wizard|step)/i, ["Stepper"], tr("步骤条")], // i18n-skip (regex reads the request)
+  [/(标签页|tab)/i, ["TabBar"], tr("标签页")], // i18n-skip (regex reads the request)
+  [/(轮播|封面|cover ?flow|carousel)/i, ["CoverFlow", "Hero"], tr("封面轮播")], // i18n-skip (regex reads the request)
+  [/(搜索|命令|command|⌘k)/i, ["CommandMenu", "FilterBar"], tr("搜索/命令面板")], // i18n-skip (regex reads the request)
+  [/(日期范围|时间范围|date range)/i, ["AxDateRange", "FilterBar"], tr("日期范围")], // i18n-skip (regex reads the request)
 ];
 
 export function score(spec: Spec, intent: string, issues: Issue[]): Score {

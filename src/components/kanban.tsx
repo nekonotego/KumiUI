@@ -2,6 +2,10 @@ import { useMemo } from "react";
 import { aggregate, fmt, type Format } from "../lib/data";
 import { txt } from "../lib/data";
 import { Frame, useRows } from "./shared";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
+
+const UNSORTED = tr("未分类");
 
 type Props = { title: string; source: string; stage: string; stages?: string[] | null; cardTitle: string; cardMeta?: string[] | null; value?: string | null; format?: Format | null; currency?: string | null };
 
@@ -9,20 +13,20 @@ export function Kanban({ props }: { props: Props }) {
   const { rows } = useRows(props.source);
   const cols = useMemo(() => {
     // rows without a stage go to their own column at the end instead of a column called "null"
-    const order = props.stages ?? [...new Set(rows.map((r) => txt(r[props.stage], "未分类")))];
+    const order = props.stages ?? [...new Set(rows.map((r) => txt(r[props.stage], UNSORTED)))];
     return order.map((s) => {
-      const items = rows.filter((r) => txt(r[props.stage], "未分类") === s);
+      const items = rows.filter((r) => txt(r[props.stage], UNSORTED) === s);
       return { s, items, total: props.value ? aggregate(items, props.value, "sum") : NaN };
     });
   }, [rows, props]);
 
   return (
-    <Frame title={props.title} meta={`${rows.length} 条`}>
+    <Frame title={props.title} meta={tr("{n} 条", { n: rows.length })}>
       <div className="k-kanban" tabIndex={0} role="region" aria-label={props.title}>
         {cols.map((c, _i) => (
           <div className="k-col" key={`${c.s}-${_i}`}>
             <div className="k-col-head">
-              <b>{c.s}</b>
+              <b>{txt(c.s)}</b>
               <span className="num">
                 {c.items.length}
                 {props.value ? ` · ${fmt(c.total, props.format ?? "currency", props.currency ?? undefined)}` : ""}
@@ -37,7 +41,7 @@ export function Kanban({ props }: { props: Props }) {
                 </div>
               </div>
             ))}
-            {c.items.length > 6 ? <div className="k-frame-meta" style={{ padding: "2px 4px" }}>另有 {c.items.length - 6} 条</div> : null}
+            {c.items.length > 6 ? <div className="k-frame-meta" style={{ padding: "2px 4px" }}>{tr("另有 {n} 条", { n: c.items.length - 6 })}</div> : null}
           </div>
         ))}
       </div>

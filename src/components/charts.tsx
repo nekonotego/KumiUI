@@ -2,6 +2,8 @@ import { useMemo } from "react";
 import { Area, CartesianGrid, ComposedChart, Line, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { aggregate, bucketKey, fmt, fmtAxis, type Format } from "../lib/data";
 import { Empty, Frame, useRows } from "./shared";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 const SERIES = ["var(--series-1)", "var(--series-2)", "var(--series-3)"];
 
@@ -51,7 +53,7 @@ export function LineChart({ props }: { props: Props }) {
         </span>
       ))
     : last
-      ? <span className="num">最新 {fmt(last[props.y[0]], props.format, props.currency ?? undefined)}</span>
+      ? <span className="num">{tr("最新")} {fmt(last[props.y[0]], props.format, props.currency ?? undefined)}</span>
       : null;
 
   return (

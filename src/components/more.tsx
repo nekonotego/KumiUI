@@ -10,6 +10,8 @@ import { Empty, Frame } from "./shared";
 import { txt } from "../lib/data";
 import { Icon } from "./icons";
 import { authHeaders } from "../lib/api";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P };
 
@@ -22,16 +24,16 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
 function problem(f: Field, v: string): string | null {
   const k = f.kind ?? "text";
-  if (f.required && (k === "checkbox" ? v !== "on" : !v.trim())) return k === "checkbox" ? `请勾选「${f.label}」` : k === "select" || k === "radio" ? `请选择${f.label}` : `请填写${f.label}`;
+  if (f.required && (k === "checkbox" ? v !== "on" : !v.trim())) return k === "checkbox" ? tr("请勾选「{label}」", { label: f.label }) : k === "select" || k === "radio" ? tr("请选择{label}", { label: f.label }) : tr("请填写{label}", { label: f.label });
   if (!v.trim()) return null;
-  if (k === "email" && !EMAIL.test(v.trim())) return "邮箱格式不对，例如 name@example.com";
+  if (k === "email" && !EMAIL.test(v.trim())) return tr("邮箱格式不对，例如 name@example.com");
   if (k === "number") {
     const n = Number(v);
-    if (!Number.isFinite(n)) return `${f.label}要填数字`;
-    if (f.min != null && n < f.min) return `${f.label}不能小于 ${f.min}`;
-    if (f.max != null && n > f.max) return `${f.label}不能大于 ${f.max}`;
+    if (!Number.isFinite(n)) return tr("{label}要填数字", { label: f.label });
+    if (f.min != null && n < f.min) return tr("{label}不能小于 {min}", { label: f.label, min: f.min });
+    if (f.max != null && n > f.max) return tr("{label}不能大于 {max}", { label: f.label, max: f.max });
   }
-  if (k === "tel" && !/^[+\d][\d\s-]{5,}$/.test(v.trim())) return "电话号码只能有数字、空格、加号和短横线";
+  if (k === "tel" && !/^[+\d][\d\s-]{5,}$/.test(v.trim())) return tr("电话号码只能有数字、空格、加号和短横线");
   return null;
 }
 
@@ -65,7 +67,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
     try {
       const values = Object.fromEntries(props.fields.map((f, i) => [f.name || f.label, valueOf(fd, f, i)]));
       const r = await fetch(`./api/forms/${props.action}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(values) });
-      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as any).error ?? `服务器返回 ${r.status}`);
+      if (!r.ok) throw new Error(((await r.json().catch(() => ({}))) as any).error ?? tr("服务器返回 {status}", { status: r.status }));
       setState("done");
     } catch (x) {
       setFailMsg((x as Error).message); setState("fail");
@@ -77,14 +79,14 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
       {props.description ? <p className="k-form-desc">{props.description}</p> : null}
       {state === "done" ? (
         <div className="k-form-done" role="status">
-          <b>{props.success ?? "已经收到"}</b>
-          <button className="k-btn" onClick={() => { setState("idle"); setErrors({}); form.current?.reset(); }}>再填一份</button>
+          <b>{props.success ?? tr("已经收到")}</b>
+          <button className="k-btn" onClick={() => { setState("idle"); setErrors({}); form.current?.reset(); }}>{tr("再填一份")}</button>
         </div>
       ) : (
         <form ref={form} className="k-form" noValidate onSubmit={onSubmit}>
           {list.length ? (
             <div ref={summary} className="k-form-sum" role="alert" tabIndex={-1}>
-              <b>有 {list.length} 处要改：</b>
+              <b>{tr("有 {n} 处要改：", { n: list.length })}</b>
               <ul>{list.map(([k, m]) => <li key={k}><a href={`#${uid}-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${uid}-${k}`)?.focus(); }}>{m}</a></li>)}</ul>
             </div>
           ) : null}
@@ -93,7 +95,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
             const desc = [hint, errId].filter(Boolean).join(" ") || undefined;
             const common = { id, name: k, "aria-invalid": err ? true : undefined, "aria-describedby": desc, "aria-required": f.required || undefined } as const;
             const kind = f.kind ?? "text";
-            const label = <>{f.label}{f.required ? <span className="k-form-req"> （必填）</span> : null}</>;
+            const label = <>{f.label}{f.required ? <span className="k-form-req"> {tr("（必填）")}</span> : null}</>;
             if (kind === "radio" || kind === "checkbox" && (f.options?.length ?? 0) > 1) {
               return (
                 <fieldset key={k} className="k-form-f" aria-invalid={err ? true : undefined} aria-describedby={desc}>
@@ -119,7 +121,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
               <div key={k} className="k-form-f">
                 <label htmlFor={id}>{label}</label>
                 {kind === "textarea" ? <textarea rows={4} placeholder={f.placeholder ?? undefined} {...common} />
-                  : kind === "select" ? <select defaultValue="" {...common}><option value="" disabled>请选择</option>{(f.options ?? []).map((o, _i) => <option key={`${o}-${_i}`}>{o}</option>)}</select>
+                  : kind === "select" ? <select defaultValue="" {...common}><option value="" disabled>{tr("请选择")}</option>{(f.options ?? []).map((o, _i) => <option key={`${o}-${_i}`}>{o}</option>)}</select>
                   : <input type={kind} inputMode={kind === "number" ? "decimal" : undefined} min={f.min ?? undefined} max={f.max ?? undefined} placeholder={f.placeholder ?? undefined}
                       autoComplete={kind === "email" ? "email" : kind === "tel" ? "tel" : undefined} {...common} />}
                 {hint ? <small id={hint}>{f.hint}</small> : null}
@@ -127,9 +129,9 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
               </div>
             );
           })}
-          {state === "fail" ? <p className="k-form-err" role="alert">没有提交成功：{failMsg}。填的内容还在，可以再试一次。</p> : null}
+          {state === "fail" ? <p className="k-form-err" role="alert">{tr("没有提交成功：{msg}。填的内容还在，可以再试一次。", { msg: failMsg })}</p> : null}
           <div className="k-form-foot">
-            <button className="k-btn primary" disabled={state === "busy"}>{state === "busy" ? "正在提交…" : props.submit ?? "提交"}</button>
+            <button className="k-btn primary" disabled={state === "busy"}>{state === "busy" ? tr("正在提交…") : props.submit ?? tr("提交")}</button>
           </div>
         </form>
       )}
@@ -141,7 +143,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
 export function Breadcrumb({ props }: Ctx<{ items: string[] }>) {
   const items = props.items.filter(Boolean);
   return (
-    <nav className="k-crumb" aria-label="当前位置">
+    <nav className="k-crumb" aria-label={tr("当前位置")}>
       <ol>
         {items.map((it, i) => (
           <li key={`${it}-${i}`}>{i === items.length - 1 ? <span aria-current="page">{it}</span> : <span>{it}</span>}</li>
@@ -154,8 +156,8 @@ export function Breadcrumb({ props }: Ctx<{ items: string[] }>) {
 /* ─────────────── CompareTable ─────────────── */
 export function CompareTable({ props }: Ctx<{ title: string; options: { name: string; note?: string | null }[]; rows: { feature: string; values: (string | boolean | null)[] }[]; highlight?: number | null }>) {
   const id = useId();
-  const cell = (v: string | boolean | null | undefined) => (v === true ? <><span aria-hidden>✓</span><span className="k-sr">有</span></> : v === false || v == null ? <><span aria-hidden>—</span><span className="k-sr">没有</span></> : v);
-  if (!(props.options ?? []).length || !(props.rows ?? []).length) return <Frame title={props.title}><Empty text="还没有可以对比的方案" next={null} /></Frame>;
+  const cell = (v: string | boolean | null | undefined) => (v === true ? <><span aria-hidden>✓</span><span className="k-sr">{tr("有")}</span></> : v === false || v == null ? <><span aria-hidden>—</span><span className="k-sr">{tr("没有")}</span></> : v);
+  if (!(props.options ?? []).length || !(props.rows ?? []).length) return <Frame title={props.title}><Empty text={tr("还没有可以对比的方案")} next={null} /></Frame>;
   return (
     <Frame title={props.title}>
       <div className="k-cmpt-wrap" tabIndex={0} role="region" aria-labelledby={`${id}-cap`}>
@@ -199,7 +201,7 @@ export function Select({ props, bindings, emit }: { props: { label: string; name
     <div className="k-form-f">
       <label htmlFor={id}>{props.label}</label>
       <select id={id} name={props.name ?? undefined} value={value} onChange={(e) => { (bindings?.value ? setBound : setLocal)(e.target.value); emit?.("change"); }}>
-        <option value="" disabled>{props.placeholder ?? "请选择"}</option>
+        <option value="" disabled>{props.placeholder ?? tr("请选择")}</option>
         {(props.options ?? []).map((o, i) => <option key={`${i}-${o}`} value={String(o)}>{String(o)}</option>)}
       </select>
     </div>
@@ -299,69 +301,69 @@ export function BookingSlots({ props }: Ctx<{ title: string; days: Day[]; durati
   const [done, setDone] = useState<string | null>(null);
   const day = days[di];
   const free = (d: Day) => (d.slots ?? []).filter((s) => !(d.taken ?? []).includes(s)).length;
-  if (!days.length) return <Frame title={props.title}><Empty text="暂时没有开放预约的日期" next="之后再来看看，或直接联系店里" /></Frame>;
+  if (!days.length) return <Frame title={props.title}><Empty text={tr("暂时没有开放预约的日期")} next={tr("之后再来看看，或直接联系店里")} /></Frame>;
   if (done) return (
     <Frame title={props.title}>
       <div className="k-form-done" role="status">
-        <b>已预约：{done}</b>
+        <b>{tr("已预约：{when}", { when: done })}</b>
         {props.note ? <p className="k-form-desc">{props.note}</p> : null}
-        <button className="k-btn" onClick={() => { setDone(null); setSlot(null); }}>改时间</button>
+        <button className="k-btn" onClick={() => { setDone(null); setSlot(null); }}>{tr("改时间")}</button>
       </div>
     </Frame>
   );
   return (
-    <Frame title={props.title} meta={props.duration ? `每次 ${props.duration} 分钟` : undefined}>
+    <Frame title={props.title} meta={props.duration ? tr("每次 {n} 分钟", { n: props.duration }) : undefined}>
       <fieldset className="k-book-days">
-        <legend className="k-sr">日期</legend>
+        <legend className="k-sr">{tr("日期")}</legend>
         {days.map((d, i) => {
           const n = free(d);
           return (
             <label key={`${d.label}-${i}`} className="k-book-day" data-off={n === 0 || undefined}>
               <input type="radio" name={`${uid}-day`} checked={i === di} disabled={n === 0} onChange={() => { setDi(i); setSlot(null); }} />
               <b>{d.label}</b>{d.date ? <span>{d.date}</span> : null}
-              <small>{n === 0 ? "已约满" : `空 ${n} 个`}</small>
+              <small>{n === 0 ? tr("已约满") : tr("空 {n} 个", { n })}</small>
             </label>
           );
         })}
       </fieldset>
       <fieldset className="k-book-slots">
-        <legend>{day.label}{day.date ? ` ${day.date}` : ""} 可约时间</legend>
+        <legend>{tr("{day} 可约时间", { day: `${day.label}${day.date ? ` ${day.date}` : ""}` })}</legend>
         {(day.slots ?? []).length ? (day.slots ?? []).map((s, i) => {
           const taken = (day.taken ?? []).includes(s);
           return (
             <label key={`${s}-${i}`} className="k-book-slot" data-off={taken || undefined}>
               <input type="radio" name={`${uid}-slot`} value={s} checked={slot === s} disabled={taken} onChange={() => setSlot(s)} />
-              <span>{s}</span>{taken ? <span className="k-sr">（已约）</span> : null}
+              <span>{s}</span>{taken ? <span className="k-sr">{tr("（已约）")}</span> : null}
             </label>
           );
-        }) : <p className="k-form-desc">这一天没有开放时间。</p>}
+        }) : <p className="k-form-desc">{tr("这一天没有开放时间。")}</p>}
       </fieldset>
       {props.contact ? (
         <div className="k-book-who">
           <div className="k-form-f">
-            <label htmlFor={`${uid}-name`}>姓名<span className="k-form-req"> （必填）</span></label>
+            <label htmlFor={`${uid}-name`}>{tr("姓名")}<span className="k-form-req"> {tr("（必填）")}</span></label>
             <input ref={nameRef} id={`${uid}-name`} autoComplete="name" value={who.name} aria-invalid={errs.name ? true : undefined} aria-describedby={errs.name ? `${uid}-name-e` : undefined} onChange={(e) => setWho({ ...who, name: e.target.value })} />
             {errs.name ? <small id={`${uid}-name-e`} className="k-form-err">{errs.name}</small> : null}
           </div>
           <div className="k-form-f">
-            <label htmlFor={`${uid}-tel`}>电话<span className="k-form-req"> （必填）</span></label>
+            <label htmlFor={`${uid}-tel`}>{tr("电话")}<span className="k-form-req"> {tr("（必填）")}</span></label>
             <input ref={telRef} id={`${uid}-tel`} type="tel" autoComplete="tel" inputMode="tel" value={who.tel} aria-invalid={errs.tel ? true : undefined} aria-describedby={errs.tel ? `${uid}-tel-e` : `${uid}-tel-h`} onChange={(e) => setWho({ ...who, tel: e.target.value })} />
-            {errs.tel ? <small id={`${uid}-tel-e`} className="k-form-err">{errs.tel}</small> : <small id={`${uid}-tel-h`}>只用来确认和改约</small>}
+            {errs.tel ? <small id={`${uid}-tel-e`} className="k-form-err">{errs.tel}</small> : <small id={`${uid}-tel-h`}>{tr("只用来确认和改约")}</small>}
           </div>
         </div>
       ) : null}
       <div className="k-book-foot">
-        <span className="num" aria-live="polite">{slot ? `已选：${day.label}${day.date ? ` ${day.date}` : ""} ${slot}` : "还没选时间"}</span>
+        <span className="num" aria-live="polite">{slot ? tr("已选：{when}", { when: `${day.label}${day.date ? ` ${day.date}` : ""} ${slot}` }) : tr("还没选时间")}</span>
         <button className="k-btn primary" disabled={!slot} onClick={() => {
           if (!slot) return;
           if (props.contact) {
-            const e = { name: problem({ label: "姓名", required: true }, who.name) ?? undefined, tel: problem({ label: "电话", kind: "tel", required: true }, who.tel) ?? undefined };
+            const e = { name: problem({ label: tr("姓名"), required: true }, who.name) ?? undefined, tel: problem({ label: tr("电话"), kind: "tel", required: true }, who.tel) ?? undefined };
             setErrs(e);
             if (e.name) return nameRef.current?.focus();
             if (e.tel) return telRef.current?.focus();
           }
           setDone(`${day.label}${day.date ? ` ${day.date}` : ""} ${slot}${props.contact ? ` · ${who.name}` : ""}`);
-        }}>{props.confirm ?? "确认预约"}</button>
+        }}>{props.confirm ?? tr("确认预约")}</button>
       </div>
     </Frame>
   );
@@ -382,8 +384,8 @@ export function RecordHeader({ props }: Ctx<{ title: string; id?: string | null;
         {props.id ? (
           <span className="k-rec-id">
             <span className="num">{props.id}</span>
-            <button className="k-btn" onClick={copy} aria-label={`复制编号 ${props.id}`}>{copied ? "已复制" : "复制"}</button>
-            <span className="k-sr" aria-live="polite">{copied ? "编号已复制" : ""}</span>
+            <button className="k-btn" onClick={copy} aria-label={tr("复制编号 {id}", { id: props.id })}>{copied ? tr("已复制") : tr("复制")}</button>
+            <span className="k-sr" aria-live="polite">{copied ? tr("编号已复制") : ""}</span>
           </span>
         ) : null}
       </div>
@@ -398,19 +400,19 @@ export function RecordHeader({ props }: Ctx<{ title: string; id?: string | null;
 
 /* ─────────────── FileList ─────────────── */
 type FileItem = { name: string; size?: number | null; updated?: string | null; owner?: string | null };
-const KIND: [RegExp, string, string][] = [[/\.(png|jpe?g|gif|webp|svg|heic)$/i, "image", "图片"], [/\.(pdf|docx?|txt|md|pages)$/i, "document", "文档"], [/\.(xlsx?|csv|numbers)$/i, "grid", "表格"], [/\.(zip|rar|7z|tar|gz)$/i, "package", "压缩包"]];
-const kindOf = (n: string) => KIND.find(([re]) => re.test(n)) ?? [null, "file", "文件"];
+const KIND: [RegExp, string, string][] = [[/\.(png|jpe?g|gif|webp|svg|heic)$/i, "image", tr("图片")], [/\.(pdf|docx?|txt|md|pages)$/i, "document", tr("文档")], [/\.(xlsx?|csv|numbers)$/i, "grid", tr("表格")], [/\.(zip|rar|7z|tar|gz)$/i, "package", tr("压缩包")]];
+const kindOf = (n: string) => KIND.find(([re]) => re.test(n)) ?? [null, "file", tr("文件")];
 const bytes = (n?: number | null) => (n == null || !Number.isFinite(n) ? "—" : n < 1024 ? `${n} B` : n < 1048576 ? `${(n / 1024).toFixed(0)} KB` : n < 1073741824 ? `${(n / 1048576).toFixed(1)} MB` : `${(n / 1073741824).toFixed(2)} GB`);
 export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
   const [by, setBy] = useState<"name" | "updated">("updated");
   const files = useMemo(() => [...(props.files ?? [])].filter((f) => f && f.name).sort((a, b) => by === "name" ? a.name.localeCompare(b.name, "zh") : String(b.updated ?? "").localeCompare(String(a.updated ?? ""))), [props.files, by]);
   return (
-    <Frame title={props.title} meta={`${files.length} 个文件`}>
+    <Frame title={props.title} meta={tr("{n} 个文件", { n: files.length })}>
       {files.length ? (
         <>
-          <div className="k-files-sort" role="group" aria-label="排序">
-            <button className="k-btn" aria-pressed={by === "updated"} onClick={() => setBy("updated")}>最近更新</button>
-            <button className="k-btn" aria-pressed={by === "name"} onClick={() => setBy("name")}>按名称</button>
+          <div className="k-files-sort" role="group" aria-label={tr("排序")}>
+            <button className="k-btn" aria-pressed={by === "updated"} onClick={() => setBy("updated")}>{tr("最近更新")}</button>
+            <button className="k-btn" aria-pressed={by === "name"} onClick={() => setBy("name")}>{tr("按名称")}</button>
           </div>
           <ul className="k-files">
             {files.map((f, i) => {
@@ -426,7 +428,7 @@ export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
             })}
           </ul>
         </>
-      ) : <Empty text="还没有文件" next={null} />}
+      ) : <Empty text={tr("还没有文件")} next={null} />}
     </Frame>
   );
 }
@@ -444,11 +446,11 @@ export function PeopleList({ props }: Ctx<{ title: string; people: { name: strin
               <span className="k-people-av" aria-hidden>{initial(p.name)}</span>
               <span className="k-people-main"><b>{p.name}</b>{p.role ? <span>{p.role}</span> : null}</span>
               {p.note ? <span className="k-people-note">{p.note}</span> : null}
-              {p.available != null ? <span className="k-people-st" data-on={p.available || undefined}>{p.available ? "今天可约" : "今天休息"}</span> : null}
+              {p.available != null ? <span className="k-people-st" data-on={p.available || undefined}>{p.available ? tr("今天可约") : tr("今天休息")}</span> : null}
             </li>
           ))}
         </ul>
-      ) : <Empty text="还没有成员" next={null} />}
+      ) : <Empty text={tr("还没有成员")} next={null} />}
     </Frame>
   );
 }

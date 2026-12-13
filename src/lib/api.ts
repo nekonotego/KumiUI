@@ -2,6 +2,8 @@
  * Calls to the backend (server/ or the Vite dev middleware). With no backend at all
  * (static build, published demo) the call runs in the browser against the mock model.
  */
+import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
+const tr = trIn("data");
 let noServer = false;
 export const isDemo = () => noServer;
 
@@ -10,10 +12,12 @@ const TOKEN_KEY = "kumi.accessToken";
 const readToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) ?? ""; } catch { return ""; } };
 export function authHeaders(): Record<string, string> {
   const t = readToken();
-  return t ? { "content-type": "application/json", "x-kumi-token": t } : { "content-type": "application/json" };
+  // the server answers in the page's language (it also covers a ?lang= that differs from the browser's)
+  const base = { "content-type": "application/json", "accept-language": UI_CODE[UI_LANG] };
+  return t ? { ...base, "x-kumi-token": t } : base;
 }
 export function askToken(): boolean {
-  const t = typeof window !== "undefined" ? window.prompt("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：") : null;
+  const t = typeof window !== "undefined" ? window.prompt(tr("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：")) : null;
   if (!t) return false;
   try { sessionStorage.setItem(TOKEN_KEY, t.trim()); } catch { return false; }
   return true;

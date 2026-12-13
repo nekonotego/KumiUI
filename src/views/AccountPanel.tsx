@@ -3,6 +3,8 @@
  * view when the server has accounts on (/api/status → accounts). Talks to Better Auth at /api/auth/*.
  */
 import { useCallback, useEffect, useId, useState } from "react";
+import { trIn } from "../i18n/ui";
+const tr = trIn("views");
 
 type Me = { user: { email: string; name: string }; plan?: string; checkout?: string | null; usedToday: number; daily: number; keys: { id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[] };
 
@@ -41,45 +43,45 @@ export function SignIn({ github, mail, onDone }: { github: boolean; mail?: boole
       if (mode === "forgot") {
         await post("/api/auth/request-password-reset", { email, redirectTo: "/?view=reset" });
         // same answer whether or not the address has an account
-        setNote("如果这个邮箱注册过，一分钟内会收到重设密码的邮件。链接一小时内有效。");
+        setNote(tr("如果这个邮箱注册过，一分钟内会收到重设密码的邮件。链接一小时内有效。"));
         return;
       }
       if (mode === "reset") {
         const r = await post("/api/auth/reset-password", { newPassword: password, token: resetToken() });
-        if (!r.ok) return setErr("链接已经失效，请重新申请");
+        if (!r.ok) return setErr(tr("链接已经失效，请重新申请"));
         history.replaceState(null, "", "/?view=gate");
-        setPassword(""); go("in"); setNote("密码已经改好，用新密码登录。");
+        setPassword(""); go("in"); setNote(tr("密码已经改好，用新密码登录。"));
         return;
       }
       const r = await post(mode === "in" ? "/api/auth/sign-in/email" : "/api/auth/sign-up/email", mode === "in" ? { email, password } : { email, password, name: email.split("@")[0], callbackURL: "/?view=gate" });
-      if (r.ok && mode === "up" && mail) { setPassword(""); go("in"); setNote(`确认邮件已经发到 ${email}，点邮件里的链接就能开始用。`); return; }
+      if (r.ok && mode === "up" && mail) { setPassword(""); go("in"); setNote(tr("确认邮件已经发到 {email}，点邮件里的链接就能开始用。", { email })); return; }
       if (r.ok) return onDone();
       const j = await r.json().catch(() => ({}));
-      setErr(r.status === 429 ? "尝试次数太多，过一分钟再试"
-        : r.status === 403 ? "这个邮箱还没确认，请先点确认邮件里的链接"
-        : mode === "up" && /short|length/i.test(j.message ?? "") ? "密码至少 10 个字符"
-        : mode === "up" ? "注册没成功：这个邮箱可能已经注册过" : "邮箱或密码不对");
+      setErr(r.status === 429 ? tr("尝试次数太多，过一分钟再试")
+        : r.status === 403 ? tr("这个邮箱还没确认，请先点确认邮件里的链接")
+        : mode === "up" && /short|length/i.test(j.message ?? "") ? tr("密码至少 10 个字符")
+        : mode === "up" ? tr("注册没成功：这个邮箱可能已经注册过") : tr("邮箱或密码不对"));
     } finally { setBusy(false); }
   };
   const gh = async () => {
     const r = await post("/api/auth/sign-in/social", { provider: "github", callbackURL: "/?view=gate" });
     const j = await r.json().catch(() => ({}));
-    if (j.url) location.href = j.url; else setErr("现在用不了 GitHub 登录");
+    if (j.url) location.href = j.url; else setErr(tr("现在用不了 GitHub 登录"));
   };
-  const title = { in: "登录后检查", up: "注册账号", forgot: "找回密码", reset: "设置新密码" }[mode];
+  const title = { in: tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
   return (
     <form className="gt-form gt-acct" onSubmit={submit} aria-labelledby={ids.title}>
       <h2 id={ids.title}>{title}</h2>
-      {mode === "in" || mode === "up" ? <p className="gt-muted">免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。</p> : null}
-      {mode !== "reset" ? <div className="gt-row"><label htmlFor={ids.email}>邮箱</label><input id={ids.email} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div> : null}
-      {mode !== "forgot" ? <div className="gt-row"><label htmlFor={ids.pw}>{mode === "reset" ? "新密码（至少 10 个字符）" : mode === "up" ? "密码（至少 10 个字符）" : "密码"}</label><input id={ids.pw} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={mode === "in" ? undefined : 10} required value={password} onChange={(e) => setPassword(e.target.value)} /></div> : null}
+      {mode === "in" || mode === "up" ? <p className="gt-muted">{tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
+      {mode !== "reset" ? <div className="gt-row"><label htmlFor={ids.email}>{tr("邮箱")}</label><input id={ids.email} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div> : null}
+      {mode !== "forgot" ? <div className="gt-row"><label htmlFor={ids.pw}>{mode === "reset" ? tr("新密码（至少 10 个字符）") : mode === "up" ? tr("密码（至少 10 个字符）") : tr("密码")}</label><input id={ids.pw} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={mode === "in" ? undefined : 10} required value={password} onChange={(e) => setPassword(e.target.value)} /></div> : null}
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
       {note ? <p className="gt-note" role="status">{note}</p> : null}
       <div className="gt-actions">
-        <button className="k-btn primary" type="submit" disabled={busy}>{{ in: "登录", up: "注册", forgot: "发送重设邮件", reset: "保存新密码" }[mode]}</button>
-        {github && (mode === "in" || mode === "up") ? <button className="k-btn" type="button" onClick={gh}>用 GitHub 登录</button> : null}
-        {mode === "in" ? <button className="k-btn" type="button" onClick={() => go("up")}>还没有账号？注册</button> : <button className="k-btn" type="button" onClick={() => go("in")}>返回登录</button>}
-        {mode === "in" && mail ? <button className="k-btn" type="button" onClick={() => go("forgot")}>忘记密码</button> : null}
+        <button className="k-btn primary" type="submit" disabled={busy}>{{ in: tr("登录"), up: tr("注册"), forgot: tr("发送重设邮件"), reset: tr("保存新密码") }[mode]}</button>
+        {github && (mode === "in" || mode === "up") ? <button className="k-btn" type="button" onClick={gh}>{tr("用 GitHub 登录")}</button> : null}
+        {mode === "in" ? <button className="k-btn" type="button" onClick={() => go("up")}>{tr("还没有账号？注册")}</button> : <button className="k-btn" type="button" onClick={() => go("in")}>{tr("返回登录")}</button>}
+        {mode === "in" && mail ? <button className="k-btn" type="button" onClick={() => go("forgot")}>{tr("忘记密码")}</button> : null}
       </div>
     </form>
   );
@@ -96,7 +98,7 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
     setErr("");
     const r = await post("/api/me/keys", { name });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return setErr(j.error ?? "没能创建");
+    if (!r.ok) return setErr(j.error ?? tr("没能创建"));
     setFresh(j.key); setName(""); onChange();
   };
   const remove = async (id: string) => { await fetch(`/api/me/keys/${id}`, { method: "DELETE", credentials: "same-origin" }); onChange(); };
@@ -104,34 +106,34 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   const mcp = `${location.origin}/api/v1/mcp`;
   return (
     <div className="gt-acctbar">
-      <p className="gt-muted" role="status">{me.user.email} · {me.plan === "pro" ? "Pro" : "免费"} · 今天还能检查 {left} 次（每天 {me.daily} 次）</p>
+      <p className="gt-muted" role="status">{me.user.email} · {me.plan === "pro" ? "Pro" : tr("免费")} · {tr("今天还能检查 {left} 次（每天 {daily} 次）", { left, daily: me.daily })}</p>
       <div className="gt-actions">
-        {me.checkout ? <a className="k-btn primary" href={me.checkout} target="_blank" rel="noopener noreferrer">升级到 Pro</a> : null}
-        <button className="k-btn" aria-expanded={open} aria-controls={ids.keys} onClick={() => setOpen(!open)}>API key 和接入</button>
-        <button className="k-btn" onClick={signOut}>退出登录</button>
+        {me.checkout ? <a className="k-btn primary" href={me.checkout} target="_blank" rel="noopener noreferrer">{tr("升级到 Pro")}</a> : null}
+        <button className="k-btn" aria-expanded={open} aria-controls={ids.keys} onClick={() => setOpen(!open)}>{tr("API key 和接入")}</button>
+        <button className="k-btn" onClick={signOut}>{tr("退出登录")}</button>
       </div>
       <div id={ids.keys} hidden={!open} className="gt-keys">
-        <p className="gt-muted">在支持 MCP 的工具里添加自定义 MCP 服务器：地址填 <code>{mcp}</code>，认证方式选 Bearer token，填下面创建的 key。CI 和部署检查用 <code>POST /api/v1/check-page</code>，同一个 key。和网页共用每天的次数。</p>
+        <p className="gt-muted">{tr("在支持 MCP 的工具里添加自定义 MCP 服务器：地址填")}{" "}<code>{mcp}</code>{tr("，认证方式选 Bearer token，填下面创建的 key。CI 和部署检查用")}{" "}<code>POST /api/v1/check-page</code>{tr("，同一个 key。和网页共用每天的次数。")}</p>
         {fresh ? (
           <div className="gt-fresh" role="alert">
-            <p>新的 key 只显示这一次，现在复制保存：</p>
+            <p>{tr("新的 key 只显示这一次，现在复制保存：")}</p>
             <code>{fresh}</code>
             <div className="gt-actions">
-              <button className="k-btn primary" onClick={() => navigator.clipboard?.writeText(fresh)}>复制</button>
-              <button className="k-btn" onClick={() => setFresh(null)}>已经保存了</button>
+              <button className="k-btn primary" onClick={() => navigator.clipboard?.writeText(fresh)}>{tr("复制")}</button>
+              <button className="k-btn" onClick={() => setFresh(null)}>{tr("已经保存了")}</button>
             </div>
           </div>
         ) : null}
         {me.keys.length ? (
           <ul>{me.keys.map((k) => (
-            <li key={k.id}><code>{k.prefix}…</code> {k.name || "未命名"} <span className="gt-muted">· {k.last_used_at ? `最后使用 ${k.last_used_at.slice(0, 10)}` : "还没用过"}</span>{" "}
-              <button className="k-btn" aria-label={`删除 key ${k.prefix}`} onClick={() => remove(k.id)}>删除</button></li>
+            <li key={k.id}><code>{k.prefix}…</code> {k.name || tr("未命名")} <span className="gt-muted">· {k.last_used_at ? tr("最后使用 {date}", { date: k.last_used_at.slice(0, 10) }) : tr("还没用过")}</span>{" "}
+              <button className="k-btn" aria-label={tr("删除 key {prefix}", { prefix: k.prefix })} onClick={() => remove(k.id)}>{tr("删除")}</button></li>
           ))}</ul>
-        ) : <p className="gt-muted">还没有 key。</p>}
+        ) : <p className="gt-muted">{tr("还没有 key。")}</p>}
         <div className="gt-row gt-inline">
-          <label htmlFor={ids.name}>新 key 的名字</label>
-          <input id={ids.name} value={name} maxLength={40} placeholder="例如：Lovable" onChange={(e) => setName(e.target.value)} />
-          <button className="k-btn" onClick={create}>创建</button>
+          <label htmlFor={ids.name}>{tr("新 key 的名字")}</label>
+          <input id={ids.name} value={name} maxLength={40} placeholder={tr("例如：Lovable")} onChange={(e) => setName(e.target.value)} />
+          <button className="k-btn" onClick={create}>{tr("创建")}</button>
         </div>
         {err ? <p className="gt-err" role="alert">{err}</p> : null}
       </div>

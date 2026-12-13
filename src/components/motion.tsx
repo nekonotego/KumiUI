@@ -13,6 +13,8 @@ import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Frame } from "./shared";
 import { Art } from "./motion2";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P; children?: ReactNode; emit?: (e: string) => void };
 /** critically-damped-ish spring: settles without overshoot */
@@ -87,7 +89,7 @@ export function Upload({ props, emit }: Ctx<{ title: string; label?: string | nu
       size: f.size,
       progress: 0,
       status: f.size > max ? "error" : "uploading",
-      error: f.size > max ? `超过 ${props.maxSizeMB ?? 20} MB` : undefined,
+      error: f.size > max ? tr("超过 {n} MB", { n: props.maxSizeMB ?? 20 }) : undefined,
     }));
     setFiles((cur) => (props.multiple === false ? picked : [...cur, ...picked]));
     emit?.("upload");
@@ -123,10 +125,10 @@ export function Upload({ props, emit }: Ctx<{ title: string; label?: string | nu
           <Icon name="cloud-upload" size={22} />
         </motion.span>
         <div>
-          <div>{over ? "松开即可添加" : props.label ?? "把文件拖到这里"}</div>
+          <div>{over ? tr("松开即可添加") : props.label ?? tr("把文件拖到这里")}</div>
           <div className="k-drop-sub">
-            或 <button className="k-linkbtn" onClick={() => input.current?.click()}>从电脑选择</button>
-            {props.accept ? ` · ${props.accept}` : ""} · 单个不超过 {props.maxSizeMB ?? 20} MB
+            {tr("或")} <button className="k-linkbtn" onClick={() => input.current?.click()}>{tr("从电脑选择")}</button>
+            {props.accept ? ` · ${props.accept}` : ""} · {tr("单个不超过 {n} MB", { n: props.maxSizeMB ?? 20 })}
           </div>
         </div>
         <input ref={input} type="file" hidden accept={props.accept ?? undefined} multiple={props.multiple !== false} onChange={(e) => add(e.target.files)} />
@@ -149,7 +151,7 @@ export function Upload({ props, emit }: Ctx<{ title: string; label?: string | nu
                   </div>
                 ) : null}
               </div>
-              <button className="k-iconbtn" aria-label={`移除 ${f.name}`} onClick={() => setFiles((c) => c.filter((x) => x.id !== f.id))}>
+              <button className="k-iconbtn" aria-label={tr("移除 {name}", { name: f.name })} onClick={() => setFiles((c) => c.filter((x) => x.id !== f.id))}>
                 <Icon name="close" size={14} />
               </button>
             </motion.li>
@@ -196,7 +198,7 @@ export function CoverFlow({ props }: Ctx<{ title?: string | null; items: Cover[]
   const go = (d: number) => setI((x) => Math.max(0, Math.min(props.items.length - 1, x + d)));
   const cur = props.items[i];
   return (
-    <section className="k-coverflow" aria-roledescription="carousel" aria-label={props.title ?? "封面"} tabIndex={0} onKeyDown={(e) => (e.key === "ArrowRight" ? go(1) : e.key === "ArrowLeft" ? go(-1) : null)}>
+    <section className="k-coverflow" aria-roledescription="carousel" aria-label={props.title ?? tr("封面")} tabIndex={0} onKeyDown={(e) => (e.key === "ArrowRight" ? go(1) : e.key === "ArrowLeft" ? go(-1) : null)}>
       {props.title ? <h2 className="k-frame-title" style={{ padding: "0 0 8px" }}>{props.title}</h2> : null}
       <motion.div
         className="k-cf-stage"
@@ -234,7 +236,7 @@ export function CoverFlow({ props }: Ctx<{ title?: string | null; items: Cover[]
         })}
       </motion.div>
       <div className="k-cf-caption">
-        <button className="k-iconbtn" aria-label="上一个" onClick={() => go(-1)} disabled={i === 0}>
+        <button className="k-iconbtn" aria-label={tr("上一个")} onClick={() => go(-1)} disabled={i === 0}>
           <Icon name="prev" />
         </button>
         <AnimatePresence mode="wait" initial={false}>
@@ -244,7 +246,7 @@ export function CoverFlow({ props }: Ctx<{ title?: string | null; items: Cover[]
             {cur?.meta ? <span className="num k-cf-meta">{cur.meta}</span> : null}
           </motion.div>
         </AnimatePresence>
-        <button className="k-iconbtn" aria-label="下一个" onClick={() => go(1)} disabled={i === props.items.length - 1}>
+        <button className="k-iconbtn" aria-label={tr("下一个")} onClick={() => go(1)} disabled={i === props.items.length - 1}>
           <Icon name="next" />
         </button>
       </div>
@@ -309,17 +311,17 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
       <div className="k-plans-head">
         {props.title ? <h2 className="k-section-title">{props.title}</h2> : <span />}
         {hasYearly ? (
-          <div className="k-period" role="radiogroup" aria-label="计费周期">
+          <div className="k-period" role="radiogroup" aria-label={tr("计费周期")}>
             {(["monthly", "yearly"] as const).map((p, _i) => (
               <button key={`${p}-${_i}`} role="radio" aria-checked={period === p} onClick={() => setPeriod(p)}>
                 {period === p ? <motion.span layoutId={`period-${id}`} className="k-period-thumb" transition={SPRING} /> : null}
-                <span className="k-period-label">{p === "monthly" ? "按月" : props.yearlyLabel ?? "按年"}</span>
+                <span className="k-period-label">{p === "monthly" ? tr("按月") : props.yearlyLabel ?? tr("按年")}</span>
               </button>
             ))}
           </div>
         ) : null}
       </div>
-      <div className="k-plan-grid" role="radiogroup" aria-label="选择方案" onKeyDown={onKey}>
+      <div className="k-plan-grid" role="radiogroup" aria-label={tr("选择方案")} onKeyDown={onKey}>
         {props.plans.map((p, _i) => {
           const on = p.id === selected;
           const price = period === "yearly" && p.yearly ? p.yearly / 12 : p.monthly;
@@ -327,11 +329,11 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
             <button key={`${p.id}-${_i}`} role="radio" aria-checked={on} tabIndex={on ? 0 : -1} className="k-plan" data-on={on || undefined} onClick={() => setSel(p.id)}>
               <div className="k-plan-top">
                 <span className="k-plan-name">{p.name}</span>
-                {p.recommended ? <span className="k-plan-rec">推荐</span> : null}
+                {p.recommended ? <span className="k-plan-rec">{tr("推荐")}</span> : null}
               </div>
               <div className="k-plan-price">
-                <span className="num">{p.monthly === 0 ? "免费" : <AnimatedNumber value={price} format={money} />}</span>
-                {p.monthly ? <span className="k-plan-unit">/ 月{period === "yearly" && p.yearly ? "，按年付" : ""}</span> : null}
+                <span className="num">{p.monthly === 0 ? tr("免费") : <AnimatedNumber value={price} format={money} />}</span>
+                {p.monthly ? <span className="k-plan-unit">{period === "yearly" && p.yearly ? tr("/ 月，按年付") : tr("/ 月")}</span> : null}
               </div>
               {p.note ? <div className="k-plan-note">{p.note}</div> : null}
               <ul className="k-plan-feat">
@@ -347,8 +349,8 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
         })}
       </div>
       <div className="k-plans-foot">
-        <span className="k-frame-meta">已选：{chosen?.name}</span>
-        <button className="k-btn primary">{props.cta ?? "继续"}</button>
+        <span className="k-frame-meta">{tr("已选：{when}", { when: chosen?.name ?? "" })}</span>
+        <button className="k-btn primary">{props.cta ?? tr("继续")}</button>
       </div>
     </div>
   );
@@ -408,9 +410,9 @@ export function Stepper({ props }: Ctx<{ steps: { label: string; detail?: string
           <motion.div className="k-step-fill" animate={{ scaleX: n > 1 ? cur / (n - 1) : 1 }} transition={SPRING} />
         </div>
         <div className="k-step-nav">
-          <button className="k-btn" disabled={cur === 0} onClick={() => setV(cur - 1)}>上一步</button>
+          <button className="k-btn" disabled={cur === 0} onClick={() => setV(cur - 1)}>{tr("上一步")}</button>
           <button className="k-btn primary" disabled={cur >= n - 1} onClick={() => setV(cur + 1)}>
-            {cur >= n - 2 ? "完成" : "下一步"}
+            {cur >= n - 2 ? tr("完成") : tr("下一步")}
           </button>
         </div>
       </div>
@@ -447,7 +449,7 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
     <>
       <button className="k-cmd-trigger" onClick={() => setOpen(true)}>
         <Icon name="search" size={15} />
-        <span>{props.placeholder ?? "搜索或跳转"}</span>
+        <span>{props.placeholder ?? tr("搜索或跳转")}</span>
         <kbd className="num">⌘K</kbd>
       </button>
       <AnimatePresence>
@@ -456,7 +458,7 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
             <motion.div
               className="k-cmd"
               role="dialog"
-              aria-label="命令面板"
+              aria-label={tr("命令面板")}
               initial={{ opacity: 0, y: -8, scale: 0.98 }}
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: -4 }}
@@ -467,8 +469,8 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
                 <input
                   autoFocus
                   value={q}
-                  aria-label={props.placeholder ?? "搜索或跳转"}
-                  placeholder={props.placeholder ?? "搜索或跳转"}
+                  aria-label={props.placeholder ?? tr("搜索或跳转")}
+                  placeholder={props.placeholder ?? tr("搜索或跳转")}
                   onChange={(e) => setQ(e.target.value)}
                   onKeyDown={(e) => {
                     if (e.key === "ArrowDown") setActive((a) => Math.min(list.length - 1, a + 1));
@@ -478,7 +480,7 @@ export function CommandMenu({ props }: Ctx<{ placeholder?: string | null; items:
                 />
               </div>
               <ul className="k-cmd-list" role="listbox">
-                {list.length === 0 ? <li className="k-empty" style={{ padding: 12 }}>没有匹配的命令</li> : null}
+                {list.length === 0 ? <li className="k-empty" style={{ padding: 12 }}>{tr("没有匹配的命令")}</li> : null}
                 {list.map((c, i) => (
                   <li key={`${c.label}-${i}`} role="option" aria-selected={i === active} onMouseEnter={() => setActive(i)} onClick={() => run(c)}>
                     <Icon name={c.icon} />

@@ -170,7 +170,7 @@
   "data": "I problemi di dati si correggono alla fonte",
   "copy": "I testi hanno bisogno di fatti concreti; deve riscriverli una persona",
   "look": "È una scelta di design; decide una persona",
-  "structure": "Prima definisci le parti principali della pagina, poi aggiungi landmark e livelli dei titoli",
+  "structure": "Prima definisci le parti principali della pagina, poi aggiungi landmark e livelli delle intestazioni",
   "type": "Le dimensioni del testo cambiano tutto il layout; da regolare a occhio",
   "meaning": "Di’ a parole cosa significa il colore (es. “Spedito”, “Password troppo corta”)",
   "business": "Orari, indirizzo, prezzi e diciture di legge li conosce solo l’attività; deve inserirli una persona"
@@ -186,9 +186,9 @@
   "document-title": "La pagina non ha un titolo",
   "region": "Contenuto fuori dalle aree della pagina (landmark)",
   "target-size": "Area tattile troppo piccola (meno di 24px)",
-  "heading-order": "Livelli dei titoli saltati",
+  "heading-order": "Livelli delle intestazioni saltati",
   "landmark-one-main": "Manca l’area main",
-  "page-has-heading-one": "Nessun titolo di livello 1",
+  "page-has-heading-one": "Nessuna intestazione di livello 1",
   "scrollable-region-focusable": "Un’area scorrevole non è raggiungibile da tastiera",
   "bypass": "Nessun modo per saltare al contenuto principale",
   "list": "Struttura dell’elenco errata",
@@ -212,7 +212,7 @@
   "target-size": "Rendi l’area tattile di almeno 24×24px, o lascia abbastanza spazio perché un cerchio di 24px centrato su di essa non tocchi altri elementi toccabili",
   "bypass": "Aggiungi un link “vai al contenuto” o racchiudi il contenuto in <main>",
   "region": "Metti il contenuto dentro landmark come header, main e footer",
-  "heading-order": "Non saltare livelli dei titoli (h2 → h3, non h2 → h4)",
+  "heading-order": "Non saltare livelli delle intestazioni (h2 → h3, non h2 → h4)",
   "landmark-one-main": "Racchiudi il contenuto principale in <main>",
   "page-has-heading-one": "Dai alla pagina un <h1>",
   "label-content-name-mismatch": "Fai iniziare l’aria-label con il testo visibile, oppure rimuovi l’aria-label",
@@ -568,8 +568,8 @@
    "Disegna uno stile :focus-visible chiaro, es. outline: 2px solid con outline-offset"
   ],
   "focus-obscured": [
-   "{n} elementi raggiungibili con Tab sono completamente coperti da un’intestazione fissa o da un banner",
-   "Aggiungi a html uno scroll-padding pari all’altezza dell’intestazione fissa o del banner in basso, e lascia lo stesso spazio in fondo alla pagina perché gli ultimi elementi possano salire sopra il banner"
+   "{n} elementi raggiungibili con Tab sono completamente coperti da un header fisso o da un banner",
+   "Aggiungi a html uno scroll-padding pari all’altezza dell’header fisso o del banner in basso, e lascia lo stesso spazio in fondo alla pagina perché gli ultimi elementi possano salire sopra il banner"
   ],
   "focus-hidden": [
    "{n} elementi raggiungibili con Tab non sono visibili",

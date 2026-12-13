@@ -9,11 +9,13 @@
  * Stored in localStorage in the playground; export/import as kumi.taste.json for the CLI (--taste).
  */
 import type { Palette } from "../theme/palettes";
-import { checkPalette } from "../theme/palettes";
+import { contrast } from "../theme/palettes";
+import { trIn } from "../i18n/ui";
+const tr = trIn("data");
 import type { Level } from "../kit";
 
-export type Reason = "太挤" | "太空" | "主次不清" | "配色不对" | "文案不对" | "组件不对" | "太像AI" | "很好";
-export const REASONS: Reason[] = ["太挤", "太空", "主次不清", "配色不对", "文案不对", "组件不对", "太像AI", "很好"];
+export type Reason = "太挤" | "太空" | "主次不清" | "配色不对" | "文案不对" | "组件不对" | "太像AI" | "很好"; // i18n-skip: stored keys; labels are in views/Review.tsx
+export const REASONS: Reason[] = ["太挤", "太空", "主次不清", "配色不对", "文案不对", "组件不对", "太像AI", "很好"]; // i18n-skip
 
 export interface Feedback {
   at: string; // ISO time
@@ -57,7 +59,7 @@ export interface Taste {
 
 export const DEFAULT_TASTE: Taste = {
   version: 1,
-  brand: { enabled: false, name: "我的品牌", dominant: "#f4f4f2", secondary: "#24303a", accent: "#2f6f62", ink: "#1b1d1c", mode: "mixed" },
+  brand: { enabled: false, name: tr("我的品牌"), dominant: "#f4f4f2", secondary: "#24303a", accent: "#2f6f62", ink: "#1b1d1c", mode: "mixed" },
   palettes: [],
   density: "auto",
   banned: [],
@@ -119,10 +121,10 @@ export function brandPalette(t: Taste): Palette | null {
   let accent = b.accent;
   const p: Palette = {
     id: "brand",
-    name: `${b.name}（品牌）`,
+    name: tr("{name}（品牌）", { name: b.name }),
     mode: secDark ? "mixed" : "light",
     fits: ["tool", "marketing", "content", "commerce"],
-    note: "由你设定的三种角色色生成。",
+    note: tr("由你设定的三种角色色生成。"),
     dominant: { bg: b.dominant, surface: mix(b.dominant, "#ffffff", 0.6), ink: b.ink },
     secondary: { bg: b.secondary, ink: secDark ? "#f2f2f0" : b.ink, tint: mix(b.secondary, b.dominant, 0.9) },
     accent: { bg: accent, ink: isDark(accent) ? "#ffffff" : "#16181a" },
@@ -131,7 +133,7 @@ export function brandPalette(t: Taste): Palette | null {
     radius: 5,
   };
   // auto-fix: darken the accent until it reads on the background (non-text 3:1) and carries white text
-  for (let i = 0; i < 12 && checkPalette(p).some((w) => w.includes("强调色")); i++) {
+  for (let i = 0; i < 12 && (contrast(p.accent.ink, p.accent.bg) < 4.5 || contrast(p.accent.bg, p.dominant.bg) < 3); i++) {
     accent = mix(accent, "#000000", 0.08);
     p.accent = { bg: accent, ink: isDark(accent) ? "#ffffff" : "#16181a" };
   }

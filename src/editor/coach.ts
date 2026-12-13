@@ -8,6 +8,8 @@
  *   add     something the request asked for but the page lacks (from score.missing)
  *   ai      findings only a model can fix well (copy, wrong fields) → prefilled "让 AI 改这个块"
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 import { defs, metaOf } from "../catalog/defs";
 import { lint, type Issue } from "../engine/lint";
 import { score } from "../engine/score";
@@ -47,6 +49,7 @@ function mapText(spec: Spec, keys: string[], f: (t: string) => string): Spec {
 const allKeys = (s: Spec) => Object.keys(s.elements);
 
 const EMOJI_G = /[\p{Extended_Pictographic}\u{1F300}-\u{1FAFF}️]\s?/gu;
+// i18n-skip-start: patterns and replacements applied to the page's own copy, not shown as UI
 const HYPE_FIX: [RegExp, string][] = [
   [/一站式|全方位|无缝(地)?|极致(的)?|颠覆(性的?)?|革命性(的)?|智能化|全新体验|尽在掌握|轻松搞定/g, ""],
   [/赋能(您的|你的)?/g, "管理"],
@@ -56,34 +59,36 @@ const HYPE_FIX: [RegExp, string][] = [
   [/打造|助力|引领/g, "做"],
   [/\b(seamless(ly)?|revolutionary|next-gen|cutting-edge|effortless(ly)?|powerful)\s*/gi, ""],
 ];
+// i18n-skip-end
 const tidy = (t: string) => t.replace(/[，,]\s*[，,]/g, "，").replace(/^\s*[，,、]\s*/, "").replace(/\s{2,}/g, " ").trim();
 
 function fixOne(spec: Spec, i: Issue): { title: string; apply: (s: Spec) => Spec } | null {
   const el = spec.elements[i.at];
   switch (i.rule) {
     case "A01":
-      return { title: "去掉 emoji", apply: (s) => mapText(s, [i.at], (t) => tidy(t.replace(EMOJI_G, ""))) };
+      return { title: tr("去掉 emoji"), apply: (s) => mapText(s, [i.at], (t) => tidy(t.replace(EMOJI_G, ""))) };
     case "A02":
-      return { title: "删掉营销腔词汇", apply: (s) => mapText(s, [i.at], (t) => tidy(HYPE_FIX.reduce((x, [re, r]) => x.replace(re, r), t))) };
+      return { title: tr("删掉营销腔词汇"), apply: (s) => mapText(s, [i.at], (t) => tidy(HYPE_FIX.reduce((x, [re, r]) => x.replace(re, r), t))) };
     case "A03":
-      return { title: "感叹号改成句号", apply: (s) => mapText(s, [i.at], (t) => t.replace(/！/g, "。").replace(/!(\s|$)/g, ".$1")) };
+      return { title: tr("感叹号改成句号"), apply: (s) => mapText(s, [i.at], (t) => t.replace(/！/g, "。").replace(/!(\s|$)/g, ".$1")) };
     case "A14":
-      return { title: "去掉文字里的箭头", apply: (s) => mapText(s, [i.at], (t) => t.replace(/\s*(→|->|›|»)\s*/g, " ").trim()) };
+      return { title: tr("去掉文字里的箭头"), apply: (s) => mapText(s, [i.at], (t) => t.replace(/\s*(→|->|›|»)\s*/g, " ").trim()) };
     case "A15":
-      return { title: "破折号改成逗号", apply: (s) => mapText(s, allKeys(s), (t) => t.replace(/\s*——?\s*/g, "，")) };
+      return { title: tr("破折号改成逗号"), apply: (s) => mapText(s, allKeys(s), (t) => t.replace(/\s*——?\s*/g, "，")) };
     case "A16":
-      return { title: "删掉套话开头", apply: (s) => mapText(s, [i.at], (t) => tidy(t.replace(/(在当今[^，,。]*[，,]|在这个[^，,。]{0,6}时代[，,]?|随着[^，,。]{0,12}的发展[，,]?|欢迎来到|In today'?s [^,.]*,?|Welcome to)/gi, ""))) };
+      // i18n-skip-next: the regex reads the page's copy; the title is wrapped
+      return { title: tr("删掉套话开头"), apply: (s) => mapText(s, [i.at], (t) => tidy(t.replace(/(在当今[^，,。]*[，,]|在这个[^，,。]{0,6}时代[，,]?|随着[^，,。]{0,12}的发展[，,]?|欢迎来到|In today'?s [^,.]*,?|Welcome to)/gi, ""))) };
     case "A24":
-      return { title: "全大写改成正常大小写", apply: (s) => mapText(s, [i.at], (t) => t.replace(/\b([A-Z])([A-Z]{3,})\b/g, (_, a, b) => a + b.toLowerCase())) };
+      return { title: tr("全大写改成正常大小写"), apply: (s) => mapText(s, [i.at], (t) => t.replace(/\b([A-Z])([A-Z]{3,})\b/g, (_, a, b) => a + b.toLowerCase())) };
     case "A25":
-      return { title: "去掉标题前的编号", apply: (s) => mapText(s, [i.at], (t) => t.replace(/^\s*0\d[.、\s]+/, "")) };
+      return { title: tr("去掉标题前的编号"), apply: (s) => mapText(s, [i.at], (t) => t.replace(/^\s*0\d[.、\s]+/, "")) };
     case "A04":
-      return el?.type === "StatGroup" ? { title: "只留前 4 个指标", apply: (s) => (((s = clone(s)), ((s.elements[i.at].props.items as unknown[]) = (s.elements[i.at].props.items as unknown[]).slice(0, 4))), s) } : null;
+      return el?.type === "StatGroup" ? { title: tr("只留前 4 个指标"), apply: (s) => (((s = clone(s)), ((s.elements[i.at].props.items as unknown[]) = (s.elements[i.at].props.items as unknown[]).slice(0, 4))), s) } : null;
     case "A05":
-      return el?.type === "LineChart" ? { title: "只留前 3 条折线", apply: (s) => (((s = clone(s)), ((s.elements[i.at].props.y as unknown[]) = (s.elements[i.at].props.y as unknown[]).slice(0, 3))), s) } : null;
+      return el?.type === "LineChart" ? { title: tr("只留前 3 条折线"), apply: (s) => (((s = clone(s)), ((s.elements[i.at].props.y as unknown[]) = (s.elements[i.at].props.y as unknown[]).slice(0, 3))), s) } : null;
     case "A06":
       return {
-        title: "只保留第一个主按钮",
+        title: tr("只保留第一个主按钮"),
         apply: (s) => {
           let seen = false;
           const c = clone(s);
@@ -102,17 +107,17 @@ function fixOne(spec: Spec, i: Issue): { title: string; apply: (s: Spec) => Spec
       };
     case "L02":
     case "L01":
-      return { title: "把这一行的宽度凑成 12 列", apply: (s) => ((s = clone(s)), rebalance(s, i.at), s) };
+      return { title: tr("把这一行的宽度凑成 12 列"), apply: (s) => ((s = clone(s)), rebalance(s, i.at), s) };
     case "L03": {
       const last = el?.children?.at(-1);
-      return last ? { title: "把最后一块挪到下一行", apply: (s) => moveToNewRow(s, last, last) } : null;
+      return last ? { title: tr("把最后一块挪到下一行"), apply: (s) => moveToNewRow(s, last, last) } : null;
     }
     case "L04": {
       const row = parentOf(spec, i.at);
       const min = metaOf(el?.type)?.span?.min;
       if (!row || !min) return null;
       const idx = spec.elements[row].children.indexOf(i.at);
-      return { title: `加宽到 ${min} 列`, apply: (s) => setSpan(s, row, idx, min) };
+      return { title: tr("加宽到 {n} 列", { n: min }), apply: (s) => setSpan(s, row, idx, min) };
     }
     case "S02": {
       const d = el && defs[el.type];
@@ -123,21 +128,21 @@ function fixOne(spec: Spec, i: Issue): { title: string; apply: (s: Spec) => Spec
       const trial = { ...el.props };
       bad.forEach((b) => delete trial[b]);
       if (!d.props.safeParse(Object.fromEntries(Object.entries(trial).map(([k, v]) => [k, v ?? null]))).success && !d.props.safeParse(trial).success) return null;
-      return { title: `去掉不合规的属性 ${bad.join("、")}`, apply: (s) => ((s = clone(s)), bad.forEach((b) => delete s.elements[i.at].props[b]), s) };
+      return { title: tr("去掉不合规的属性 {props}", { props: bad.join(tr("、")) }), apply: (s) => ((s = clone(s)), bad.forEach((b) => delete s.elements[i.at].props[b]), s) };
     }
     case "D02": {
-      const bad = i.message.match(/“([^”]+)”/)?.[1];
+      const bad = i.message.match(/[“「]([^”」]+)[”」]/)?.[1]; // the D02 message quotes the field with “” (zh, en) or 「」 (ja)
       const src = el?.props.source as string | undefined;
       const rows = src ? ((spec.state as any)?.data?.[src] as Row[] | undefined) : undefined;
       if (!bad || !rows?.length) return null;
       const prof = profileDataset(src!, rows);
       const used = new Set(JSON.stringify(el!.props).match(/"[a-z_]+"/gi)?.map((x) => x.slice(1, -1)) ?? []);
-      const numeric = /amount|price|profit|count|value|total|qty|金额|利润|数量|sales|revenue/i.test(bad);
+      const numeric = /amount|price|profit|count|value|total|qty|金额|利润|数量|sales|revenue/i.test(bad); // i18n-skip
       const kinds = numeric ? ["currency", "number", "percent"] : ["category", "person", "text", "status"];
       const rep = prof.fields.find((f) => kinds.includes(f.kind) && !used.has(f.name)) ?? prof.fields.find((f) => kinds.includes(f.kind));
       if (!rep) return null;
       const swap = (v: any): any => (v === bad ? rep.name : Array.isArray(v) ? v.map(swap) : v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, swap(x)])) : v);
-      return { title: `字段 ${bad} 换成 ${rep.name}`, apply: (s) => ((s = clone(s)), (s.elements[i.at].props = swap(s.elements[i.at].props)), s) };
+      return { title: tr("字段 {from} 换成 {to}", { from: bad, to: rep.name }), apply: (s) => ((s = clone(s)), (s.elements[i.at].props = swap(s.elements[i.at].props)), s) };
     }
     case "MET01": {
       const src = el?.props.source as string | undefined;
@@ -148,38 +153,39 @@ function fixOne(spec: Spec, i: Issue): { title: string; apply: (s: Spec) => Spec
       const idx = items.findIndex((it) => auditItem(it, prof) && i.message.includes(`「${it.label}」`));
       if (idx < 0) return null;
       const fix = auditItem(items[idx], prof)!;
-      return { title: `「${items[idx].label}」按口径改正`, apply: (s) => ((s = clone(s)), ((s.elements[i.at].props.items as any[])[idx] = { ...fix.canonical, tone: items[idx].tone ?? undefined }), s) };
+      return { title: tr("「{label}」按口径改正", { label: items[idx].label }), apply: (s) => ((s = clone(s)), ((s.elements[i.at].props.items as any[])[idx] = { ...fix.canonical, tone: items[idx].tone ?? undefined }), s) };
     }
     case "A09": {
       const alerts = [...walk(spec)].filter(([, e]) => e.type === "Alert").map(([k]) => k);
-      return alerts.length > 1 ? { title: "只留一条提示", apply: (s) => alerts.slice(1).reduce((x, k) => remove(x, k), s) } : null;
+      return alerts.length > 1 ? { title: tr("只留一条提示"), apply: (s) => alerts.slice(1).reduce((x, k) => remove(x, k), s) } : null;
     }
     case "L06": {
       const panel = parentOf(spec, i.at);
-      return panel ? { title: "拆掉外面那层面板", apply: (s) => { let x = moveToNewRow(s, i.at, panel); if (!x.elements[panel]?.children.length) x = remove(x, panel); return x; } } : null;
+      return panel ? { title: tr("拆掉外面那层面板"), apply: (s) => { let x = moveToNewRow(s, i.at, panel); if (!x.elements[panel]?.children.length) x = remove(x, panel); return x; } } : null;
     }
     case "L07":
     case "L09":
-      return { title: "放进 12 列网格", apply: (s) => moveToNewRow(s, i.at, i.at) };
+      return { title: tr("放进 12 列网格"), apply: (s) => moveToNewRow(s, i.at, i.at) };
   }
   return null;
 }
 
 const AI_RULES: Record<string, string> = {
-  A07: "把页面标题改成 2–6 个字的名词短语",
-  A13: "把大标题缩短到 16 个字以内，说清楚这个产品做什么",
-  A18: "把这一排同样的卡片改成一个有主次的布局，或者合并成列表",
-  A19: "只给真正需要靠图形辨认的条目保留图标",
-  A20: "去掉占位署名，没有真实客户引言就删掉这个区块",
-  A21: "去掉无法核实的用户数字",
-  A23: "改写掉「不是……而是……」式的句子，直接说结论",
-  D01: "换成存在的数据源",
-  D02: "把不存在的字段换成数据里有的字段",
-  S02: "按组件定义修正这个块的属性",
+  A07: tr("把页面标题改成 2–6 个字的名词短语"),
+  A13: tr("把大标题缩短到 16 个字以内，说清楚这个产品做什么"),
+  A18: tr("把这一排同样的卡片改成一个有主次的布局，或者合并成列表"),
+  A19: tr("只给真正需要靠图形辨认的条目保留图标"),
+  A20: tr("去掉占位署名，没有真实客户引言就删掉这个区块"),
+  A21: tr("去掉无法核实的用户数字"),
+  A23: tr("改写掉「不是……而是……」式的句子，直接说结论"),
+  D01: tr("换成存在的数据源"),
+  D02: tr("把不存在的字段换成数据里有的字段"),
+  S02: tr("按组件定义修正这个块的属性"),
 };
 
 /** what each "missing" label from score() means as a component to add */
-const MISSING_TO: Record<string, string> = { 上传: "Upload", "价格/方案选择": "PlanPicker", 常见问题: "Accordion", 看板: "Kanban", 趋势图: "LineChart", 明细表: "DataTable", 步骤条: "Stepper", 标签页: "TabBar", 封面轮播: "CoverFlow", "搜索/命令面板": "FilterBar", 日期范围: "AxDateRange" };
+// keyed by the same tr() labels score() returns, so the lookup works in every language
+const MISSING_TO: Record<string, string> = { [tr("上传")]: "Upload", [tr("价格/方案选择")]: "PlanPicker", [tr("常见问题")]: "Accordion", [tr("看板")]: "Kanban", [tr("趋势图")]: "LineChart", [tr("明细表")]: "DataTable", [tr("步骤条")]: "Stepper", [tr("标签页")]: "TabBar", [tr("封面轮播")]: "CoverFlow", [tr("搜索/命令面板")]: "FilterBar", [tr("日期范围")]: "AxDateRange" };
 
 export function coach(spec: Spec, intent: string, taste: Taste | undefined, datasets: Record<string, Row[]>): { score: number; issues: Issue[]; suggestions: Suggestion[] } {
   const issues = lint(spec, undefined, taste);
@@ -213,14 +219,14 @@ export function coach(spec: Spec, intent: string, taste: Taste | undefined, data
       if (r) out.push({ id: `fix-${n}`, kind: "fix", at: i.at, rule: i.rule, title: f.title, detail: i.message, ...r, apply: (s) => withState(s, f.apply(s)) });
       return;
     }
-    if (AI_RULES[i.rule]) out.push({ id: `ai-${n}`, kind: "ai", at: i.at, rule: i.rule, title: "让 AI 改这一块", detail: i.message, instruction: AI_RULES[i.rule] });
+    if (AI_RULES[i.rule]) out.push({ id: `ai-${n}`, kind: "ai", at: i.at, rule: i.rule, title: tr("让 AI 改这一块"), detail: i.message, instruction: AI_RULES[i.rule] });
   });
   score(spec, intent, issues).missing.forEach((m, n) => {
     const type = MISSING_TO[m];
     if (!type) return;
     const apply = (s: Spec) => withState(s, insert(s, type, defaultProps(type, datasets), null).spec);
     const r = rate(apply);
-    if (r) out.push({ id: `add-${n}`, kind: "add", at: spec.root, title: `加上${m}`, detail: `你的描述里提到了${m}，页面上还没有。`, ...r, apply });
+    if (r) out.push({ id: `add-${n}`, kind: "add", at: spec.root, title: tr("加上{m}", { m }), detail: tr("你的描述里提到了{m}，页面上还没有。", { m }), ...r, apply });
   });
   out.sort((a, b) => (b.delta ?? -1) - (a.delta ?? -1));
   return { score: base, issues, suggestions: out };

@@ -3,9 +3,11 @@
  * No LLM needed. The LLM agent (scripts/agent.ts) is the flexible path;
  * this is the fast, always-on-brand path, and the fallback when the agent fails lint.
  */
-import { profileAll, type Row } from "./infer";
+import { profileAll, readIntent, type Row } from "./infer";
 import { recipes, type Recipe } from "./recipes";
 import { SpecBuilder, withData, type Spec } from "./spec";
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
 
 export interface ComposeResult {
   spec: Spec;
@@ -15,10 +17,12 @@ export interface ComposeResult {
 
 export function compose(intent: string, datasets: Record<string, Row[]>, opts: { product?: string; only?: string } = {}): ComposeResult {
   const profiles = profileAll(datasets);
+  // English / Japanese requests are read with the same Chinese keywords (unchanged for a Chinese request)
+  const words = readIntent(intent);
   const used: ComposeResult["used"] = [];
   const skipped: ComposeResult["skipped"] = [];
 
-  const asked = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(intent));
+  const asked = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(words));
   const candidates: Recipe[] = asked.length ? asked : recipes.filter((r) => !r.needsIntent); // no keyword → let the data decide
 
   const b = new SpecBuilder();
@@ -26,16 +30,16 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
   for (const r of candidates) {
     const sel = r.select(profiles);
     if (!sel) {
-      skipped.push({ recipe: r.id, why: asked.length ? "提到了这个场景，但没有匹配形状的数据" : "数据不匹配" });
+      skipped.push({ recipe: r.id, why: asked.length ? tr("提到了这个场景，但没有匹配形状的数据") : tr("数据不匹配") });
       continue;
     }
-    pages.push({ r, key: r.build(b, sel, intent) });
-    used.push({ recipe: r.id, why: asked.includes(r) ? "意图关键词 + 数据形状匹配" : "未识别到意图，按数据形状推断" });
+    pages.push({ r, key: r.build(b, sel, words) });
+    used.push({ recipe: r.id, why: asked.includes(r) ? tr("意图关键词 + 数据形状匹配") : tr("未识别到意图，按数据形状推断") });
   }
 
   if (!pages.length) {
-    const key = b.el("Page", { title: "数据" }, [
-      b.row([12, b.el("Alert", { title: "没有找到合适的页面模式", message: "数据缺少日期、金额或状态字段。可以补充字段，或者改用 Agent 生成。", type: "info" })]),
+    const key = b.el("Page", { title: tr("数据") }, [
+      b.row([12, b.el("Alert", { title: tr("没有找到合适的页面模式"), message: tr("数据缺少日期、金额或状态字段。可以补充字段，或者改用 Agent 生成。"), type: "info" })]),
     ]);
     return { spec: withData({ root: key, elements: b.elements }, datasets), used, skipped };
   }
@@ -45,7 +49,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
 
   // several scenarios → one product with left navigation
   pages.forEach(({ r, key }) => (b.elements[key].visible = { $state: "/ui/page", eq: r.id }));
-  const shell = b.el("Shell", { product: opts.product ?? "工作台", nav: pages.map(({ r }) => ({ label: r.label, value: r.id, icon: r.icon })) }, pages.map((p) => p.key));
+  const shell = b.el("Shell", { product: opts.product ?? tr("工作台"), nav: pages.map(({ r }) => ({ label: r.label, value: r.id, icon: r.icon })) }, pages.map((p) => p.key));
   return { spec: withData({ root: shell, elements: b.elements }, datasets, { page: pages[0].r.id }), used, skipped };
 }
 
@@ -70,8 +74,9 @@ function stampFreshness(elements: Record<string, any>, datasets: Record<string, 
     const ts = [...srcs].map(latest).filter((x): x is number => x != null);
     if (!ts.length) continue;
     const sub = String(el.props.subtitle ?? "");
-    if (/截至|更新/.test(sub)) continue;
+    if (/截至|更新|as of|updated|時点|更新/i.test(sub)) continue; // i18n-skip
     const d = new Date(Math.max(...ts)).toISOString().slice(0, 10);
-    el.props.subtitle = sub ? `${sub} · 数据截至 ${d}` : `数据截至 ${d}`;
+    const asOf = tr("数据截至 {d}", { d });
+    el.props.subtitle = sub ? sub + " · " + asOf : asOf;
   }
 }

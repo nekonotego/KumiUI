@@ -1,4 +1,6 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 
 export interface EditorCtx {
   selected: string | null;
@@ -71,12 +73,12 @@ export function EditFrame({ k, type, children }: { k?: string; type: string; chi
         }
       }}
     >
-      <span className="ed-tag">{type}{ed.locked.includes(k) ? " · 已锁定" : ""}</span>
+      <span className="ed-tag">{type}{ed.locked.includes(k) ? " · " + tr("已锁定") : ""}</span>
       {ed.badges?.[k] ? (
         <button
           className="ed-badge"
           data-error={ed.badges[k].error || undefined}
-          title="设计判定：点开看可以怎么改"
+          title={tr("设计判定：点开看可以怎么改")}
           onClick={(e) => {
             e.stopPropagation();
             ed.openCoach?.(k);
@@ -84,13 +86,13 @@ export function EditFrame({ k, type, children }: { k?: string; type: string; chi
         >
           {ed.badges[k].n}
           {ed.badges[k].best ? <small>+{ed.badges[k].best}</small> : null}
-          {ed.badges[k].a11y ? <small title="无障碍问题">♿{ed.badges[k].a11y}</small> : null}
+          {ed.badges[k].a11y ? <small title={tr("无障碍问题")}>♿{ed.badges[k].a11y}</small> : null}
         </button>
       ) : null}
       {!container && ed.spanOf?.(k) ? (
         <span
           className="ed-resize"
-          title="拖动改宽度"
+          title={tr("拖动改宽度")}
           onPointerDown={(e) => {
             e.stopPropagation();
             e.preventDefault();
@@ -106,7 +108,7 @@ export function EditFrame({ k, type, children }: { k?: string; type: string; chi
             setDrag(null);
           }}
         >
-          {drag ? <b className="num">{drag.span + drag.d} 列</b> : null}
+          {drag ? <b className="num">{tr("{n} 列", { n: drag.span + drag.d })}</b> : null}
         </span>
       ) : null}
       {children}

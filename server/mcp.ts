@@ -112,11 +112,11 @@ server.registerTool(
     if (spec) return text(toMarkdown(checkSpec(spec, { intent, name: "spec", lang })));
     if (a2ui) return text(toMarkdown(checkA2UI(a2ui as any, { intent, name: "a2ui", lang })));
     if (url) {
-      if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
+      if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" }); // i18n-skip: read by the calling model
       const { checkPage } = await import("../src/check/page/node");
       return text(toMarkdown(fromRendered(await checkPage(url.replace(/^file:\/\//i, ""), { lang }), url)));
     }
-    return text({ error: "给 spec、a2ui 或 url 其中一个" });
+    return text({ error: "给 spec、a2ui 或 url 其中一个" }); // i18n-skip: read by the calling model
   },
 );
 
@@ -124,7 +124,7 @@ server.registerTool(
   "check_url",
   { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`).", inputSchema: { url: z.string() } },
   async ({ url }) => {
-    if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" });
+    if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" }); // i18n-skip: read by the calling model
     const { checkPage } = await import("../src/check/page/node");
     return text(await checkPage(url.replace(/^file:\/\//i, "")));
   },
@@ -147,7 +147,7 @@ server.registerTool(
   { description: "Turn 1–6 brand hex colors into a checked 60/30/10 palette (accent darkened until it passes contrast). Returns CSS variables to apply on .k-theme.", inputSchema: { colors: z.array(z.string()).min(1).max(6), name: z.string().optional() } },
   async ({ colors, name }) => {
     const roles = rolesFromColors(colors);
-    if (!roles) return text("没有可用的颜色");
+    if (!roles) return text("没有可用的颜色"); // i18n-skip: read by the calling model
     const pal = brandPalette({ ...DEFAULT_TASTE, brand: { ...DEFAULT_TASTE.brand, ...roles, enabled: true, name: name ?? "brand" } } as Taste)!;
     return text(pal);
   },

@@ -50,6 +50,7 @@
     "test:audit": "tsx scripts/test/audit.test.mts",
     "test:language": "tsx scripts/test/language.test.mts",
     "test:i18n": "tsx scripts/test/i18n.test.mts",
+    "test:ui-i18n": "tsx scripts/test/ui-i18n.test.mts",
     "test:edge": "tsx scripts/test/edge.test.mts",
     "test:launch": "tsx scripts/test/launch.test.mts"
   },
@@ -100,6 +101,7 @@
     "playwright-core": "^1.65.2",
     "tailwindcss": "^4.3.5",
     "tsx": "^4.23.15",
+    "@babel/parser": "^7.29.8",
     "typescript": "^7.0.2",
     "typescript-api": "npm:typescript@^5.9.3",
     "vite": "^8.4.1",

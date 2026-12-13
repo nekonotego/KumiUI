@@ -17,6 +17,8 @@ import { recipes, type Recipe } from "../engine/recipes";
 import { palettes, type Palette } from "../theme/palettes";
 import type { Spec, UIElement } from "../engine/spec";
 import type { Row } from "../engine/infer";
+import { trIn } from "../i18n/ui";
+const tr = trIn("data");
 
 export type Level = "off" | "warn" | "error";
 
@@ -66,11 +68,11 @@ export interface PackInfo {
 }
 
 const BUILTIN_GROUPS: Record<string, { name: string; license: string; groups: Meta["group"][]; description: string }> = {
-  core: { name: "Core", license: "MIT", groups: ["layout", "metric", "chart", "table", "workflow", "detail"], description: "布局、指标、图表、表格、看板、时间线" },
-  motion: { name: "Motion", license: "MIT", groups: ["motion"], description: "上传、标签栏、Cover Flow、倾斜卡片、方案选择等交互动效" },
-  site: { name: "Site", license: "MIT", groups: ["site"], description: "官网 / 内容页区块" },
-  astryx: { name: "Astryx bridge", license: "MIT (Astryx by Meta)", groups: ["astryx"], description: "Meta Astryx 组件的薄包装" },
-  shadcn: { name: "shadcn bridge", license: "Apache-2.0 (json-render)", groups: ["control", "feedback"], description: "从 @json-render/shadcn 借来的表单与反馈组件" },
+  core: { name: "Core", license: "MIT", groups: ["layout", "metric", "chart", "table", "workflow", "detail"], description: tr("布局、指标、图表、表格、看板、时间线") },
+  motion: { name: "Motion", license: "MIT", groups: ["motion"], description: tr("上传、标签栏、Cover Flow、倾斜卡片、方案选择等交互动效") },
+  site: { name: "Site", license: "MIT", groups: ["site"], description: tr("官网 / 内容页区块") },
+  astryx: { name: "Astryx bridge", license: "MIT (Astryx by Meta)", groups: ["astryx"], description: tr("Meta Astryx 组件的薄包装") },
+  shadcn: { name: "shadcn bridge", license: "Apache-2.0 (json-render)", groups: ["control", "feedback"], description: tr("从 @json-render/shadcn 借来的表单与反馈组件") },
 };
 
 const external: KumiPack[] = [];

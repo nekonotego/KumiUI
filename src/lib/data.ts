@@ -1,5 +1,9 @@
 /** Pure data helpers shared by components: formatting, filtering, aggregation. */
 import type { Row } from "../engine/infer";
+import { trIn, UI_LANG, UI_CODE } from "../i18n/ui";
+import valuesEn from "../i18n/ui/values.en.json";
+import valuesJa from "../i18n/ui/values.ja.json";
+const tr = trIn("data");
 
 export type Format = "currency" | "number" | "integer" | "percent" | "date" | "text" | "status";
 export type Agg =
@@ -24,22 +28,28 @@ export interface Where {
   value: string | number | (string | number)[];
 }
 
-export function fmt(v: unknown, f: Format | null | undefined, currency = "CNY"): string {
+// numbers and money read in the reader's language; sample amounts show in the local currency
+const LOC = UI_CODE[UI_LANG];
+export const DEFAULT_CURRENCY = UI_LANG === "en" ? "USD" : UI_LANG === "ja" ? "JPY" : "CNY";
+/** a sample amount written into page copy ("¥ 836" in Chinese, "$836" in English, "￥836" in Japanese) */
+export const money = (n: number) => (UI_LANG === "zh" ? `¥ ${n.toLocaleString("en-US")}` : fmt(n, "currency"));
+
+export function fmt(v: unknown, f: Format | null | undefined, currency = DEFAULT_CURRENCY): string {
   if (v === null || v === undefined || v === "") return "—";
   if (typeof v === "number" && !Number.isFinite(v)) return "—";
   switch (f) {
     case "currency":
-      return new Intl.NumberFormat("zh-CN", { style: "currency", currency, maximumFractionDigits: Math.abs(Number(v)) >= 1000 ? 0 : 2 }).format(Number(v));
+      return new Intl.NumberFormat(LOC, { style: "currency", currency, maximumFractionDigits: Math.abs(Number(v)) >= 1000 ? 0 : 2 }).format(Number(v));
     case "integer":
-      return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 0 }).format(Number(v));
+      return new Intl.NumberFormat(LOC, { maximumFractionDigits: 0 }).format(Number(v));
     case "number":
-      return new Intl.NumberFormat("zh-CN", { maximumFractionDigits: 2 }).format(Number(v));
+      return new Intl.NumberFormat(LOC, { maximumFractionDigits: 2 }).format(Number(v));
     case "percent":
-      return new Intl.NumberFormat("zh-CN", { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v));
+      return new Intl.NumberFormat(LOC, { style: "percent", minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(Number(v));
     case "date":
       return String(v).slice(0, 10);
     default:
-      return String(v);
+      return shown(String(v));
   }
 }
 
@@ -47,8 +57,10 @@ export function fmt(v: unknown, f: Format | null | undefined, currency = "CNY"):
 export function fmtAxis(v: number, f: Format | null | undefined): string {
   if (f === "percent") return `${Math.round(v * 100)}%`;
   const a = Math.abs(v);
-  if (a >= 1e8) return `${(v / 1e8).toFixed(1)}亿`;
-  if (a >= 1e4) return `${(v / 1e4).toFixed(a >= 1e5 ? 0 : 1)}万`;
+  // English counts in thousands and millions; Chinese and Japanese in 万 / 亿 (億)
+  if (UI_LANG === "en") return a >= 1e9 ? `${+(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `${+(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K` : String(Math.round(v * 100) / 100);
+  if (a >= 1e8) return tr("{n}亿", { n: (v / 1e8).toFixed(1) });
+  if (a >= 1e4) return tr("{n}万", { n: (v / 1e4).toFixed(a >= 1e5 ? 0 : 1) });
   return String(Math.round(v * 100) / 100);
 }
 
@@ -114,7 +126,11 @@ export function aggregate(rows: Row[], field: string | null | undefined, agg: Ag
 export const uniqueBy = <T,>(list: T[] | null | undefined, key: (x: T) => unknown): T[] => { const seen = new Set(); return (list ?? []).filter((x) => x != null && !seen.has(key(x)) && (seen.add(key(x)), true)); };
 export const isDateLike = (v: unknown): boolean => (typeof v === "string" && v.trim() !== "" ? !Number.isNaN(Date.parse(v.replace(" ", "T"))) : false);
 /** text for a cell value: missing values become "—", never "null" / "undefined" */
-export const txt = (v: unknown, empty = "—"): string => (v == null || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? empty : String(v));
+/** data values that code matches on (statuses, stages, priorities) stay Chinese in the data; they are translated
+ *  only where they are shown, so filters, metrics and connectors keep working in every language */
+const VALUES: Record<string, Record<string, string>> = { en: valuesEn, ja: valuesJa };
+export const shown = (v: string): string => (UI_LANG === "zh" ? v : VALUES[UI_LANG]?.[v] ?? v);
+export const txt = (v: unknown, empty = "—"): string => (v == null || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? empty : shown(String(v)));
 
 /** "" for a missing or unparseable date: callers skip those rows instead of plotting "null" or throwing */
 export function bucketKey(date: string, bucket: "day" | "week" | "month" | "none"): string {
@@ -157,7 +173,7 @@ export function filterRows(rows: Row[], opts: { dateField?: string; period?: str
   }
   if (query && query.trim()) {
     const q = query.trim().toLowerCase();
-    out = out.filter((r) => Object.values(r).some((v) => typeof v === "string" && v.toLowerCase().includes(q)));
+    out = out.filter((r) => Object.values(r).some((v) => typeof v === "string" && (v.toLowerCase().includes(q) || shown(v).toLowerCase().includes(q))));  // what the reader sees is searchable too
   }
   return out;
 }

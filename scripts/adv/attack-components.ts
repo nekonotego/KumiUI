@@ -180,7 +180,7 @@ async function main() {
       try {
         const desk = await probe(spec, `${type} · ${v}`);
         const phone = await probe(spec, `${type} · ${v}`, "", 390);
-        const shown = await page.evaluate((busy) => busy ? !!document.querySelector(".pg-preview [aria-busy='true'], [aria-busy='true']") : /没有取到/.test(document.body.innerText), v === "loading");
+        const shown = await page.evaluate((busy) => busy ? !!document.querySelector(".pg-preview [aria-busy='true'], [aria-busy='true']") : /没有取到|didn't load|取得できませんでした/.test(document.body.innerText), v === "loading");
         comp[type][v] = { ...desk, phoneOverflow: phone.overflowX, phoneWide: phone.overflowX ? phone.wide : undefined, phoneClipped: phone.clippedN, phoneErrs: phone.errs, ...(shown ? {} : { errs: [...desk.errs, v === "loading" ? "加载中没有显示骨架" : "取数失败没有说明"] }) };
       } catch (e) { comp[type][v] = { fail: String(e).slice(0, 160) }; }
     }

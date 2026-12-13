@@ -57,10 +57,10 @@
 /* ── stat group ── */
 /* many key numbers wrap onto more rows instead of squeezing or widening the page */
 .k-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(160px, 100%), 1fr)); }
-.k-stat { padding: var(--sp-3) var(--pad) var(--sp-4); border-left: var(--hairline); }
+.k-stat { min-width: 0; padding: var(--sp-3) var(--pad) var(--sp-4); border-left: var(--hairline); }
 .k-stat:first-child { border-left: 0; }
 .k-stat-label { font-size: var(--fs-sm); color: var(--text-3); }
-.k-stat-value { font-size: var(--fs-xl); font-weight: 500; margin-top: 2px; color: var(--text-1); }
+.k-stat-value { font-size: var(--fs-xl); font-weight: 500; margin-top: 2px; color: var(--text-1); overflow-wrap: anywhere; }
 .k-pos { color: var(--pos); }
 .k-neg { color: var(--neg); }
 

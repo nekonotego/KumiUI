@@ -3,6 +3,8 @@
  * (instant, no model). Each one is scored by lint so the user can compare before applying.
  * The editor can also ask the model (/api/generate) for one more option.
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 import { metaOf } from "../catalog/defs";
 import { lint } from "../engine/lint";
 import { score } from "../engine/score";
@@ -233,16 +235,16 @@ export function variantsOf(spec: Spec, intent: string, taste?: Taste): Variant[]
     return { id, name, why, spec: locked, density, score: score(locked, intent, issues).total };
   };
   const list = [
-    mk("current", "当前", "你现在的排法", spec),
-    mk("table", "明细优先", "表格紧跟在关键数字后面：适合每天要逐条核对的人", tableFirst(spec)),
-    mk("wide", "主视图独占一行", "趋势图/看板拉满宽度，辅助块移到下面：适合大屏、投影", mainWide(spec)),
-    mk("pair", "并排紧凑", "把相邻的窄块并排，减少滚动；同时切到紧凑密度", sideBySide(spec) ?? spec, "compact"),
-    mk("plain", "去掉装饰", "删掉徽章、提示条和展示卡片，只留数据", withoutDecor(spec)),
-    mk("rail", "主栏 + 侧栏", "每个主视图旁边配一个辅助块（8 / 4），整页是稳定的两栏：一屏看到更多，视线不用跳", rail(spec)),
-    mk("flip", "左右对调", "两栏的行把窄的那块放到左边：先看背景和筛选，再看细节", flip(spec)),
-    mk("price", "价格提前", "价格方案紧跟在首屏后面：来的人多半已经想好了，直接比价", STRATEGIES.price(spec)),
-    mk("proof", "证据提前", "引用和数据证据紧跟在首屏后面：先让人相信，再讲功能", STRATEGIES.proof(spec)),
-    mk("focus", "一个焦点", "关键数字下面只放主视图、拉满宽度，其余辅助块收到下面三个一排：一眼看到最重要的", focus(spec)),
+    mk("current", tr("当前"), tr("你现在的排法"), spec),
+    mk("table", tr("明细优先"), tr("表格紧跟在关键数字后面：适合每天要逐条核对的人"), tableFirst(spec)),
+    mk("wide", tr("主视图独占一行"), tr("趋势图/看板拉满宽度，辅助块移到下面：适合大屏、投影"), mainWide(spec)),
+    mk("pair", tr("并排紧凑"), tr("把相邻的窄块并排，减少滚动；同时切到紧凑密度"), sideBySide(spec) ?? spec, "compact"),
+    mk("plain", tr("去掉装饰"), tr("删掉徽章、提示条和展示卡片，只留数据"), withoutDecor(spec)),
+    mk("rail", tr("主栏 + 侧栏"), tr("每个主视图旁边配一个辅助块（8 / 4），整页是稳定的两栏：一屏看到更多，视线不用跳"), rail(spec)),
+    mk("flip", tr("左右对调"), tr("两栏的行把窄的那块放到左边：先看背景和筛选，再看细节"), flip(spec)),
+    mk("price", tr("价格提前"), tr("价格方案紧跟在首屏后面：来的人多半已经想好了，直接比价"), STRATEGIES.price(spec)),
+    mk("proof", tr("证据提前"), tr("引用和数据证据紧跟在首屏后面：先让人相信，再讲功能"), STRATEGIES.proof(spec)),
+    mk("focus", tr("一个焦点"), tr("关键数字下面只放主视图、拉满宽度，其余辅助块收到下面三个一排：一眼看到最重要的"), focus(spec)),
   ].filter(Boolean) as Variant[];
   // what the human keeps choosing goes first
   const pref = taste ? effective(taste).preferStrategies : [];

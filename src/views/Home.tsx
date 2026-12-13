@@ -16,19 +16,32 @@ import { Icon } from "../components/icons";
 import { Thumb } from "./Thumb";
 import { demoSpec } from "./Gallery";
 import type { Row } from "../engine/infer";
+import { trIn } from "../i18n/ui";
+const tr = trIn("views");
 
 const SCENES: { intent: string; label: string; icon: string }[] = [
-  { intent: "AI 助手应用", label: "AI 助手", icon: "message" },
-  { intent: "团队工作台（交互动效）", label: "团队工作台", icon: "layers" },
-  { intent: "电商订单后台", label: "电商订单", icon: "cart" },
-  { intent: "我想看看自己的钱花到哪里去了", label: "收支", icon: "wallet" },
-  { intent: "管客户和销售管道", label: "客户管道", icon: "deal" },
-  { intent: "量化策略回测面板", label: "量化回测", icon: "chart" },
-  { intent: "客服工单", label: "客服工单", icon: "message" },
-  { intent: "SaaS 订阅指标", label: "SaaS 指标", icon: "trend-up" },
-  { intent: "库存和补货", label: "库存", icon: "package" },
-  { intent: "做一个产品官网，带价格和常见问题", label: "产品官网", icon: "globe" },
-  { intent: "排班日程", label: "排班日程", icon: "calendar" },
+  { intent: tr("AI 助手应用"),
+    label: tr("AI 助手"), icon: "message" },
+  { intent: tr("团队工作台（交互动效）"),
+    label: tr("团队工作台"), icon: "layers" },
+  { intent: tr("电商订单后台"),
+    label: tr("电商订单"), icon: "cart" },
+  { intent: tr("我想看看自己的钱花到哪里去了"),
+    label: tr("收支"), icon: "wallet" },
+  { intent: tr("管客户和销售管道"),
+    label: tr("客户管道"), icon: "deal" },
+  { intent: tr("量化策略回测面板"),
+    label: tr("量化回测"), icon: "chart" },
+  { intent: tr("客服工单"),
+    label: tr("客服工单"), icon: "message" },
+  { intent: tr("SaaS 订阅指标"),
+    label: tr("SaaS 指标"), icon: "trend-up" },
+  { intent: tr("库存和补货"),
+    label: tr("库存"), icon: "package" },
+  { intent: tr("做一个产品官网，带价格和常见问题"),
+    label: tr("产品官网"), icon: "globe" },
+  { intent: tr("排班日程"),
+    label: tr("排班日程"), icon: "calendar" },
 ];
 
 function Count({ to, label }: { to: number; label: string }) {
@@ -59,7 +72,7 @@ export function Home(p: { datasets: Record<string, Row[]>; themeStyle: CSSProper
   const thumbs = useMemo(
     () =>
       SCENES.map((s) => {
-        const spec = compose(s.intent, p.datasets, { product: "我的工作台" }).spec;
+        const spec = compose(s.intent, p.datasets, { product: tr("我的工作台") }).spec;
         const kind = Object.values(spec.elements).some((e) => e.type === "Site") ? "marketing" : "tool";
         const pal = choosePalette(kind, s.intent);
         return { ...s, spec, pal, style: paletteVars(pal) as CSSProperties };
@@ -71,9 +84,9 @@ export function Home(p: { datasets: Record<string, Row[]>; themeStyle: CSSProper
     <div className="hm k-theme" style={p.themeStyle} data-astryx-theme="stone">
       <section className="hm-top">
         <div className="hm-intro">
-          <span className="hm-eyebrow">开源 · 规则优先 · 人可以锁定任何一块</span>
-          <h1>让 AI 做的页面，不再像 AI 做的。</h1>
-          <p>说出要什么页面，组UI 先用固定规则和真实数据拼出来，再逐块判定哪里有“AI 味”、每处改了能加几分。你点一下就改，或者锁住不让 AI 碰。</p>
+          <span className="hm-eyebrow">{tr("开源 · 规则优先 · 人可以锁定任何一块")}</span>
+          <h1>{tr("让 AI 做的页面，不再像 AI 做的。")}</h1>
+          <p>{tr("说出要什么页面，组UI 先用固定规则和真实数据拼出来，再逐块判定哪里有“AI 味”、每处改了能加几分。你点一下就改，或者锁住不让 AI 碰。")}</p>
           <div className="hm-cta">
             <button
               className="k-btn primary hm-big"
@@ -82,51 +95,51 @@ export function Home(p: { datasets: Record<string, Row[]>; themeStyle: CSSProper
                 p.onGo("studio");
               }}
             >
-              用示例数据生成一页
+              {tr("用示例数据生成一页")}
             </button>
             <button className="k-btn hm-big" onClick={() => p.onGo("import")}>
-              连接我的数据
+              {tr("连接我的数据")}
             </button>
           </div>
           <div className="hm-proof">
-            <Count to={Object.keys(defs).length} label="个组件" />
-            <Count to={motionCount} label="个交互动效" />
-            <Count to={recipes.length} label="个场景" />
-            <Count to={palettes.length} label="套配色" />
+            <Count to={Object.keys(defs).length} label={tr("个组件")} />
+            <Count to={motionCount} label={tr("个交互动效")} />
+            <Count to={recipes.length} label={tr("个场景")} />
+            <Count to={palettes.length} label={tr("套配色")} />
           </div>
         </div>
-        <ol className="hm-flow" aria-label="怎么工作">
+        <ol className="hm-flow" aria-label={tr("怎么工作")}>
           <li>
-            <b>描述</b>
-            <span>一句话，或者丢一张表进来</span>
+            <b>{tr("描述")}</b>
+            <span>{tr("一句话，或者丢一张表进来")}</span>
           </li>
           <li>
-            <b>按规则组装</b>
-            <span>看字段类型挑组件，配色按 60/30/10 分</span>
+            <b>{tr("按规则组装")}</b>
+            <span>{tr("看字段类型挑组件，配色按 60/30/10 分")}</span>
           </li>
           <li>
-            <b>逐块判定</b>
-            <span>每条问题附带改法和分数变化，能自动改的直接改</span>
+            <b>{tr("逐块判定")}</b>
+            <span>{tr("每条问题附带改法和分数变化，能自动改的直接改")}</span>
           </li>
           <li>
-            <b>人来定稿</b>
-            <span>锁定、拖宽、换配色；不够好才请大模型</span>
+            <b>{tr("人来定稿")}</b>
+            <span>{tr("锁定、拖宽、换配色；不够好才请大模型")}</span>
           </li>
         </ol>
       </section>
 
       <section className="hm-sec">
         <header>
-          <h2>同一份数据，两种做法</h2>
-          <span>左边是常见 AI 工具的默认结果，右边是组UI。拖中间的线</span>
+          <h2>{tr("同一份数据，两种做法")}</h2>
+          <span>{tr("左边是常见 AI 工具的默认结果，右边是组UI。拖中间的线")}</span>
         </header>
         <Live type="CompareSlider" style={p.themeStyle} density={p.density} datasets={p.datasets} />
       </section>
 
       <section className="hm-sec">
         <header>
-          <h2>动手试试</h2>
-          <span>这些都是真组件，不是截图：拖、甩、扫、点</span>
+          <h2>{tr("动手试试")}</h2>
+          <span>{tr("这些都是真组件，不是截图：拖、甩、扫、点")}</span>
         </header>
         <Live type="Dock" style={p.themeStyle} density={p.density} datasets={p.datasets} />
         <div className="hm-live-row">
@@ -138,8 +151,8 @@ export function Home(p: { datasets: Record<string, Row[]>; themeStyle: CSSProper
 
       <section className="hm-sec">
         <header>
-          <h2>场景</h2>
-          <span>点一个，用示例数据生成；每个场景会拿到不同的配色</span>
+          <h2>{tr("场景")}</h2>
+          <span>{tr("点一个，用示例数据生成；每个场景会拿到不同的配色")}</span>
         </header>
         <div className="hm-grid">
           {thumbs.map((t, i) => (

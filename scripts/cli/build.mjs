@@ -41,6 +41,9 @@ await build({
     // report languages beyond zh / en / ja are separate files (cli/lang/<code>.js), loaded when the reader needs one
     b.onResolve({ filter: /^\.\/locales$/ }, (a) => a.importer.includes("i18n") ? { path: "locales", namespace: "no-locales" } : undefined);
     b.onLoad({ filter: /.*/, namespace: "no-locales" }, () => ({ contents: "export const LOCALES = {};", loader: "js" }));
+    // the app's own dictionaries (generator, editor, gallery) are not used by the page check: keep them out of the bookmarklet
+    b.onResolve({ filter: /\/ui\/[a-z]+\.(en|ja)\.json$/ }, (a) => a.importer.includes("i18n") ? { path: a.path, namespace: "no-ui-dict" } : undefined);
+    b.onLoad({ filter: /.*/, namespace: "no-ui-dict" }, () => ({ contents: "{}", loader: "json" }));
     b.onLoad({ filter: /.*/, namespace: "empty" }, () => ({ contents: "export default {};", loader: "js" }));
   } }],
 });

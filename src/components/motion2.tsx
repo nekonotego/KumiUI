@@ -10,6 +10,8 @@ import { Icon } from "./icons";
 import { Frame } from "./shared";
 import { txt, uniqueBy } from "../lib/data";
 import { AnimatedNumber, SPRING } from "./motion";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P; children?: ReactNode };
 
@@ -90,7 +92,7 @@ export function SortableList({ props }: Ctx<{ title: string; items: SItem[]; sta
   const byId = useMemo(() => new Map(items.map((i) => [i.id, i])), [items]);
   const ids = order && order.filter((x) => byId.has(x)).length === items.length ? order : items.map((i) => i.id);
   return (
-    <Frame title={props.title} meta={props.hint ?? "拖动排序"}>
+    <Frame title={props.title} meta={props.hint ?? tr("拖动排序")}>
       <Reorder.Group axis="y" values={ids} onReorder={setOrder} className="k-sort">
         {ids.map((id, i) => (
           <SortRow
@@ -123,7 +125,7 @@ function SortRow({ id, item, rank, onMove }: { id: string; item: SItem; rank: nu
           if (e.key === "ArrowUp") (e.preventDefault(), onMove(-1));
           if (e.key === "ArrowDown") (e.preventDefault(), onMove(1));
         }}
-        aria-label={`调整「${item.label}」的顺序，用上下方向键`}
+        aria-label={tr("调整「{label}」的顺序，用上下方向键", { label: item.label })}
       >
         <svg width="10" height="16" viewBox="0 0 10 16" aria-hidden>
           {[3, 8, 13].map((y) => [2, 8].map((x) => <circle key={`${x}${y}`} cx={x} cy={y} r="1.4" fill="currentColor" />))}
@@ -162,7 +164,7 @@ export function SwipeDeck({ props }: Ctx<{ title: string; items: Card[]; keepLab
   };
   const kept = log.filter((d) => d.keep).length;
   return (
-    <Frame title={props.title} meta={`${Math.min(i, props.items.length)} / ${props.items.length} · 保留 ${kept}`}>
+    <Frame title={props.title} meta={tr("{i} / {n} · 保留 {kept}", { i: Math.min(i, props.items.length), n: props.items.length, kept })}>
       <div className="k-deck" tabIndex={0} onKeyDown={(e) => (e.key === "ArrowRight" ? decide(true) : e.key === "ArrowLeft" ? decide(false) : e.key === "z" ? undo() : null)}>
         <div className="k-deck-stage">
           <AnimatePresence custom={dir}>
@@ -177,20 +179,20 @@ export function SwipeDeck({ props }: Ctx<{ title: string; items: Card[]; keepLab
           {i >= props.items.length ? (
             <motion.div className="k-deck-done" initial={{ opacity: 0, scale: 0.96 }} animate={{ opacity: 1, scale: 1 }}>
               <Icon name="done" size={22} />
-              <b>看完了</b>
-              <span>保留 {kept} 个，跳过 {log.length - kept} 个</span>
+              <b>{tr("看完了")}</b>
+              <span>{tr("保留 {kept} 个，跳过 {skipped} 个", { kept, skipped: log.length - kept })}</span>
             </motion.div>
           ) : null}
         </div>
         <div className="k-deck-actions">
           <button className="k-btn" onClick={() => decide(false)} disabled={i >= props.items.length}>
-            <Icon name="close" size={14} /> {props.skipLabel ?? "跳过"}
+            <Icon name="close" size={14} /> {props.skipLabel ?? tr("跳过")}
           </button>
-          <button className="k-iconbtn" aria-label="撤销" onClick={undo} disabled={!log.length}>
+          <button className="k-iconbtn" aria-label={tr("撤销")} onClick={undo} disabled={!log.length}>
             <Icon name="refresh" size={14} />
           </button>
           <button className="k-btn primary" onClick={() => decide(true)} disabled={i >= props.items.length}>
-            <Icon name="check" size={14} /> {props.keepLabel ?? "保留"}
+            <Icon name="check" size={14} /> {props.keepLabel ?? tr("保留")}
           </button>
         </div>
       </div>
@@ -229,10 +231,10 @@ function DeckCard({ card, depth, onDecide }: { card: Card; depth: number; onDeci
       {top ? (
         <>
           <motion.span className="k-deck-stamp keep" style={{ opacity: keepO }}>
-            保留
+            {tr("保留")}
           </motion.span>
           <motion.span className="k-deck-stamp skip" style={{ opacity: skipO }}>
-            跳过
+            {tr("跳过")}
           </motion.span>
         </>
       ) : null}
@@ -279,7 +281,7 @@ export function CompareSlider({ props, children }: Ctx<{ title?: string | null; 
           <button
             className="k-cmp-knob"
             role="slider"
-            aria-label="拖动对比"
+            aria-label={tr("拖动对比")}
             aria-valuenow={Math.round(pos)}
             aria-valuemin={0}
             aria-valuemax={100}
@@ -302,7 +304,7 @@ export function Dock({ props }: Ctx<{ items: DItem[]; statePath?: string | null 
   const cur = value ?? props.items[0]?.value;
   return (
     <div className="k-dock-wrap">
-      <motion.nav className="k-dock" onPointerMove={(e) => e.pointerType === "mouse" && mx.set(e.clientX)} onPointerLeave={() => mx.set(Infinity)} aria-label="快捷栏">
+      <motion.nav className="k-dock" onPointerMove={(e) => e.pointerType === "mouse" && mx.set(e.clientX)} onPointerLeave={() => mx.set(Infinity)} aria-label={tr("快捷栏")}>
         {props.items.slice(0, 9).map((it, _i) => (
           <DockIcon key={`${it.value}-${_i}`} it={it} mx={mx} on={it.value === cur} onClick={() => setValue(it.value)} />
         ))}
@@ -364,7 +366,7 @@ export function Ticker({ props }: Ctx<{ title: string; items: Quote[]; live?: bo
       meta={
         <button className="k-live" data-on={live || undefined} onClick={() => setLive(!live)}>
           <i />
-          {live ? "实时" : "已暂停"}
+          {live ? tr("实时") : tr("已暂停")}
         </button>
       }
     >
@@ -460,7 +462,7 @@ export function LiveFeed({ props }: Ctx<{ title: string; items: Ev[]; live?: boo
       meta={
         <button className="k-live" data-on={live || undefined} onClick={() => setLive(!live)}>
           <i />
-          {live ? "实时" : "已暂停"}
+          {live ? tr("实时") : tr("已暂停")}
         </button>
       }
     >
@@ -510,7 +512,7 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
   };
   const paneId = useId();
   return (
-    <Frame title={props.title} meta={`${list.filter((m) => !read.has(m.id)).length} 封未读 · J/K 上下 · E 归档`} flush>
+    <Frame title={props.title} meta={tr("{n} 封未读 · J/K 上下 · E 归档", { n: list.filter((m) => !read.has(m.id)).length })} flush>
       <div className="k-inbox" tabIndex={0} onKeyDown={(e) => (e.key === "j" ? move(1) : e.key === "k" ? move(-1) : e.key === "e" ? archive() : null)}>
         <ul className="k-inbox-list">
           <LayoutGroup>
@@ -520,10 +522,10 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
                   <button onClick={() => open(m.id)} aria-controls={paneId} aria-current={m.id === cur?.id ? "true" : undefined} data-on={m.id === cur?.id || undefined} data-unread={!read.has(m.id) || undefined}>
                     {m.id === cur?.id ? <motion.span layoutId="inbox-sel" className="k-inbox-sel" transition={SPRING} /> : null}
                     <span className="k-inbox-top">
-                      <b>{txt(m.from, "（未知发件人）")}</b>
+                      <b>{txt(m.from, tr("（未知发件人）"))}</b>
                       <time className="num">{m.time}</time>
                     </span>
-                    <span className="k-inbox-subj">{txt(m.subject, "（无主题）")}</span>
+                    <span className="k-inbox-subj">{txt(m.subject, tr("（无主题）"))}</span>
                     <span className="k-inbox-prev">{m.preview}</span>
                   </button>
                 </motion.li>
@@ -544,15 +546,15 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
                 </p>
                 <p>{cur.body ?? cur.preview}</p>
                 <div className="k-inbox-actions">
-                  <button className="k-btn primary">回复</button>
+                  <button className="k-btn primary">{tr("回复")}</button>
                   <button className="k-btn" onClick={archive}>
-                    <Icon name="done" size={14} /> 归档
+                    <Icon name="done" size={14} /> {tr("归档")}
                   </button>
                 </div>
               </motion.article>
             ) : (
               <motion.p key="empty" className="k-empty" initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
-                全部处理完了
+                {tr("全部处理完了")}
               </motion.p>
             )}
           </AnimatePresence>
@@ -602,13 +604,13 @@ export function ExpandGrid({ props }: Ctx<{ title?: string | null; items: Tile[]
                 {cur.caption ? <p className="k-xcard-cap">{cur.caption}</p> : null}
                 {cur.body ? <p>{cur.body}</p> : null}
                 <div className="k-inbox-actions">
-                  <button className="k-btn primary">使用这个</button>
+                  <button className="k-btn primary">{tr("使用这个")}</button>
                   <button className="k-btn" onClick={() => setOpen(null)}>
-                    关闭
+                    {tr("关闭")}
                   </button>
                 </div>
               </motion.div>
-              <button className="k-iconbtn k-xcard-x" aria-label="关闭" onClick={() => setOpen(null)}>
+              <button className="k-iconbtn k-xcard-x" aria-label={tr("关闭")} onClick={() => setOpen(null)}>
                 <Icon name="close" />
               </button>
             </motion.article>
@@ -632,10 +634,10 @@ export function SettingsList({ props }: Ctx<{ title: string; items: Setting[] }>
           return (
             <li key={`${s.key}-${_i}`}>
               <span>
-                <b>{txt(s.label, "未命名设置")}</b>
+                <b>{txt(s.label, tr("未命名设置"))}</b>
                 {s.detail ? <small>{s.detail}</small> : null}
               </span>
-              <button role="switch" aria-checked={on} aria-label={txt(s.label, "未命名设置")} className="k-sw" data-on={on || undefined} onClick={() => setState({ ...(state ?? {}), [s.key]: !on })}>
+              <button role="switch" aria-checked={on} aria-label={txt(s.label, tr("未命名设置"))} className="k-sw" data-on={on || undefined} onClick={() => setState({ ...(state ?? {}), [s.key]: !on })}>
                 <motion.i layout transition={SPRING} />
               </button>
             </li>

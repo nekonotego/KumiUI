@@ -5,23 +5,26 @@
  * Material applies only to floating layers (site nav, slide-over, command menu, popovers, dock, toasts) and the
  * sticky filter strip. Content cards stay solid: glass on content is the template look users read as "AI made".
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
+
 export type Material = "solid" | "frosted" | "glass";
 export type MotionLevel = "quiet" | "standard" | "expressive";
 /** Card-level surface: how content blocks sit on the page. Separate from the floating-layer material. */
 export type Surface = "flat" | "paper" | "outline" | "soft" | "raised";
 
 export const MATERIALS: { id: Material; name: string; effects: string[] }[] = [
-  { id: "solid", name: "实色", effects: ["最清楚，渲染最快", "打印、投屏、低端手机最稳", "层次只靠阴影和边线"] },
-  { id: "frosted", name: "磨砂", effects: ["导航、侧滑面板、弹层半透明并模糊背后的内容，看得出“浮在上面”", "只用在浮层上，内容卡片保持实色", "旧浏览器或系统开了“减少透明度”时自动退回实色"] },
-  { id: "glass", name: "玻璃", effects: ["更通透，适合官网首屏、作品展示", "天天用的后台会觉得花，读数字会慢一点", "背后内容复杂时字的对比度会下降：已加深底色，但建议发布前跑一次无障碍检查"] },
+  { id: "solid", name: tr("实色"), effects: [tr("最清楚，渲染最快"), tr("打印、投屏、低端手机最稳"), tr("层次只靠阴影和边线")] },
+  { id: "frosted", name: tr("磨砂"), effects: [tr("导航、侧滑面板、弹层半透明并模糊背后的内容，看得出“浮在上面”"), tr("只用在浮层上，内容卡片保持实色"), tr("旧浏览器或系统开了“减少透明度”时自动退回实色")] },
+  { id: "glass", name: tr("玻璃"), effects: [tr("更通透，适合官网首屏、作品展示"), tr("天天用的后台会觉得花，读数字会慢一点"), tr("背后内容复杂时字的对比度会下降：已加深底色，但建议发布前跑一次无障碍检查")] },
 ];
 
 export const SURFACES: { id: Surface; name: string; effects: string[] }[] = [
-  { id: "flat", name: "平面", effects: ["细线分区，没有阴影，信息最密", "数据工具的默认选择"] },
-  { id: "paper", name: "纸张", effects: ["暖一点的底色和很淡的纸纹，像打印出来的报表", "适合财务、报告、内容类页面", "纹理很淡，不影响文字对比度"] },
-  { id: "outline", name: "描边", effects: ["粗边线加错位硬阴影，有个性、很好认", "适合开发者工具、有态度的品牌官网", "后台天天用会有点吵"] },
-  { id: "soft", name: "柔和", effects: ["大圆角、柔和投影、没有边线，像手机应用", "适合 AI 助手、面向普通用户的应用", "信息密的表格会显得松"] },
-  { id: "raised", name: "浮起", effects: ["每块都有投影，层次最明显", "区块少的页面好看；区块多时整页会显得乱"] },
+  { id: "flat", name: tr("平面"), effects: [tr("细线分区，没有阴影，信息最密"), tr("数据工具的默认选择")] },
+  { id: "paper", name: tr("纸张"), effects: [tr("暖一点的底色和很淡的纸纹，像打印出来的报表"), tr("适合财务、报告、内容类页面"), tr("纹理很淡，不影响文字对比度")] },
+  { id: "outline", name: tr("描边"), effects: [tr("粗边线加错位硬阴影，有个性、很好认"), tr("适合开发者工具、有态度的品牌官网"), tr("后台天天用会有点吵")] },
+  { id: "soft", name: tr("柔和"), effects: [tr("大圆角、柔和投影、没有边线，像手机应用"), tr("适合 AI 助手、面向普通用户的应用"), tr("信息密的表格会显得松")] },
+  { id: "raised", name: tr("浮起"), effects: [tr("每块都有投影，层次最明显"), tr("区块少的页面好看；区块多时整页会显得乱")] },
 ];
 
 /** feTurbulence grain, 3% ink: visible up close, invisible to contrast checks */
@@ -43,9 +46,9 @@ export function surfaceCardVars(s: Surface): Record<string, string> {
 }
 
 export const MOTIONS: { id: MotionLevel; name: string; effects: string[] }[] = [
-  { id: "quiet", name: "安静", effects: ["只保留状态变化（展开、切换、拖动）", "适合天天用的后台和数据密集的页面"] },
-  { id: "standard", name: "标准", effects: ["区块进入时轻微上浮，悬停有反馈", "大多数页面的合适选择"] },
-  { id: "expressive", name: "表现", effects: ["区块依次进场、卡片悬停抬起", "适合官网、演示、作品集；后台用会分散注意力", "系统开了“减少动态效果”时自动关掉"] },
+  { id: "quiet", name: tr("安静"), effects: [tr("只保留状态变化（展开、切换、拖动）"), tr("适合天天用的后台和数据密集的页面")] },
+  { id: "standard", name: tr("标准"), effects: [tr("区块进入时轻微上浮，悬停有反馈"), tr("大多数页面的合适选择")] },
+  { id: "expressive", name: tr("表现"), effects: [tr("区块依次进场、卡片悬停抬起"), tr("适合官网、演示、作品集；后台用会分散注意力"), tr("系统开了“减少动态效果”时自动关掉")] },
 ];
 
 export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface = "flat"): Record<string, string> {
@@ -83,11 +86,11 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
 export interface StylePreset { id: string; name: string; material: Material; surface: Surface; motion: MotionLevel; why: string }
 
 export const PRESETS: StylePreset[] = [
-  { id: "tool", name: "清爽工具", material: "solid", surface: "flat", motion: "quiet", why: "数字和表格最清楚，天天用不累" },
-  { id: "report", name: "纸感报表", material: "solid", surface: "paper", motion: "quiet", why: "像打印的报表，适合财务和周报" },
-  { id: "app", name: "柔和应用", material: "frosted", surface: "soft", motion: "standard", why: "像手机应用，适合 AI 助手和面向普通用户的界面" },
-  { id: "bold", name: "结构感", material: "solid", surface: "outline", motion: "standard", why: "粗线和硬阴影，好认、有态度，适合开发者工具和品牌官网" },
-  { id: "showcase", name: "展示官网", material: "glass", surface: "raised", motion: "expressive", why: "层次和动效最多，适合官网首屏和演示" },
+  { id: "tool", name: tr("清爽工具"), material: "solid", surface: "flat", motion: "quiet", why: tr("数字和表格最清楚，天天用不累") },
+  { id: "report", name: tr("纸感报表"), material: "solid", surface: "paper", motion: "quiet", why: tr("像打印的报表，适合财务和周报") },
+  { id: "app", name: tr("柔和应用"), material: "frosted", surface: "soft", motion: "standard", why: tr("像手机应用，适合 AI 助手和面向普通用户的界面") },
+  { id: "bold", name: tr("结构感"), material: "solid", surface: "outline", motion: "standard", why: tr("粗线和硬阴影，好认、有态度，适合开发者工具和品牌官网") },
+  { id: "showcase", name: tr("展示官网"), material: "glass", surface: "raised", motion: "expressive", why: tr("层次和动效最多，适合官网首屏和演示") },
 ];
 
 /**

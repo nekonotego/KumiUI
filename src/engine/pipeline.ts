@@ -14,11 +14,13 @@ import { buildSystemPrompt, buildUserPrompt } from "./prompt";
 import { withData, walk, type Spec } from "./spec";
 import { score, type Score } from "./score";
 import { enforceLocks } from "./locks";
-import type { Row } from "./infer";
+import { readIntent, type Row } from "./infer";
 import type { CallModel } from "./providers";
 import { effective, tasteForPrompt, type Taste } from "../taste/taste";
 import { remove } from "../editor/ops";
 import { applyStrategy } from "../editor/variants";
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
 
 export type { CallModel } from "./providers";
 export { score, type Score } from "./score";
@@ -46,12 +48,12 @@ export function applyTaste(spec: Spec, taste?: Taste, log: string[] = []): Spec 
   let s = spec;
   const banned = [...walk(s)].filter(([, e]) => taste.banned.includes(e.type)).map(([k]) => k);
   banned.forEach((k) => (s = remove(s, k)));
-  if (banned.length) log.push(`按你的设定移除了 ${banned.length} 个禁用组件`);
+  if (banned.length) log.push(tr("按你的设定移除了 {n} 个禁用组件", { n: banned.length }));
   for (const id of effective(taste).preferStrategies) {
     const next = applyStrategy(s, id);
     if (next) {
       s = next;
-      log.push(`按你常选的排法「${id}」调整了布局`);
+      log.push(tr("按你常选的排法「{id}」调整了布局", { id }));
     }
   }
   return s;
@@ -70,16 +72,17 @@ export async function generate(
   const start = opts.base ? enforceLocks(opts.base, r.spec).spec : r.spec;
   const rulesSpec = applyTaste(start, taste, log);
   const rIssues = lint(rulesSpec, datasets, taste);
-  const rScore = score(rulesSpec, intent, rIssues);
+  const asked = readIntent(intent); // what the request asks for, read the same way in any language
+  const rScore = score(rulesSpec, asked, rIssues);
   const rules = { ...r, spec: rulesSpec, score: rScore };
-  log.unshift(`规则组装：${rScore.total} 分${rScore.missing.length ? `，缺少 ${rScore.missing.join("、")}` : ""}`);
+  log.unshift(rScore.missing.length ? tr("规则组装：{score} 分，缺少 {missing}", { score: rScore.total, missing: rScore.missing.join(tr("、")) }) : tr("规则组装：{score} 分", { score: rScore.total }));
 
   if ((rScore.total >= threshold && !opts.forceLLM) || !opts.callModel) {
-    if (rScore.total < threshold) log.push("分数低于阈值，但没有配置模型，保留规则结果");
+    if (rScore.total < threshold) log.push(tr("分数低于阈值，但没有配置模型，保留规则结果"));
     return { spec: rulesSpec, path: "rules", rules, log };
   }
 
-  log.push(opts.forceLLM ? "按你的要求交给模型" : `分数低于 ${threshold}，交给模型`);
+  log.push(opts.forceLLM ? tr("按你的要求交给模型") : tr("分数低于 {threshold}，交给模型", { threshold }));
   const base = opts.base ?? rulesSpec;
   const locks = base.meta?.locks ?? [];
   const system = buildSystemPrompt(datasets) + (taste ? tasteForPrompt(taste) : "");
@@ -95,20 +98,20 @@ export async function generate(
       let spec = parseModelSpec(text);
       spec = autoFixSpec(spec as any, { lossy: attempts === 3 }).spec as unknown as Spec;
       const locked = enforceLocks(base, spec);
-      if (locked.restored.length) log.push(`模型改动了锁定的 ${locked.restored.length} 个区块，已还原`);
+      if (locked.restored.length) log.push(tr("模型改动了锁定的 {n} 个区块，已还原", { n: locked.restored.length }));
       const full = withData({ ...locked.spec, meta: base.meta }, datasets, (base.state?.ui as Record<string, unknown>) ?? {});
       const issues = lint(full, datasets, taste);
-      const s = score(full, intent, issues);
-      log.push(`模型第 ${attempts} 次：${s.total} 分`);
+      const s = score(full, asked, issues);
+      log.push(tr("模型第 {n} 次：{score} 分", { n: attempts, score: s.total }));
       if (!best || s.total > best.s.total) best = { spec: full, s };
       if (!issues.some((i) => i.severity === "error") && s.total >= threshold) break;
       repair = formatIssues(issues.filter((i) => i.severity === "error")) + (s.missing.length ? `\nStill missing: ${s.missing.join(", ")}` : "") + `\nLOCKED: ${locks.join(", ") || "(none)"}\nDRAFT:\n${JSON.stringify({ ...spec, state: undefined })}`;
     }
   } catch (e) {
-    log.push(`模型调用失败：${(e as Error).message}`);
+    log.push(tr("模型调用失败：{error}", { error: (e as Error).message }));
     return { spec: rulesSpec, path: "rules (llm failed)", rules, llm: { score: rScore, attempts, error: (e as Error).message }, log };
   }
   if (best && best.s.total >= rScore.total) return { spec: best.spec, path: "llm", rules, llm: { score: best.s, attempts }, log };
-  log.push("模型结果没有比规则更好，保留规则结果");
+  log.push(tr("模型结果没有比规则更好，保留规则结果"));
   return { spec: rulesSpec, path: "rules (llm worse)", rules, llm: best && { score: best.s, attempts }, log };
 }

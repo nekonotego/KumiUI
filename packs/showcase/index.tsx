@@ -20,9 +20,13 @@ import { motion, useMotionValue, useSpring, useTransform } from "motion/react";
 import { registerPack } from "../../src/kit";
 import { Frame } from "../../src/components/shared";
 import type { Recipe } from "../../src/engine/recipes";
+import { trWith } from "../../src/i18n/ui";
+import en from "./i18n.en.json";
+import ja from "./i18n.ja.json";
+const tr = trWith({ en, ja });
 
 const LICENSED = true; // MIT showcase: no mark
-const ProMark = () => (LICENSED ? null : <span className="pro-mark" title="Pro 组件预览。商用需要 Pro 授权。">Pro 预览</span>);
+const ProMark = () => (LICENSED ? null : <span className="pro-mark" title={tr("Pro 组件预览。商用需要 Pro 授权。")}>{tr("Pro 预览")}</span>);
 
 /* ───────────────────────── Globe3D ───────────────────────── */
 type Marker = { label: string; lat: number; lon: number; value?: string | null };
@@ -109,7 +113,7 @@ function Globe3D({ props }: { props: GlobeProps }) {
   }, [props.markers, props.arcs]);
   const s = st.current;
   return (
-    <Frame title={props.title ?? undefined} meta={hover ? `${hover.label}${hover.value ? ` · ${hover.value}` : ""}` : (props.caption ?? "拖动旋转")}>
+    <Frame title={props.title ?? undefined} meta={hover ? `${hover.label}${hover.value ? ` · ${hover.value}` : ""}` : (props.caption ?? tr("拖动旋转"))}>
       <div className="g3d">
         <ProMark />
         <canvas
@@ -214,58 +218,58 @@ if (typeof document !== "undefined" && !document.getElementById("pack-showcase-c
 
 const globeSite: Recipe<{}> = {
   id: "global-site",
-  label: "3D 官网",
+  label: tr("3D 官网"),
   icon: "globe",
   kind: "marketing",
   needsIntent: true,
-  keywords: /(3d|立体|酷炫|地球|全球|跨境|global|立体感)/i,
+  keywords: /(3d|立体|酷炫|地球|全球|跨境|global|立体感|globe|cross-border|越境|グローバル|地球儀)/i, // i18n-skip
   select: () => ({}),
   build(b) {
     const hero = b.el("DepthHero", {
-      title: "从杭州发货，三天到东京和新加坡",
-      subtitle: "茶叶和茶具的跨境店铺：库存、订单和物流在一个后台里看完。",
-      cta: "免费试用 14 天",
-      secondary: "看演示",
+      title: tr("从杭州发货，三天到东京和新加坡"),
+      subtitle: tr("茶叶和茶具的跨境店铺：库存、订单和物流在一个后台里看完。"),
+      cta: tr("免费试用 14 天"),
+      secondary: tr("看演示"),
       panels: [
-        { label: "本月销售额", value: "¥82,862", note: "▲ 6.8% 近 30 天" },
-        { label: "在途包裹", value: "126" },
-        { label: "平均送达", value: "2.8 天" },
+        { label: tr("本月销售额"), value: "¥82,862", note: tr("▲ 6.8% 近 30 天") },
+        { label: tr("在途包裹"), value: "126" },
+        { label: tr("平均送达"), value: tr("2.8 天") },
       ],
     });
     const globe = b.el("Globe3D", {
-      title: "发货地和主要市场",
-      caption: "拖动旋转，鼠标放在点上看数字",
+      title: tr("发货地和主要市场"),
+      caption: tr("拖动旋转，鼠标放在点上看数字"),
       markers: [
-        { label: "杭州仓", lat: 30.27, lon: 120.15, value: "发货地" },
-        { label: "东京", lat: 35.68, lon: 139.69, value: "订单 38%" },
-        { label: "新加坡", lat: 1.35, lon: 103.82, value: "订单 21%" },
-        { label: "洛杉矶", lat: 34.05, lon: -118.24, value: "订单 17%" },
-        { label: "法兰克福", lat: 50.11, lon: 8.68, value: "订单 9%" },
+        { label: tr("杭州仓"), lat: 30.27, lon: 120.15, value: tr("发货地") },
+        { label: tr("东京"), lat: 35.68, lon: 139.69, value: tr("订单 {p}", { p: "38%" }) },
+        { label: tr("新加坡"), lat: 1.35, lon: 103.82, value: tr("订单 {p}", { p: "21%" }) },
+        { label: tr("洛杉矶"), lat: 34.05, lon: -118.24, value: tr("订单 {p}", { p: "17%" }) },
+        { label: tr("法兰克福"), lat: 50.11, lon: 8.68, value: tr("订单 {p}", { p: "9%" }) },
       ],
     });
-    const list = b.el("ProgressList", { title: "各仓库存", source: "inventory", label: "name", value: "stock", target: "reorder_point", limit: 6 });
+    const list = b.el("ProgressList", { title: tr("各仓库存"), source: "inventory", label: "name", value: "stock", target: "reorder_point", limit: 6 });
     const plans = b.el("PlanPicker", {
       plans: [
-        { id: "s", name: "个人店", monthly: 0, features: ["1 个仓库", "订单和库存"] },
-        { id: "t", name: "团队", monthly: 199, yearly: 1990, features: ["3 个仓库", "跨境物流追踪", "5 个席位"], recommended: true },
-        { id: "o", name: "品牌", monthly: 699, yearly: 6990, features: ["不限仓库", "专属顾问"] },
+        { id: "s", name: tr("个人店"), monthly: 0, features: [tr("1 个仓库"), tr("订单和库存")] },
+        { id: "t", name: tr("团队"), monthly: 199, yearly: 1990, features: [tr("3 个仓库"), tr("跨境物流追踪"), tr("5 个席位")], recommended: true },
+        { id: "o", name: tr("品牌"), monthly: 699, yearly: 6990, features: [tr("不限仓库"), tr("专属顾问")] },
       ],
     });
-    return b.el("Site", { product: "茶路", nav: [{ label: "功能" }, { label: "价格" }], cta: "登录" }, [
+    return b.el("Site", { product: tr("茶路"), nav: [{ label: tr("功能") }, { label: tr("价格") }], cta: tr("登录") }, [
       b.el("Section", {}, [b.row([12, hero])]),
-      b.el("Section", { title: "覆盖的市场" }, [b.row([7, globe], [5, list])]),
-      b.el("Section", { title: "价格" }, [b.row([12, plans])]),
-      b.el("Footer", { product: "茶路", note: "示例页面，数据为示例" }),
+      b.el("Section", { title: tr("覆盖的市场") }, [b.row([7, globe], [5, list])]),
+      b.el("Section", { title: tr("价格") }, [b.row([12, plans])]),
+      b.el("Footer", { product: tr("茶路"), note: tr("示例页面，数据为示例") }),
     ]);
   },
 };
 
 registerPack({
   id: "showcase",
-  name: "展示类组件（示例，默认不加载）",
+  name: tr("展示类组件（示例，默认不加载）"),
   version: "0.1.0",
   license: "MIT",
-  description: "3D 地球、景深首屏和“3D 官网”页面模式。营销页用，数据页面不建议。",
+  description: tr("3D 地球、景深首屏和“3D 官网”页面模式。营销页用，数据页面不建议。"),
   components: {
     Globe3D: {
       props: z.object({ title: z.string().nullish(), caption: z.string().nullish(), arcs: z.boolean().nullish(), markers: z.array(z.object({ label: z.string(), lat: z.number(), lon: z.number(), value: z.string().nullish() })).min(1).max(12) }),

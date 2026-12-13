@@ -12,7 +12,10 @@ import { variantsOf, type Variant } from "../editor/variants";
 import { palettes, choosePalette, type Palette, type PageKind } from "../theme/palettes";
 import { PRESETS, recommendStyles, MATERIALS, SURFACES, MOTIONS, type StylePreset } from "../theme/surface";
 import { paletteEffects } from "./consequence";
+import { readIntent } from "./infer";
 import type { Taste } from "../taste/taste";
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
 
 export type Density = "compact" | "comfortable";
 export interface Look { palette: Palette; preset: StylePreset; density: Density }
@@ -33,7 +36,8 @@ const effectsOf = (p: StylePreset) => [
   ...(MOTIONS.find((m) => m.id === p.motion)?.effects ?? []),
 ];
 /** sentences that state a downside: "…会…", "…不…", "…慢…", "…乱…", "…吵…", "…花…", "…松…" */
-const COST = /会|慢|乱|吵|花|松|下降|分散|不(?!影响)/;
+// downside sentences among the effect texts, in each language they are shown in
+const COST = /会|慢|乱|吵|花|松|下降|分散|不(?!影响)|\b(busy|longer|drops?|loud|loose|cluttered|distracting)\b|うるさ|読みにく|下が|間延び|散らか|気が散/i;  // i18n-skip
 const fontKey = (p: Palette) => p.fonts.display.split(",")[0];
 
 /** how different two looks are: mode, typeface, accent hue, preset, density */
@@ -49,11 +53,12 @@ function distance(a: Look & { layout?: string }, b: Look & { layout?: string }) 
   return d;
 }
 
-export function directionsFor(spec: Spec, intent: string, kind: string, taste?: Taste, current?: Palette): Direction[] {
+export function directionsFor(spec: Spec, request: string, kind: string, taste?: Taste, current?: Palette): Direction[] {
+  const intent = readIntent(request); // English / Japanese requests read with the same keywords
   const k = (["tool", "marketing", "content", "commerce"].includes(kind) ? kind : "tool") as PageKind;
   const layouts = variantsOf(spec, intent, taste);
   const byId = (id: string) => layouts.find((v) => v.id === id) ?? layouts[0];
-  const ranked = recommendStyles(k, intent, taste?.feedback?.filter((f) => f.reasons.includes("太像AI")).length ?? 0);
+  const ranked = recommendStyles(k, intent, taste?.feedback?.filter((f) => f.reasons.includes("太像AI")).length ?? 0); // i18n-skip
   const fits = palettes.filter((p) => p.fits.includes(k) && !paletteEffects(p, k).some((e) => e.tone === "bad"));
   const pool = fits.length ? fits : palettes;
 
@@ -77,18 +82,18 @@ export function directionsFor(spec: Spec, intent: string, kind: string, taste?: 
 
   // every direction gives something up; say it even when the preset text does not
   const BASE_COST: Record<Direction["id"], string> = {
-    steady: "和大多数同类页面最像，不容易被记住",
-    dense: "一屏信息多，第一次看的人要多花几秒找重点",
-    distinct: "风格强，以后加内容时更容易显得不协调",
+    steady: tr("和大多数同类页面最像，不容易被记住"),
+    dense: tr("一屏信息多，第一次看的人要多花几秒找重点"),
+    distinct: tr("风格强，以后加内容时更容易显得不协调"),
   };
   const mk = (id: Direction["id"], name: string, pitch: string, forWhom: string, l: Look & { layout: string }): Direction => ({
     id, name, pitch, forWhom, palette: l.palette, preset: l.preset, density: l.density, layout: byId(l.layout),
     costs: [BASE_COST[id], ...effectsOf(l.preset).filter((t) => COST.test(t)), ...paletteEffects(l.palette, k).filter((e) => e.tone === "bad").map((e) => e.text)].slice(0, 2),
   });
   return [
-    mk("steady", "稳妥", `${steady.preset.name} · ${steady.palette.name.split(" ")[0]}，排法不动`, "第一次上线、不想冒险", steady),
-    mk("dense", "紧凑高效", `${dense.preset.name} · ${dense.palette.name.split(" ")[0]} · 紧凑密度 · ${byId(dense.layout).name}`, "每天盯数字、逐条核对的人", dense),
-    mk("distinct", "有个性", `${distinct.preset.name} · ${distinct.palette.name.split(" ")[0]} · ${byId(distinct.layout).name}`, "要让人记住、不想像模板", distinct),
+    mk("steady", tr("稳妥"), tr("{preset} · {palette}，排法不动", { preset: steady.preset.name, palette: steady.palette.name.split(" ")[0] }), tr("第一次上线、不想冒险"), steady),
+    mk("dense", tr("紧凑高效"), tr("{preset} · {palette} · 紧凑密度 · {layout}", { preset: dense.preset.name, palette: dense.palette.name.split(" ")[0], layout: byId(dense.layout).name }), tr("每天盯数字、逐条核对的人"), dense),
+    mk("distinct", tr("有个性"), `${distinct.preset.name} · ${distinct.palette.name.split(" ")[0]} · ${byId(distinct.layout).name}`, tr("要让人记住、不想像模板"), distinct),
   ];
 }
 
@@ -106,5 +111,5 @@ function pick(pool: Palette[], base: { preset: StylePreset; density: Density; la
 /** arrangement from one direction, look from another */
 export function mix(layoutFrom: Direction, lookFrom: Direction): Direction {
   if (layoutFrom.id === lookFrom.id) return layoutFrom;
-  return { ...lookFrom, id: lookFrom.id, name: `${layoutFrom.name}的排法 + ${lookFrom.name}的外观`, layout: layoutFrom.layout, pitch: `${layoutFrom.layout.name} · ${lookFrom.preset.name} · ${lookFrom.palette.name.split(" ")[0]}` };
+  return { ...lookFrom, id: lookFrom.id, name: tr("{layout}的排法 + {look}的外观", { layout: layoutFrom.name, look: lookFrom.name }), layout: layoutFrom.layout, pitch: `${layoutFrom.layout.name} · ${lookFrom.preset.name} · ${lookFrom.palette.name.split(" ")[0]}` };
 }

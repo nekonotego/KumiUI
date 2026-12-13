@@ -14,6 +14,15 @@ import { strategyName } from "../taste/learn";
 import { palettes, paletteVars, type Palette } from "../theme/palettes";
 import { Thumb } from "./Thumb";
 import { judgeLocal, CRIT_NAME } from "../engine/judge";
+import { trIn } from "../i18n/ui";
+const tr = trIn("views");
+
+/** what each rejection reason reads as (the Chinese values stay the stored keys) */
+export const REASON_LABEL: Record<Reason, string> = {
+  太挤: tr("太挤"), 太空: tr("太空"), 主次不清: tr("主次不清"), 配色不对: tr("配色不对"),
+  文案不对: tr("文案不对"), 组件不对: tr("组件不对"), 太像AI: tr("太像AI"), 很好: tr("很好"),
+};
+export const reasonLabel = (r: string) => REASON_LABEL[r as Reason] ?? r;
 
 interface Candidate {
   id: string;
@@ -32,8 +41,8 @@ function AiAfter(p: { spec: Spec; intent: string; palette: Palette; human: "keep
   const same = ai.verdict === p.human;
   return (
     <p className="rv-ai" data-same={same || undefined}>
-      AI 评审：{ai.verdict === "keep" ? "采用" : "不要"}
-      {ai.weakest.length ? `（最弱：${ai.weakest.map((k) => CRIT_NAME[k]).join("、")}）` : ""} · {same ? "和你一致" : "和你不一致，这条会用来校准评审"}
+      {tr("AI 评审：{verdict}", { verdict: ai.verdict === "keep" ? tr("采用") : tr("不要") })}
+      {ai.weakest.length ? tr("（最弱：{list}）", { list: ai.weakest.map((k) => CRIT_NAME[k]).join(tr("、")) }) : ""} · {same ? tr("和你一致") : tr("和你不一致，这条会用来校准评审")}
     </p>
   );
 }
@@ -62,7 +71,7 @@ export function Review(p: {
     const list: Candidate[] = variantsOf(p.spec, p.intent, p.taste).map((v) => ({
       id: v.id,
       candidate: v.id === "current" ? "rules" : v.id,
-      title: v.id === "current" ? "当前页面" : `排法：${v.name}`,
+      title: v.id === "current" ? tr("当前页面") : tr("排法：{name}", { name: v.name }),
       why: v.why,
       spec: v.spec,
       palette: p.palette,
@@ -71,30 +80,30 @@ export function Review(p: {
     }));
     // two other palettes the human allows and hasn't rejected
     const allowed = palettes.filter((x) => x.id !== p.palette.id && (!p.taste.palettes.length || p.taste.palettes.includes(x.id)) && !eff.avoidPalettes.includes(x.id));
-    allowed.slice(0, 2).forEach((pal) => list.push({ id: `palette-${pal.id}`, candidate: "palette", title: `配色：${pal.name}`, why: pal.note, spec: p.spec, palette: pal, density: p.density, score: sc(p.spec) }));
+    allowed.slice(0, 2).forEach((pal) => list.push({ id: `palette-${pal.id}`, candidate: "palette", title: tr("配色：{name}", { name: pal.name }), why: pal.note, spec: p.spec, palette: pal, density: p.density, score: sc(p.spec) }));
     setCands(list);
     if (p.modelReady) {
-      setMsg("正在请模型出一个方案…");
+      setMsg(tr("正在请模型出一个方案…"));
       try {
         const j = await api("/api/generate", { intent: p.intent, forceLLM: true, taste: p.taste, base: lean(p.spec) });
         const s: Spec = { ...j.spec, state: { ...p.spec.state, ...(j.spec.state ?? {}), data: p.spec.state?.data } };
-        setCands((c) => [...c, { id: "llm", candidate: "llm", title: `模型方案（${j.model}）`, why: j.log.join("；"), spec: s, palette: p.palette, density: p.density, score: sc(s) }]);
+        setCands((c) => [...c, { id: "llm", candidate: "llm", title: tr("模型方案（{model}）", { model: j.model }), why: j.log.join("；"), spec: s, palette: p.palette, density: p.density, score: sc(s) }]);
         setMsg("");
       } catch (e) {
-        setMsg(`模型方案没有生成：${(e as Error).message}`);
+        setMsg(tr("模型方案没有生成：{error}", { error: (e as Error).message }));
       }
-    } else setMsg("没有连接模型，所以只有规则方案和配色方案。在 .env 里放 ANTHROPIC_API_KEY 后会多一个模型方案。");
+    } else setMsg(tr("没有连接模型，所以只有规则方案和配色方案。在 .env 里放 ANTHROPIC_API_KEY 后会多一个模型方案。"));
   };
 
   return (
     <div className="rv">
       <div className="rv-head">
         <div>
-          <h2>审阅</h2>
-          <p className="pg-note">规则和模型出方案，你来定。每次「采用」或「不要 + 原因」都会记下来，攒够了就变成看得见、删得掉的偏好（在「设定」里）。</p>
+          <h2>{tr("审阅")}</h2>
+          <p className="pg-note">{tr("规则和模型出方案，你来定。每次「采用」或「不要 + 原因」都会记下来，攒够了就变成看得见、删得掉的偏好（在「设定」里）。")}</p>
         </div>
         <button className="k-btn primary" onClick={make}>
-          生成候选
+          {tr("生成候选")}
         </button>
       </div>
       {msg ? <p className="pg-note">{msg}</p> : null}
@@ -104,26 +113,26 @@ export function Review(p: {
             <Thumb spec={c.spec} style={paletteVars(c.palette) as CSSProperties} density={c.density} />
             <div className="rv-meta">
               <b>{c.title}</b>
-              <span className="num">{c.score} 分</span>
+              <span className="num">{tr("{n} 分", { n: c.score })}</span>
             </div>
             <p className="rv-why">{c.why}</p>
             {done[c.id] ? (
               <>
-                <p className="rv-done">{done[c.id] === "keep" ? "已采用" : "已记下"}</p>
+                <p className="rv-done">{done[c.id] === "keep" ? tr("已采用") : tr("已记下")}</p>
                 <AiAfter spec={c.spec} intent={p.intent} palette={c.palette} human={done[c.id] as "keep" | "reject"} />
               </>
             ) : rejecting === c.id ? (
               <div className="rv-reject">
                 <div className="rv-reasons">
-                  {REASONS.filter((r) => r !== "很好").map((r) => (
+                  {REASONS.filter((r) => r !== "很好").map((r) => ( // i18n-skip
                     <button key={r} className="pg-chip" data-on={reasons.includes(r) || undefined} onClick={() => setReasons((x) => (x.includes(r) ? x.filter((y) => y !== r) : [...x, r]))}>
-                      {r}
+                      {REASON_LABEL[r]}
                     </button>
                   ))}
                 </div>
-                <input className="k-search" style={{ width: "100%" }} placeholder="补充一句（可选），例如：标题太口语" value={note} onChange={(e) => setNote(e.target.value)} />
+                <input className="k-search" style={{ width: "100%" }} placeholder={tr("补充一句（可选），例如：标题太口语")} value={note} onChange={(e) => setNote(e.target.value)} />
                 <div className="rv-actions">
-                  <button className="k-btn" onClick={() => setRejecting(null)}>取消</button>
+                  <button className="k-btn" onClick={() => setRejecting(null)}>{tr("取消")}</button>
                   <button
                     className="k-btn primary"
                     disabled={!reasons.length}
@@ -135,7 +144,7 @@ export function Review(p: {
                       setNote("");
                     }}
                   >
-                    记下
+                    {tr("记下")}
                   </button>
                 </div>
               </div>
@@ -148,32 +157,32 @@ export function Review(p: {
                     setReasons([]);
                   }}
                 >
-                  不要
+                  {tr("不要")}
                 </button>
                 <button
                   className="k-btn primary"
                   onClick={() => {
-                    p.onFeedback({ candidate: c.candidate, palette: c.palette.id, decision: "keep", reasons: ["很好"] }, c.spec);
+                    p.onFeedback({ candidate: c.candidate, palette: c.palette.id, decision: "keep", reasons: ["很好"] }, c.spec); // i18n-skip
                     setDone((d) => ({ ...d, [c.id]: "keep" }));
                     p.onAdopt(c.spec, c.palette.id, c.density);
                   }}
                 >
-                  采用
+                  {tr("采用")}
                 </button>
               </div>
             )}
           </div>
         ))}
       </div>
-      {cands.length === 0 ? <p className="pg-note">点「生成候选」开始。候选包括：几种规则排法、两套你允许的其他配色、以及（连接模型时）一个模型方案。</p> : null}
+      {cands.length === 0 ? <p className="pg-note">{tr("点「生成候选」开始。候选包括：几种规则排法、两套你允许的其他配色、以及（连接模型时）一个模型方案。")}</p> : null}
       <p className="pg-note" style={{ marginTop: 16 }}>
-        已记录 {p.taste.feedback.length} 次决定。常被采用的排法：
+        {tr("已记录 {n} 次决定。常被采用的排法：", { n: p.taste.feedback.length })}
         {Object.entries(
           p.taste.feedback.filter((f) => f.decision === "keep").reduce<Record<string, number>>((m, f) => ((m[f.candidate] = (m[f.candidate] ?? 0) + 1), m), {}),
         )
           .sort((a, b) => b[1] - a[1])
           .map(([k, n]) => `${strategyName(k)} ×${n}`)
-          .join("，") || "还没有"}
+          .join(tr("，")) || tr("还没有")}
       </p>
     </div>
   );

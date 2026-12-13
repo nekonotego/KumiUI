@@ -201,7 +201,7 @@
   "duplicate-id-aria": "Um id referenciado está repetido"
  },
  "axeFix": {
-  "color-contrast": "Aumente o contraste entre texto e fundo para pelo menos 4,5:1 (3:1 para texto grande)",
+  "color-contrast": "Aumente o contraste entre texto e fundo para pelo menos 4,5:1 (3:1 para texto em tamanho grande)",
   "image-alt": "Dê ao img um alt que diga o que ele mostra; use alt=\"\" para imagens decorativas",
   "button-name": "Dê ao botão um nome acessível; de preferência um texto visível que diga o que ele faz",
   "label": "Associe o campo a um <label for> ou adicione um aria-label; texto de exemplo não é rótulo",

@@ -29,6 +29,8 @@ import { accountsOn, getAuth, newApiKey } from "./auth";
 import { mailer, type Mailer } from "./email";
 import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
 import { isLang } from "../src/check/i18n/names";
+import { langOf, trAt, type UiLang } from "../src/i18n/ui";
+import { reqLang, trReq, sayError } from "./msg";
 
 /** runs the browser-based checker (Python + Playwright); only the Node server has one, Workers do not */
 export type PageRunner = {
@@ -55,7 +57,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const app = new Hono().basePath("/api");
 
   // one line only: stack traces and file paths stay in the server log
-  app.onError((e, c) => { console.error(e); return c.json({ error: String(e.message ?? e).split("\n")[0].slice(0, 300) }, 500); });
+  app.onError((e, c) => { console.error(e); const tr = trReq(c); return c.json({ error: sayError(e, tr).split("\n")[0].slice(0, 300) }, 500); });
 
   /* ── access guard (everything except /status and the paid /v1 API, which has its own keys) ──────────────────
    * local mode  (server/node.ts bound to loopback, sets KUMI_LOCAL=1, no KUMI_ACCESS_TOKEN):
@@ -75,28 +77,29 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const todayOf = async (key: string) => (await store.usage(key)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
   const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
   app.use("*", async (c, next) => {
+    const tr = trReq(c);
     const path = new URL(c.req.url).pathname;
     if (path === "/api/status" || path.startsWith("/api/v1/")) return next();
     const host = c.req.header("host") ?? "";
     const origin = c.req.header("origin");
     // behind a reverse proxy the Host can differ: list the public origin in KUMI_PUBLIC_ORIGIN
     const originHost = (() => { try { return origin ? new URL(origin).host : null; } catch { return "invalid"; } })();
-    if (origin && originHost !== host && origin !== env.KUMI_PUBLIC_ORIGIN) return c.json({ error: "跨站请求已拒绝", need: "same-origin" }, 403);
+    if (origin && originHost !== host && origin !== env.KUMI_PUBLIC_ORIGIN) return c.json({ error: tr("跨站请求已拒绝"), need: "same-origin" }, 403);
     // accounts (KUMI_ACCOUNTS=1): sign-up / sign-in are Better Auth's (its own origin check and rate limits);
     // a signed-in visitor reaches only the page check and their own account — everything else needs the token
     if (acct && path.startsWith("/api/auth/")) return next();
     if (acct && USER_PATHS.test(path)) {
       const s = await getAuth(env, store.raw as object, mail).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
       if (s?.user) { users.set(c.req.raw, s.user); return next(); }
-      if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: "请先登录", need: "signin" }, 401);
+      if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: tr("请先登录"), need: "signin" }, 401);
     }
     const token = env.KUMI_ACCESS_TOKEN as string | undefined;
     if (!token) {
       if (env.KUMI_LOCAL === "1" && LOOPBACK.test(host)) return next();
-      return c.json({ error: "这个 KumiUI 服务不是只在本机运行，但没有设置访问口令 KUMI_ACCESS_TOKEN，已拒绝。", need: "server-token" }, 403);
+      return c.json({ error: tr("这个 KumiUI 服务不是只在本机运行，但没有设置访问口令 KUMI_ACCESS_TOKEN，已拒绝。"), need: "server-token" }, 403);
     }
     const given = c.req.header("x-kumi-token") ?? (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (!given || !(await sameBytes(given, token))) return c.json({ error: "需要访问口令", need: "token" }, 401);
+    if (!given || !(await sameBytes(given, token))) return c.json({ error: tr("需要访问口令"), need: "token" }, 401);
     return next();
   });
 
@@ -110,6 +113,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const keys = () => Object.fromEntries((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"]; }));
   type Auth = { err: Response; plan?: undefined } | { err?: undefined; plan: string; lim: { daily: number; fixes: boolean }; used: number; hash: string };
   const authed = async (c: any, count = true): Promise<Auth> => {
+    const tr = trReq(c);
     const key = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
     let plan = keys()[key];
     let h = key ? await sha(key) : "";
@@ -118,10 +122,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const owner = await store.keyOwner(h);
       if (owner) { plan = "free"; h = "user:" + owner; }
     }
-    if (!key || !plan) return { err: c.json({ error: "缺少或无效的 API key（Authorization: Bearer <key>）" }, 401) };
+    if (!key || !plan) return { err: c.json({ error: tr("缺少或无效的 API key（Authorization: Bearer <key>）") }, 401) };
     const n = count ? await store.countCall(h) : (await store.usage(h)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
     const lim = PLANS[plan] ?? PLANS.free;
-    if (n > lim.daily) return { err: c.json({ error: `今天的调用次数已用完（${lim.daily} 次）` }, 429) };
+    if (n > lim.daily) return { err: c.json({ error: tr("今天的调用次数已用完（{n} 次）", { n: lim.daily }) }, 429) };
     return { plan, lim, used: n, hash: h };
   };
   const proRule = (rule: string) => /^(ECOM|SAAS|SUP|INV|DATA)\d/.test(rule);
@@ -130,12 +134,13 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.all("/v1/mcp", async (c) => {
     const a = await authed(c, false);
     if (a.err) return a.err;
+    const tr = trReq(c);
     const daily = a.hash.startsWith("user:") ? await dailyOf(a.hash.slice(5)) : a.lim.daily;
     const today = () => todayOf(a.hash);
     const { handleMcp } = await import("./remote-mcp");
     return handleMcp(c.req.raw, {
       gate,
-      quota: async () => ((await today()) >= daily ? `今天的 ${daily} 次检查用完了` : null),
+      quota: async () => ((await today()) >= daily ? tr("今天的 {n} 次检查用完了", { n: daily }) : null),
       spend: async () => { await store.countCall(a.hash); },
     });
   });
@@ -144,16 +149,18 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.post("/v1/check-page", async (c) => {
     const a = await authed(c);
     if (a.err) return a.err;
-    if (a.hash.startsWith("user:")) { const d = await dailyOf(a.hash.slice(5)); if (a.used > d) return c.json({ error: `今天的 ${d} 次检查用完了` }, 429); }
-    const r = await gate(await c.req.json<any>().catch(() => null));
+    const tr = trReq(c);
+    if (a.hash.startsWith("user:")) { const d = await dailyOf(a.hash.slice(5)); if (a.used > d) return c.json({ error: tr("今天的 {n} 次检查用完了", { n: d }) }, 429); }
+    const r = await gate(await c.req.json<any>().catch(() => null), reqLang(c));
     return c.json(r.body, r.status);
   });
 
   app.post("/v1/check", async (c) => {
     const a = await authed(c);
     if (a.err) return a.err;
+    const tr = trReq(c);
     const b = await c.req.json<any>();
-    if (!b?.spec?.root || !b?.spec?.elements) return c.json({ error: "body 需要 { spec: { root, elements }, data?, intent? }" }, 400);
+    if (!b?.spec?.root || !b?.spec?.elements) return c.json({ error: tr("body 需要 { spec: { root, elements }, data?, intent? }") }, 400);
     const data = b.data ?? samples;
     const spec = withData(b.spec, data);
     const r = coach(spec, b.intent ?? "", undefined, data);
@@ -171,7 +178,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.post("/v1/fix", async (c) => {
     const a = await authed(c);
     if (a.err) return a.err;
-    if (!a.lim.fixes) return c.json({ error: "自动修复需要 Pro 计划" }, 402);
+    const tr = trReq(c);
+    if (!a.lim.fixes) return c.json({ error: tr("自动修复需要 Pro 计划") }, 402);
     const b = await c.req.json<any>();
     const data = b.data ?? samples;
     const before = withData(b.spec, data);
@@ -185,28 +193,30 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
    * forbids fetch / XHR / WebSocket / frames, and only public-internet images, styles and fonts may load. */
   const MAX = 2_000_000;
   const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|\[|metadata)/i;
-  async function gate(b: any) {
+  async function gate(b: any, readerLang?: UiLang) {
     const lang: Lang = isLang(b?.lang) ? b.lang : "zh";
+    // the report's language if one was asked for, else the reader's (no header = Chinese, as before)
+    const tr = trAt(isLang(b?.lang) ? langOf(b.lang) : readerLang ?? "zh", "server");
     const name = String(b?.name ?? "page").replace(/[^\p{L}\p{N}._ -]/gu, "").slice(0, 80) || "page";
     const out = (report: any, fixed?: any) => ({ status: 200 as const, body: { report, html: toHTML(report), md: toMarkdown(report), prompt: toFixPrompt(report), fixed } });
     const fail = (status: 400 | 413 | 501, error: string) => ({ status, body: { error } });
     // a live page by its address: report + a request to paste into the builder (its source is not ours to change)
     if (typeof b?.url === "string" && b.url.trim()) {
       let u: URL;
-      try { u = new URL(b.url.trim()); } catch { return fail(400, "网址不对：要以 https:// 或 http:// 开头"); }
-      if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) return fail(400, "只检查公网上的网页（不查本机和内网地址）");
-      if (!opts.pages) return fail(501, "这台服务器没有浏览器，不能检查网页");
+      try { u = new URL(b.url.trim()); } catch { return fail(400, tr("网址不对：要以 https:// 或 http:// 开头")); }
+      if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) return fail(400, tr("只检查公网上的网页（不查本机和内网地址）"));
+      if (!opts.pages) return fail(501, tr("这台服务器没有浏览器，不能检查网页"));
       const { rep, shot } = await opts.pages.checkUrl(u.href, lang);
       return out(fromRendered(rep, u.hostname + u.pathname, shot));
     }
     const content = typeof b?.content === "string" ? b.content : "";
-    if (!content.trim()) return fail(400, "没有内容：输入网址，或上传一个 .html / .json 文件，或者粘贴进来");
-    if (content.length > MAX) return fail(413, "文件太大（上限 2 MB）");
+    if (!content.trim()) return fail(400, tr("没有内容：输入网址，或上传一个 .html / .json 文件，或者粘贴进来"));
+    if (content.length > MAX) return fail(413, tr("文件太大（上限 2 MB）"));
     let json: any = null;
     try { json = JSON.parse(content); } catch { /* not JSON: treat as HTML */ }
     if (json !== null) {
       const kind = detect(json);
-      if (!kind) return fail(400, "认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组");
+      if (!kind) return fail(400, tr("认不出这个 JSON：需要 json-render 页面（有 root 和 elements）或 A2UI 消息数组"));
       const report = kind === "spec" ? checkSpec(json, { intent: b?.intent, name, lang }) : checkA2UI(json, { intent: b?.intent, name, lang });
       let fixed: any;
       if (b?.fix && kind === "spec") {
@@ -216,8 +226,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       }
       return out(report, fixed);
     }
-    if (!/<(html|body|div|main|section|p|h1|!doctype)/i.test(content)) return fail(400, "看起来不是 HTML 页面");
-    if (!opts.pages) return fail(501, "这台服务器上没有浏览器检查。请用本机或 Docker 版：npm run server");
+    if (!/<(html|body|div|main|section|p|h1|!doctype)/i.test(content)) return fail(400, tr("看起来不是 HTML 页面"));
+    if (!opts.pages) return fail(501, tr("这台服务器上没有浏览器检查。请用本机或 Docker 版：npm run server"));
     const { rep, shot } = await opts.pages.check(content, lang);
     const report = fromRendered(rep, name, shot);
     let fixed: any;
@@ -234,25 +244,28 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
    * origin with a CSP that forbids fetch / XHR / WebSocket / frames; only public-internet images, styles and fonts
    * may load. URLs: public addresses only (checked here by name, and again by resolved address in the runner). */
   app.post("/gate/check", async (c) => {
+    const tr = trReq(c);
     const u = users.get(c.req.raw);
     if (u) {
       const daily = await dailyOf(u.id);
       const n = await store.countCall("user:" + u.id);
-      if (n > daily) return c.json({ error: `今天的 ${daily} 次检查用完了，明天再来`, need: "quota" }, 429);
+      if (n > daily) return c.json({ error: tr("今天的 {n} 次检查用完了，明天再来", { n: daily }), need: "quota" }, 429);
     }
-    const r = await gate(await c.req.json<any>().catch(() => null));
+    const r = await gate(await c.req.json<any>().catch(() => null), reqLang(c));
     return c.json(r.body, r.status);
   });
 
   /* ── operator only (behind the access token like every route outside USER_PATHS) ─────────────────────────────── */
   app.post("/admin/plan", async (c) => {
-    if (!acct) return c.json({ error: "账号功能没有打开" }, 400);
+    const tr = trReq(c);
+    if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
     const b = await c.req.json<any>().catch(() => ({}));
-    if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: "需要 { email, plan: free | pro }" }, 400);
-    return (await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200))) ? c.json({ ok: true }) : c.json({ error: "没有这个邮箱的账号" }, 404);
+    if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: tr("需要 { email, plan: free | pro }") }, 400);
+    return (await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个邮箱的账号") }, 404);
   });
   app.get("/admin/stats", async (c) => {
-    if (!acct) return c.json({ error: "账号功能没有打开" }, 400);
+    const tr = trReq(c);
+    if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
     return c.json({ accounts: await store.accountStats(), checksByDay: await store.usageByDay("user:", 14), plans: PLAN_DAILY, mail: mail.real });
   });
 
@@ -261,16 +274,18 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     app.on(["GET", "POST"], "/auth/*", (c) => getAuth(env, store.raw as object, mail).handler(c.req.raw));
     const me = (c: any) => users.get(c.req.raw);
     app.get("/me", async (c) => {
+      const tr = trReq(c);
       const u = me(c);
-      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const plan = await store.planOf(u.id);
       return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
         keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });
     });
     app.post("/me/keys", async (c) => {
+      const tr = trReq(c);
       const u = me(c);
-      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
-      if ((await store.listKeys(u.id)).length >= 5) return c.json({ error: "最多 5 个 API key，先删掉不用的" }, 400);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      if ((await store.listKeys(u.id)).length >= 5) return c.json({ error: tr("最多 5 个 API key，先删掉不用的") }, 400);
       const name = String((await c.req.json<any>().catch(() => ({})))?.name ?? "").slice(0, 40);
       const { key, prefix } = newApiKey();
       const id = crypto.randomUUID();
@@ -278,9 +293,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       return c.json({ id, prefix, name, key });   // the only time the key is shown
     });
     app.delete("/me/keys/:id", async (c) => {
+      const tr = trReq(c);
       const u = me(c);
-      if (!u) return c.json({ error: "用访问口令进来的没有账号" }, 400);
-      return (await store.deleteKey(u.id, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: "没有这个 key" }, 404);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      return (await store.deleteKey(u.id, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个 key") }, 404);
     });
   }
 
@@ -294,36 +310,39 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   // Built-in connectors, then the owner's own sources from kumi.sources.json / KUMI_SOURCES.
   // The browser can only name a source by id; it can never supply a URL, header or query (no SSRF surface).
   app.get("/connectors", async (c) => {
+    const tr = trReq(c);
     const own = await loadSources(env).catch(() => []);
     return c.json([
-      ...CONNECTORS.map((x) => ({ id: x.id, name: x.name, for: x.for, env: x.env, configured: x.configured(env), planned: !!x.planned })),
-      ...own.map((s) => ({ id: `src:${s.id}`, name: s.name ?? s.id, for: kindLabel(s.kind), env: ["kumi.sources.json"], configured: true, planned: false, custom: true })),
-      ...(own.length ? [] : [{ id: "generic", name: "其他任何后端", for: "REST / GraphQL / OpenAPI / MySQL / Supabase / Firebase / Airtable / Notion / 已发布的表格", env: ["kumi.sources.json"], configured: false, planned: false, generic: true }]),
+      ...CONNECTORS.map((x) => ({ id: x.id, name: x.name, for: tr(x.for), env: x.env.map((v) => tr(v)), configured: x.configured(env), planned: !!x.planned })),
+      ...own.map((s) => ({ id: `src:${s.id}`, name: s.name ?? s.id, for: tr(kindLabel(s.kind)), env: ["kumi.sources.json"], configured: true, planned: false, custom: true })),
+      ...(own.length ? [] : [{ id: "generic", name: tr("其他任何后端"), for: tr("REST / GraphQL / OpenAPI / MySQL / Supabase / Firebase / Airtable / Notion / 已发布的表格"), env: ["kumi.sources.json"], configured: false, planned: false, generic: true }]),
     ]);
   });
   app.post("/connectors/:id/pull", async (c) => {
+    const tr = trReq(c);
     const id = c.req.param("id");
     if (id.startsWith("src:")) {
       const def = (await loadSources(env)).find((s) => s.id === id.slice(4));
-      if (!def) return c.json({ error: "kumi.sources.json 里没有这个数据源" }, 404);
+      if (!def) return c.json({ error: tr("kumi.sources.json 里没有这个数据源") }, 404);
       const datasets = normalizeAll(await pullSource(def, env));
       return c.json({ name: def.name ?? def.id, datasets, counts: Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length])) });
     }
     const x = CONNECTORS.find((k) => k.id === id);
-    if (!x) return c.json({ error: "没有这个数据源" }, 404);
-    if (!x.configured(env)) return c.json({ error: `还没配置：在 .env 里填 ${x.env.join("、")}` }, 400);
+    if (!x) return c.json({ error: tr("没有这个数据源") }, 404);
+    if (!x.configured(env)) return c.json({ error: tr("还没配置：在 .env 里填 {vars}", { vars: x.env.map((v) => tr(v)).join(reqLang(c) === "en" ? ", " : "、") }) }, 400);
     const datasets = normalizeAll(await x.pull(env));
     return c.json({ name: x.name, datasets, counts: Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length])) });
   });
 
   /* ── forms: write-back to a source the owner declared writable (double opt-in, column whitelist) ── */
   app.post("/forms/:source/:form", async (c) => {
+    const tr = trReq(c);
     const def = (await loadSources(env)).find((s) => s.id === c.req.param("source"));
-    if (!def) return c.json({ error: "kumi.sources.json 里没有这个数据源" }, 404);
+    if (!def) return c.json({ error: tr("kumi.sources.json 里没有这个数据源") }, 404);
     try {
       return c.json(await writeForm(def, c.req.param("form"), await c.req.json(), env));
     } catch (e) {
-      return c.json({ error: (e as Error).message }, e instanceof WriteRefused ? 403 : 502);
+      return c.json({ error: sayError(e, tr) }, e instanceof WriteRefused ? 403 : 502);
     }
   });
 
@@ -346,14 +365,16 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.post("/edit-block", async (c) => {
     const { spec, key, instruction, taste } = await c.req.json<any>();
     const m = model();
-    if (!m.call) throw new Error("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）");
+    const tr = trReq(c);
+    if (!m.call) throw new Error(tr("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）"));
     return c.json({ ...(await editBlock(spec, key, instruction, m.call, { datasets: samples, taste: await tasteOf(taste) })), model: m.name });
   });
 
   app.post("/critique", async (c) => {
     const { spec, image, intent, taste } = await c.req.json<any>();
     const m = model();
-    if (!m.call) throw new Error("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）");
+    const tr = trReq(c);
+    if (!m.call) throw new Error(tr("没有配置模型：在 .env 里设置 ANTHROPIC_API_KEY（或 KUMI_PRESET=mock 试用）"));
     return c.json({ ...(await critique(spec, image, m.call, { intent, taste: await tasteOf(taste) })), model: m.name });
   });
 
@@ -361,16 +382,18 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.get("/projects", async (c) => c.json(await store.listProjects()));
 
   app.post("/projects", async (c) => {
-    const { name, intent = "", palette = null, spec, note = "第一版" } = await c.req.json<any>();
+    const tr = trReq(c);
+    const { name, intent = "", palette = null, spec, note = tr("第一版") } = await c.req.json<any>();
     const id = newId();
-    await store.createProject({ id, name: name || intent || "未命名页面", intent, palette });
+    await store.createProject({ id, name: name || intent || tr("未命名页面"), intent, palette });
     const vid = spec ? await store.addVersion(id, JSON.stringify(lean(spec)), note, "human") : 0;
     return c.json({ id, version: vid });
   });
 
   app.get("/projects/:id", async (c) => {
+    const tr = trReq(c);
     const p = await store.getProject(c.req.param("id"));
-    if (!p) return c.json({ error: "没有这个项目" }, 404);
+    if (!p) return c.json({ error: tr("没有这个项目") }, 404);
     const spec = p.latest ? (JSON.parse(p.latest.spec) as Spec) : null;
     return c.json({ ...p, latest: p.latest && { ...p.latest, spec }, check: spec ? summary(spec, p.intent) : null });
   });
@@ -396,15 +419,17 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.get("/projects/:id/versions", async (c) => c.json(await store.listVersions(c.req.param("id"))));
 
   app.get("/versions/:vid", async (c) => {
+    const tr = trReq(c);
     const v = await store.getVersion(Number(c.req.param("vid")));
-    if (!v) return c.json({ error: "没有这个版本" }, 404);
+    if (!v) return c.json({ error: tr("没有这个版本") }, 404);
     return c.json({ ...v, spec: JSON.parse(v.spec) });
   });
 
   /* ── evaluate: the separate, skeptical judge (rules, plus the model if one is configured) ── */
   app.post("/evaluate", async (c) => {
+    const tr = trReq(c);
     const { spec, intent = "", palette, screenshot } = await c.req.json<any>();
-    if (!spec?.elements) return c.json({ error: "缺少 spec" }, 400);
+    if (!spec?.elements) return c.json({ error: tr("缺少 spec") }, 400);
     const full = withData(spec, samples);
     const past = (await store.listJudgments(300)).filter((j) => j.intent && intent && (j.intent.includes(intent.slice(0, 4)) || intent.includes(j.intent.slice(0, 4))));
     const ev = await evaluate(spec, intent, { issues: lint(full, samples), paletteProblems: palette ? checkPalette(paletteById(palette)) : [], precedent: past.map((j) => ({ intent: j.intent, decision: j.decision, reasons: j.reasons, note: j.note })), screenshot, define: (id: string) => metricById(id)?.define }, model().call);
@@ -413,8 +438,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   /* ── judgments: every keep / reject with the page it was about (dataset for harness + evaluator) ── */
   app.post("/judgments", async (c) => {
+    const tr = trReq(c);
     const j = await c.req.json<any>();
-    if (!j?.intent || !j?.decision) return c.json({ error: "缺少 intent 或 decision" }, 400);
+    if (!j?.intent || !j?.decision) return c.json({ error: tr("缺少 intent 或 decision") }, 400);
     const id = await store.addJudgment({ ...j, at: new Date().toISOString(), reasons: Array.isArray(j.reasons) ? j.reasons.slice(0, 8) : [] });
     return c.json({ id });
   });

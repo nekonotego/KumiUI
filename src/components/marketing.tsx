@@ -10,6 +10,8 @@ import type { ReactNode } from "react";
 import { Children, useState } from "react";
 import { Icon } from "./icons";
 import { CoverFlow } from "./motion";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P; children?: ReactNode };
 type Action = { label: string; primary?: boolean | null; icon?: string | null };
@@ -143,7 +145,7 @@ export function CommandSnippet({ props }: Ctx<{ title?: string | null; lines: { 
             <code>{l.cmd}</code>
             <button
               className="k-iconbtn"
-              aria-label={copied === i ? "已复制" : `复制：${l.cmd}`}
+              aria-label={copied === i ? tr("已复制") : tr("复制：{cmd}", { cmd: l.cmd })}
               onClick={() => {
                 navigator.clipboard?.writeText(l.cmd).catch(() => {});
                 setCopied(i);
@@ -171,7 +173,7 @@ export function EvidenceStrip({ props }: Ctx<{ title?: string | null; items: { v
             <b className="num">{it.value}</b>
             <span>{it.label}</span>
             <small>
-              来源：
+              {tr("来源：")}
               {it.href ? (
                 <a href={it.href} target="_blank" rel="noopener noreferrer">
                   {it.source}

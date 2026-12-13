@@ -11,6 +11,8 @@ import { defaultProps } from "../editor/defaults";
 import { fillNullable, withData, type Spec } from "../engine/spec";
 import type { Row } from "../engine/infer";
 import { GROUPS, ZH } from "./galleryCopy";
+import { trIn } from "../i18n/ui";
+const tr = trIn("gallery");
 
 const SKIP = new Set(["Shell", "Page", "Row", "Site"]);
 
@@ -50,16 +52,16 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
 
   return (
     <div className="gl">
-      <h1 className="k-sr">组件</h1>
+      <h1 className="k-sr">{tr("组件")}</h1>
       <aside className="gl-nav">
-        <input className="k-search" style={{ width: "100%" }} aria-label="搜组件或用途" placeholder="搜组件或用途" value={q} onChange={(e) => setQ(e.target.value)} />
+        <input className="k-search" style={{ width: "100%" }} aria-label={tr("搜组件或用途")} placeholder={tr("搜组件或用途")} value={q} onChange={(e) => setQ(e.target.value)} />
         {GROUPS.filter(([g]) => counts[g]).map(([g, label]) => (
           <button key={g} aria-current={!q && group === g ? "page" : undefined} onClick={() => (setGroup(g), setQ(""))}>
             <span>{label}</span>
             <span className="num">{counts[g]}</span>
           </button>
         ))}
-        <p className="ed-hint">每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。</p>
+        <p className="ed-hint">{tr("每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。")}</p>
       </aside>
       <div className="gl-main">
         {names.map((n) => {
@@ -69,26 +71,26 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
             <article key={n} className={`gl-card ${wide ? "wide" : ""}`}>
               <header className="gl-head">
                 <div>
-                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}{defs[n]?.meta.tier === "showcase" ? <span className="gl-show" title="AI 生成页面时默认不选这个组件；需要时在编辑器里手动加">展示用</span> : null}</h3>
-                  <span className="num gl-type">{n}{defs[n].pack ? ` · 模组 ${defs[n].pack}` : ""}</span>
+                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}{defs[n]?.meta.tier === "showcase" ? <span className="gl-show" title={tr("AI 生成页面时默认不选这个组件；需要时在编辑器里手动加")}>{tr("展示用")}</span> : null}</h3>
+                  <span className="num gl-type">{n}{defs[n].pack ? tr(" · 模组 {pack}", { pack: defs[n].pack! }) : ""}</span>
                 </div>
-                <button className="k-btn" onClick={() => p.onUse(n)}>放进当前页面</button>
+                <button className="k-btn" onClick={() => p.onUse(n)}>{tr("放进当前页面")}</button>
               </header>
               <dl className="gl-copy">
-                <dt>用处</dt>
+                <dt>{tr("用处")}</dt>
                 <dd>{zh?.use ?? defs[n].meta.useWhen}</dd>
-                <dt>别用在</dt>
+                <dt>{tr("别用在")}</dt>
                 <dd>{zh?.avoid ?? defs[n].meta.avoidWhen}</dd>
                 {zh?.tryIt ? (
                   <>
-                    <dt>试试看</dt>
+                    <dt>{tr("试试看")}</dt>
                     <dd className="gl-try">{zh.tryIt}</dd>
                   </>
                 ) : null}
                 {defs[n].meta.span ? (
                   <>
-                    <dt>宽度</dt>
-                    <dd className="num">最少 {defs[n].meta.span!.min} 列，建议 {defs[n].meta.span!.ideal} 列（共 12）</dd>
+                    <dt>{tr("宽度")}</dt>
+                    <dd className="num">{tr("最少 {min} 列，建议 {ideal} 列（共 12）", { min: defs[n].meta.span!.min, ideal: defs[n].meta.span!.ideal })}</dd>
                   </>
                 ) : null}
               </dl>

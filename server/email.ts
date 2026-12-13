@@ -28,7 +28,7 @@ export function mailer(env: Env): Mailer {
           headers: { authorization: `Bearer ${env.RESEND_API_KEY}`, "content-type": "application/json" },
           body: JSON.stringify({ from: `${fromName} <${fromEmail}>`, to: [x.to], subject: x.subject, text: x.text, html: x.html }),
         });
-        if (!r.ok) throw new Error(`邮件没发出去（Resend ${r.status}）`);
+        if (!r.ok) throw new Error(`邮件没发出去（Resend ${r.status}）`); // i18n-skip: operator log (Better Auth logs it)
       },
     };
   }
@@ -39,9 +39,11 @@ const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&l
 
 /** a plain message with one link, in Chinese and English (accounts have no language setting yet) */
 export function linkMail(kind: "verify" | "reset", to: string, url: string): Mail {
+  // i18n-skip-start: the mail is already Chinese + English; accounts have no language, so it stays as it is
   const t = kind === "verify"
     ? { subject: "确认你的邮箱 / Confirm your email · KumiUI", zh: "点下面的链接确认邮箱，确认后就能开始检查页面。", en: "Open the link below to confirm your email and start checking pages.", btn: "确认邮箱 / Confirm email" }
     : { subject: "重设密码 / Reset your password · KumiUI", zh: "点下面的链接设置新密码。链接一小时内有效；不是你本人操作的话，忽略这封邮件即可。", en: "Open the link below to set a new password. It works for one hour; if you did not ask for this, ignore this email.", btn: "设置新密码 / Set a new password" };
+  // i18n-skip-end
   return {
     to,
     subject: t.subject,

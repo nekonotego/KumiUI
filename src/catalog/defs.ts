@@ -46,7 +46,7 @@ const own = {
   },
   Page: {
     props: z.object({
-      title: z.string().describe("short noun phrase, <= 16 chars, e.g. '收支' not '智能财务管理中心'"),
+      title: z.string().describe("short noun phrase, <= 16 chars, e.g. '收支' not '智能财务管理中心'"), // i18n-skip (schema text for the model)
       subtitle: z.string().nullish().describe("optional factual context (date range, account). no slogans"),
       actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish() })).nullish().describe("at most one primary action"),
     }),

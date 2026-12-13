@@ -203,7 +203,7 @@
  "axeFix": {
   "color-contrast": "Tăng độ tương phản giữa chữ và nền lên ít nhất 4,5:1 (3:1 với chữ lớn)",
   "image-alt": "Thêm alt cho img nói rõ hình thể hiện gì; dùng alt=\"\" cho hình trang trí",
-  "button-name": "Đặt cho nút một tên truy cập được; tốt nhất là chữ hiển thị nói rõ nút làm gì",
+  "button-name": "Đặt cho nút một tên tiếp cận được; tốt nhất là chữ hiển thị nói rõ nút làm gì",
   "label": "Gắn ô nhập với <label for> hoặc thêm aria-label; chữ gợi ý không phải là nhãn",
   "select-name": "Gắn danh sách với <label for>",
   "link-name": "Cho liên kết chữ hoặc aria-label",
@@ -228,7 +228,7 @@
    "Luật thuế tiêu dùng Nhật Bản yêu cầu hiển thị cho người tiêu dùng tổng giá đã gồm thuế (総額表示), vd. “¥1.100 (đã gồm thuế)”"
   ],
   "jp-med-superlative": [
-   "Trang y tế dùng từ so sánh tuyệt đối như “số 1 Nhật Bản” hay “hiện đại nhất”",
+   "Trang y tế dùng cách nói so sánh nhất như “số 1 Nhật Bản” hay “hiện đại nhất”",
    "Hướng dẫn quảng cáo y tế của Nhật cấm so sánh với cơ sở khác hay tự nhận là tốt nhất. Hãy nêu sự thật cụ thể"
   ],
   "jp-med-guarantee": [
@@ -237,7 +237,7 @@
   ],
   "jp-med-testimonial": [
    "Trang y tế đăng lời kể hoặc đánh giá của bệnh nhân",
-   "Hướng dẫn cấm đăng trên trang của cơ sở lời kể của bệnh nhân về điều trị và hiệu quả. Hãy gỡ bỏ"
+   "Hướng dẫn cấm đăng lời kể của bệnh nhân về điều trị và hiệu quả điều trị trên chính trang web của cơ sở. Hãy gỡ bỏ"
   ],
   "jp-med-before-after": [
    "Trang y tế đăng ảnh trước/sau",
@@ -421,7 +421,7 @@
   ],
   "symbol-button": [
    "Chữ trên nút chỉ là ký hiệu “{text}”; trình đọc màn hình có thể đọc tên ký hiệu thay vì chức năng của nút",
-   "Đặt cho nút một tên truy cập được nói rõ nó làm gì, vd. aria-label=\"Mở menu\"; nếu đủ chỗ thì chữ hiển thị tốt hơn"
+   "Đặt cho nút một tên tiếp cận được nói rõ nó làm gì, vd. aria-label=\"Mở menu\"; nếu đủ chỗ thì chữ hiển thị tốt hơn"
   ],
   "placeholder-label": [
    "Ô nhập chỉ có chữ gợi ý “{v}” làm nhãn",
@@ -469,7 +469,7 @@
   ],
   "tap-target": [
    "{n} vùng chạm trên điện thoại nhỏ hơn 24px và cách vùng khác chưa tới 24px",
-   "Làm chúng ít nhất 24×24px, hoặc giãn ra để hình tròn 24px đặt trên mỗi vùng không chạm vùng nào khác. 44×44px dễ chạm hơn nhưng vượt quá mức tối thiểu của WCAG"
+   "Làm chúng ít nhất 24×24px, hoặc giãn ra để hình tròn đường kính 24px đặt tâm trên mỗi vùng không chạm vùng nào khác. 44×44px dễ chạm hơn nhưng vượt quá mức tối thiểu của WCAG"
   ],
   "too-many-sizes": [
    "Đang dùng {n} cỡ chữ ({list}px)",

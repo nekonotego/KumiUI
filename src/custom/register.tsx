@@ -6,6 +6,8 @@
 import type { ComponentType, ReactNode } from "react";
 import { z } from "zod";
 import { registerPack } from "../kit";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 export interface ComponentsManifest {
   components: Record<string, { description: string; meta: { group: string; useWhen: string; avoidWhen: string }; schema: any; slots?: string[]; example?: Record<string, unknown> }>;
@@ -46,7 +48,7 @@ export function exampleOf(s: any, key = ""): any {
   if (s.enum) return s.enum[0];
   switch (s.type) {
     case "string":
-      return /value|amount|price/i.test(key) ? "123" : (s.description && s.description.length < 16 ? s.description : key || "文字");
+      return /value|amount|price/i.test(key) ? "123" : (s.description && s.description.length < 16 ? s.description : key || tr("文字"));
     case "number":
       return 1;
     case "boolean":
@@ -60,7 +62,7 @@ export function exampleOf(s: any, key = ""): any {
   }
 }
 
-export function registerCustom(manifest: ComponentsManifest | null, impls: Record<string, ComponentType<any>> = {}, label = "你的组件") {
+export function registerCustom(manifest: ComponentsManifest | null, impls: Record<string, ComponentType<any>> = {}, label = tr("你的组件")) {
   if (!manifest?.components) return [];
   const components: Record<string, any> = {};
   for (const [name, c] of Object.entries(manifest.components)) {
@@ -73,9 +75,9 @@ export function registerCustom(manifest: ComponentsManifest | null, impls: Recor
       example: c.example ?? exampleOf(c.schema),
       impl: Impl
         ? ({ props, children }: { props: any; children?: ReactNode }) => <Impl {...Object.fromEntries(Object.entries(props ?? {}).filter(([, v]) => v !== null))}>{children}</Impl>
-        : () => <div className="k-empty">{name}（服务器端没有加载组件代码）</div>,
+        : () => <div className="k-empty">{tr("{name}（服务器端没有加载组件代码）", { name })}</div>,
     };
   }
-  registerPack({ id: "custom", name: label, version: "1.0.0", license: "客户自有", description: "通过 npm run index-components 接入的自有组件。组UI 不修改它们的代码。", components });
+  registerPack({ id: "custom", name: label, version: "1.0.0", license: tr("客户自有"), description: tr("通过 npm run index-components 接入的自有组件。组UI 不修改它们的代码。"), components });
   return Object.keys(components);
 }

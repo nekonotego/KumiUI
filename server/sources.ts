@@ -24,6 +24,7 @@
  * same profiler as everything else, so a page built from Supabase looks and checks the same as one from Shopify.
  */
 import type { Row } from "../src/engine/infer";
+import { Said, tr } from "./msg";
 
 type Env = Record<string, string | undefined>;
 export interface SourceDef {
@@ -61,7 +62,7 @@ export function resolve<T>(v: T, env: Env): T {
   if (typeof v === "string")
     return v.replace(/\$\{env:([A-Z0-9_]+)\}/g, (_, n) => {
       const x = env[n];
-      if (x == null) throw new Error(`缺少环境变量 ${n}（在 .env 里设置）`);
+      if (x == null) throw new Said(tr("缺少环境变量 {n}（在 .env 里设置）"), { n });
       return x;
     }) as T;
   if (Array.isArray(v)) return v.map((x) => resolve(x, env)) as T;
@@ -81,7 +82,7 @@ export function flatten(r: any, pre = "", out: Row = {}): Row {
     if (v == null) out[key] = null as any;
     else if (v instanceof Date) out[key] = v.toISOString().slice(0, 16);
     else if (typeof v === "bigint") out[key] = Number(v);
-    else if (Array.isArray(v)) out[key] = v.every((x) => typeof x !== "object") ? v.join(", ") : (`${v.length} 项` as any);
+    else if (Array.isArray(v)) out[key] = v.every((x) => typeof x !== "object") ? v.join(", ") : (`${v.length} 项` as any); // i18n-skip: a data value in the rows, no reader language here
     else if (typeof v === "object") {
       if (pre.split(".").length < 3) flatten(v, key, out);
     } else out[key] = v as any;
@@ -112,7 +113,7 @@ async function http(url: string, init: RequestInit): Promise<any> {
   try {
     return JSON.parse(text);
   } catch {
-    throw new Error("返回的不是 JSON");
+    throw new Said(tr("返回的不是 JSON"));
   }
 }
 
@@ -240,7 +241,7 @@ export function notionValue(p: any): any {
     case "date":
       return p.date?.start ?? null;
     case "checkbox":
-      return p.checkbox ? "是" : "否";
+      return p.checkbox ? "是" : "否"; // i18n-skip: a data value in the rows
     case "people":
       return (p.people ?? []).map((x: any) => x.name).join(", ");
     case "formula":
@@ -358,15 +359,15 @@ export async function pullSource(def: SourceDef, env: Env): Promise<Record<strin
 }
 
 const KIND_LABEL: Record<SourceDef["kind"], string> = {
-  rest: "REST / JSON 接口",
+  rest: tr("REST / JSON 接口"),
   graphql: "GraphQL",
-  openapi: "OpenAPI 文档里的 GET 接口",
-  mysql: "MySQL（只读）",
-  postgres: "Postgres（只读）",
-  sqlite: "SQLite 文件（只读）",
+  openapi: tr("OpenAPI 文档里的 GET 接口"),
+  mysql: tr("MySQL（只读）"),
+  postgres: tr("Postgres（只读）"),
+  sqlite: tr("SQLite 文件（只读）"),
   airtable: "Airtable",
-  notion: "Notion 数据库",
-  csv_url: "已发布的表格（如 Google Sheets）",
+  notion: tr("Notion 数据库"),
+  csv_url: tr("已发布的表格（如 Google Sheets）"),
 };
 export const kindLabel = (k: SourceDef["kind"]) => KIND_LABEL[k];
 
@@ -387,33 +388,33 @@ export async function loadSources(env: Env): Promise<SourceDef[]> {
 }
 
 /* ───────── writing (forms) ───────── */
-export class WriteRefused extends Error {}
+export class WriteRefused extends Said {}
 
 /** Validate and write one form submission. Every refusal says exactly why. */
 export async function writeForm(def: SourceDef, formId: string, input: Record<string, unknown>, env: Env): Promise<{ ok: true; wrote: string; id?: unknown }> {
-  if (env.KUMI_ALLOW_WRITES !== "1") throw new WriteRefused("写入是关闭的：在 .env 里设置 KUMI_ALLOW_WRITES=1 才会写回（默认只读）");
+  if (env.KUMI_ALLOW_WRITES !== "1") throw new WriteRefused(tr("写入是关闭的：在 .env 里设置 KUMI_ALLOW_WRITES=1 才会写回（默认只读）"));
   const form = def.forms?.[formId];
-  if (!form) throw new WriteRefused(`数据源 ${def.id} 没有声明表单 ${formId}`);
+  if (!form) throw new WriteRefused(tr("数据源 {source} 没有声明表单 {form}"), { source: def.id, form: formId });
   const unknown = Object.keys(input).filter((k) => !form.columns.includes(k));
-  if (unknown.length) throw new WriteRefused(`不允许写这些字段：${unknown.join("、")}（只允许 ${form.columns.join("、")}）`);
+  if (unknown.length) throw new WriteRefused(tr("不允许写这些字段：{fields}（只允许 {allowed}）"), { fields: unknown.join("、"), allowed: form.columns.join("、") });
   const values: Record<string, string | number | null> = {};
   for (const c of form.columns) {
-    if (!IDENT.test(c)) throw new WriteRefused(`列名不合法：${c}`);
+    if (!IDENT.test(c)) throw new WriteRefused(tr("列名不合法：{c}"), { c });
     const v = input[c];
     if (v == null || v === "") values[c] = null;
     else if (typeof v === "number" && Number.isFinite(v)) values[c] = v;
     else if (typeof v === "string" && v.length <= 2000) values[c] = v;
-    else throw new WriteRefused(`字段 ${c} 的值不合法（只接受 2000 字以内的文字或数字）`);
+    else throw new WriteRefused(tr("字段 {c} 的值不合法（只接受 2000 字以内的文字或数字）"), { c });
   }
   const s = resolve(def, env);
   const cols = Object.keys(values);
   if (s.kind === "rest") {
-    if (!form.url) throw new WriteRefused("REST 表单需要 url");
+    if (!form.url) throw new WriteRefused(tr("REST 表单需要 url"));
     const res = await fetch(resolve(form.url, env), { method: form.method ?? "POST", headers: { "content-type": "application/json", ...resolve(form.headers ?? {}, env) }, body: JSON.stringify(values), signal: AbortSignal.timeout(15_000) });
     if (!res.ok) throw new Error(`${res.status} ${res.statusText}：${(await res.text()).slice(0, 160)}`);
     return { ok: true, wrote: new URL(form.url.includes("${") ? s.url ?? "http://x" : form.url).host };
   }
-  if (!form.table || !IDENT.test(form.table)) throw new WriteRefused("表单需要合法的 table");
+  if (!form.table || !IDENT.test(form.table)) throw new WriteRefused(tr("表单需要合法的 table"));
   if (s.kind === "postgres") {
     const { default: postgres } = await import("postgres");
     const sql = postgres(s.url!, { max: 1, prepare: false });
@@ -444,5 +445,5 @@ export async function writeForm(def: SourceDef, formId: string, input: Record<st
       db.close();
     }
   }
-  throw new WriteRefused(`${s.kind} 类型的数据源不支持写入`);
+  throw new WriteRefused(tr("{kind} 类型的数据源不支持写入"), { kind: s.kind });
 }

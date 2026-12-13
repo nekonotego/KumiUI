@@ -24,9 +24,9 @@ root.use("*", async (c, next) => {
 // only this machine by default; KUMI_HOST=0.0.0.0 opens it to the network and then KUMI_ACCESS_TOKEN is required
 const hostname = process.env.KUMI_HOST ?? "127.0.0.1";
 const local = ["127.0.0.1", "localhost", "::1"].includes(hostname);
-if (!local && !process.env.KUMI_ACCESS_TOKEN) console.warn(`注意：服务对网络开放（${hostname}），但没有设置 KUMI_ACCESS_TOKEN，除 /api/status 外的接口都会拒绝。`);
+if (!local && !process.env.KUMI_ACCESS_TOKEN) console.warn(`注意：服务对网络开放（${hostname}），但没有设置 KUMI_ACCESS_TOKEN，除 /api/status 外的接口都会拒绝。`); // i18n-skip: operator console
 root.route("/", createApp({ store, env: { ...process.env, KUMI_LOCAL: local ? "1" : "", KUMI_IP_HEADER: "x-kumi-client-ip" }, pages: pageRunner() }));
 root.use("/*", serveStatic({ root: "./dist" }));
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: root.fetch, port, hostname });
-console.log(`KumiUI → http://${local ? "localhost" : hostname}:${port}  （${local ? "只限本机" : "对网络开放，需要访问口令"}）   数据库：${process.env.KUMI_DB ?? "kumi.db"}   模型：${process.env.ANTHROPIC_API_KEY || process.env.KUMI_PRESET ? "已配置" : "未配置（只有规则功能）"}`);
+console.log(`KumiUI → http://${local ? "localhost" : hostname}:${port}  （${local ? "只限本机" : "对网络开放，需要访问口令"}）   数据库：${process.env.KUMI_DB ?? "kumi.db"}   模型：${process.env.ANTHROPIC_API_KEY || process.env.KUMI_PRESET ? "已配置" : "未配置（只有规则功能）"}`); // i18n-skip: operator console

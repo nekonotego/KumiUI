@@ -17,7 +17,7 @@ export const LAYOUT_RULES = [
 ];
 
 export const ANTI_AI_RULES = [
-  "Copy is plain and specific: short noun-phrase titles ('支出去向', not '智能洞察中心'). No slogans, no marketing adjectives, no exclamation marks, no emoji.",
+  "Copy is plain and specific: short noun-phrase titles ('支出去向', not '智能洞察中心'). No slogans, no marketing adjectives, no exclamation marks, no emoji.", // i18n-skip
   "No filler: no welcome banners, tips, or descriptions that restate the title. Every block must answer a question the user has.",
   "No decorative KPIs: at most 4 numbers in a StatGroup, each computed from data. Never invent trends like '+12.5%'.",
   "At most one primary action per Page. Secondary actions are plain.",

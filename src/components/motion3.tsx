@@ -16,6 +16,8 @@ import { Empty, Frame } from "./shared";
 import { uniqueBy } from "../lib/data";
 import { SPRING } from "./motion";
 import { Art } from "./motion2";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P; children?: React.ReactNode };
 
@@ -48,7 +50,7 @@ function AssistantMsg({ m, stream, onDone }: { m: Msg; stream: boolean; onDone?:
             <div key={i} className="k-tool" data-st={t.status ?? "ok"}>
               <button aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)}>
                 <Icon name={t.status === "error" ? "warning" : "done"} size={13} />
-                调用 <code>{t.name}</code>
+                {tr("调用")} <code>{t.name}</code>
                 <Icon name={open === i ? "expand" : "next"} size={12} />
               </button>
               <AnimatePresence initial={false}>
@@ -96,14 +98,14 @@ export function ChatThread({ props }: Ctx<{ title?: string | null; messages: Msg
   const send = (text: string) => {
     if (!text.trim() || busy) return;
     setBusy(true);
-    const reply: Msg = { role: "assistant", text: `（演示回复）你问的是“${text.trim().slice(0, 40)}”。接上模型后，这里会流式显示真实回答；工具调用和引用来源会像上面一样展开。`, tools: [{ name: "search_docs", detail: `query: ${text.trim().slice(0, 40)}\nresults: 3`, status: "ok" }] };
+    const reply: Msg = { role: "assistant", text: tr("（演示回复）你问的是“{q}”。接上模型后，这里会流式显示真实回答；工具调用和引用来源会像上面一样展开。", { q: text.trim().slice(0, 40) }), tools: [{ name: "search_docs", detail: `query: ${text.trim().slice(0, 40)}\nresults: 3`, status: "ok" }] };
     setMsgs((m) => [...m, { role: "user", text }, reply]);
     setStreaming(msgs.length + 1);
   };
   return (
     <Frame title={props.title ?? undefined} flush>
       <div className="k-chat">
-        <div ref={log} className="k-chat-log" role="log" aria-live="polite" aria-label="对话" tabIndex={0}>
+        <div ref={log} className="k-chat-log" role="log" aria-live="polite" aria-label={tr("对话")} tabIndex={0}>
           {msgs.map((m, i) =>
             m.role === "user" ? (
               <motion.div key={i} className="k-msg u" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} transition={SPRING}>
@@ -123,7 +125,7 @@ export function ChatThread({ props }: Ctx<{ title?: string | null; messages: Msg
             ))}
           </div>
         ) : null}
-        <PromptBox props={{ placeholder: props.placeholder ?? "问点什么…", compact: true }} onSend={send} busy={busy} />
+        <PromptBox props={{ placeholder: props.placeholder ?? tr("问点什么…"), compact: true }} onSend={send} busy={busy} />
       </div>
     </Frame>
   );
@@ -163,7 +165,7 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
             {files.map((f, _i) => (
               <span key={`${f}-${_i}`} className="k-chip">
                 <Icon name="file" size={12} /> {f}
-                <button aria-label={`移除 ${f}`} onClick={() => setFiles(files.filter((x) => x !== f))}>
+                <button aria-label={tr("移除 {name}", { name: f })} onClick={() => setFiles(files.filter((x) => x !== f))}>
                   <Icon name="close" size={11} />
                 </button>
               </span>
@@ -172,14 +174,14 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
         ) : null}
       </AnimatePresence>
       <label htmlFor={id} className="k-sr">
-        输入内容
+        {tr("输入内容")}
       </label>
       <textarea
         id={id}
         ref={ta}
         rows={1}
         value={text}
-        placeholder={props.placeholder ?? "描述你要做的事…"}
+        placeholder={props.placeholder ?? tr("描述你要做的事…")}
         onChange={(e) => setText(e.target.value)}
         onKeyDown={(e: KeyboardEvent) => {
           if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) {
@@ -189,19 +191,19 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
         }}
       />
       <div className="k-prompt-bar">
-        <button type="button" className="k-iconbtn" aria-label="添加附件" onClick={() => fileRef.current?.click()}>
+        <button type="button" className="k-iconbtn" aria-label={tr("添加附件")} onClick={() => fileRef.current?.click()}>
           <Icon name="add" size={15} />
         </button>
         <input ref={fileRef} type="file" hidden multiple onChange={(e) => setFiles([...files, ...[...(e.target.files ?? [])].map((f) => f.name)])} />
         {props.models?.length ? (
-          <select value={model} onChange={(e) => setModel(e.target.value)} aria-label="模型">
+          <select value={model} onChange={(e) => setModel(e.target.value)} aria-label={tr("模型")}>
             {props.models.map((m, _i) => (
               <option key={`${m}-${_i}`}>{m}</option>
             ))}
           </select>
         ) : null}
-        <span className="k-prompt-hint">Enter 发送 · Shift+Enter 换行</span>
-        <motion.button className="k-prompt-send" aria-label={busy ? "停止" : "发送"} onClick={submit} disabled={!busy && !text.trim()} whileTap={{ scale: 0.92 }} layout>
+        <span className="k-prompt-hint">{tr("Enter 发送 · Shift+Enter 换行")}</span>
+        <motion.button className="k-prompt-send" aria-label={busy ? tr("停止") : tr("发送")} onClick={submit} disabled={!busy && !text.trim()} whileTap={{ scale: 0.92 }} layout>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={busy ? "stop" : "send"} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }}>
               {busy ? <i className="k-stop" /> : <Icon name="forward" size={15} />}
@@ -246,7 +248,7 @@ export function AgentRun({ props }: Ctx<{ title: string; steps: Step[]; result?:
       title={props.title}
       meta={
         <button className="k-btn ed-mini" onClick={() => setAt(0)} disabled={at >= 0 && !done}>
-          {at < 0 ? "运行" : done ? "再运行一次" : "运行中…"}
+          {at < 0 ? tr("运行") : done ? tr("再运行一次") : tr("运行中…")}
         </button>
       }
     >
@@ -265,7 +267,7 @@ export function AgentRun({ props }: Ctx<{ title: string; steps: Step[]; result?:
                 <button className="k-run-main" aria-expanded={open === i} onClick={() => setOpen(open === i ? null : i)} disabled={!s.detail}>
                   <span>{s.label}</span>
                   {s.tool ? <code>{s.tool}</code> : null}
-                  <span className="k-sr">{st === "ok" ? "已完成" : st === "run" ? "进行中" : "等待中"}</span>
+                  <span className="k-sr">{st === "ok" ? tr("已完成") : st === "run" ? tr("进行中") : tr("等待中")}</span>
                 </button>
                 <AnimatePresence initial={false}>
                   {open === i && s.detail ? (
@@ -297,7 +299,7 @@ export function FeatureTabs({ props }: Ctx<{ title?: string | null; items: Feat[
   const [i, setI] = useState(0);
   const id = useId();
   const cur = (props.items ?? [])[i];
-  if (!cur) return <section className="k-ft">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text="还没有内容" next={null} /></section>;
+  if (!cur) return <section className="k-ft">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text={tr("还没有内容")} next={null} /></section>;
   return (
     <section className="k-ft">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}
@@ -346,7 +348,7 @@ export function StickyStory({ props }: Ctx<{ title?: string | null; steps: { tit
     return () => io.disconnect();
   }, [props.steps?.length]);
   const cur = (props.steps ?? [])[i];
-  if (!cur) return <section className="k-story">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text="还没有内容" next={null} /></section>;
+  if (!cur) return <section className="k-story">{props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}<Empty text={tr("还没有内容")} next={null} /></section>;
   return (
     <section className="k-story">
       {props.title ? <h2 className="k-ft-h">{props.title}</h2> : null}
@@ -387,13 +389,13 @@ export function AppSidebar({ props }: Ctx<{ product: string; sections: { title?:
   const [mini, setMini] = useState(false);
   const id = useId();
   return (
-    <motion.nav className="k-side" data-mini={mini || undefined} layout transition={SPRING} aria-label={`${props.product} 导航`}>
+    <motion.nav className="k-side" data-mini={mini || undefined} layout transition={SPRING} aria-label={tr("{product} 导航", { product: props.product })}>
       <div className="k-side-top">
         <span className="k-side-logo" aria-hidden>
           {props.product.slice(0, 1)}
         </span>
         {!mini ? <b>{props.product}</b> : null}
-        <button className="k-iconbtn k-side-tog" aria-label={mini ? "展开侧栏" : "收起侧栏"} aria-expanded={!mini} onClick={() => setMini(!mini)}>
+        <button className="k-iconbtn k-side-tog" aria-label={mini ? tr("展开侧栏") : tr("收起侧栏")} aria-expanded={!mini} onClick={() => setMini(!mini)}>
           <Icon name={mini ? "next" : "prev"} size={14} />
         </button>
       </div>
@@ -467,7 +469,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
             <motion.div ref={panel} className="k-so" role="dialog" aria-modal="true" aria-labelledby={`${id}-h`} initial={{ x: "100%" }} animate={{ x: 0 }} exit={{ x: "100%" }} transition={SPRING} onClick={(e) => e.stopPropagation()}>
               <header>
                 <h2 id={`${id}-h`}>{props.title}</h2>
-                <button className="k-iconbtn" aria-label="关闭" onClick={() => setOpen(false)}>
+                <button className="k-iconbtn" aria-label={tr("关闭")} onClick={() => setOpen(false)}>
                   <Icon name="close" />
                 </button>
               </header>
@@ -481,7 +483,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
                 <form
                   onSubmit={async (e) => {
                     e.preventDefault();
-                    if (!props.action) return setSent("已提交（演示：没有连到任何数据源）");
+                    if (!props.action) return setSent(tr("已提交（演示：没有连到任何数据源）"));
                     const values = Object.fromEntries(new FormData(e.currentTarget).entries());
                     setBusy(true);
                     setErr(null);
@@ -489,7 +491,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
                       const r = await fetch(`./api/forms/${props.action}`, { method: "POST", headers: authHeaders(), body: JSON.stringify(values) });
                       const j = await r.json().catch(() => ({}));
                       if (!r.ok) throw new Error(j.error ?? `${r.status}`);
-                      setSent(`已写入 ${j.wrote ?? ""}`);
+                      setSent(tr("已写入 {what}", { what: j.wrote ?? "" }));
                     } catch (x) {
                       setErr((x as Error).message);
                     } finally {
@@ -518,9 +520,9 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
                   ))}
                   <div className="k-so-foot">
                     <button type="button" className="k-btn" onClick={() => setOpen(false)}>
-                      取消
+                      {tr("取消")}
                     </button>
-                    <button className="k-btn primary" disabled={busy}>{busy ? "正在写入…" : props.submit ?? "提交"}</button>
+                    <button className="k-btn primary" disabled={busy}>{busy ? tr("正在写入…") : props.submit ?? tr("提交")}</button>
                   </div>
                   {err ? <p className="k-so-err" role="alert">{err}</p> : null}
                 </form>
@@ -550,7 +552,7 @@ export function NotificationCenter({ props }: Ctx<{ title?: string | null; items
   }, [open]);
   return (
     <div className="k-nc" ref={ref}>
-      <button className="k-nc-bell" aria-label={`通知${unread ? `，${unread} 条未读` : ""}`} aria-expanded={open} onClick={() => setOpen(!open)}>
+      <button className="k-nc-bell" aria-label={unread ? tr("通知，{n} 条未读", { n: unread }) : tr("通知")} aria-expanded={open} onClick={() => setOpen(!open)}>
         <Icon name="notify" size={17} />
         <AnimatePresence>
           {unread ? (
@@ -562,11 +564,11 @@ export function NotificationCenter({ props }: Ctx<{ title?: string | null; items
       </button>
       <AnimatePresence>
         {open ? (
-          <motion.div className="k-nc-pop" role="dialog" aria-label={props.title ?? "通知"} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
+          <motion.div className="k-nc-pop" role="dialog" aria-label={props.title ?? tr("通知")} initial={{ opacity: 0, y: -6, scale: 0.98 }} animate={{ opacity: 1, y: 0, scale: 1 }} exit={{ opacity: 0, y: -4 }} transition={{ duration: 0.16 }}>
             <header>
-              <b>{props.title ?? "通知"}</b>
+              <b>{props.title ?? tr("通知")}</b>
               <button className="k-linkbtn" onClick={() => setItems(items.map((n) => ({ ...n, unread: false })))} disabled={!unread}>
-                全部标为已读
+                {tr("全部标为已读")}
               </button>
             </header>
             <ul>
@@ -581,13 +583,13 @@ export function NotificationCenter({ props }: Ctx<{ title?: string | null; items
                       {n.body ? <span>{n.body}</span> : null}
                       <time>{n.time}</time>
                     </span>
-                    <button className="k-iconbtn" aria-label={`忽略：${n.title}`} onClick={() => setItems(items.filter((x) => x.id !== n.id))}>
+                    <button className="k-iconbtn" aria-label={tr("忽略：{title}", { title: n.title })} onClick={() => setItems(items.filter((x) => x.id !== n.id))}>
                       <Icon name="close" size={12} />
                     </button>
                   </motion.li>
                 ))}
               </AnimatePresence>
-              {!items.length ? <li className="k-empty">没有通知</li> : null}
+              {!items.length ? <li className="k-empty">{tr("没有通知")}</li> : null}
             </ul>
           </motion.div>
         ) : null}
@@ -604,16 +606,16 @@ export function Checklist({ props }: Ctx<{ title: string; items: { label: string
   return (
     <Frame title={props.title} meta={<span className="num">{n} / {props.items.length}</span>}>
       <div className="k-cl">
-        <div className="k-cl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={props.items.length} aria-valuenow={n} aria-label="完成进度">
+        <div className="k-cl-bar" role="progressbar" aria-valuemin={0} aria-valuemax={props.items.length} aria-valuenow={n} aria-label={tr("完成进度")}>
           <motion.i animate={{ scaleX: n / props.items.length }} transition={SPRING} />
         </div>
         <AnimatePresence mode="wait" initial={false}>
           {all ? (
             <motion.div key="all" className="k-cl-all" initial={{ opacity: 0, scale: 0.97 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0 }}>
               <Icon name="done" size={20} />
-              <b>都完成了</b>
+              <b>{tr("都完成了")}</b>
               <button className="k-linkbtn" onClick={() => setDone(props.items.map(() => false))}>
-                重来一遍
+                {tr("重来一遍")}
               </button>
             </motion.div>
           ) : (
@@ -647,15 +649,15 @@ export function Checklist({ props }: Ctx<{ title: string; items: { label: string
 /* ───────────────────────── WeekCalendar ───────────────────────── */
 type Ev = { title: string; day: number; start: number; end: number; who?: string | null; tone?: "a" | "b" | "c" | null };
 export function WeekCalendar({ props }: Ctx<{ title: string; days?: string[] | null; from?: number | null; to?: number | null; events: Ev[]; today?: number | null }>) {
-  const days = props.days ?? ["周一", "周二", "周三", "周四", "周五"];
+  const days = props.days ?? [tr("周一"), tr("周二"), tr("周三"), tr("周四"), tr("周五")];
   const from = props.from ?? 9, to = props.to ?? 19;
   const H = 44;
   const [sel, setSel] = useState<number | null>(null);
   const hours = useMemo(() => Array.from({ length: to - from }, (_, i) => from + i), [from, to]);
   const cur = sel === null ? null : props.events[sel];
   return (
-    <Frame title={props.title} meta={cur ? `${days[cur.day]} ${fmtH(cur.start)}–${fmtH(cur.end)} · ${cur.title}${cur.who ? ` · ${cur.who}` : ""}` : "点一个日程看详情"}>
-      <div className="k-cal k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "本周日程"}（可横向滚动）`}>
+    <Frame title={props.title} meta={cur ? `${days[cur.day]} ${fmtH(cur.start)}–${fmtH(cur.end)} · ${cur.title}${cur.who ? ` · ${cur.who}` : ""}` : tr("点一个日程看详情")}>
+      <div className="k-cal k-scroll" tabIndex={0} role="region" aria-label={tr("{title}（可横向滚动）", { title: props.title || tr("本周日程") })}>
         <div className="k-cal-head" style={{ gridTemplateColumns: `44px repeat(${days.length}, minmax(90px, 1fr))` }}>
           <span />
           {days.map((d, i) => (

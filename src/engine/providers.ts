@@ -9,6 +9,9 @@
  * Anthropic calls mark the (large, stable) system prompt with cache_control so repeated calls are cheaper.
  * "mock" is a deterministic offline model for tests and demos without a key.
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
+const trScore = trIn("editor");
 /**
  * schema: ask for structured output. Anthropic → output_config.format json_schema (the reply text is JSON that
  * matches the schema); OpenAI-compatible → response_format json_schema.
@@ -55,7 +58,7 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
     const images = opts.images ?? [];
     const maxTokens = opts.maxTokens ?? 8000;
     if (cfg.provider === "anthropic") {
-      if (!cfg.apiKey) throw new Error("缺少 ANTHROPIC_API_KEY");
+      if (!cfg.apiKey) throw new Error(tr("缺少 ANTHROPIC_API_KEY"));
       const content = [...images.map((data) => ({ type: "image", source: { type: "base64", media_type: "image/png", data } })), { type: "text", text: user }];
       const res = await fetch(`${cfg.baseUrl ?? "https://api.anthropic.com"}/v1/messages`, {
         method: "POST",
@@ -102,6 +105,7 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
  *   EDIT_BLOCK                       → applies simple "标题改成X / 每页N条 / 宽度" style instructions
  *   CRITIQUE                         → returns one plausible issue with a props fix
  */
+// i18n-skip-next (the labels score.ts reports, read back from the prompt)
 const MISSING_TO_TYPE: Record<string, string> = { 上传: "Upload", "价格/方案选择": "PlanPicker", 常见问题: "Accordion", 看板: "Kanban", 趋势图: "LineChart", 明细表: "DataTable", 步骤条: "Stepper", 标签页: "TabBar", 封面轮播: "CoverFlow", "搜索/命令面板": "CommandMenu", 日期范围: "AxDateRange" };
 
 export const mockModel: CallModel = async (_system, user) => {
@@ -127,19 +131,20 @@ export const mockModel: CallModel = async (_system, user) => {
     const spec = JSON.parse(between("SPEC:") || "{}");
     const t = Object.entries<any>(spec.elements ?? {}).find(([, e]) => e.type === "DataTable");
     return JSON.stringify({
-      summary: "整体层级清楚；明细表一屏放不下，页面偏长。",
-      issues: t ? [{ at: t[0], problem: "明细表每页行数偏多，首屏看不到底部", fix: { pageSize: 8 } }] : [],
+      summary: tr("整体层级清楚；明细表一屏放不下，页面偏长。"),
+      issues: t ? [{ at: t[0], problem: tr("明细表每页行数偏多，首屏看不到底部"), fix: { pageSize: 8 } }] : [],
     });
   }
   const draftText = between("DRAFT:");
   const draft = draftText ? JSON.parse(draftText) : null;
-  if (!draft) return JSON.stringify({ root: "p", elements: { p: { type: "Page", props: { title: "页面" }, children: [] } } });
+  if (!draft) return JSON.stringify({ root: "p", elements: { p: { type: "Page", props: { title: tr("页面") }, children: [] } } });
   const missing = (user.match(/missing: ([^\n]+)/)?.[1] ?? "").split(/,\s*/).filter(Boolean);
   const { defaultProps } = await import("../editor/defaults");
   const { samples } = await import("../data/samples");
   const host = Object.entries<any>(draft.elements).find(([, e]) => e.type === "Page" || e.type === "Section");
   missing.forEach((m, i) => {
-    const type = MISSING_TO_TYPE[m];
+    // score.ts gives the missing items in the reader's language; the table is keyed by the Chinese source
+    const type = MISSING_TO_TYPE[m] ?? MISSING_TO_TYPE[Object.keys(MISSING_TO_TYPE).find((k) => trScore(k) === m) ?? ""];
     if (!type || !host) return;
     const k = `mock-${type.toLowerCase()}-${i}`;
     draft.elements[k] = { type, props: defaultProps(type, samples), children: [] };

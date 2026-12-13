@@ -469,7 +469,7 @@
   ],
   "tap-target": [
    "Telefonda {n} dokunma alanı 24px’ten küçük ve başka bir alana 24px’ten yakın",
-   "Onları en az 24×24px yapın ya da her birinin üzerindeki 24px’lik bir daire başka alana değmeyecek kadar aralayın. 44×44px’e dokunmak daha kolaydır ama WCAG asgarisinin ötesine geçer"
+   "Onları en az 24×24px yapın ya da her birinin merkezine yerleştirilen 24px çaplı bir daire başka alana değmeyecek kadar aralayın. 44×44px’e dokunmak daha kolaydır ama WCAG asgarisinin ötesine geçer"
   ],
   "too-many-sizes": [
    "{n} farklı yazı boyutu kullanılıyor ({list}px)",

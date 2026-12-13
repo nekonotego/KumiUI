@@ -28,8 +28,10 @@ import { brandPalette, type Taste } from "../taste/taste";
 import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandImport";
 import { encodeShare, shareUrl } from "../lib/share";
 import { lean } from "../lib/api";
+import { trIn } from "../i18n/ui";
+const tr = trIn("views");
 
-const STEPS = ["方向", "模板", "配色", "功能", "质检与发布"] as const;
+const STEPS = [tr("方向"), tr("模板"), tr("配色"), tr("功能"), tr("质检与发布")];
 const EXTRA = ["ChatThread", "AgentRun", "PromptBox", "Checklist", "NotificationCenter", "SlideOver", "WeekCalendar", "FeatureTabs", "Heatmap", "ProgressList", "GoalRing", "LiveFeed", "Ticker", "SortableList", "Inbox", "TabBar", "CommandMenu", "Upload", "ExpandGrid", "PeriodCompare", "Forecast", "Pivot", "Anomalies", "Waterfall", "SlaBoard"];
 
 function Effects({ items, empty }: { items: Effect[]; empty?: string }) {
@@ -71,7 +73,7 @@ export function Studio(p: {
   const [hexText, setHexText] = useState("");
   const applyBrand = (cols: string[], name: string) => {
     const roles = rolesFromColors(cols);
-    if (!roles) return p.toast("没有找到可用的颜色");
+    if (!roles) return p.toast(tr("没有找到可用的颜色"));
     setBrandColors(cols);
     const t = { ...p.taste, brand: { ...p.taste.brand, ...roles, enabled: true, name } };
     p.setTaste(t);
@@ -79,7 +81,7 @@ export function Studio(p: {
     p.setPaletteId(pal.id);
     const fx = paletteEffects(pal, p.kind, p.palette);
     const fixed = pal.accent.bg.toLowerCase() !== roles.accent.toLowerCase();
-    setLastFx({ title: `用「${name}」的品牌色`, items: [...(fixed ? [{ tone: "note" as const, text: `logo 的主色 ${roles.accent} 在浅底上对比度不够，强调色自动加深到 ${pal.accent.bg}，按钮文字才读得清。` }] : []), ...fx] });
+    setLastFx({ title: tr("用「{name}」的品牌色", { name }), items: [...(fixed ? [{ tone: "note" as const, text: tr("logo 的主色 {from} 在浅底上对比度不够，强调色自动加深到 {to}，按钮文字才读得清。", { from: roles.accent, to: pal.accent.bg }) }] : []), ...fx] });
   };
   const [step, setStep] = useState(0);
   const [lastFx, setLastFx] = useState<{ title: string; items: Effect[] } | null>(null);
@@ -98,14 +100,14 @@ export function Studio(p: {
     const a = document.createElement("a");
     a.href = url; a.download = "DESIGN.md"; a.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setLastFx({ title: `「${d.name}」的设计说明已下载`, items: [{ tone: "note", text: "放进 Lovable、v0 的项目说明，或放到代码仓库根目录给 Cursor、Claude Code 读。它们以后做的页面会用这套颜色、字号和间距。" }] });
+    setLastFx({ title: tr("「{name}」的设计说明已下载", { name: d.name }), items: [{ tone: "note", text: tr("放进 Lovable、v0 的项目说明，或放到代码仓库根目录给 Cursor、Claude Code 读。它们以后做的页面会用这套颜色、字号和间距。") }] });
   };
   const useDirection = (d: Direction) => {
     if (d.layout.id !== "current") p.onChange(d.layout.spec);
     p.setPaletteId(d.palette.id);
     p.setMaterial(d.preset.material); p.setSurface(d.preset.surface); p.setMotionLevel(d.preset.motion);
     p.setDensity(d.density);
-    setLastFx({ title: `用「${d.name}」`, items: [{ tone: "note", text: d.pitch }, ...d.costs.map((t) => ({ tone: "bad" as const, text: t }))] });
+    setLastFx({ title: tr("用「{name}」", { name: d.name }), items: [{ tone: "note", text: d.pitch }, ...d.costs.map((t) => ({ tone: "bad" as const, text: t }))] });
     setStep(1);
   };
 
@@ -133,7 +135,7 @@ export function Studio(p: {
     const k = present.get(type);
     const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, defaultProps(type, p.datasets), null).spec, state: p.spec.state };
     const fx = consequences(p.spec, next, p.intent, p.taste);
-    setLastFx({ title: `${k ? "去掉" : "加上"}「${ZH[type]?.title ?? type}」`, items: fx });
+    setLastFx({ title: k ? tr("去掉「{name}」", { name: ZH[type]?.title ?? type }) : tr("加上「{name}」", { name: ZH[type]?.title ?? type }), items: fx });
     p.onChange(next);
   };
   const preview = (type: string) => {
@@ -148,10 +150,10 @@ export function Studio(p: {
   const ch = useMemo(() => coach(p.spec, p.intent, p.taste, p.datasets), [p.spec, p.intent, p.taste, p.datasets]);
   const errors = ch.issues.filter((i) => i.severity === "error");
   const gate = [
-    { ok: errors.length === 0, text: errors.length ? `${errors.length} 个错误（结构或数据绑定出错，页面可能显示不对）` : "没有结构和数据错误" },
-    { ok: ch.score >= p.taste.threshold, text: `得分 ${ch.score}，你设的分数线是 ${p.taste.threshold}` },
-    { ok: !paletteEffects(p.palette, p.kind).some((e) => e.tone === "bad"), text: paletteEffects(p.palette, p.kind).find((e) => e.tone === "bad")?.text ?? "配色对比度和页面类型都没问题" },
-    { ok: ch.issues.filter((i) => i.severity === "warn").length <= 2, text: `${ch.issues.filter((i) => i.severity === "warn").length} 条提醒（风格层面的 AI 味）` },
+    { ok: errors.length === 0, text: errors.length ? tr("{n} 个错误（结构或数据绑定出错，页面可能显示不对）", { n: errors.length }) : tr("没有结构和数据错误") },
+    { ok: ch.score >= p.taste.threshold, text: tr("得分 {score}，你设的分数线是 {threshold}", { score: ch.score, threshold: p.taste.threshold }) },
+    { ok: !paletteEffects(p.palette, p.kind).some((e) => e.tone === "bad"), text: paletteEffects(p.palette, p.kind).find((e) => e.tone === "bad")?.text ?? tr("配色对比度和页面类型都没问题") },
+    { ok: ch.issues.filter((i) => i.severity === "warn").length <= 2, text: tr("{n} 条提醒（风格层面的 AI 味）", { n: ch.issues.filter((i) => i.severity === "warn").length }) },
   ];
   const publish = async () => {
     const code = await encodeShare({ spec: lean(p.spec), intent: p.intent, palette: p.palette.id });
@@ -159,9 +161,9 @@ export function Studio(p: {
     setLink(url);
     try {
       await navigator.clipboard.writeText(url);
-      p.toast("分享链接已复制");
+      p.toast(tr("分享链接已复制"));
     } catch {
-      p.toast("分享链接已生成");
+      p.toast(tr("分享链接已生成"));
     }
   };
 
@@ -183,8 +185,8 @@ export function Studio(p: {
           {step === 0 ? (
             <>
               <header className="st-h">
-                <h2>先挑一个方向</h2>
-                <p>同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。</p>
+                <h2>{tr("先挑一个方向")}</h2>
+                <p>{tr("同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。")}</p>
               </header>
               <div className="st-grid st-dirs">
                 {dirs.map((d) => (
@@ -193,26 +195,26 @@ export function Studio(p: {
                       <div inert aria-hidden>
                         <Thumb spec={d.layout.spec} style={dirLook(d)} density={d.density} width={300} height={200} pageWidth={1100} />
                       </div>
-                      <button className="st-thumb-hit" aria-label={`用「${d.name}」这个方向`} onClick={() => useDirection(d)} />
+                      <button className="st-thumb-hit" aria-label={tr("用「{name}」这个方向", { name: d.name })} onClick={() => useDirection(d)} />
                     </div>
-                    <div className="st-card-h"><b>{d.name}</b><span className="st-why">适合：{d.forWhom}</span></div>
+                    <div className="st-card-h"><b>{d.name}</b><span className="st-why">{tr("适合：{who}", { who: d.forWhom })}</span></div>
                     <p className="st-why">{d.pitch}</p>
-                    <Effects items={d.costs.map((t) => ({ tone: "bad" as const, text: t }))} empty="没有明显的代价。" />
+                    <Effects items={d.costs.map((t) => ({ tone: "bad" as const, text: t }))} empty={tr("没有明显的代价。")} />
                     <div className="st-dir-acts">
-                      <button className="k-btn" onClick={() => useDirection(d)}>用这个方向</button>
-                      <button className="k-btn" onClick={() => briefOf(d)} aria-label={`下载设计说明：${d.name}（DESIGN.md）`}>下载设计说明</button>
+                      <button className="k-btn" onClick={() => useDirection(d)}>{tr("用这个方向")}</button>
+                      <button className="k-btn" onClick={() => briefOf(d)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: d.name })}>{tr("下载设计说明")}</button>
                     </div>
                   </article>
                 ))}
               </div>
               <div className="st-mix">
-                <label>排法取自
+                <label>{tr("排法取自")}
                   <select value={mixA} onChange={(e) => setMixA(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
                 </label>
-                <label>外观取自
+                <label>{tr("外观取自")}
                   <select value={mixB} onChange={(e) => setMixB(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
                 </label>
-                <button className="k-btn" onClick={() => useDirection(mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!))}>拼起来用</button>
+                <button className="k-btn" onClick={() => useDirection(mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!))}>{tr("拼起来用")}</button>
               </div>
             </>
           ) : null}
@@ -220,8 +222,8 @@ export function Studio(p: {
           {step === 1 ? (
             <>
               <header className="st-h">
-                <h2>选一个布局</h2>
-                <p>都是同一份数据按规则排出来的。分数是检查器打的，下面写的是换过去会发生什么。</p>
+                <h2>{tr("选一个布局")}</h2>
+                <p>{tr("都是同一份数据按规则排出来的。分数是检查器打的，下面写的是换过去会发生什么。")}</p>
               </header>
               <div className="st-grid">
                 {templates.map((v) => (
@@ -231,11 +233,11 @@ export function Studio(p: {
                         <Thumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} width={300} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit"
-                      aria-label={`使用「${v.name}」`}
+                      aria-label={tr("使用「{name}」", { name: v.name })}
                       onClick={() => {
                         if (v.id === "current") return;
                         p.onChange(v.spec);
-                        setLastFx({ title: `换成「${v.name}」`, items: v.fx });
+                        setLastFx({ title: tr("换成「{name}」", { name: v.name }), items: v.fx });
                       }}
                      />
                     </div>
@@ -246,7 +248,7 @@ export function Studio(p: {
                       </span>
                     </div>
                     <p className="st-why">{v.why}</p>
-                    {v.id === "current" ? <p className="st-fx-empty">当前使用</p> : <Effects items={v.fx.slice(0, 3)} empty="和当前相比没有实质差别，只是排列不同。" />}
+                    {v.id === "current" ? <p className="st-fx-empty">{tr("当前使用")}</p> : <Effects items={v.fx.slice(0, 3)} empty={tr("和当前相比没有实质差别，只是排列不同。")} />}
                   </article>
                 ))}
               </div>
@@ -256,18 +258,18 @@ export function Studio(p: {
           {step === 2 ? (
             <>
               <header className="st-h">
-                <h2>选一套配色</h2>
-                <p>60% 主色、30% 结构色、10% 强调色。对比度不够或者和页面类型不搭，会直接写出来。</p>
+                <h2>{tr("选一套配色")}</h2>
+                <p>{tr("60% 主色、30% 结构色、10% 强调色。对比度不够或者和页面类型不搭，会直接写出来。")}</p>
               </header>
               <div className="st-grid">
                 <article className="st-card st-brand">
                   <div className="st-brand-drop">
                     <b>
-                      从 logo 导入品牌色 <small className="st-pro">实验</small>
+                      {tr("从 logo 导入品牌色")}{" "}<small className="st-pro">{tr("实验")}</small>
                     </b>
-                    <p className="st-why">上传 logo（PNG/JPG/SVG），提取主色，生成一套 60/30/10 配色，并自动修正对比度。</p>
+                    <p className="st-why">{tr("上传 logo（PNG/JPG/SVG），提取主色，生成一套 60/30/10 配色，并自动修正对比度。")}</p>
                     <label className="k-btn">
-                      选择 logo
+                      {tr("选择 logo")}
                       <input
                         type="file"
                         accept="image/*"
@@ -280,9 +282,9 @@ export function Studio(p: {
                       />
                     </label>
                     <div className="st-hex">
-                      <input placeholder="或者粘贴颜色：#0f766e #111827 …" value={hexText} onChange={(e) => setHexText(e.target.value)} />
-                      <button className="k-btn" disabled={!parseHexList(hexText).length} onClick={() => applyBrand(parseHexList(hexText), "我的品牌")}>
-                        生成
+                      <input placeholder={tr("或者粘贴颜色：#0f766e #111827 …")} value={hexText} onChange={(e) => setHexText(e.target.value)} />
+                      <button className="k-btn" disabled={!parseHexList(hexText).length} onClick={() => applyBrand(parseHexList(hexText), tr("我的品牌"))}>
+                        {tr("生成")}
                       </button>
                     </div>
                     {brandColors.length ? (
@@ -302,10 +304,10 @@ export function Studio(p: {
                         <Thumb spec={p.spec} style={style(pal)} density={p.density} width={300} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit"
-                      aria-label={`使用「${pal.name}」`}
+                      aria-label={tr("使用「{name}」", { name: pal.name })}
                       onClick={() => {
                         p.setPaletteId(pal.id);
-                        setLastFx(fx.length ? { title: `换成「${pal.name}」`, items: fx } : null);
+                        setLastFx(fx.length ? { title: tr("换成「{name}」", { name: pal.name }), items: fx } : null);
                       }}
                      />
                     </div>
@@ -318,16 +320,16 @@ export function Studio(p: {
                       </span>
                     </div>
                     <p className="st-why">{pal.note}</p>
-                    <Effects items={fx} empty={pal.id === p.palette.id ? "当前使用" : undefined} />
+                    <Effects items={fx} empty={pal.id === p.palette.id ? tr("当前使用") : undefined} />
                   </article>
                 ))}
               </div>
               <header className="st-h st-h2">
-                <h2>质感和动效</h2>
-                <p>按页面类型和你以前的选择推荐三种组合，点一下整套换上。想细调可以展开“自己逐项选”。</p>
+                <h2>{tr("质感和动效")}</h2>
+                <p>{tr("按页面类型和你以前的选择推荐三种组合，点一下整套换上。想细调可以展开“自己逐项选”。")}</p>
               </header>
               <div className="st-recs">
-                {recommendStyles(p.kind, p.intent, p.taste.feedback.filter((f) => f.reasons.includes("太像AI")).length).slice(0, 3).map((r) => {
+                {recommendStyles(p.kind, p.intent, p.taste.feedback.filter((f) => f.reasons.includes("太像AI") /* i18n-skip */).length).slice(0, 3).map((r) => {
                   const on = p.material === r.material && p.surface === r.surface && p.motionLevel === r.motion;
                   return (
                     <article key={r.id} className="st-card st-rec" data-on={on || undefined}>
@@ -336,18 +338,18 @@ export function Studio(p: {
                           <Thumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} width={300} height={200} pageWidth={1100} />
                         </div>
                         <button className="st-thumb-hit"
-                        aria-label={`使用「${r.name}」`}
+                        aria-label={tr("使用「{name}」", { name: r.name })}
                         onClick={() => {
                           p.setMaterial(r.material);
                           p.setSurface(r.surface);
                           p.setMotionLevel(r.motion);
-                          setLastFx({ title: `质感：${r.name}`, items: [{ tone: "good", text: r.why }, ...SURFACES.find((x) => x.id === r.surface)!.effects.slice(1).map((text) => ({ tone: "note" as const, text }))] });
+                          setLastFx({ title: tr("质感：{name}", { name: r.name }), items: [{ tone: "good", text: r.why }, ...SURFACES.find((x) => x.id === r.surface)!.effects.slice(1).map((text) => ({ tone: "note" as const, text }))] });
                         }}
                        />
                       </div>
                       <div className="st-card-h">
                         <b>{r.name}</b>
-                        {r.recommended ? <small className="st-recbadge">推荐</small> : null}
+                        {r.recommended ? <small className="st-recbadge">{tr("推荐")}</small> : null}
                       </div>
                       <p className="st-why">{r.why}</p>
                       <p className="st-why st-rec-parts">{MATERIALS.find((m) => m.id === r.material)!.name} · {SURFACES.find((m) => m.id === r.surface)!.name} · {MOTIONS.find((m) => m.id === r.motion)!.name}</p>
@@ -356,13 +358,13 @@ export function Studio(p: {
                 })}
               </div>
               <details className="st-more">
-                <summary>自己逐项选</summary>
+                <summary>{tr("自己逐项选")}</summary>
               <div className="st-surf st-surf3">
                 <fieldset>
-                  <legend>表面（内容卡片）</legend>
+                  <legend>{tr("表面（内容卡片）")}</legend>
                   {SURFACES.map((m) => (
                     <label key={m.id} className="st-opt" data-on={p.surface === m.id || undefined}>
-                      <input type="radio" name="surface" checked={p.surface === m.id} onChange={() => { p.setSurface(m.id); setLastFx({ title: `表面：${m.name}`, items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
+                      <input type="radio" name="surface" checked={p.surface === m.id} onChange={() => { p.setSurface(m.id); setLastFx({ title: tr("表面：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
                       <span className={`st-srf st-srf-${m.id}`} aria-hidden><i /><i /></span>
                       <b>{m.name}</b>
                       <small>{m.effects[0]}</small>
@@ -370,10 +372,10 @@ export function Studio(p: {
                   ))}
                 </fieldset>
                 <fieldset>
-                  <legend>材质（浮层）</legend>
+                  <legend>{tr("材质（浮层）")}</legend>
                   {MATERIALS.map((m) => (
                     <label key={m.id} className="st-opt" data-on={p.material === m.id || undefined}>
-                      <input type="radio" name="material" checked={p.material === m.id} onChange={() => { p.setMaterial(m.id); setLastFx({ title: `材质：${m.name}`, items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
+                      <input type="radio" name="material" checked={p.material === m.id} onChange={() => { p.setMaterial(m.id); setLastFx({ title: tr("材质：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
                       <span className={`st-mat st-mat-${m.id}`} aria-hidden><i /><b /></span>
                       <b>{m.name}</b>
                       <small>{m.effects[0]}</small>
@@ -381,10 +383,10 @@ export function Studio(p: {
                   ))}
                 </fieldset>
                 <fieldset>
-                  <legend>动效</legend>
+                  <legend>{tr("动效")}</legend>
                   {MOTIONS.map((m) => (
                     <label key={m.id} className="st-opt" data-on={p.motionLevel === m.id || undefined}>
-                      <input type="radio" name="motion" checked={p.motionLevel === m.id} onChange={() => { p.setMotionLevel(m.id); setLastFx({ title: `动效：${m.name}`, items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
+                      <input type="radio" name="motion" checked={p.motionLevel === m.id} onChange={() => { p.setMotionLevel(m.id); setLastFx({ title: tr("动效：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
                       <span className={`st-mot st-mot-${m.id}`} aria-hidden><i /><i /><i /></span>
                       <b>{m.name}</b>
                       <small>{m.effects[0]}</small>
@@ -400,8 +402,8 @@ export function Studio(p: {
             <div className="st-feat">
               <div>
                 <header className="st-h">
-                  <h2>加减功能</h2>
-                  <p>鼠标停在一项上，右边会先告诉你加上（或去掉）之后会怎样；点了才真的改。</p>
+                  <h2>{tr("加减功能")}</h2>
+                  <p>{tr("鼠标停在一项上，右边会先告诉你加上（或去掉）之后会怎样；点了才真的改。")}</p>
                 </header>
                 <div className="st-chips">
                   {candidates.map((t) => {
@@ -420,13 +422,13 @@ export function Studio(p: {
                 {hover ? (
                   <>
                     <b>
-                      {present.has(hover) ? "去掉" : "加上"}「{ZH[hover]?.title ?? hover}」会怎样
+                      {present.has(hover) ? tr("去掉「{name}」会怎样", { name: ZH[hover]?.title ?? hover }) : tr("加上「{name}」会怎样", { name: ZH[hover]?.title ?? hover })}
                     </b>
                     <p className="st-why">{ZH[hover]?.use}</p>
-                    <Effects items={hoverFx} empty="对检查结果和版面没有明显影响。" />
+                    <Effects items={hoverFx} empty={tr("对检查结果和版面没有明显影响。")} />
                   </>
                 ) : (
-                  <p className="st-fx-empty">把鼠标移到左边任意一项上。</p>
+                  <p className="st-fx-empty">{tr("把鼠标移到左边任意一项上。")}</p>
                 )}
               </aside>
             </div>
@@ -436,8 +438,8 @@ export function Studio(p: {
             <div className="st-pub">
               <div>
                 <header className="st-h">
-                  <h2>发布前质检</h2>
-                  <p>和 Lovable 发布前自动扫一遍安全问题一样，这里发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。</p>
+                  <h2>{tr("发布前质检")}</h2>
+                  <p>{tr("和 Lovable 发布前自动扫一遍安全问题一样，这里发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。")}</p>
                 </header>
                 <ul className="st-gate">
                   {gate.map((g, i) => (
@@ -454,32 +456,32 @@ export function Studio(p: {
                       onClick={() => {
                         const r = fixAll(p.spec, p.intent, p.taste, p.datasets);
                         p.onChange(r.spec);
-                        setLastFx({ title: "全部修复", items: [{ tone: "good", text: `改了 ${r.applied.length} 处：${r.applied.join("、")}` }] });
+                        setLastFx({ title: tr("全部修复"), items: [{ tone: "good", text: tr("改了 {n} 处：{list}", { n: r.applied.length, list: r.applied.join(tr("、")) }) }] });
                       }}
                     >
-                      全部修复
+                      {tr("全部修复")}
                     </button>
                   ) : null}
                   <button className="k-btn" onClick={p.onEdit}>
-                    在编辑器里逐块改
+                    {tr("在编辑器里逐块改")}
                   </button>
                   <button className="k-btn primary" onClick={publish}>
-                    {gate.every((g) => g.ok) ? "发布并复制链接" : "仍然发布"}
+                    {gate.every((g) => g.ok) ? tr("发布并复制链接") : tr("仍然发布")}
                   </button>
                 </div>
                 {link ? (
                   <div className="st-link">
                     <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
                     <a className="k-btn" href={link} target="_blank" rel="noreferrer">
-                      打开
+                      {tr("打开")}
                     </a>
-                    <p className="st-why">链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。</p>
+                    <p className="st-why">{tr("链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。")}</p>
                   </div>
                 ) : null}
               </div>
               <aside className="st-side">
-                <b>还能改的地方</b>
-                <Effects items={ch.suggestions.slice(0, 6).map((s) => ({ tone: s.kind === "ai" ? "note" : "bad", text: `${s.title}：${s.detail}${s.delta ? `（+${s.delta}）` : ""}` }))} empty="没有发现问题。" />
+                <b>{tr("还能改的地方")}</b>
+                <Effects items={ch.suggestions.slice(0, 6).map((s) => ({ tone: s.kind === "ai" ? "note" : "bad", text: tr("{title}：{detail}", { title: s.title, detail: s.detail }) + (s.delta ? tr("（+{n}）", { n: s.delta }) : "") }))} empty={tr("没有发现问题。")} />
               </aside>
             </div>
           ) : null}
@@ -491,7 +493,7 @@ export function Studio(p: {
           <motion.div className="st-toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
             <div className="st-toast-h">
               <b>{lastFx.title}</b>
-              <button className="k-iconbtn" aria-label="关闭" onClick={() => setLastFx(null)}>
+              <button className="k-iconbtn" aria-label={tr("关闭")} onClick={() => setLastFx(null)}>
                 <Icon name="close" size={14} />
               </button>
             </div>
@@ -502,14 +504,14 @@ export function Studio(p: {
 
       <div className="st-nav">
         <button className="k-btn" disabled={step === 0} onClick={() => setStep(step - 1)}>
-          上一步
+          {tr("上一步")}
         </button>
         <span className="st-nav-score">
-          当前 <b className="num">{ch.score}</b> 分
+          {tr("当前")}{" "}<b className="num">{ch.score}</b>{" "}{tr("分")}
         </span>
         {step < 3 ? (
           <button className="k-btn primary" onClick={() => setStep(step + 1)}>
-            下一步：{STEPS[step + 1]}
+            {tr("下一步：{step}", { step: STEPS[step + 1] })}
           </button>
         ) : (
           <span />

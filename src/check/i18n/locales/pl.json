@@ -66,7 +66,7 @@
   "footer": "Automatyczna kontrola przed publikacją. Znajduje wiele typowych problemów, ale nie wszystkie, i nie jest certyfikatem zgodności z WCAG ani z prawem.",
   "madeWith": "Utworzono w KumiUI",
   "shot": "Sprawdzona strona",
-  "fixedCopy": "Ten raport opisuje poprawioną kopię na twoim komputerze, a nie stronę dostępną w sieci.",
+  "fixedCopy": "Ten raport opisuje poprawioną kopię na Twoim komputerze, a nie stronę dostępną w sieci.",
   "styleH": "Uwagi o stylu (opinie, nie błędy)",
   "notCovered": [
    "Odsłuchanie strony czytnikiem ekranu i testy z prawdziwymi użytkownikami",
@@ -193,7 +193,7 @@
   "bypass": "Brak sposobu, by przejść od razu do treści",
   "list": "Nieprawidłowa struktura listy",
   "listitem": "Element listy poza listą",
-  "label-content-name-mismatch": "Widocznego tekstu przycisku nie ma w jego nazwie dostępnej (sterowanie głosem go nie znajdzie)",
+  "label-content-name-mismatch": "Widocznego tekstu przycisku nie ma w jego dostępnej nazwie (sterowanie głosem go nie znajdzie)",
   "aria-dialog-name": "Okno dialogowe bez nazwy",
   "nested-interactive": "Element interaktywny wewnątrz innego",
   "link-in-text-block": "Linki w tekście wyróżnione tylko kolorem",

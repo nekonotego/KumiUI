@@ -7,6 +7,7 @@ import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PageRunner } from "./app";
+import { Said, tr } from "./msg";
 import { checkPage, fixFile } from "../src/check/page/node";
 
 let queue: Promise<unknown> = Promise.resolve();
@@ -14,7 +15,7 @@ let waiting = 0;
 const MAX_WAITING = 3;
 /** one browser job at a time; a short line, not an unbounded one (each job may take minutes) */
 const oneAtATime = <T>(job: () => Promise<T>): Promise<T> => {
-  if (waiting >= MAX_WAITING) return Promise.reject(new Error("正在检查的页面太多，请过一两分钟再试"));
+  if (waiting >= MAX_WAITING) return Promise.reject(new Said(tr("正在检查的页面太多，请过一两分钟再试")));
   waiting++;
   const run = () => { waiting--; return job(); };
   const p = queue.then(run, run); queue = p.catch(() => undefined); return p;

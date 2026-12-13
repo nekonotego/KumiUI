@@ -44,19 +44,20 @@ import { api, lean } from "./lib/api";
 import { brandPalette, effective, loadTaste, saveTaste, tasteForPrompt, type Feedback, type Taste } from "./taste/taste";
 import { learn } from "./taste/learn";
 import aiIsh from "../examples/ai-ish.spec.json";
+import { UI_CODE, UI_LANG, trIn } from "./i18n/ui";
+const tr = trIn("app");
 
-const EXAMPLES = ["AI 助手应用", "排班日程", "团队工作台（交互动效）", "我想看看自己的钱花到哪里去了", "管客户和销售管道", "量化策略回测面板", "做一个产品官网，带价格和常见问题", "导入数据的分步页面", "记账 + 客户 + 量化，做成一个工作台", "看销售转化漏斗", "电商订单后台", "SaaS 订阅指标", "客服工单", "项目任务看板", "库存和补货"];
+// translated examples are still read by the recipes (their keywords cover English and Japanese words)
+const EXAMPLES = [tr("AI 助手应用"), tr("排班日程"), tr("团队工作台（交互动效）"), tr("我想看看自己的钱花到哪里去了"), tr("管客户和销售管道"), tr("量化策略回测面板"), tr("做一个产品官网，带价格和常见问题"), tr("导入数据的分步页面"), tr("记账 + 客户 + 量化，做成一个工作台"), tr("看销售转化漏斗"), tr("电商订单后台"), tr("SaaS 订阅指标"), tr("客服工单"), tr("项目任务看板"), tr("库存和补货")];
+const PRODUCT = tr("我的工作台");
 type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
-// the shell follows the browser language like the check page; the tools behind "more" are still Chinese-only inside
-const SHELL_LANG = (() => { const l = (typeof navigator === "undefined" ? "zh" : navigator.language || "zh").toLowerCase(); return l.startsWith("zh") ? "zh" : l.startsWith("ja") ? "ja" : "en"; })();
-const LABELS: Record<"zh" | "en" | "ja", Record<View, string>> = {
-  zh: { gate: "检查页面", home: "首页", make: "生成页面", pricing: "价格", usage: "用法", import: "数据", page: "预览", studio: "定制", gallery: "组件", edit: "编辑", projects: "项目", review: "审阅", taste: "设定", packs: "模组", palette: "配色", spec: "Spec", lint: "检查", a2ui: "A2UI", prompt: "提示词" },
-  en: { gate: "Check a page", home: "Home", make: "Make a page", pricing: "Pricing", usage: "How to use", import: "Data", page: "Preview", studio: "Customise", gallery: "Components", edit: "Edit", projects: "Projects", review: "Review", taste: "Settings", packs: "Packs", palette: "Colours", spec: "Spec", lint: "Lint", a2ui: "A2UI", prompt: "Prompt" },
-  ja: { gate: "ページをチェック", home: "ホーム", make: "ページを作る", pricing: "料金", usage: "使い方", import: "データ", page: "プレビュー", studio: "カスタマイズ", gallery: "コンポーネント", edit: "編集", projects: "プロジェクト", review: "レビュー", taste: "設定", packs: "パック", palette: "配色", spec: "Spec", lint: "チェック", a2ui: "A2UI", prompt: "プロンプト" },
-};
-const SHELL = { zh: { skip: "跳到正文", home: "组UI 首页", nav: "主要视图", more: "更多", brand: "组UI" }, en: { skip: "Skip to content", home: "KumiUI home", nav: "Main views", more: "More", brand: "KumiUI" }, ja: { skip: "本文へ移動", home: "組UI ホーム", nav: "メインの表示", more: "その他", brand: "組UI" } }[SHELL_LANG];
-const VIEW_LABEL = LABELS[SHELL_LANG];
-const SHELL_CODE = { zh: "zh-CN", en: "en", ja: "ja" }[SHELL_LANG];
+// every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
+const VIEW_LABEL: Record<View, string> = { gate: tr("检查页面"), home: tr("首页"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("项目"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词") };
+const SHELL = { skip: tr("跳到正文"), home: tr("组UI 首页"), nav: tr("主要视图"), more: tr("更多"), brand: tr("组UI") };
+// joiners between items: Chinese and Japanese punctuation, or English
+const SEP = UI_LANG === "en" ? "; " : UI_LANG === "ja" ? "、" : "；";
+const LIST = UI_LANG === "en" ? ", " : "、";
+const paren = (s: string) => (UI_LANG === "en" ? ` (${s})` : `（${s}）`);
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
@@ -94,7 +95,7 @@ export function App() {
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setView] = useState<View>(() => {
     const v = new URLSearchParams(location.search).get("view");
-    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : SHELL_LANG === "zh" ? "home" : "gate";  // the home page is Chinese; other readers start on the check page
+    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
   });
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
@@ -122,10 +123,10 @@ export function App() {
   };
   const [a2uiText, setA2uiText] = useState("");
   const [model, setModel] = useState<string | null>(null);
-  const [path, setPath] = useState<string>("规则组装");
+  const [path, setPath] = useState<string>(tr("规则组装"));
   const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
   const [dataName, setDataName] = useState<string | null>(null);
-  const initial = useMemo(() => applyTaste(compose(EXAMPLES[0], sampleData, { product: "我的工作台" }).spec, loadTaste()), []);
+  const initial = useMemo(() => applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste()), []);
   const h = useHistory(initial);
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
@@ -140,7 +141,7 @@ export function App() {
       h.reset(withData(sh.spec, samples, (sh.spec.state?.ui as Record<string, unknown>) ?? {}));
       setNonce((n) => n + 1);
       setView("page");
-      setTimeout(() => toast("这是别人分享的页面。点“定制”或“编辑”就是在你自己的副本上改。"), 400);
+      setTimeout(() => toast(tr("这是别人分享的页面。点“定制”或“编辑”就是在你自己的副本上改。")), 400);
     });
   }, []);
 
@@ -163,24 +164,24 @@ export function App() {
     if (aiDemo) {
       h.reset(withData(aiIsh as Spec, samples));
       setUsed([]);
-      setPath("对照样例");
+      setPath(tr("对照样例"));
       return;
     }
-    const r = compose(text, samples, { product: "我的工作台" });
+    const r = compose(text, samples, { product: PRODUCT });
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
     h.reset(s);
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
-    setPath(`规则组装${log.length ? `（${log.join("；")}）` : ""}`);
+    setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
     if (sc.total < taste.threshold && model) {
-      setPath(`规则 ${sc.total} 分，低于你设的 ${taste.threshold}，正在交给 ${model}…`);
+      setPath(tr("规则 {score} 分，低于你设的 {threshold}，正在交给 {model}…", { score: sc.total, threshold: taste.threshold, model }));
       try {
         const j = await api("/api/generate", { intent: text, taste });
         h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}), data: samples } });
-        setPath(`${j.path === "llm" ? "模型" : "规则"}（${j.log.join("；")}）`);
+        setPath(j.path === "llm" ? tr("模型（{log}）", { log: j.log.join(SEP) }) : tr("规则（{log}）", { log: j.log.join(SEP) }));
       } catch (e) {
-        setPath(`模型失败，保留规则结果：${(e as Error).message}`);
+        setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
       }
     }
   };
@@ -196,7 +197,7 @@ export function App() {
     const learned = learn(next);
     setTaste(next);
     const fresh = learned.filter((l) => !before.has(l.id));
-    if (fresh.length) toast(`学到了新偏好：${fresh.map((l) => l.text).join("；")}（可在「设定」里删除）`);
+    if (fresh.length) toast(tr("学到了新偏好：{list}（可在「设定」里删除）", { list: fresh.map((l) => l.text).join(SEP) }));
   };
 
   const spec = h.spec;
@@ -212,7 +213,9 @@ export function App() {
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   const density = densityOverride ?? eff.density;
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
-  useEffect(() => { document.documentElement.lang = view === "gate" ? SHELL_CODE : "zh-CN"; }, [view]);
+  useEffect(() => { document.documentElement.lang = UI_CODE[UI_LANG]; }, [view]);
+  const usedText = used.length ? paren(used.join(" + ")) : "";
+  const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
   const specText = useMemo(() => JSON.stringify(lean(spec), null, 2), [spec]);
   const a2ui = useMemo(() => (view === "a2ui" ? toA2UI(spec).map((m) => JSON.stringify(m)).join("\n") : ""), [view, spec]);
@@ -220,8 +223,8 @@ export function App() {
 
   return (
     <div>
-      <a className="skip-link" href="#main" lang={SHELL_CODE}>{SHELL.skip}</a>
-      <header className="tb" lang={SHELL_CODE}>
+      <a className="skip-link" href="#main">{SHELL.skip}</a>
+      <header className="tb">
         <button className="tb-brand" onClick={() => setView("home")} aria-label={SHELL.home}>
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
             <rect x="1" y="1" width="9" height="9" rx="2" fill="currentColor" />
@@ -249,7 +252,7 @@ export function App() {
                     (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
                   }}
                 >
-                  {v === "lint" ? `检查${errors ? ` · ${errors} 个错误` : " · 通过"}` : VIEW_LABEL[v]}
+                  {v === "lint" ? (errors ? tr("检查 · {n} 个错误", { n: errors }) : tr("检查 · 通过")) : VIEW_LABEL[v]}
                 </button>
               ))}
             </div>
@@ -266,9 +269,9 @@ export function App() {
           }}
         >
           <Icon name="search" size={15} />
-          <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder="描述你要的页面，例如：电商订单后台" aria-label="页面描述" />
+          <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder={tr("描述你要的页面，例如：电商订单后台")} aria-label={tr("页面描述")} />
           <details className="tb-ex">
-            <summary>示例</summary>
+            <summary>{tr("示例")}</summary>
             <div className="tb-pop tb-pop-ex">
               {EXAMPLES.map((x) => (
                 <button
@@ -287,33 +290,33 @@ export function App() {
                 type="button"
                 className="tb-ex-ai"
                 onClick={(e) => {
-                  run("对照", true);
+                  run(tr("对照"), true);
                   if (view === "home" || view === "make") setView("page");
                   (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
                 }}
               >
-                对照：典型 AI 味页面
+                {tr("对照：典型 AI 味页面")}
               </button>
             </div>
           </details>
-          <button className="tb-go">生成</button>
+          <button className="tb-go">{tr("生成")}</button>
         </form>
         <div className="tb-right">
-          <select className="tb-pal" value={paletteId ?? ""} onChange={(e) => setPaletteId(e.target.value || null)} aria-label="配色">
-            <option value="">配色：自动（{palette.name}）</option>
+          <select className="tb-pal" value={paletteId ?? ""} onChange={(e) => setPaletteId(e.target.value || null)} aria-label={tr("配色")}>
+            <option value="">{tr("配色：自动（{name}）", { name: palette.name })}</option>
             {allPalettes.map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>
             ))}
           </select>
-          <span className="tb-score" data-good={sc.total >= taste.threshold || undefined} title={`${path}${used.length ? `（${used.join(" + ")}）` : ""}${sc.missing.length ? ` · 缺少：${sc.missing.join("、")}` : ""}`}>
+          <span className="tb-score" data-good={sc.total >= taste.threshold || undefined} title={path + usedText + missingText}>
             <i />
-            <b className="num">{sc.total}</b> 分
+            <b className="num">{sc.total}</b> {tr("分")}
           </span>
-          <span className="tb-model" title={model ? `模型：${model}` : "未连接模型（在 .env 里放 ANTHROPIC_API_KEY）"}>
+          <span className="tb-model" title={model ? tr("模型：{model}", { model }) : tr("未连接模型（在 .env 里放 ANTHROPIC_API_KEY）")}>
             <i data-on={model && !isDemo() ? true : undefined} />
-            {model ? (isDemo() ? "演示模型" : model.replace(/^.*?\//, "").slice(0, 18)) : "未连接模型"}
+            {model ? (isDemo() ? tr("演示模型") : model.replace(/^.*?\//, "").slice(0, 18)) : tr("未连接模型")}
           </span>
         </div>
         </>) : null}
@@ -322,11 +325,11 @@ export function App() {
         <div className="tb-sub">
           <span>
             {path}
-            {used.length ? `（${used.join(" + ")}）` : ""}
-            {sc.missing.length ? ` · 缺少：${sc.missing.join("、")}` : ""} · 分数线 {taste.threshold}
+            {usedText}
+            {missingText} · {tr("分数线 {n}", { n: taste.threshold })}
           </span>
           <label>
-            <input type="checkbox" checked={density === "compact"} onChange={(e) => setDensity(e.target.checked ? "compact" : "comfortable")} /> 紧凑
+            <input type="checkbox" checked={density === "compact"} onChange={(e) => setDensity(e.target.checked ? "compact" : "comfortable")} /> {tr("紧凑")}
           </label>
         </div>
       ) : null}
@@ -361,12 +364,12 @@ export function App() {
             setDataName(null);
           }}
           onBuild={(recipeId, label, ds) => {
-            const r = compose(label, ds, { product: "我的工作台", only: recipeId });
+            const r = compose(label, ds, { product: PRODUCT, only: recipeId });
             const s2 = applyTaste(r.spec, taste);
             h.reset(s2);
             setIntent(label);
             setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
-            setPath("规则组装（你的数据）");
+            setPath(tr("规则组装（你的数据）"));
             setNonce((n) => n + 1);
             setView("studio");
           }}
@@ -415,7 +418,7 @@ export function App() {
             h.push(r.spec);
             setEditSel(r.key);
             setView("edit");
-            toast(`已把 ${ZH[type]?.title ?? type} 放到页面末尾，可以拖到想要的位置`);
+            toast(tr("已把 {name} 放到页面末尾，可以拖到想要的位置", { name: ZH[type]?.title ?? type }));
           }}
         />
       )}
@@ -483,9 +486,9 @@ export function App() {
       </main>
       {view === "a2ui" && (
         <div className="pg-lint">
-          <p className="pg-note">当前页面导出为 Google A2UI v1.0 消息（每行一条）。别的 Agent 可以直接发这些消息让任何 A2UI 客户端渲染；也可以把别人发来的消息贴到下面导入。</p>
+          <p className="pg-note">{tr("当前页面导出为 Google A2UI v1.0 消息（每行一条）。别的 Agent 可以直接发这些消息让任何 A2UI 客户端渲染；也可以把别人发来的消息贴到下面导入。")}</p>
           <pre className="pg-pre pg-box">{a2ui}</pre>
-          <textarea className="ed-json num" rows={6} placeholder="粘贴 A2UI 消息（JSONL 或 JSON 数组）" value={a2uiText} onChange={(e) => setA2uiText(e.target.value)} />
+          <textarea className="ed-json num" rows={6} placeholder={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} value={a2uiText} onChange={(e) => setA2uiText(e.target.value)} />
           <button
             className="k-btn"
             style={{ marginTop: 8 }}
@@ -495,27 +498,27 @@ export function App() {
                 const msgs = t.startsWith("[") ? JSON.parse(t) : t.split("\n").filter(Boolean).map((l) => JSON.parse(l));
                 const { spec: imported, dropped } = fromA2UI(msgs);
                 h.push(withData(imported, samples, (imported.state?.ui as Record<string, unknown>) ?? {}));
-                toast(dropped.length ? `已导入；不在组件目录里、被丢弃：${dropped.join(", ")}` : "已导入");
+                toast(dropped.length ? tr("已导入；不在组件目录里、被丢弃：{list}", { list: dropped.join(", ") }) : tr("已导入"));
                 setView("edit");
               } catch (e) {
-                toast(`导入失败：${(e as Error).message}`);
+                toast(tr("导入失败：{msg}", { msg: (e as Error).message }));
               }
             }}
           >
-            导入并编辑
+            {tr("导入并编辑")}
           </button>
         </div>
       )}
       {view === "lint" && (
         <div className="pg-lint">
-          {issues.length === 0 ? <p>没有发现问题。</p> : null}
+          {issues.length === 0 ? <p>{tr("没有发现问题。")}</p> : null}
           <table className="k-table">
             <tbody>
               {issues.map((i, n) => (
                 <tr key={n}>
                   <td style={{ width: 70 }}>
                     <span className={`k-dot ${i.severity === "error" ? "neg" : ""}`} />
-                    {i.severity === "error" ? "错误" : "提醒"}
+                    {i.severity === "error" ? tr("错误") : tr("提醒")}
                   </td>
                   <td className="num" style={{ width: 60 }}>{i.rule}</td>
                   <td className="num" style={{ width: 150, color: "var(--n-500)" }}>{i.at}</td>
@@ -539,10 +542,12 @@ function toast(msg: string) {
   setTimeout(() => delete el.dataset.on, 4200);
 }
 
+const FITS: Record<Palette["fits"][number], string> = { tool: tr("工具"), marketing: tr("官网"), content: tr("内容"), commerce: tr("电商") };
+
 function PaletteBoard({ current, onPick, extra }: { current: string; onPick: (id: string) => void; extra: Palette[] }) {
   return (
     <div className="pg-palettes">
-      <p className="pg-note">每套配色只有三种角色色：60% 主色（底和面板）、30% 结构色（侧栏、顶栏、表头、色带）、10% 强调色（主按钮、选中、第一条数据线）。正文颜色算在 60% 里。下面的比例条按这个分量画。</p>
+      <p className="pg-note">{tr("每套配色只有三种角色色：60% 主色（底和面板）、30% 结构色（侧栏、顶栏、表头、色带）、10% 强调色（主按钮、选中、第一条数据线）。正文颜色算在 60% 里。下面的比例条按这个分量画。")}</p>
       <div className="pg-pal-grid">
         {[...extra, ...palettes].map((p) => {
           const warn = checkPalette(p);
@@ -554,20 +559,20 @@ function PaletteBoard({ current, onPick, extra }: { current: string; onPick: (id
                 <span style={{ flex: 10, background: p.accent.bg }} />
               </div>
               <div className="pg-mini" style={{ background: p.dominant.bg, color: p.dominant.ink, fontFamily: p.fonts.ui }}>
-                <div style={{ background: p.secondary.bg, color: p.secondary.ink }} className="pg-mini-side">导航</div>
+                <div style={{ background: p.secondary.bg, color: p.secondary.ink }} className="pg-mini-side">{tr("导航")}</div>
                 <div className="pg-mini-main">
                   <div style={{ background: p.dominant.surface }} className="pg-mini-panel">
-                    <span style={{ fontFamily: p.fonts.display, fontWeight: 600 }}>标题 Aa</span>
-                    <span style={{ background: p.accent.bg, color: p.accent.ink }} className="pg-mini-btn">主操作</span>
+                    <span style={{ fontFamily: p.fonts.display, fontWeight: 600 }}>{tr("标题 Aa")}</span>
+                    <span style={{ background: p.accent.bg, color: p.accent.ink }} className="pg-mini-btn">{tr("主操作")}</span>
                   </div>
                 </div>
               </div>
               <b>{p.name}</b>
               <span className="pg-pal-meta">
-                {p.mode === "mixed" ? "混合" : p.mode === "dark" ? "深色" : "浅色"} · 适合 {p.fits.map((f) => ({ tool: "工具", marketing: "官网", content: "内容", commerce: "电商" })[f]).join("、")}
+                {p.mode === "mixed" ? tr("混合") : p.mode === "dark" ? tr("深色") : tr("浅色")} · {tr("适合 {list}", { list: p.fits.map((f) => FITS[f]).join(LIST) })}
               </span>
               <span className="pg-pal-note">{p.note}</span>
-              <span className={warn.length ? "k-neg pg-pal-meta" : "pg-pal-meta"}>{warn.length ? warn.join("；") : "对比度检查通过（WCAG AA）"}</span>
+              <span className={warn.length ? "k-neg pg-pal-meta" : "pg-pal-meta"}>{warn.length ? warn.join(SEP) : tr("对比度检查通过（WCAG AA）")}</span>
             </button>
           );
         })}

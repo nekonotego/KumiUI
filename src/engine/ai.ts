@@ -16,6 +16,8 @@ import { isLocked } from "./locks";
 import type { CallModel } from "./providers";
 import type { Spec } from "./spec";
 import { tasteForPrompt, type Taste } from "../taste/taste";
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
 
 const stripFence = (t: string) => t.trim().replace(/^```\w*\n?|```$/g, "").trim();
 const firstJson = (t: string) => {
@@ -38,10 +40,10 @@ export async function editBlock(
   ctx: { datasets: Record<string, Row[]>; taste?: Taste },
 ): Promise<{ props: Record<string, unknown>; attempts: number }> {
   const el = spec.elements[key];
-  if (!el) throw new Error(`找不到区块 ${key}`);
-  if (isLocked(spec, key)) throw new Error("这个区块被锁定了，先解锁再让 AI 修改");
+  if (!el) throw new Error(tr("找不到区块 {key}", { key }));
+  if (isLocked(spec, key)) throw new Error(tr("这个区块被锁定了，先解锁再让 AI 修改"));
   const def = defs[el.type];
-  if (!def) throw new Error(`未知组件 ${el.type}`);
+  if (!def) throw new Error(tr("未知组件 {type}", { type: el.type }));
   const schema = JSON.stringify(z.toJSONSchema(def.props as z.ZodType, { unrepresentable: "any" }));
   const system = [
     "You edit the props of ONE UI component. Reply with the complete new props as a single JSON object and nothing else.",
@@ -68,7 +70,7 @@ export async function editBlock(
     if (r.success) return { props, attempts: attempt };
     user += `\nThat failed validation: ${r.error.issues.slice(0, 3).map((i) => `${i.path.join(".")}: ${i.message}`).join("; ")}. Fix it and reply with the JSON only.`;
   }
-  throw new Error("模型两次都没有给出符合组件定义的参数");
+  throw new Error(tr("模型两次都没有给出符合组件定义的参数"));
 }
 
 export interface CritiqueIssue {

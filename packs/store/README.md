@@ -12,4 +12,6 @@
 
 规则：STORE01 价目要写价格 · STORE02 营业时间写全七天 · STORE03 要有地址和电话。
 
+多语言：显示的文字在 `i18n.en.json`、`i18n.ja.json` 里有英文和日文；示例店在东京，所以英文版也用东京的地址。
+
 检查：`npm run pack:check -- store`。

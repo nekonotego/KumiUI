@@ -17,6 +17,8 @@ import { SegmentedControl, SegmentedControlItem } from "@astryxdesign/core/Segme
 import { MetadataList, MetadataListItem } from "@astryxdesign/core/MetadataList";
 import { DateRangeInput } from "@astryxdesign/core/DateRangeInput";
 import { Frame } from "./shared";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P };
 
@@ -62,8 +64,8 @@ export function AxDateRange({ props }: Ctx<{ label: string }>) {
       value={(range as any) ?? null}
       onChange={(v) => setRange(v ? { start: v.start, end: v.end } : null)}
       presets={[
-        { label: "最近 7 天", getRange: () => rel(7) },
-        { label: "最近 30 天", getRange: () => rel(30) },
+        { label: tr("最近 7 天"), getRange: () => rel(7) },
+        { label: tr("最近 30 天"), getRange: () => rel(30) },
       ] as any}
     />
   );

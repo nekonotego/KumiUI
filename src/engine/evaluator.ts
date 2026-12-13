@@ -10,6 +10,8 @@
  *
  * Deterministic scores come from lint / palette / a11y and always run. The LLM pass is optional.
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 import type { CallModel } from "./providers";
 import { walk, type Spec } from "./spec";
 import { checkExemplars, exemplarBrief } from "./exemplars";
@@ -24,6 +26,7 @@ export interface Criterion {
   anchors: [string, string, string]; // what 1, 3 and 5 look like
 }
 
+// i18n-skip-start: names and anchors go into the judge prompt, and `reason` matches the stored Review reasons (not shown as UI; CRIT_NAME in judge.ts is the display name)
 export const RUBRIC: Criterion[] = [
   { id: "hierarchy", name: "主次", reason: "主次不清", anchors: ["所有区块一样大，看不出先看哪里", "有主角，但第二层和第三层混在一起", "一眼知道先看什么、再看什么"] },
   { id: "density", name: "疏密", reason: "太挤", anchors: ["一屏塞了十几块，或者大片空白", "大体可以，有一两处挤或空", "信息量和留白跟用途相称"] },
@@ -34,6 +37,7 @@ export const RUBRIC: Criterion[] = [
   { id: "a11y", name: "所有人能用", reason: "", anchors: ["读屏或键盘用不了", "有对比度或标注问题", "WCAG 2.2 AA 自动检查通过"] },
   { id: "data", name: "数据正确", reason: "", anchors: ["数字算错或绑错字段", "口径没写明", "每个数字都按口径算，并写明怎么算"] },
 ];
+// i18n-skip-end
 
 const RULE_TO: [RegExp, CriterionId][] = [
   [/^A/, "aiTell"],
@@ -87,9 +91,9 @@ export function ruleScores(spec: Spec, ctx: EvalContext): Pick<Evaluation, "scor
   }
   const blocks = [...walk(spec)].filter(([, el]) => !["Page", "Row", "Section", "Stack"].includes(el.type));
   const sections = spec.elements[spec.root]?.children?.length ?? 0;
-  if (blocks.length > 14) hit("density", 2, `${blocks.length} 个区块，超过一屏能读完的量`);
-  else if (sections > 7) hit("density", 2, `页面有 ${sections} 段，读者要滚很久才看完`);
-  else if (blocks.length < 3) hit("density", 1, `只有 ${blocks.length} 个区块，页面偏空`);
+  if (blocks.length > 14) hit("density", 2, tr("{n} 个区块，超过一屏能读完的量", { n: blocks.length }));
+  else if (sections > 7) hit("density", 2, tr("页面有 {n} 段，读者要滚很久才看完", { n: sections }));
+  else if (blocks.length < 3) hit("density", 1, tr("只有 {n} 个区块，页面偏空", { n: blocks.length }));
   for (const p of ctx.paletteProblems ?? []) hit("palette", 2, p);
   for (const v of ctx.a11yViolations ?? []) hit("a11y", v.nodes > 3 ? 2 : 1, `${v.id} × ${v.nodes}`);
   return { scores, evidence };
@@ -121,6 +125,7 @@ export function outline(spec: Spec, define?: (metricId: string) => string | unde
     const label = p.title ?? p.label ?? p.text ?? "";
     const spans = el.type === "Row" && p.spans ? ` spans=${p.spans.join("/")}` : "";
     const keys = KEY_PROPS.filter((k) => p[k] != null && p[k] !== "").map((k) => `${k}=${short(p[k])}`).join(" ");
+    // i18n-skip-start: the outline, system prompt and user message below are sent to the model judge and stay Chinese
     lines.push(`${"  ".repeat(depth)}${el.type}${label ? ` 「${String(label).slice(0, 40)}」` : ""}${spans}${keys ? ` (${keys})` : ""}`);
     if (Array.isArray(p.items))
       for (const it of p.items.slice(0, 6)) {
@@ -132,8 +137,10 @@ export function outline(spec: Spec, define?: (metricId: string) => string | unde
   };
   visit(spec.root, 0);
   return lines.slice(0, 120).join("\n");
+  // i18n-skip-end
 }
 
+// i18n-skip-start
 const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作者。你的工作是找出它为什么还不够好。
 - 不要客气。生成器倾向于给自己高分；你要抵消这一点。只有真的无可挑剔才给 5。
 - 每个打分都要有页面里能指出的证据（哪个区块、哪句文案），不能写“整体不错”。
@@ -142,6 +149,7 @@ const JUDGE_SYSTEM = `你是挑剔的页面审稿人，不是这个页面的作�
 - 带“口径：”的指标已经在页面上提供了算法说明（鼠标停留可见），不要再说它没写口径。
 - 也要写出这页做得好的地方（strengths，0-3 条，要具体到区块或文案；没有就留空，不要客套）。好的地方会被收集起来，留给以后的页面用。
 只输出 JSON：{"scores":{8 项，各 1-5 的整数},"evidence":{8 项，各 0-3 条具体证据},"strengths":[0-3 条],"verdict":"keep"|"reject"}。证据里不要用英文双引号。`;
+// i18n-skip-end
 
 const CRIT_IDS = ["hierarchy", "density", "palette", "copy", "fit", "aiTell", "a11y", "data"] as const;
 /** Structured-output schema (strict style: every object closed, every field required, no numeric bounds). */
@@ -176,6 +184,7 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
   const exemplars = { kind: ex.kind, has: ex.has, misses: ex.misses };
   const base = ruleScores(spec, ctx);
   if (!call) return { ...base, ...verdictOf(base.scores, ctx.weights, ctx.threshold), by: "rules", exemplars };
+  // i18n-skip-start
   const rubric = RUBRIC.map((c) => `- ${c.id}（${c.name}）1=${c.anchors[0]}；3=${c.anchors[1]}；5=${c.anchors[2]}`).join("\n");
   const prec = (ctx.precedent ?? []).slice(0, 6).map((p) => `- 「${p.intent}」→ ${p.decision === "keep" ? "采用" : "不要"}${p.reasons.length ? `（${p.reasons.join("、")}）` : ""}${p.note ? `：${p.note}` : ""}`).join("\n");
   const context = [ctx.paletteInfo ? `配色：${ctx.paletteInfo}（已通过 60/30/10 和对比度检查${ctx.paletteProblems?.length ? "，但有问题：" + ctx.paletteProblems.join("；") : ""}）` : "", ctx.a11ySummary ? `无障碍：${ctx.a11ySummary}` : "无障碍：这次没有渲染检查，看不到读屏和键盘表现"].filter(Boolean).join("\n");
@@ -183,11 +192,12 @@ export async function evaluate(spec: Spec, intent: string, ctx: EvalContext, cal
   try {
     let raw = "";
     raw = await call(JUDGE_SYSTEM, user + (ctx.screenshot ? "\n\n附图是渲染后的页面截图，以截图为准。" : ""), { maxTokens: 1500, images: ctx.screenshot ? [ctx.screenshot] : undefined, schema: VERDICT_SCHEMA });
+    // i18n-skip-end
     let j: any;
     try {
       j = parseJudge(raw);
     } catch (e) {
-      throw new Error(`${(e as Error).message}；模型原文开头：${raw.slice(0, 160)}`);
+      throw new Error(tr("{error}；模型原文开头：{raw}", { error: (e as Error).message, raw: raw.slice(0, 160) }));
     }
     const scores = { ...base.scores };
     const evidence = { ...base.evidence };
@@ -214,7 +224,7 @@ export function calibrate(rows: { decision: "keep" | "reject"; reasons: string[]
   const rejects = rows.filter((r) => r.decision === "reject");
   for (const c of RUBRIC) {
     if (!c.reason) continue;
-    const n = rejects.filter((r) => r.reasons.includes(c.reason) || (c.id === "density" && r.reasons.includes("太空"))).length;
+    const n = rejects.filter((r) => r.reasons.includes(c.reason) || (c.id === "density" && r.reasons.includes("太空"))).length; // i18n-skip (stored reason key)
     weights[c.id] = 1 + (rejects.length ? (2 * n) / rejects.length : 0);
   }
   let best = { threshold: 3.6, agree: -1 };

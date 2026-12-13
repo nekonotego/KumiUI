@@ -4,9 +4,11 @@ import { aggregate, fmt, isDateLike, matchWhere, txt, type Agg, type Format, typ
 import { Empty, Frame, useRows } from "./shared";
 import { AnimatedNumber } from "./motion";
 import { metricById, metricForLabel } from "../engine/metrics";
+import { UI_LANG, trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Ctx<P> = { props: P };
-const PERIOD_LABEL: Record<string, string> = { "7d": "7天", "30d": "30天", "90d": "90天", ytd: "今年", all: "全部" };
+const PERIOD_LABEL: Record<string, string> = { "7d": tr("7天"), "30d": tr("30天"), "90d": tr("90天"), ytd: tr("今年"), all: tr("全部") };
 
 export function FilterBar({ props }: Ctx<{ periods?: string[] | null; search?: boolean | null; placeholder?: string | null }>) {
   const [period, setPeriod] = useStateBinding<string>("/ui/period");
@@ -27,7 +29,7 @@ export function FilterBar({ props }: Ctx<{ periods?: string[] | null; search?: b
         <span />
       )}
       {props.search ? (
-        <input className="k-search" type="search" aria-label={props.placeholder ?? "搜索"} value={query ?? ""} placeholder={props.placeholder ?? "搜索"} onChange={(e) => setQuery(e.target.value)} />
+        <input className="k-search" type="search" aria-label={props.placeholder ?? tr("搜索")} value={query ?? ""} placeholder={props.placeholder ?? tr("搜索")} onChange={(e) => setQuery(e.target.value)} />
       ) : null}
     </div>
   );
@@ -65,15 +67,15 @@ export function StatGroup({ props }: Ctx<{ source: string; currency?: string | n
           const v = it.agg === "share" ? (rows.length ? rows.filter((r) => matchWhere(r, it.where)).length / rows.length : NaN) : aggregate(rows.filter((r) => matchWhere(r, it.where)), it.field, it.agg);
           const def = (metricById((it as any).metric) ?? metricForLabel(it.label))?.define;
           const tone = it.tone === "auto" && Number.isFinite(v) ? (v > 0 ? "k-pos" : v < 0 ? "k-neg" : "") : "";
-          const tr = trends?.[i];
-          const sp = tr?.spark.map(Math.abs);
+          const trend = trends?.[i];
+          const sp = trend?.spark.map(Math.abs);
           const max = sp ? Math.max(...sp, 0) : 0;
           return (
             <div className="k-stat" key={`${it.label}-${i}`}>
               <div className="k-stat-label">
                 {it.label}
                 {def ? (
-                  <span className="k-def" tabIndex={0} aria-label={`口径：${def}`}>
+                  <span className="k-def" tabIndex={0} aria-label={tr("口径：{def}", { def })}>
                     ?<span role="tooltip">{def}</span>
                   </span>
                 ) : null}
@@ -81,11 +83,11 @@ export function StatGroup({ props }: Ctx<{ source: string; currency?: string | n
               <div className={`k-stat-value num ${tone}`}>
                 <AnimatedNumber value={v} format={(n) => fmt(it.format === "integer" ? Math.round(n) : n, it.format, props.currency ?? undefined)} />
               </div>
-              {tr ? (
+              {trend ? (
                 <div className="k-stat-foot">
-                  {tr.delta !== null && Number.isFinite(tr.delta) ? (
-                    <span className="k-stat-delta num" data-dir={tr.delta > 0.005 ? "up" : tr.delta < -0.005 ? "down" : undefined} data-inverse={/支出|退款|流失|成本|费用|未关闭|紧急|churn|cost|refund/i.test(it.label) || undefined}>
-                      {tr.delta > 0.005 ? "▲" : tr.delta < -0.005 ? "▼" : "–"} {Math.abs(tr.delta * 100).toFixed(1)}%<small> 近 30 天</small>
+                  {trend.delta !== null && Number.isFinite(trend.delta) ? (
+                    <span className="k-stat-delta num" data-dir={trend.delta > 0.005 ? "up" : trend.delta < -0.005 ? "down" : undefined} data-inverse={/支出|退款|流失|成本|费用|未关闭|紧急|churn|cost|refund|spend|expense|outstanding|\bopen\b|urgent|支出|返金|解約|費用|未完了|緊急/i.test(it.label) || undefined}>
+                      {trend.delta > 0.005 ? "▲" : trend.delta < -0.005 ? "▼" : "–"} {Math.abs(trend.delta * 100).toFixed(1)}%<small> {tr("近 30 天")}</small>
                     </span>
                   ) : (
                     <span />
@@ -114,7 +116,7 @@ export function BarList({
   const items = useMemo(() => {
     const groups = new Map<string, typeof rows>();
     rows.filter((r) => matchWhere(r, props.where)).forEach((r) => {
-      const k = txt(r[props.category], "其他");
+      const k = txt(r[props.category], tr("其他"));
       groups.set(k, [...(groups.get(k) ?? []), r]);
     });
     const list = [...groups].map(([k, rs]) => {
@@ -181,17 +183,17 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
   };
   const f = (v: number | undefined) => (v === undefined ? "" : props.format === "percent" ? `${(v * 100).toFixed(1)}` : fmt(v, "integer"));
   return (
-    <Frame title={props.title} meta={props.format === "percent" ? "单位 %" : undefined} flush>
+    <Frame title={props.title} meta={props.format === "percent" ? tr("单位 %") : undefined} flush>
       {years.length ? (
-        <div className="k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "月度格子"}（可横向滚动）`}>
+        <div className="k-scroll" tabIndex={0} role="region" aria-label={tr("{title}（可横向滚动）", { title: props.title || tr("月度格子") })}>
           <table className="k-table k-grid">
             <thead>
               <tr>
-                <th>年</th>
+                <th>{tr("年")}</th>
                 {Array.from({ length: 12 }, (_, i) => (
-                  <th key={i}>{i + 1}月</th>
+                  <th key={i}>{UI_LANG === "en" ? EN_MONTH[i] : tr("{n}月", { n: i + 1 })}</th>
                 ))}
-                <th>全年</th>
+                <th>{tr("全年")}</th>
               </tr>
             </thead>
             <tbody>
@@ -234,7 +236,7 @@ export function Timeline({ props }: Ctx<{ title: string; source: string; date: s
     else days.push([d, [r]]);
   });
   return (
-    <Frame title={props.title} meta={`${rows.length} 条`}>
+    <Frame title={props.title} meta={tr("{n} 条", { n: rows.length })}>
       {days.length ? (
         <div>
           {days.map(([d, rs], _i) => (
@@ -254,7 +256,7 @@ export function Timeline({ props }: Ctx<{ title: string; source: string; date: s
           ))}
           {sorted.length > limit ? (
             <button className="k-btn" style={{ marginTop: 8 }} onClick={() => setLimit(limit + 10)}>
-              再看 10 条
+              {tr("再看 10 条")}
             </button>
           ) : null}
         </div>
@@ -275,7 +277,13 @@ export function KeyValue({ props }: Ctx<{ title: string; items: { label: string;
   );
 }
 
-const WEEK = ["一", "二", "三", "四", "五", "六", "日"];
+// weekday labels per reader language (Heatmap rows)
+const WEEK = { // i18n-skip-start
+  zh: ["一", "二", "三", "四", "五", "六", "日"],
+  en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
+  ja: ["月", "火", "水", "木", "金", "土", "日"],
+}[UI_LANG]; // i18n-skip-end
+const EN_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** Weekday × hour grid: when things happen (orders, tickets, logins). One hue, depth = amount. */
 export function Heatmap({ props }: Ctx<{ title: string; source: string; time: string; value?: string | null; agg: "count" | "sum"; hours?: [number, number] | null; format?: Format | null }>) {
   const { rows } = useRows(props.source);
@@ -295,7 +303,7 @@ export function Heatmap({ props }: Ctx<{ title: string; source: string; time: st
   const hours = Array.from({ length: h1 - h0 + 1 }, (_, i) => h0 + i);
   const [hover, setHover] = useState<string | null>(null);
   return (
-    <Frame title={props.title} meta={hover ?? (props.agg === "count" ? "按笔数" : "按金额")}>
+    <Frame title={props.title} meta={hover ?? (props.agg === "count" ? tr("按笔数") : tr("按金额"))}>
       {max ? (
         <div className="k-heat" style={{ gridTemplateColumns: `20px repeat(${hours.length}, minmax(0, 1fr))` }}>
           <span />
@@ -311,7 +319,7 @@ export function Heatmap({ props }: Ctx<{ title: string; source: string; time: st
               </span>
               {hours.map((h) => {
                 const v = row[h];
-                const label = `周${WEEK[wd]} ${h}:00 · ${props.agg === "count" ? `${v} 笔` : fmt(v, props.format ?? "integer")}`;
+                const label = tr("周{d} {h}:00 · {v}", { d: WEEK[wd], h, v: props.agg === "count" ? tr("{n} 笔", { n: v }) : fmt(v, props.format ?? "integer") });
                 return (
                   <i
                     key={`${wd}-${h}`}
@@ -346,7 +354,7 @@ export function ProgressList({ props }: Ctx<{ title: string; source: string; lab
     [rows, props],
   );
   return (
-    <Frame title={props.title} meta="按完成度从低到高">
+    <Frame title={props.title} meta={tr("按完成度从低到高")}>
       {items.length ? (
         <ul className="k-prog">
           {items.map((it, _i) => {

@@ -17,6 +17,8 @@ import { AxDateRange, AxEmptyState, AxMetadata, AxSegmented } from "./components
 import { EditFrame } from "./editor/EditFrame";
 import { SourceGate } from "./components/shared";
 import { defs } from "./catalog/defs";
+import { trIn } from "./i18n/ui";
+const tr = trIn("data");
 
 /** every catalog entry → its React implementation */
 export const components: Record<string, ComponentType<any>> = {
@@ -41,8 +43,8 @@ export const components: Record<string, ComponentType<any>> = {
 class Guard extends Component<{ type: string; children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
-  componentDidCatch(e: unknown) { console.warn(`[kumi] ${this.props.type} 没能显示`, e); }
-  render() { return this.state.broken ? <div className="k-broken" role="note">这一块没能显示：参数或数据不完整（{this.props.type}）。</div> : this.props.children; }
+  componentDidCatch(e: unknown) { console.warn(`[kumi] ${this.props.type} 没能显示`, e); } // i18n-skip: developer console
+  render() { return this.state.broken ? <div className="k-broken" role="note">{tr("这一块没能显示：参数或数据不完整（{type}）。", { type: this.props.type })}</div> : this.props.children; }
 }
 /** the skeleton a data component shows while its source loads: same rough shape as the real thing */
 const SHAPES: Record<string, "chart" | "hbars" | "grid" | "table" | "metric" | "list"> = {

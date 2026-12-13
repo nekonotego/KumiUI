@@ -13,6 +13,10 @@ for lang, changes in patch.items():
         # msg ids contain dots? no; but keys like "msg.a.b.0": first part ns, last part maybe index
         ns = keys[0]; cur = d[ns]
         rest = keys[1:]
+        if ns == "msg" and isinstance(new, list):   # a whole [problem, fix] pair
+            key = ".".join(rest); old = cur[key]
+            if [ph(x) for x in old] != [ph(x) for x in new]: print("placeholder mismatch", lang, path); bad += 1; continue
+            cur[key] = new; n += 1; continue
         if ns == "msg":
             key, idx = ".".join(rest[:-1]), int(rest[-1]); old = cur[key][idx]
             if ph(old) != ph(new): print("placeholder mismatch", lang, path); bad += 1; continue

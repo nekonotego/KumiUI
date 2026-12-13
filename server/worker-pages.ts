@@ -8,6 +8,7 @@
 import { launch, type Browser } from "@cloudflare/playwright";
 import axeSource from "axe-core/axe.min.js";
 import type { PageRunner } from "./app";
+import { Said, tr } from "./msg";
 import { collectPage, type Lang, type PageLike } from "../src/check/page/run";
 import { fixDiff, fixHtml } from "../src/check/page/fix";
 import { SANDBOX_CSP, SANDBOX_URL } from "../src/check/page/assets";
@@ -23,7 +24,7 @@ async function withBrowser<T>(binding: any, job: (b: Browser) => Promise<T>, dea
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; void b.close().catch(() => {}); }, deadlineMs);
   try { return await job(b); }
-  catch (e) { if (timedOut) throw new Error("检查超时：页面一直没有响应（可能有死循环），已停止"); throw e; }
+  catch (e) { if (timedOut) throw new Said(tr("检查超时：页面一直没有响应（可能有死循环），已停止")); throw e; }
   finally { clearTimeout(timer); await b.close().catch(() => {}); }
 }
 
@@ -49,7 +50,7 @@ export function workerPageRunner(binding: any): PageRunner {
   return {
     check: async (html, lang) => { const rep = await check({ html }, lang); return { rep, shot: rep.shot }; },
     checkUrl: async (url, lang) => {
-      if (!publicUrl(url)) throw new Error("只检查公网上的网页");
+      if (!publicUrl(url)) throw new Said(tr("只检查公网上的网页"));
       const rep = await check({ url }, lang); return { rep, shot: rep.shot };
     },
     fix: (html, lang) => withBrowser(binding, async (b) => {

@@ -237,7 +237,7 @@
   ],
   "jp-med-testimonial": [
    "Situs medis menampilkan testimoni atau ulasan pasien",
-   "Pedoman melarang testimoni pasien tentang pengobatan dan hasilnya di situs klinik. Hapus"
+   "Pedoman melarang testimoni pasien tentang pengobatan dan hasilnya di situs milik klinik itu sendiri. Hapus"
   ],
   "jp-med-before-after": [
    "Situs medis menampilkan foto sebelum/sesudah",
@@ -469,7 +469,7 @@
   ],
   "tap-target": [
    "{n} area sentuh di ponsel lebih kecil dari 24px dan berjarak kurang dari 24px dari area lain",
-   "Buat minimal 24×24px, atau beri jarak agar lingkaran 24px di tiap area tidak menyentuh area lain. 44×44px lebih mudah disentuh, tetapi melampaui batas minimum WCAG"
+   "Buat minimal 24×24px, atau beri jarak agar lingkaran berdiameter 24px yang berpusat di tiap area tidak menyentuh area lain. 44×44px lebih mudah disentuh, tetapi melampaui batas minimum WCAG"
   ],
   "too-many-sizes": [
    "Dipakai {n} ukuran huruf ({list}px)",

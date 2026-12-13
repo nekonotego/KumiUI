@@ -12,6 +12,7 @@
  *   + any other backend through server/sources.ts (REST, GraphQL, OpenAPI, MySQL, Airtable, Notion, CSV URL)
  */
 import type { Row } from "../src/engine/infer";
+import { tr } from "./msg";
 
 type Env = Record<string, string | undefined>;
 export interface Connector {
@@ -41,6 +42,7 @@ const ORDERS_Q = `query($cursor: String) {
 const PRODUCTS_Q = `query { products(first: 250) { nodes { title productType totalInventory variants(first: 1) { nodes { price sku } } } } }`;
 
 /** Shopify statuses → the words the metric library treats as paid / unpaid / refunded / cancelled */
+// i18n-skip-start: status, channel and category words are data the metric library matches; they stay as they are
 export function shopifyStatus(fin: string, ful: string | null, cancelled: string | null): string {
   if (cancelled) return "已取消";
   if (/REFUNDED/.test(fin)) return fin === "PARTIALLY_REFUNDED" ? "部分退款" : "已退款";
@@ -76,6 +78,7 @@ export function mapShopifyOrders(nodes: any[]): Row[] {
     };
   });
 }
+// i18n-skip-end
 
 async function shopifyQuery(env: Env, query: string, variables: Record<string, unknown> = {}) {
   const r = await fetch(`https://${env.SHOPIFY_STORE}/admin/api/2025-10/graphql.json`, {
@@ -91,7 +94,7 @@ async function shopifyQuery(env: Env, query: string, variables: Record<string, u
 const shopify: Connector = {
   id: "shopify",
   name: "Shopify",
-  for: "电商：订单、商品、库存",
+  for: tr("电商：订单、商品、库存"),
   env: ["SHOPIFY_STORE", "SHOPIFY_ADMIN_TOKEN"],
   configured: (e) => !!(e.SHOPIFY_STORE && e.SHOPIFY_ADMIN_TOKEN),
   async pull(env) {
@@ -104,6 +107,7 @@ const shopify: Connector = {
       cursor = d.orders.pageInfo.endCursor;
     }
     const p: any = await shopifyQuery(env, PRODUCTS_Q);
+    // i18n-skip-next (category is data, see above)
     const inventory = p.products.nodes.map((x: any) => ({ sku: x.variants?.nodes?.[0]?.sku ?? "", name: x.title, category: x.productType || "未分类", stock: x.totalInventory ?? 0, unit_price: Number(x.variants?.nodes?.[0]?.price ?? 0) }));
     return { orders: mapShopifyOrders(nodes), inventory };
   },
@@ -113,8 +117,8 @@ const shopify: Connector = {
 const postgresC: Connector = {
   id: "postgres",
   name: "Postgres（Neon / Supabase）",
-  for: "任何业务数据库：只读读取指定的表",
-  env: ["DATABASE_URL", "KUMI_PG_TABLES（可选，逗号分隔）"],
+  for: tr("任何业务数据库：只读读取指定的表"),
+  env: ["DATABASE_URL", tr("KUMI_PG_TABLES（可选，逗号分隔）")],
   configured: (e) => !!e.DATABASE_URL,
   async pull(env) {
     const { default: postgres } = await import("postgres");
@@ -148,6 +152,7 @@ export function mapStripeSubs(subs: any[]): Row[] {
       subscription_id: s.id,
       customer: typeof s.customer === "string" ? s.customer : s.customer?.id,
       plan: item?.price?.nickname ?? item?.price?.id ?? "",
+      // i18n-skip-next: status words the saas.* metrics match
       status: { active: "活跃", trialing: "试用", past_due: "逾期", canceled: "已流失", unpaid: "逾期", incomplete: "未完成" }[s.status as string] ?? s.status,
       mrr: Math.round(monthly * (item?.quantity ?? 1) * 100) / 100,
       started_at: new Date(s.start_date * 1000).toISOString().slice(0, 10),
@@ -159,8 +164,8 @@ export function mapStripeSubs(subs: any[]): Row[] {
 const stripe: Connector = {
   id: "stripe",
   name: "Stripe",
-  for: "订阅：MRR、新订阅、流失（只读 key 即可）",
-  env: ["STRIPE_SECRET_KEY（建议用 restricted key，只开订阅读权限）"],
+  for: tr("订阅：MRR、新订阅、流失（只读 key 即可）"),
+  env: [tr("STRIPE_SECRET_KEY（建议用 restricted key，只开订阅读权限）")],
   configured: (e) => !!e.STRIPE_SECRET_KEY,
   async pull(env) {
     const subs: any[] = [];

@@ -7,6 +7,8 @@
  *  right   inspector generated from the component's Zod schema + width controls + that block's lint issues
  *  top     "参考方案": rule-made alternatives with scores, plus "让模型重排" (rules first, model second)
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("editor");
 import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
@@ -32,7 +34,7 @@ import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
 
 const GROUP_LABEL: Record<string, string> = {
-  custom: "你的组件", ai: "AI 应用", layout: "布局", metric: "指标", chart: "图表", table: "表格", workflow: "流程", detail: "详情", control: "控件", feedback: "反馈", motion: "交互动效", site: "站点区块", astryx: "Astryx",
+  custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: "Astryx",
 };
 const HIDDEN = new Set(["Shell", "Site", "Page", "Row"]);
 
@@ -107,10 +109,10 @@ export function Editor(p: {
   const checkA11y = async () => {
     const root = document.querySelector<HTMLElement>(".ed-canvas");
     if (!root) return;
-    setAiMsg("正在做无障碍检查（WCAG 2.2 AA）…");
+    setAiMsg(tr("正在做无障碍检查（WCAG 2.2 AA）…"));
     const r = await runA11y(root);
     setA11y(r);
-    setAiMsg(r.length ? `无障碍：${r.reduce((s, x) => s + x.count, 0)} 处问题` : "无障碍检查通过");
+    setAiMsg(r.length ? tr("无障碍：{n} 处问题", { n: r.reduce((s, x) => s + x.count, 0) }) : tr("无障碍检查通过"));
   };
   useEffect(() => setA11y(null), [p.spec, p.themeStyle]); // results go stale on any change
   const [coachOpen, setCoachOpen] = useState(true);
@@ -138,7 +140,7 @@ export function Editor(p: {
     if (!s.apply) return;
     p.onChange(s.apply(p.spec));
     p.onFeedback({ candidate: `coach:${s.rule ?? s.kind}`, palette: p.paletteId, decision: "keep", reasons: [] });
-    setAiMsg(`已应用：${s.title}${s.delta ? `（${s.delta > 0 ? "+" : ""}${s.delta} 分）` : ""}`);
+    setAiMsg(tr("已应用：{title}", { title: s.title }) + (s.delta ? tr("（{d} 分）", { d: `${s.delta > 0 ? "+" : ""}${s.delta}` }) : ""));
     setHint(null);
   };
   const locks = p.spec.meta?.locks ?? [];
@@ -199,11 +201,11 @@ export function Editor(p: {
   };
 
   const askModel = async () => {
-    setAiMsg("正在请求…");
+    setAiMsg(tr("正在请求…"));
     try {
       const j = await api("/api/generate", { intent: p.intent, forceLLM: true, taste: p.taste, base: lean(p.spec) });
       const merged: Spec = { ...j.spec, state: { ...p.spec.state, ...(j.spec.state ?? {}), data: p.spec.state?.data } };
-      setVariants((v) => [...(v ?? variantsOf(p.spec, p.intent, p.taste)), { id: "llm", name: `模型方案（${j.model ?? "未配置模型"}）`, why: j.log.join("；"), spec: merged, score: 0 }]);
+      setVariants((v) => [...(v ?? variantsOf(p.spec, p.intent, p.taste)), { id: "llm", name: tr("模型方案（{model}）", { model: j.model ?? tr("未配置模型") }), why: j.log.join("；"), spec: merged, score: 0 }]);
       setAiMsg(j.log.at(-1) ?? "");
     } catch (e) {
       setAiMsg((e as Error).message);
@@ -213,11 +215,11 @@ export function Editor(p: {
   const editWithAI = async () => {
     if (!sel || !instruction.trim()) return;
     setBusy("edit");
-    setAiMsg("AI 正在改这个块…");
+    setAiMsg(tr("AI 正在改这个块…"));
     try {
       const j = await api("/api/edit-block", { spec: lean(p.spec), key: sel, instruction, taste: p.taste });
       p.onChange(setProps(p.spec, sel, j.props));
-      setAiMsg(`已按「${instruction}」修改（${j.model}，${j.attempts} 次）`);
+      setAiMsg(tr("已按「{instruction}」修改（{model}，{n} 次）", { instruction, model: j.model, n: j.attempts }));
       setInstruction("");
     } catch (e) {
       setAiMsg((e as Error).message);
@@ -230,12 +232,12 @@ export function Editor(p: {
     const node = document.querySelector(".ed-canvas") as HTMLElement | null;
     if (!node) return;
     setBusy("critique");
-    setAiMsg("截图并请 AI 看图检查…");
+    setAiMsg(tr("截图并请 AI 看图检查…"));
     try {
       const url = await toPng(node, { pixelRatio: 1, cacheBust: true, filter: (n) => !(n instanceof HTMLElement && n.classList.contains("ed-tag")) });
       const j = await api("/api/critique", { spec: lean(p.spec), image: url.split(",")[1], intent: p.intent, taste: p.taste });
       setReview({ summary: j.summary, issues: j.issues });
-      setAiMsg(`视觉自检完成（${j.model}）`);
+      setAiMsg(tr("视觉自检完成（{model}）", { model: j.model }));
     } catch (e) {
       setAiMsg((e as Error).message);
     }
@@ -248,8 +250,8 @@ export function Editor(p: {
         {/* ── palette ── */}
         <aside className="ed-left">
           <div className="k-seg ed-tabs">
-            <button aria-pressed={leftTab === "lib"} onClick={() => setLeftTab("lib")}>组件库</button>
-            <button aria-pressed={leftTab === "layers"} onClick={() => setLeftTab("layers")}>图层</button>
+            <button aria-pressed={leftTab === "lib"} onClick={() => setLeftTab("lib")}>{tr("组件库")}</button>
+            <button aria-pressed={leftTab === "layers"} onClick={() => setLeftTab("layers")}>{tr("图层")}</button>
           </div>
           {leftTab === "layers" ? (
             <ul className="ed-layers">
@@ -265,8 +267,8 @@ export function Editor(p: {
             </ul>
           ) : null}
           {leftTab === "lib" ? <>
-          <input className="k-search" style={{ width: "100%" }} placeholder="找组件" value={q} onChange={(e) => setQ(e.target.value)} />
-          <p className="ed-hint">点一下加到选中块下面；或拖到页面上某个块的前面 / 底边。</p>
+          <input className="k-search" style={{ width: "100%" }} placeholder={tr("找组件")} value={q} onChange={(e) => setQ(e.target.value)} />
+          <p className="ed-hint">{tr("点一下加到选中块下面；或拖到页面上某个块的前面 / 底边。")}</p>
           {Object.entries(groups).map(([g, names]) => (
             <div key={g} className="ed-group">
               <div className="ed-group-h">{GROUP_LABEL[g] ?? g}</div>
@@ -287,21 +289,21 @@ export function Editor(p: {
           ))}
           </> : null}
           <div className="ed-keys">
-            <b>快捷键</b> Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+↑↓ 移动 · L 锁定 · Esc 取消选择
+            <b>{tr("快捷键")}</b> {tr("Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+↑↓ 移动 · L 锁定 · Esc 取消选择")}
           </div>
         </aside>
 
         {/* ── canvas ── */}
         <section className="ed-center">
           <div className="ed-toolbar">
-            <button className="k-btn" onClick={p.undo} disabled={!p.canUndo}>撤销</button>
-            <button className="k-btn" onClick={p.redo} disabled={!p.canRedo}>重做</button>
-            <div className="k-seg ed-devices" role="group" aria-label="预览宽度">
+            <button className="k-btn" onClick={p.undo} disabled={!p.canUndo}>{tr("撤销")}</button>
+            <button className="k-btn" onClick={p.redo} disabled={!p.canRedo}>{tr("重做")}</button>
+            <div className="k-seg ed-devices" role="group" aria-label={tr("预览宽度")}>
               {(
                 [
-                  ["desktop", "桌面"],
-                  ["tablet", "平板"],
-                  ["phone", "手机"],
+                  ["desktop", tr("桌面")],
+                  ["tablet", tr("平板")],
+                  ["phone", tr("手机")],
                 ] as const
               ).map(([d, l]) => (
                 <button key={d} aria-pressed={device === d} onClick={() => setDevice(d)}>
@@ -312,23 +314,23 @@ export function Editor(p: {
             <span className="ed-sep" />
             <button className="k-btn" onClick={() => setVariants(variantsOf(p.spec, p.intent, p.taste))}>
               <Icon name="layers" size={15} />
-              参考方案
+              {tr("参考方案")}
             </button>
             <button className="k-btn" onClick={askModel}>
               <Icon name="refresh" size={15} />
-              让模型重排
+              {tr("让模型重排")}
             </button>
             <button className="k-btn" onClick={checkA11y}>
-              无障碍检查
+              {tr("无障碍检查")}
             </button>
             <button className="k-btn" onClick={selfCheck} disabled={busy === "critique"}>
               <Icon name="view" size={15} />
-              视觉自检
+              {tr("视觉自检")}
             </button>
-            <span className="ed-model">{p.modelName ? `模型：${p.modelName}` : "未连接模型"}</span>
+            <span className="ed-model">{p.modelName ? tr("模型：{name}", { name: p.modelName }) : tr("未连接模型")}</span>
             <span className="ed-msg">{aiMsg}</span>
             <span style={{ marginLeft: "auto" }} className={`ed-score ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
-              {issues.filter((i) => i.severity === "error").length} 错误 · {issues.filter((i) => i.severity === "warn").length} 提醒
+              {tr("{errors} 错误 · {warns} 提醒", { errors: issues.filter((i) => i.severity === "error").length, warns: issues.filter((i) => i.severity === "warn").length })}
             </span>
           </div>
           {coachOpen ? (
@@ -342,18 +344,18 @@ export function Editor(p: {
               </div>
               <div className="ed-coach-main">
                 <div className="ed-coach-h">
-                  <b>设计判定</b>
-                  <span>{ch.suggestions.length ? `${ch.suggestions.filter((x) => x.kind !== "ai").length} 处可以直接改，${ch.suggestions.filter((x) => x.kind === "ai").length} 处建议交给 AI` : "没有发现问题"}</span>
+                  <b>{tr("设计判定")}</b>
+                  <span>{ch.suggestions.length ? tr("{fix} 处可以直接改，{ai} 处建议交给 AI", { fix: ch.suggestions.filter((x) => x.kind !== "ai").length, ai: ch.suggestions.filter((x) => x.kind === "ai").length }) : tr("没有发现问题")}</span>
                   {ch.suggestions.some((x) => x.kind === "fix" && (x.delta ?? 0) > 0) ? (
                     <button
                       className="k-btn primary ed-mini"
                       onClick={() => {
                         const r = fixAll(p.spec, p.intent, p.taste, p.datasets);
                         p.onChange(r.spec);
-                        setAiMsg(`已修复 ${r.applied.length} 处：${r.applied.join("、")}`);
+                        setAiMsg(tr("已修复 {n} 处：{list}", { n: r.applied.length, list: r.applied.join(tr("、")) }));
                       }}
                     >
-                      全部修复
+                      {tr("全部修复")}
                     </button>
                   ) : null}
                 </div>
@@ -369,24 +371,24 @@ export function Editor(p: {
               </div>
               {a11y && a11y.length ? (
                 <div className="ed-a11y">
-                  <b>无障碍（WCAG 2.2 AA）</b>
+                  <b>{tr("无障碍（WCAG 2.2 AA）")}</b>
                   {a11y.slice(0, 6).map((x) => (
                     <button key={x.id} className="ed-sug" data-kind="a11y" onMouseEnter={() => setHint(x.blocks[0] ?? null)} onMouseLeave={() => setHint(null)} onClick={() => x.blocks[0] && setSel(x.blocks[0])} title={x.sample}>
                       <span className="ed-sug-t">{x.help}</span>
                       <span className="ed-sug-d">
-                        {x.count} 处 · {x.impact === "critical" ? "严重" : x.impact === "serious" ? "较重" : "一般"} · 规则 {x.id}
+                        {tr("{n} 处 · {impact} · 规则 {rule}", { n: x.count, impact: x.impact === "critical" ? tr("严重") : x.impact === "serious" ? tr("较重") : tr("一般"), rule: x.id })}
                       </span>
                     </button>
                   ))}
                 </div>
               ) : null}
-              <button className="k-iconbtn" aria-label="收起设计判定" onClick={() => setCoachOpen(false)}>
+              <button className="k-iconbtn" aria-label={tr("收起设计判定")} onClick={() => setCoachOpen(false)}>
                 <Icon name="close" size={14} />
               </button>
             </div>
           ) : (
             <button className="k-btn ed-coach-open" onClick={() => setCoachOpen(true)}>
-              设计判定 · <b className="num">{ch.score}</b> 分{ch.suggestions.length ? ` · ${ch.suggestions.length} 条建议` : ""}
+              {tr("设计判定")} · <b className="num">{ch.score}</b>{tr("分")}{ch.suggestions.length ? tr(" · {n} 条建议", { n: ch.suggestions.length }) : ""}
             </button>
           )}
           {variants ? (
@@ -404,7 +406,7 @@ export function Editor(p: {
                   </div>
                   <div className="ed-variant-meta">
                     <b>{v.name}</b>
-                    {v.id !== "llm" ? <span className="num">{v.score} 分</span> : null}
+                    {v.id !== "llm" ? <span className="num">{tr("{n} 分", { n: v.score })}</span> : null}
                   </div>
                   <p>{v.why}</p>
                   {v.id !== "current" ? (
@@ -417,12 +419,12 @@ export function Editor(p: {
                         setVariants(null);
                       }}
                     >
-                      采用
+                      {tr("采用")}
                     </button>
                   ) : null}
                 </div>
               ))}
-              <button className="k-iconbtn" aria-label="关闭参考方案" onClick={() => setVariants(null)}>
+              <button className="k-iconbtn" aria-label={tr("关闭参考方案")} onClick={() => setVariants(null)}>
                 <Icon name="close" />
               </button>
             </div>
@@ -430,7 +432,7 @@ export function Editor(p: {
           {review ? (
             <div className="ed-review">
               <div className="ed-review-h">
-                <b>视觉自检</b>
+                <b>{tr("视觉自检")}</b>
                 <span>{review.summary}</span>
                 <span style={{ marginLeft: "auto" }} />
                 <button
@@ -442,7 +444,7 @@ export function Editor(p: {
                     setReview(null);
                   }}
                 >
-                  应用全部可用修改
+                  {tr("应用全部可用修改")}
                 </button>
                 <button
                   className="k-btn"
@@ -451,7 +453,7 @@ export function Editor(p: {
                     setReview(null);
                   }}
                 >
-                  不采纳
+                  {tr("不采纳")}
                 </button>
               </div>
               <ul>
@@ -459,16 +461,16 @@ export function Editor(p: {
                   <li key={n}>
                     <button className="k-linkbtn num" onClick={() => setSel(i.at)}>{i.at}</button> {i.problem}
                     <span className={`ed-fix ${i.status}`}>
-                      {{ ok: i.fix ? `修改：${JSON.stringify(i.fix)}` : "", invalid: "建议的修改不符合组件定义，已忽略", locked: "已锁定，不改", "no-fix": "只提意见", "unknown-element": "指向不存在的区块" }[i.status ?? "no-fix"]}
+                      {{ ok: i.fix ? tr("修改：{fix}", { fix: JSON.stringify(i.fix) }) : "", invalid: tr("建议的修改不符合组件定义，已忽略"), locked: tr("已锁定，不改"), "no-fix": tr("只提意见"), "unknown-element": tr("指向不存在的区块") }[i.status ?? "no-fix"]}
                     </span>
                     {i.status === "ok" ? (
                       <button className="k-btn ed-mini" onClick={() => p.onChange(applyFixes(p.spec, [i]))}>
-                        应用
+                        {tr("应用")}
                       </button>
                     ) : null}
                   </li>
                 ))}
-                {review.issues.length === 0 ? <li>没有发现需要改的地方。</li> : null}
+                {review.issues.length === 0 ? <li>{tr("没有发现需要改的地方。")}</li> : null}
               </ul>
             </div>
           ) : null}
@@ -491,32 +493,32 @@ export function Editor(p: {
                 <b>{el.type}</b>
                 <span className="num">{sel}</span>
               </div>
-              {defs[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{ZH[el.type].title}。</b> : null}用处：{ZH[el.type]?.use ?? defs[el.type].meta.useWhen}。别用在：{ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen}。{ZH[el.type]?.tryIt ? ` 试试：${ZH[el.type].tryIt}。` : ""}</p> : null}
+              {defs[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{tr("{title}。", { title: ZH[el.type].title })}</b> : null}{tr("用处：{use}。别用在：{avoid}。", { use: ZH[el.type]?.use ?? defs[el.type].meta.useWhen, avoid: ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen })}{ZH[el.type]?.tryIt ? tr(" 试试：{x}。", { x: ZH[el.type].tryIt! }) : ""}</p> : null}
               <div className="ed-lock">
                 <button className={`k-btn ${isLocked(p.spec, sel) ? "primary" : ""}`} onClick={() => p.onChange(toggleLock(p.spec, sel))}>
                   <Icon name="lock" size={14} />
-                  {isLocked(p.spec, sel) ? "已锁定（AI 不会改）" : "锁定，不让 AI 改"}
+                  {isLocked(p.spec, sel) ? tr("已锁定（AI 不会改）") : tr("锁定，不让 AI 改")}
                 </button>
               </div>
               <div className="ed-ai">
                 <textarea
                   className="ed-json"
                   rows={2}
-                  placeholder={isLocked(p.spec, sel) ? "已锁定" : "告诉 AI 怎么改这个块，例如：标题改成「本月支出」，每页 8 条"}
+                  placeholder={isLocked(p.spec, sel) ? tr("已锁定") : tr("告诉 AI 怎么改这个块，例如：标题改成「本月支出」，每页 8 条")}
                   value={instruction}
                   disabled={isLocked(p.spec, sel)}
                   onChange={(e) => setInstruction(e.target.value)}
                 />
                 <button className="k-btn" disabled={!instruction.trim() || busy === "edit" || isLocked(p.spec, sel)} onClick={editWithAI}>
                   <Icon name="edit" size={14} />
-                  让 AI 改这个块
+                  {tr("让 AI 改这个块")}
                 </button>
               </div>
               <div className="ed-actions">
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>前移</button>
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>后移</button>
-                <button className="k-btn" onClick={() => p.onChange(duplicate(p.spec, sel))}>复制</button>
-                <button className="k-btn" onClick={() => p.onChange(moveToNewRow(p.spec, sel, sel))}>单独一行</button>
+                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>{tr("前移")}</button>
+                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>{tr("后移")}</button>
+                <button className="k-btn" onClick={() => p.onChange(duplicate(p.spec, sel))}>{tr("复制")}</button>
+                <button className="k-btn" onClick={() => p.onChange(moveToNewRow(p.spec, sel, sel))}>{tr("单独一行")}</button>
                 <button
                   className="k-btn"
                   onClick={() => {
@@ -524,12 +526,12 @@ export function Editor(p: {
                     setSel(null);
                   }}
                 >
-                  删除
+                  {tr("删除")}
                 </button>
               </div>
               {parentEl?.type === "Row" ? (
                 <div className="ed-field">
-                  <label>宽度（12 列中的 {(parentEl.props.spans as number[])[parentEl.children.indexOf(sel)]}）</label>
+                  <label>{tr("宽度（12 列中的 {n}）", { n: (parentEl.props.spans as number[])[parentEl.children.indexOf(sel)] })}</label>
                   <input
                     type="range"
                     min={1}
@@ -545,7 +547,7 @@ export function Editor(p: {
             </>
           ) : (
             <>
-              <p className="ed-hint">点页面上的任意区块来编辑。选中后再点一次可以直接试用它的交互。</p>
+              <p className="ed-hint">{tr("点页面上的任意区块来编辑。选中后再点一次可以直接试用它的交互。")}</p>
               <IssueList issues={issues} />
             </>
           )}
@@ -556,7 +558,7 @@ export function Editor(p: {
 }
 
 function IssueList({ issues }: { issues: Issue[] }) {
-  if (!issues.length) return <p className="ed-ok">检查通过</p>;
+  if (!issues.length) return <p className="ed-ok">{tr("检查通过")}</p>;
   return (
     <ul className="ed-issues">
       {issues.map((i, n) => (
@@ -641,7 +643,7 @@ function JsonField({ name, value, schema, onChange }: { name: string; value: unk
           try {
             const j = JSON.parse(text);
             const r = schema.safeParse(j);
-            if (!r.success) throw new Error(r.error.issues[0]?.message ?? "不符合组件定义");
+            if (!r.success) throw new Error(r.error.issues[0]?.message ?? tr("不符合组件定义"));
             setErr("");
             onChange(j);
           } catch (e) {

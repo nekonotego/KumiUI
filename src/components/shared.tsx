@@ -2,6 +2,8 @@ import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useStateValue } from "@json-render/react";
 import { filterRows } from "../lib/data";
 import { profileDataset, type Row } from "../engine/infer";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 /** Rows of a dataset, already filtered by the page's FilterBar (/ui/period, /ui/query). */
 export function useRows(source: string): { rows: Row[]; all: Row[]; dateField?: string } {
@@ -34,8 +36,8 @@ export function Frame(p: { title?: string | null; meta?: ReactNode; flush?: bool
  */
 export const Empty = ({ text, next }: { text?: string; next?: string | null } = {}) => (
   <div className="k-empty">
-    <p>{text ?? "没有符合条件的记录"}</p>
-    {next === undefined ? <p className="k-empty-next">换个时间范围或筛选条件试试</p> : next ? <p className="k-empty-next">{next}</p> : null}
+    <p>{text ?? tr("没有符合条件的记录")}</p>
+    {next === undefined ? <p className="k-empty-next">{tr("换个时间范围或筛选条件试试")}</p> : next ? <p className="k-empty-next">{next}</p> : null}
   </div>
 );
 
@@ -72,8 +74,8 @@ export function SourceGate({ source, title, shape, children }: { source?: unknow
     return (
       <Frame title={title}>
         <div className="k-empty" role="note">
-          <p>这一块的数据没有取到{err ? `：${err.slice(0, 120)}` : "。"}</p>
-          <p className="k-empty-next">页面其他部分不受影响。稍后刷新，或检查数据源。</p>
+          <p>{err ? tr("这一块的数据没有取到：{err}", { err: err.slice(0, 120) }) : tr("这一块的数据没有取到。")}</p>
+          <p className="k-empty-next">{tr("页面其他部分不受影响。稍后刷新，或检查数据源。")}</p>
         </div>
       </Frame>
     );
@@ -85,13 +87,13 @@ export function Skeleton({ title, shape, slow }: { title?: string | null; shape:
   return (
     <Frame title={title}>
       <div className={`k-skel k-skel-${shape}`} aria-busy="true">
-        <span className="k-sr" role="status">正在加载{title ? `“${title}”` : "这一块"}的数据</span>
+        <span className="k-sr" role="status">{title ? tr("正在加载“{title}”的数据", { title }) : tr("正在加载这一块的数据")}</span>
         {shape === "metric" ? [0, 1, 2].map((i) => <div key={i} className="k-skel-tile"><i style={{ width: "40%" }} /><b style={{ width: "64%" }} /></div>)
           : shape === "chart" ? <div className="k-skel-bars">{BARS.map((h, i) => <i key={i} style={{ height: `${h}%` }} />)}</div>
           : shape === "hbars" ? BARS.slice(0, 5).map((w, i) => <div key={i} className="k-skel-hbar"><i style={{ width: "64%" }} /><i style={{ width: `${w * 0.7}%` }} /></div>)
           : shape === "grid" ? <div className="k-skel-cells">{Array.from({ length: 28 }, (_, i) => <i key={i} />)}</div>
           : [0, 1, 2, 3, 4].map((i) => <div key={i} className="k-skel-row"><i style={{ width: `${[72, 56, 64, 48, 60][i]}%` }} />{shape === "table" ? <i style={{ width: "16%" }} /> : null}</div>)}
-        {slow ? <p className="k-skel-slow">还在加载，数据源可能比较慢。</p> : null}
+        {slow ? <p className="k-skel-slow">{tr("还在加载，数据源可能比较慢。")}</p> : null}
       </div>
     </Frame>
   );

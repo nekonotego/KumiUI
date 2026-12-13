@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
-import { fmt, uniqueBy, type Format } from "../lib/data";
+import { fmt, txt, uniqueBy, type Format } from "../lib/data";
 import type { Row } from "../engine/infer";
 import { Empty, Frame, statusTone, useRows } from "./shared";
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 type Col = { field: string; label: string; format?: Format | null };
 type Props = { title: string; source: string; columns: Col[]; sort?: { field: string; desc: boolean } | null; pageSize?: number | null; currency?: string | null };
@@ -27,7 +29,7 @@ export function DataTable({ props }: { props: Props }) {
             return (
               <span>
                 <span className={`k-dot ${tone}`} />
-                {String(v ?? "")}
+                {txt(v, "")}
               </span>
             );
           }
@@ -52,10 +54,10 @@ export function DataTable({ props }: { props: Props }) {
 
   const { pageIndex } = table.getState().pagination;
   return (
-    <Frame title={props.title} meta={`${rows.length} 条`} flush>
+    <Frame title={props.title} meta={tr("{n} 条", { n: rows.length })} flush>
       {rows.length ? (
         <>
-          <div className="k-scroll" tabIndex={0} role="region" aria-label={`${props.title || "明细表"}（可横向滚动）`}>
+          <div className="k-scroll" tabIndex={0} role="region" aria-label={tr("{title}（可横向滚动）", { title: props.title || tr("明细表") })}>
             <table className="k-table">
               <thead>
                 {table.getHeaderGroups().map((hg) => (
@@ -93,10 +95,10 @@ export function DataTable({ props }: { props: Props }) {
               </span>
               <span>
                 <button disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
-                  上一页
+                  {tr("上一页")}
                 </button>
                 <button disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
-                  下一页
+                  {tr("下一页")}
                 </button>
               </span>
             </div>

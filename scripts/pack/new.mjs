@@ -3,7 +3,8 @@
  * Start an industry pack:  npm run pack:new -- <id> "<名字>" [关键词1,关键词2…]
  *   e.g. npm run pack:new -- salon "美发店" 美发,理发,salon
  * Writes packs/<id>/index.tsx (one component, one scene, one rule — all already safe against empty, duplicate and
- * missing data) and packs/<id>/README.md. Then add `import "../packs/<id>";` to src/packs.ts and run
+ * missing data), packs/<id>/README.md and the pack's own dictionaries packs/<id>/i18n.en.json / i18n.ja.json (empty:
+ * fill them in; pack:check fails while a shown string has no English or Japanese). Then add `import "../packs/<id>";` to src/packs.ts and run
  * `npm run pack:check -- <id>` until it passes. See docs/行业包.md.
  */
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
@@ -29,12 +30,18 @@ writeFileSync(`${dir}/index.tsx`, `/**
  *   - colors and sizes only from CSS variables (no hex, no px font sizes), spacing in multiples of 4
  *   - missing values show as "—" (txt), empty lists show <Empty text=… />, keys include the index
  *   - everything clickable is a real <button> / <a> / input with a visible label
+ *   - every Chinese string a person sees goes through tr("…"), with English and Japanese in i18n.en.json / i18n.ja.json;
+ *     words matched against the request or the data (keywords) are marked // i18n-skip
  */
 import { z } from "zod";
 import { registerPack } from "../../src/kit";
 import { Frame, Empty } from "../../src/components/shared";
 import { txt } from "../../src/lib/data";
 import type { Recipe } from "../../src/engine/recipes";
+import { trWith } from "../../src/i18n/ui";
+import en from "./i18n.en.json";
+import ja from "./i18n.ja.json";
+const tr = trWith({ en, ja });
 
 type Item = { name: string; price?: string | null; minutes?: number | null; note?: string | null };
 
@@ -48,11 +55,11 @@ function ${Comp}({ props }: { props: { title: string; items: Item[] } }) {
             <li key={\`\${it.name}-\${i}\`}>
               <span className="${cls}-name">{it.name}{it.note ? <small>{it.note}</small> : null}</span>
               <span className="num">{txt(it.price)}</span>
-              <span className="${cls}-min">{it.minutes ? \`\${it.minutes} 分钟\` : "—"}</span>
+              <span className="${cls}-min">{it.minutes ? tr("{n} 分钟", { n: it.minutes }) : "—"}</span>
             </li>
           ))}
         </ul>
-      ) : <Empty text="还没有服务项目" next={null} />}
+      ) : <Empty text={tr("还没有服务项目")} next={null} />}
     </Frame>
   );
 }
@@ -72,33 +79,33 @@ if (typeof document !== "undefined" && !document.getElementById("pack-${id}-css"
 
 const scene: Recipe<Record<string, never>> = {
   id: "${id}",
-  label: ${JSON.stringify(name)},
+  label: tr(${JSON.stringify(name)}),
   icon: "list",
   kind: "content",
   needsIntent: true,
-  keywords: /(${words.join("|")})/i,
+  keywords: /(${words.join("|")})/i, // i18n-skip  (add English and Japanese words too)
   select: () => ({}),
   build(b) {
-    const menu = b.el("${Comp}", { title: "服务和价格", items: [
-      { name: "基础项目", price: "¥ 4,000", minutes: 30 },
-      { name: "标准项目", price: "¥ 6,500", minutes: 60, note: "最多人选" },
-      { name: "加长项目", price: "¥ 9,000", minutes: 90 },
+    const menu = b.el("${Comp}", { title: tr("服务和价格"), items: [
+      { name: tr("基础项目"), price: "¥ 4,000", minutes: 30 },
+      { name: tr("标准项目"), price: "¥ 6,500", minutes: 60, note: tr("最多人选") },
+      { name: tr("加长项目"), price: "¥ 9,000", minutes: 90 },
     ] });
-    const info = b.el("KeyValue", { title: "店铺信息", items: [{ label: "地址", value: "（填写地址）" }, { label: "电话", value: "（填写电话）" }, { label: "营业时间", value: "（填写营业时间）" }] });
-    const book = b.el("BookingSlots", { title: "选时间", contact: true, days: [
-      { label: "今天", slots: ["10:00", "11:00", "14:00", "15:00"], taken: ["10:00"] },
-      { label: "明天", slots: ["10:00", "11:00", "14:00", "15:00"], taken: [] },
+    const info = b.el("KeyValue", { title: tr("店铺信息"), items: [{ label: tr("地址"), value: tr("（填写地址）") }, { label: tr("电话"), value: tr("（填写电话）") }, { label: tr("营业时间"), value: tr("（填写营业时间）") }] });
+    const book = b.el("BookingSlots", { title: tr("选时间"), contact: true, days: [
+      { label: tr("今天"), slots: ["10:00", "11:00", "14:00", "15:00"], taken: ["10:00"] },
+      { label: tr("明天"), slots: ["10:00", "11:00", "14:00", "15:00"], taken: [] },
     ] });
-    return b.el("Page", { title: ${JSON.stringify(name)} }, [b.row([7, menu], [5, info]), b.row([12, book])]);
+    return b.el("Page", { title: tr(${JSON.stringify(name)}) }, [b.row([7, menu], [5, info]), b.row([12, book])]);
   },
 };
 
 registerPack({
   id: "${id}",
-  name: ${JSON.stringify(name + " pack")},
+  name: tr(${JSON.stringify(name + " pack")}),
   version: "0.1.0",
   license: "MIT",
-  description: ${JSON.stringify(name + "行业包：服务列表组件、" + name + "页面、一条检查规则。")},
+  description: tr(${JSON.stringify(name + "行业包：服务列表组件、" + name + "页面、一条检查规则。")}),
   components: {
     ${Comp}: {
       props: z.object({
@@ -114,25 +121,31 @@ registerPack({
   rules: [
     {
       id: "${id.toUpperCase()}01",
-      title: "服务要写价格",
+      title: tr("服务要写价格"),
       level: "warn",
       check: ({ elements, report }) => elements
         .filter(([, e]) => e.type === "${Comp}" && ((e.props.items as Item[]) ?? []).some((it) => !it?.price))
-        .forEach(([k]) => report(k, "有服务没写价格。顾客最想先知道价格，写上或写“面议”。")),
+        .forEach(([k]) => report(k, tr("有服务没写价格。顾客最想先知道价格，写上或写“面议”。"))),
     },
   ],
 });
 `);
+// the pack's own dictionaries, keyed by the Chinese source string. Left empty on purpose: pack:check lists every
+// shown string that still needs English and Japanese.
+writeFileSync(`${dir}/i18n.en.json`, "{}\n");
+writeFileSync(`${dir}/i18n.ja.json`, "{}\n");
 writeFileSync(`${dir}/README.md`, `# ${name} pack
 
 由 \`npm run pack:new\` 生成。
 
 1. 在 \`src/packs.ts\` 加一行：\`import "../packs/${id}";\`
 2. 改组件和场景，换成这个行业真正需要的内容。
-3. 跑 \`npm run pack:check -- ${id}\`，直到全部通过。
-4. 发布：见 \`docs/行业包.md\`。
+3. 把页面上显示的中文的英文、日文写进 \`i18n.en.json\`、\`i18n.ja.json\`。
+4. 跑 \`npm run pack:check -- ${id}\`，直到全部通过。
+5. 发布：见 \`docs/行业包.md\`。
 `);
-console.log(`已生成 ${dir}/index.tsx 和 README.md。
+console.log(`已生成 ${dir}/index.tsx、README.md、i18n.en.json、i18n.ja.json。
 下一步：
   1. 在 src/packs.ts 加一行：import "../packs/${id}";
-  2. npm run pack:check -- ${id}`);
+  2. 把显示的中文的英文、日文写进 i18n.en.json / i18n.ja.json
+  3. npm run pack:check -- ${id}`);

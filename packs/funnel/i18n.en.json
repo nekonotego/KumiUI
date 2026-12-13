@@ -1,0 +1,20 @@
+{
+ "{n} 条": "{n} rows",
+ "转化": "Conversion",
+ "按阶段的转化": "Conversion by stage",
+ "按金额": "By amount",
+ "搜索客户": "Search customers",
+ "明细": "Details",
+ "名称": "Name",
+ "阶段": "Stage",
+ "金额": "Amount",
+ "{n} 个阶段": "{n} stages",
+ "Funnel pack（示例）": "Funnel pack (example)",
+ "外部模组的完整示例：一个组件、一个页面模式、两条检查规则、一套配色。付费模组用同样的接口。": "A complete example of an external pack: one component, one page pattern, two check rules and one palette. Paid packs use the same interface.",
+ "漏斗至少 3 层": "A funnel needs at least 3 stages",
+ "漏斗少于 3 层，用 BarList 就够了。": "This funnel has fewer than 3 stages. A BarList is enough.",
+ "丢单不是漏斗的一层": "Lost deals are not a funnel stage",
+ "漏斗里包含「丢单/失败」阶段，会把流失算成转化。去掉它。": "The funnel includes a \"lost\" or \"failed\" stage, which counts drop-off as conversion. Remove it.",
+ "钢与青柠 Steel & Lime": "Steel & Lime",
+ "（来自 Funnel 示例模组）钢灰结构 + 深青柠强调。": "(From the Funnel example pack) Steel gray structure with a deep lime accent."
+}

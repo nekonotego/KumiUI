@@ -12,6 +12,8 @@
  * no indigo/violet, no cyan-on-dark, no cream + orange + serif combo as a default,
  * no Inter / Geist / Space Grotesk / Instrument Serif.
  */
+import { trIn } from "../i18n/ui";
+const tr = trIn("kit");
 
 export type PaletteMode = "light" | "dark" | "mixed";
 export type PageKind = "tool" | "marketing" | "content" | "commerce";
@@ -41,10 +43,10 @@ const MONO = `"IBM Plex Mono", ui-monospace, Menlo, monospace`;
 export const palettes: Palette[] = [
   {
     id: "ledger",
-    name: "账本 Ledger",
+    name: tr("账本 Ledger"),
     mode: "light",
     fits: ["tool"],
-    note: "冷灰纸面 + 灰绿结构 + 深青强调。数据工具默认。",
+    note: tr("冷灰纸面 + 灰绿结构 + 深青强调。数据工具默认。"),
     dominant: { bg: "#f3f4f2", surface: "#fbfbfa", ink: "#1b1d1c" },
     secondary: { bg: "#dde3df", ink: "#1b1d1c", tint: "#e8ece9" },
     accent: { bg: "#1f5f5b", ink: "#ffffff" },
@@ -54,10 +56,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "graphite",
-    name: "石墨 Graphite",
+    name: tr("石墨 Graphite"),
     mode: "mixed",
     fits: ["tool", "commerce"],
-    note: "浅色内容区 + 深色侧栏和顶栏（30%），橙红只给主操作。",
+    note: tr("浅色内容区 + 深色侧栏和顶栏（30%），橙红只给主操作。"),
     dominant: { bg: "#f5f5f4", surface: "#ffffff", ink: "#1c1c1b" },
     secondary: { bg: "#232427", ink: "#e9e9e7", tint: "#ebebea" },
     accent: { bg: "#b8461a", ink: "#ffffff" },
@@ -67,10 +69,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "harbor",
-    name: "港湾 Harbor",
+    name: tr("港湾 Harbor"),
     mode: "mixed",
     fits: ["marketing", "tool"],
-    note: "白灰底 + 海军蓝结构带 + 琥珀强调。适合官网 + 后台混合。",
+    note: tr("白灰底 + 海军蓝结构带 + 琥珀强调。适合官网 + 后台混合。"),
     dominant: { bg: "#f4f6f8", surface: "#fdfdfe", ink: "#16202c" },
     secondary: { bg: "#15253b", ink: "#eef2f7", tint: "#e4e9ef" },
     accent: { bg: "#9c6206", ink: "#ffffff" },
@@ -80,10 +82,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "matcha",
-    name: "抹茶 Matcha",
+    name: tr("抹茶 Matcha"),
     mode: "light",
     fits: ["content", "tool"],
-    note: "参考 Astryx matcha 主题的思路：橄榄灰结构，苔绿强调。",
+    note: tr("参考 Astryx matcha 主题的思路：橄榄灰结构，苔绿强调。"),
     dominant: { bg: "#f4f5ef", surface: "#fbfbf8", ink: "#1e211a" },
     secondary: { bg: "#dfe4d2", ink: "#1e211a", tint: "#eaeee1" },
     accent: { bg: "#3e6a2b", ink: "#ffffff" },
@@ -93,10 +95,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "nightdesk",
-    name: "夜班 Night desk",
+    name: tr("夜班 Night desk"),
     mode: "dark",
     fits: ["tool"],
-    note: "深色但不发光：表面靠明度分层，强调色是暖黄，不用青/紫。",
+    note: tr("深色但不发光：表面靠明度分层，强调色是暖黄，不用青/紫。"),
     dominant: { bg: "#131517", surface: "#1a1d20", ink: "#e6e7e8" },
     secondary: { bg: "#23272c", ink: "#e6e7e8", tint: "#1f2327" },
     accent: { bg: "#e2b33c", ink: "#131517" },
@@ -106,10 +108,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "brick",
-    name: "红砖 Brick",
+    name: tr("红砖 Brick"),
     mode: "mixed",
     fits: ["marketing", "content"],
-    note: "近白底 + 炭黑大色带（30%）+ 砖红 CTA。不配衬线斜体大标题。",
+    note: tr("近白底 + 炭黑大色带（30%）+ 砖红 CTA。不配衬线斜体大标题。"),
     dominant: { bg: "#f7f7f6", surface: "#ffffff", ink: "#1a1a19" },
     secondary: { bg: "#262625", ink: "#f2f2f0", tint: "#ececea" },
     accent: { bg: "#b3261e", ink: "#ffffff" },
@@ -119,10 +121,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "lagoon",
-    name: "潟湖 Lagoon",
+    name: tr("潟湖 Lagoon"),
     mode: "mixed",
     fits: ["commerce", "marketing"],
-    note: "电商/订阅：深青蓝结构 + 珊瑚强调，价格和购买按钮最显眼。",
+    note: tr("电商/订阅：深青蓝结构 + 珊瑚强调，价格和购买按钮最显眼。"),
     dominant: { bg: "#f6f8f8", surface: "#ffffff", ink: "#132026" },
     secondary: { bg: "#0f3d4c", ink: "#eaf3f5", tint: "#e3ecee" },
     accent: { bg: "#c84a35", ink: "#ffffff" },
@@ -132,10 +134,10 @@ export const palettes: Palette[] = [
   },
   {
     id: "brass",
-    name: "苔与黄铜 Moss & Brass",
+    name: tr("苔与黄铜 Moss & Brass"),
     mode: "mixed",
     fits: ["content", "marketing", "tool"],
-    note: "深苔绿结构 + 黄铜强调，阅读型页面 + 低视力友好字体。",
+    note: tr("深苔绿结构 + 黄铜强调，阅读型页面 + 低视力友好字体。"),
     dominant: { bg: "#f3f3ee", surface: "#fbfbf8", ink: "#1c1f19" },
     secondary: { bg: "#30372a", ink: "#eef0e8", tint: "#e6e8de" },
     accent: { bg: "#8a6212", ink: "#ffffff" },
@@ -324,14 +326,14 @@ export function checkPalette(p: Palette): string[] {
   const out: string[] = [];
   const need = (label: string, fg: string, bg: string, min: number) => {
     const r = contrast(fg, bg);
-    if (r < min) out.push(`${p.id}: ${label} 对比度 ${r.toFixed(2)} < ${min}`);
+    if (r < min) out.push(tr("{id}: {label} 对比度 {ratio} < {min}", { id: p.id, label, ratio: r.toFixed(2), min }));
   };
-  need("正文/底色", p.dominant.ink, p.dominant.bg, 7);
-  need("结构区文字", p.secondary.ink, p.secondary.bg, 4.5);
-  need("强调色按钮文字", p.accent.ink, p.accent.bg, 4.5);
-  need("强调色/底色（非文字）", p.accent.bg, p.dominant.bg, 3);
+  need(tr("正文/底色"), p.dominant.ink, p.dominant.bg, 7);
+  need(tr("结构区文字"), p.secondary.ink, p.secondary.bg, 4.5);
+  need(tr("强调色按钮文字"), p.accent.ink, p.accent.bg, 4.5);
+  need(tr("强调色/底色（非文字）"), p.accent.bg, p.dominant.bg, 3);
   const t = textRoles(p);
-  for (const [label, fg, bg] of [["次要文字", t.t2, p.dominant.surface], ["弱文字", t.t3, p.dominant.surface], ["弱文字/底色", t.t3, p.dominant.bg], ["强调文字", t.accent, p.dominant.surface], ["结构区次要文字", t.onSec2, p.secondary.bg], ["深色浮层次要文字", t.inv2, p.dominant.ink]] as const) need(label, fg, bg, 4.5);
-  for (const [label, c] of [["正向", p.semantic.pos], ["负向", p.semantic.neg], ["提醒", p.semantic.warn]] as const) need(`${label}文字`, c, p.dominant.surface, 4.5);
+  for (const [label, fg, bg] of [[tr("次要文字"), t.t2, p.dominant.surface], [tr("弱文字"), t.t3, p.dominant.surface], [tr("弱文字/底色"), t.t3, p.dominant.bg], [tr("强调文字"), t.accent, p.dominant.surface], [tr("结构区次要文字"), t.onSec2, p.secondary.bg], [tr("深色浮层次要文字"), t.inv2, p.dominant.ink]] as const) need(label, fg, bg, 4.5);
+  for (const [label, c] of [[tr("正向文字"), p.semantic.pos], [tr("负向文字"), p.semantic.neg], [tr("提醒文字"), p.semantic.warn]] as const) need(label, c, p.dominant.surface, 4.5);
   return out;
 }
