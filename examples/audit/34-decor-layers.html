@@ -1,0 +1,15 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio · Decorative layers</title>
+<style>
+body{margin:0;font:16px/1.5 system-ui;color:#1a1a1a}
+.g-gradients{position:fixed;inset:0;pointer-events:none;background:radial-gradient(circle at 30% 30%,#f3e8ff,transparent 60%);z-index:-1}
+.preloader{position:fixed;inset:0;background:#fff;display:grid;place-items:center;z-index:50;font-size:24px}
+.bgvideo{position:fixed;left:10%;top:10%;width:80%;height:80%;z-index:-1}
+main{position:relative;padding:32px;max-width:720px}
+</style></head><body>
+<div class="g-gradients"></div>
+<div class="preloader">Loading studio…</div>
+<svg class="bgvideo" aria-hidden="true" viewBox="0 0 10 10"><rect width="10" height="10" fill="#eee"/></svg>
+<main><h1>We build websites</h1><p>Our team designs and builds marketing sites for growing companies.</p>
+<p><a href="/work">See our work</a></p></main>
+<script>setTimeout(() => document.querySelector('.preloader').remove(), 900);</script>
+</body></html>

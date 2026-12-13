@@ -9,8 +9,11 @@ import type { RawFinding } from "./run";
 
 export interface Facts { text: string; lang?: string; types: string[]; keys: string[]; tel: number; mapLinks: number; mapFrames: number; imgs: string[] }
 
+// a place people walk into; LocalBusiness and ProfessionalService alone are also what agencies, consultants and
+// law firms put in their SEO plugin, so they do not make a page a shop or clinic by themselves
+const GENERIC_TYPE = /^(LocalBusiness|ProfessionalService|Organization|Corporation|OnlineBusiness)$/;
 const LOCAL_TYPE = /^(LocalBusiness|Store|Restaurant|CafeOrCoffeeShop|Bakery|BarOrPub|FastFoodRestaurant|FoodEstablishment|IceCreamShop|HairSalon|BeautySalon|NailSalon|DaySpa|HealthAndBeautyBusiness|Dentist|MedicalClinic|Physician|Optician|Pharmacy|VeterinaryCare|AutoRepair|AutoDealer|Hotel|LodgingBusiness|BedAndBreakfast|ExerciseGym|SportsActivityLocation|ProfessionalService|Florist|BookStore|ClothingStore|GroceryStore|HomeAndConstructionBusiness|ChildCare|EducationalOrganization|MovieTheater|Museum|TouristAttraction|.+Store|.+Shop)$/;
-const HOURS_WORD = /(営業時間|営業日|診療時間|受付時間|营业时间|营业日|门诊时间|開店時間|opening hours|business hours|hours of operation|store hours|our hours|\bhours\b|營業時間|營業日|門診時間|horarios?|horário|heures d'ouverture|horaires|öffnungszeiten|sprechzeiten|geöffnet|영업\s?시간|운영\s?시간|진료\s?시간)/i;
+const HOURS_WORD = /(営業時間|営業日|診療時間|受付時間|营业时间|营业日|门诊时间|開店時間|opening hours|business hours|hours of operation|store hours|office hours|our hours|\bhours\s*:|open (?:today|now|daily)|營業時間|營業日|門診時間|horarios?|horário|heures d'ouverture|horaires|öffnungszeiten|sprechzeiten|geöffnet|영업\s?시간|운영\s?시간|진료\s?시간)/i;
 const ACCESS_WORD = /(アクセス|最寄り?駅|徒歩\s?\d|交通方式|怎么走|乘车|到店路线|directions|getting here|how to get|find us|visit us|our location|怎麼走|到店路線|cómo llegar|como chegar|accès|plan d'accès|nous trouver|anfahrt|so finden sie uns|wegbeschreibung|오시는\s?길|찾아오시는\s?길)/i;
 const ADDRESS = /(〒\s?\d{3}-?\d{4}|(東京都|北海道|(大阪|京都)府|[^\s、。]{2,3}県)[^\s、。]{1,8}[市区町村郡]|[^\s，。]{2,4}[省市][^\s，。]{1,8}[区县市][^\s，。]{1,12}[路街道巷弄][^\s，。]{0,6}\s?\d+\s?号|[\u4e00-\u9fff]\d{1,2}[-‐−]\d{1,3}([-‐−]\d{1,4})?(?!\d)|\d{1,2}丁目|\d{1,5}\s+[A-Z][A-Za-z.]+(\s[A-Z][A-Za-z.]+)*\s(Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?)\b|\b[A-Z]{2}\s\d{5}(-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b)/;
 /** street addresses in the other report languages: Taiwan, Spain, Brazil/Portugal, France, Germany, Korea */
@@ -53,8 +56,9 @@ export function lawFindings(f: Facts): RawFinding[] {
   return out;
 }
 
+const walkIn = (f: Facts) => f.types.some((t) => LOCAL_TYPE.test(t) && !GENERIC_TYPE.test(t));
 export function isLocalBusiness(f: Facts): boolean {
-  if (f.types.some((t) => LOCAL_TYPE.test(t))) return true;
+  if (walkIn(f)) return true;
   // any company has an address and a map link in its footer; a shop or clinic also talks about its opening hours
   const hours = HOURS_WORD.test(f.text) || f.imgs.some((x) => HOURS_IMG.test(x));
   const signals = [ACCESS_WORD.test(f.text), hasAddress(f.text), f.mapLinks + f.mapFrames > 0];
@@ -72,11 +76,12 @@ export function businessFindings(f: Facts): RawFinding[] {
   const out: RawFinding[] = [];
   const has = (k: string) => f.keys.includes(k);
   const ld = f.types.some((t) => LOCAL_TYPE.test(t));
+  // "no opening hours" is a must-fix only when the structured data names a place people walk into
   const hoursText = TIME_RANGE.test(f.text);
   const hoursLd = has("openingHours") || has("openingHoursSpecification");
   const hoursImg = f.imgs.filter((s) => HOURS_IMG.test(s)).length;
 
-  const sure = ld ? "error" : "warn";
+  const sure = walkIn(f) ? "error" : "warn";
   if (!hoursText && !hoursLd) {
     if (HOURS_WORD.test(f.text) || hoursImg) out.push({ id: "biz-hours-unreadable", level: sure, where: "page", a: { n: hoursImg } });
     else out.push({ id: "biz-no-hours", level: sure, where: "page" });

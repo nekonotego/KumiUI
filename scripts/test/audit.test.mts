@@ -33,6 +33,8 @@ try {
   await none("37-jp-clinic-ba", ["jp-med-before-after"], "before/after with cost, risks and treatment details is allowed");
   const rose = (await ids("14-rose-brand-form")).r.findings.find((x: any) => x.id === "error-color-only");
   ok(!rose || rose.level === "note", "a rose brand border is at most a note");
+  await none("33-agency-schema", ["biz-no-hours", "biz-hours-unreadable", "biz-no-closed-day"], "an agency with ProfessionalService schema and “24 hours” in its copy is not asked for opening hours");
+  await none("34-decor-layers", ["dialog-role", "dialog-focus", "dialog-esc"], "a preloader, a click-through gradient layer and a background picture are not popups");
   await none("32-learn-more-cards", ["vague-link"], "“Learn more” under a card heading is clear from context");
   { const { r } = await ids("23-purple-brand"); const rep = fromRendered(r, "p"); const p = toFixPrompt(rep);
     ok(!/purple|indigo|gradient/i.test(p), "the fix request leaves style notes out");

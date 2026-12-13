@@ -87,8 +87,8 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
   try {
     let pg = await fresh();
     for (const f of (await ev(pg, A.STATIC_KEYS)) as RawFinding[]) { out.push(f); seen.add(f.id + "\u0000" + f.where); }
-    // a popup that opens by itself (newsletter, cookie wall)
-    if (await ev(pg, A.OVERLAYS, true)) {
+    // a popup that opens by itself (newsletter, cookie wall); a preloader or intro that goes away by itself is not one
+    if ((await ev(pg, A.OVERLAYS, true)) && (await sleep(pg, 2500), await ev(pg, A.OVERLAYS, true))) {
       const info = await ev(pg, A.OVERLAY_INFO);
       if (info) {
         if (!info.role) add("dialog-role", "error", info.sel, undefined, info.fx);
@@ -110,7 +110,8 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       if (!f) { if (walk.length) break; continue; }
       if (walk.length && f.id === walk[0].id) break;
       // the same element three Tabs in a row: focus really is stuck (look-alike inputs have different ids)
-      if (walk.length >= 3 && walk.slice(-3).every((w) => w.id === f.id)) { add("key-trap", "error", f.sel); break; }
+      // an iframe (an embedded form, a map, a video) keeps focus inside its own page, which this walk cannot see: not a trap
+      if (walk.length >= 3 && walk.slice(-3).every((w) => w.id === f.id)) { if (!/^iframe\b/i.test(f.sel ?? "")) add("key-trap", "error", f.sel); break; }
       walk.push(f);
       if (f.hidden) hidden.push(f.sel); else if (!f.visibleStyle) invisible.push(f.sel);
       if (f.covered && !f.inOverlay) covered.push(f.sel);
@@ -138,6 +139,7 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       };
       await loc.focus(); await sleep(pg, 300);
       if (!(await settled())) continue;
+      await ev(pg, A.OVERLAYS, { pre: true });   // what is already on screen is not what this button opens
       await pg.keyboard.press("Enter"); await sleep(pg, 350);
       if (!((await ev(pg, A.APPEARED, t.i)) > 0)) {
         // hover first: tooltips that follow the mouse are not something the click opened
@@ -256,9 +258,11 @@ export async function collectPage(open: Opener, o: {
   // a script (Cyrillic, Arabic, Devanagari) is shared by many languages: name the script, not a guessed language
   for (const f of language) push({ ...f, a: { ...f.a, actual: f.a?.script ? scriptName(String(f.a.script)) : langName(String(f.a?.actual ?? "")) } }, "a11y");
   for (const f of clip) push(f, "mobile");
-  if (axr.reviewContrast) push({ id: "contrast-review", level: "warn", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
+  if (axr.reviewContrast) push({ id: "contrast-review", level: "note", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
 
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);
+  // the measured result wins: when the keyboard walk saw focus it could not see, the CSS hint about removed outlines says nothing more
+  if (findings.some((f) => f.id === "focus-invisible")) { const i = findings.findIndex((f) => f.id === "no-focus-style"); if (i >= 0) findings.splice(i, 1); }
   const errs = findings.filter((f) => f.level === "error").length, warns = findings.filter((f) => f.level === "warn").length;
   const score = Math.max(0, 100 - Math.min(50, nodes * 4) - Math.min(40, errs * 8) - Math.min(30, warns * 3));
   return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: typ.sizes, body: typ.body, textColors: typ.textColors, maxLine: typ.maxLine },
