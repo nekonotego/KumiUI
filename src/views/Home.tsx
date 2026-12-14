@@ -81,11 +81,13 @@ export function Home(p: { datasets: Record<string, Row[]>; themeStyle: CSSProper
   );
   const motionCount = Object.values(defs).filter((d) => d.meta.group === "motion").length;
   return (
-    <div className="hm k-theme" style={p.themeStyle} data-astryx-theme="stone">
+    // the hero and headings use the app's own colours (one primary colour across the app); the palette paints only
+    // the live components and thumbnails below, which is what it is there to show
+    <div className="hm" data-astryx-theme="stone">
       <section className="hm-top">
         <div className="hm-intro">
           <span className="hm-eyebrow">{tr("开源 · 规则优先 · 人可以锁定任何一块")}</span>
-          <h1>{tr("让 AI 做的页面，不再像 AI 做的。")}</h1>
+          <h1 tabIndex={-1}>{tr("让 AI 做的页面，不再像 AI 做的。")}</h1>
           <p>{tr("说出要什么页面，组UI 先用固定规则和真实数据拼出来，再逐块判定哪里有“AI 味”、每处改了能加几分。你点一下就改，或者锁住不让 AI 碰。")}</p>
           <div className="hm-cta">
             <button

@@ -71,7 +71,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
             <article key={n} className={`gl-card ${wide ? "wide" : ""}`}>
               <header className="gl-head">
                 <div>
-                  <h3>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}{defs[n]?.meta.tier === "showcase" ? <span className="gl-show" title={tr("AI 生成页面时默认不选这个组件；需要时在编辑器里手动加")}>{tr("展示用")}</span> : null}</h3>
+                  <h2>{zh?.title ?? n}{defs[n]?.pack === "pro" ? <span className="gl-pro">Pro</span> : null}{defs[n]?.meta.tier === "showcase" ? <span className="gl-show" title={tr("AI 生成页面时默认不选这个组件；需要时在编辑器里手动加")}>{tr("展示用")}</span> : null}</h2>
                   <span className="num gl-type">{n}{defs[n].pack ? tr(" · 模组 {pack}", { pack: defs[n].pack! }) : ""}</span>
                 </div>
                 <button className="k-btn" onClick={() => p.onUse(n)}>{tr("放进当前页面")}</button>

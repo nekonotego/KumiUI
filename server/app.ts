@@ -27,6 +27,7 @@ import { samples } from "../src/data/samples";
 import type { Store } from "./store";
 import { accountsOn, getAuth, newApiKey } from "./auth";
 import { mailer, type Mailer } from "./email";
+import { privateHostname } from "../src/check/page/addr";
 import { checkA2UI, checkSpec, detect, fromRendered, toFixPrompt, toHTML, toMarkdown, type Lang } from "../src/check/report";
 import { isLang } from "../src/check/i18n/names";
 import { langOf, trAt, type UiLang } from "../src/i18n/ui";
@@ -192,7 +193,6 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
    * no URLs to the server). Uploaded HTML runs in a locked-down browser: served from a fake origin with a CSP that
    * forbids fetch / XHR / WebSocket / frames, and only public-internet images, styles and fonts may load. */
   const MAX = 2_000_000;
-  const PRIVATE_HOST = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|\[|metadata)/i;
   async function gate(b: any, readerLang?: UiLang) {
     const lang: Lang = isLang(b?.lang) ? b.lang : "zh";
     // the report's language if one was asked for, else the reader's (no header = Chinese, as before)
@@ -204,7 +204,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (typeof b?.url === "string" && b.url.trim()) {
       let u: URL;
       try { u = new URL(b.url.trim()); } catch { return fail(400, tr("网址不对：要以 https:// 或 http:// 开头")); }
-      if (!/^https?:$/.test(u.protocol) || PRIVATE_HOST.test(u.hostname)) return fail(400, tr("只检查公网上的网页（不查本机和内网地址）"));
+      if (!/^https?:$/.test(u.protocol) || privateHostname(u.hostname)) return fail(400, tr("只检查公网上的网页（不查本机和内网地址）"));
       if (!opts.pages) return fail(501, tr("这台服务器没有浏览器，不能检查网页"));
       const { rep, shot } = await opts.pages.checkUrl(u.href, lang);
       return out(fromRendered(rep, u.hostname + u.pathname, shot));

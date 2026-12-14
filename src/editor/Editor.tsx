@@ -248,7 +248,7 @@ export function Editor(p: {
     <EditorContext.Provider value={ctx}>
       <div className="ed">
         {/* ── palette ── */}
-        <aside className="ed-left">
+        <aside className="ed-left" aria-label={tr("组件和区块")}>
           <div className="k-seg ed-tabs">
             <button aria-pressed={leftTab === "lib"} onClick={() => setLeftTab("lib")}>{tr("组件库")}</button>
             <button aria-pressed={leftTab === "layers"} onClick={() => setLeftTab("layers")}>{tr("图层")}</button>

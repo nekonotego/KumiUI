@@ -8,7 +8,7 @@ import { money } from "../lib/data";
 import { has, orderStages, pick, pickNamed, type DatasetProfile } from "./infer";
 import type { SpecBuilder } from "./spec";
 import { metricById } from "./metrics";
-import { trIn } from "../i18n/ui";
+import { trIn, UI_LANG } from "../i18n/ui";
 const tr = trIn("recipes");
 
 // data values the pages filter on (the sample data is Chinese), and language names that are always written in their own language
@@ -667,7 +667,7 @@ export const studio: Recipe<{}> = {
     kids.push(
       b.row(
         [5, b.el("SwipeDeck", { title: tr("挑首页方案"), items: [tr("账本"), tr("港湾"), tr("石墨"), tr("抹茶"), tr("钢灰"), tr("陶土")].map((t, i) => ({ title: tr("方案 {letter} · {name}", { letter: "ABCDEF"[i], name: t }), body: [tr("米白底，深绿结构色，衬线标题"), tr("浅灰底，海军蓝侧栏，橙色强调"), tr("深色顶栏，暖橙主按钮"), tr("浅绿结构色，墨绿强调"), tr("冷灰底，青柠强调"), tr("暖白底，陶土色标题")][i], meta: tr("得分 {n}", { n: 96 - i * 2 }) })) })],
-        [7, b.el("CompareSlider", { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: "./compare/before.webp" }, after: { label: tr("组UI 规则组装"), image: "./compare/after.webp" } })],
+        [7, b.el("CompareSlider", { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: `./compare/before${UI_LANG === "zh" ? "" : "." + UI_LANG}.webp` }, after: { label: tr("组UI 规则组装"), image: `./compare/after${UI_LANG === "zh" ? "" : "." + UI_LANG}.webp` } })],
       ),
     );
     kids.push(

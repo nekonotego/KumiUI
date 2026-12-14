@@ -67,3 +67,17 @@ export function register(l: Lang, bundle: Partial<Bundle>) {
   BUNDLES[l] = bundle;
   for (const [table, kind] of extended) table[l] = { ...(table.en ?? {}), ...(bundle[kind] ?? {}) };
 }
+
+/**
+ * Why a page could not be checked, in the reader's language: the runner's errors carry a code (node.ts CheckError);
+ * anything else (a browser's own message, usually English) is passed through as its first line.
+ */
+export function checkErrorText(e: unknown, l: Lang): string {
+  const b = words("batch", l), code = (e as any)?.code, detail = (e as any)?.detail;
+  if (code === "timeout") return b.errTimeout;
+  if (code === "http") return fill(b.errHttp, { code: detail ?? "" });
+  if (code === "private") return b.errPrivate;
+  if (code === "no-browser") return b.errNoBrowser;
+  if (code === "input") return b.errInput;
+  return String((e as Error)?.message ?? e).split("\n")[0].slice(0, 200);
+}

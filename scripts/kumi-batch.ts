@@ -1,9 +1,11 @@
 /**
  * Check a list of sites in one run — for agency pilots and for measuring the checker on real sites.
  *
- *   npm run batch -- urls.txt [--out dir] [--lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de] [--by "Studio name"] [--no-mobile] [--allow-local]
+ *   npm run batch -- urls.txt [--out dir] [--lang en|zh|ja|zh-TW|ko|es|pt-BR|fr|de|it|nl|pl|ru|tr|vi|id|ar] [--by "Studio name"] [--no-mobile] [--allow-local]
  *                            [--pages 5]          check up to 5 pages of each site (the URL plus pages linked from its navigation)
- *                            [--since old-dir]    compare with an earlier run: what was fixed, what is new
+ *                            [--since old-dir]    compare with an earlier run: what was fixed, what is new (matched by the
+ *                                                 URL kept in each report's JSON; pages that failed this run are listed,
+ *                                                 never counted as fixed)
  *   npx -y github:nekonotego/KumiUI#cli batch urls.txt --lang en --by "Acme Web Studio"
  *
  * urls.txt: one URL per line; blank lines and lines starting with # are skipped.
@@ -17,10 +19,10 @@
  * that for your own staging or localhost pages (the same trust as a single `check` from your own machine).
  * Exit 0 when the run finished (findings do not fail a batch); 2 when it could not run at all.
  */
-import { isLang, LANGS, words } from "../src/check/i18n";
+import { checkErrorText, isLang, LANGS, words } from "../src/check/i18n";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
-import { fromRendered, toHTML, type Report } from "../src/check/report";
+import { actionable, fromRendered, normUrl, toHTML, type Report } from "../src/check/report";
 import type { Lang } from "../src/check/page/run";
 
 const args = process.argv.slice(2);
@@ -35,7 +37,7 @@ const sinceDir = opt("since");
 if (sinceDir && !existsSync(sinceDir)) { console.error(`--since: no such folder: ${sinceDir}`); process.exit(2); }
 const list = args.find((a) => !a.startsWith("--"));
 if (!isLang(lang)) { console.error(`--lang: ${LANGS.join(", ")}`); process.exit(2); }
-if (!list || !existsSync(list)) { console.error("usage: batch <urls.txt> [--out dir] [--lang en|zh|zh-TW|ja|ko|es|pt-BR|fr|de] [--by \"Studio name\"] [--no-mobile] [--allow-local]"); process.exit(2); }
+if (!list || !existsSync(list)) { console.error(`usage: batch <urls.txt> [--out dir] [--lang ${LANGS.join("|")}] [--by "Studio name"] [--no-mobile] [--allow-local] [--pages n] [--since old-dir]`); process.exit(2); }
 
 const urls = readFileSync(list, "utf8").split(/\r?\n/).map((l) => l.trim()).filter((l) => l && !l.startsWith("#"));
 const bad = urls.filter((u) => !/^https?:\/\/[^\s]+$/i.test(u));
@@ -45,22 +47,27 @@ mkdirSync(outDir, { recursive: true });
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 // a leading = + - @ or a tab makes Excel and Sheets read the cell as a formula: keep it text with a leading '
-const csv = (v: unknown) => { const s0 = String(v ?? ""); const s = /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+const csv = (v: unknown) => { const s0 = String(v ?? ""); const s = /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return /[",\r\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const T = words("batch", lang);
 
 const { checkPage, discoverPages, launch } = await import("../src/check/page/node");
 const { mergeSite, compareReports } = await import("../src/check/report");
-// the earlier run's reports, by site host
+// the earlier run's reports, by the URL each one kept (two entries on one host are two sites); a report from before
+// the URL was kept falls back to its file name's host
 const earlier = new Map<string, { r: Report; date: string }>();
 if (sinceDir) for (const f of readdirSync(sinceDir).filter((x) => /^\d+-.+\.json$/.test(x))) {
-  try { const j = JSON.parse(readFileSync(join(sinceDir, f), "utf8")); earlier.set(f.replace(/^\d+-/, "").replace(/\.json$/, ""), { r: j.report ?? j, date: j.date }); } catch { /* skip */ }
+  try {
+    const j = JSON.parse(readFileSync(join(sinceDir, f), "utf8"));
+    const key = typeof j.url === "string" ? "url:" + normUrl(j.url) : "host:" + f.replace(/^\d+-/, "").replace(/\.json$/, "");
+    earlier.set(key, { r: j.report ?? j, date: j.date });
+  } catch { /* skip */ }
 }
 await import("../src/packs").catch(() => {});
 let browser;
 try { browser = await launch({ egress: !allowLocal }); }
 catch (e) { console.error(`no browser: ${e instanceof Error ? e.message : e}`); process.exit(2); }
 
-type Row = { url: string; file?: string; r?: Report; error?: string; secs: number; pages?: number; fixed?: number; added?: number };
+type Row = { url: string; file?: string; r?: Report; error?: string; secs: number; pages?: number; fixed?: number; added?: number; failedPages?: string[] };
 const rows: Row[] = [];
 try {
   for (const [i, url] of urls.entries()) {
@@ -70,25 +77,26 @@ try {
     process.stdout.write(`[${i + 1}/${urls.length}] ${url} … `);
     try {
       const pages = await discoverPages(url, nPages, { browser, publicOnly: !allowLocal });
-      const parts: Report[] = [], done: string[] = [];
+      const parts: Report[] = [], done: string[] = [], failedPages: string[] = [];
       for (const [k, pu] of pages.entries()) {
         try {
           const rep = await checkPage(pu, { browser, lang, shot: k === 0, noMobile, publicOnly: !allowLocal });
           parts.push(fromRendered(rep, pu, rep.shot)); done.push(pu);
-        } catch (e) { if (k === 0) throw e; }   // a linked page that fails is left out; the site's own address must work
+        } catch (e) { if (k === 0) throw e; failedPages.push(pu); }   // a linked page that fails is listed in the report; the site's own address must work
       }
       const r = mergeSite(parts, done);
-      const key = file.replace(/^\d+-/, "").replace(/\.html$/, "");
-      const prev = earlier.get(key);
-      const since = prev ? { ...compareReports(prev.r, r), date: prev.date } : undefined;
+      const prev = earlier.get("url:" + normUrl(url)) ?? earlier.get("host:" + file.replace(/^\d+-/, "").replace(/\.html$/, ""));
+      // only the pages checked now: an earlier problem on a page that failed this time is not "fixed"
+      const since = prev ? { ...compareReports(prev.r, r, done), date: prev.date } : undefined;
       // sent under the studio's name: header says who it is for and who prepared it; the footer says what an automated check is not
-      const html = toHTML(r, { by: by || undefined, site: host, client: true, pages: done, since });
+      const html = toHTML(r, { by: by || undefined, site: host, client: true, pages: done, failedPages, since });
       writeFileSync(join(outDir, file), html);
-      writeFileSync(join(outDir, file.replace(/\.html$/, ".json")), JSON.stringify({ ...r, shot: undefined, date: new Date().toLocaleDateString("sv"), pages: done }));
-      rows.push({ url, file, r, secs: (Date.now() - t0) / 1000, pages: done.length, fixed: since?.fixed.length, added: since?.added });
-      console.log(`${r.summary.errors} / ${r.summary.warns} / ${r.summary.notes}${done.length > 1 ? ` · ${done.length} pages` : ""}${since ? ` · fixed ${since.fixed.length}, new ${since.added}` : ""}`);
+      writeFileSync(join(outDir, file.replace(/\.html$/, ".json")), JSON.stringify({ ...r, shot: undefined, date: new Date().toLocaleDateString("sv"), url: normUrl(url), pages: done, ...(failedPages.length ? { failedPages } : {}) }));
+      rows.push({ url, file, r, secs: (Date.now() - t0) / 1000, pages: done.length, fixed: since?.fixed.length, added: since?.added, failedPages });
+      const ac = actionable(r);
+      console.log(`${ac.errors} / ${ac.warns} / ${ac.notes}${done.length > 1 ? ` · ${done.length} pages` : ""}${since ? ` · fixed ${since.fixed.length}, new ${since.added}` : ""}`);
     } catch (e) {
-      rows.push({ url, error: e instanceof Error ? e.message : String(e), secs: (Date.now() - t0) / 1000 });
+      rows.push({ url, error: checkErrorText(e, lang), secs: (Date.now() - t0) / 1000 });
       console.log(`failed: ${rows.at(-1)!.error}`);
     }
   }
@@ -100,7 +108,8 @@ const head = ["url", "status", "errors", "warnings", "notes", ...cats.map((c) =>
   "pages_checked", "fixed_since_last", "new_since_last"];
 const lines = [head.join(",")];
 for (const x of rows) {
-  const s = x.r?.summary as any;
+  // the same counts as each report's verdict (style and wording opinions are not counted)
+  const s = x.r ? actionable(x.r) : undefined;
   const first = x.r ? (x.r.top[0] ?? x.r.findings.find((f) => f.level !== "note")) : undefined;
   lines.push([x.url, x.error ? `failed: ${x.error}` : "ok", s?.errors ?? "", s?.warns ?? "", s?.notes ?? "",
     ...cats.map((c) => (x.r ? x.r.findings.filter((f) => f.category === c && f.level !== "note").length : "")),
@@ -114,7 +123,7 @@ writeFileSync(join(outDir, "index.html"), `<!doctype html><html lang="${lang}"><
 <h1>${esc(T.title)}</h1>
 <p class="s">${by ? `${esc(T.prepared)}: ${esc(by)} · ` : ""}${esc(new Date().toISOString().slice(0, 10))} · ${esc(T.note)}</p>
 <table><thead><tr><th scope="col">${esc(T.site)}</th><th scope="col">${esc(T.errors)}</th><th scope="col">${esc(T.warns)}</th><th scope="col">${esc(T.notes)}</th>${sinceDir ? `<th scope="col">${esc(T.fixedCol ?? "Fixed")}</th><th scope="col">${esc(T.newCol ?? "New")}</th>` : ""}<th scope="col">${esc(T.report)}</th></tr></thead><tbody>
-${rows.map((x) => `<tr><td>${esc(x.url)}</td>${x.r ? `<td class="n">${x.r.summary.errors}</td><td class="n">${x.r.summary.warns}</td><td class="n">${x.r.summary.notes}</td>${sinceDir ? `<td class="n">${x.fixed ?? "—"}</td><td class="n">${x.added ?? "—"}</td>` : ""}<td><a href="${esc(x.file)}">${esc(T.report)}</a></td>` : `<td colspan="${sinceDir ? 6 : 4}">${esc(T.failed)}: ${esc(x.error)}</td>`}</tr>`).join("\n")}
+${rows.map((x) => `<tr><td>${esc(x.url)}</td>${x.r ? `<td class="n">${actionable(x.r).errors}</td><td class="n">${actionable(x.r).warns}</td><td class="n">${actionable(x.r).notes}</td>${sinceDir ? `<td class="n">${x.fixed ?? "—"}</td><td class="n">${x.added ?? "—"}</td>` : ""}<td><a href="${esc(x.file)}">${esc(T.report)}</a></td>` : `<td colspan="${sinceDir ? 6 : 4}">${esc(T.failed)}: ${esc(x.error)}</td>`}</tr>`).join("\n")}
 </tbody></table></html>
 `);
 const ok = rows.filter((x) => x.r).length;

@@ -4,7 +4,7 @@
  *   预览 / 编辑 / 审阅 / 设定 / 模组 / 配色 / Spec / 检查 / A2UI / 提示词
  * The taste profile (设定) is applied everywhere: palettes, density, banned components, rule levels, AI prompt.
  */
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
 import { compose } from "./engine/compose";
@@ -53,7 +53,21 @@ const PRODUCT = tr("我的工作台");
 type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
 // every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
 const VIEW_LABEL: Record<View, string> = { gate: tr("检查页面"), home: tr("首页"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("项目"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词") };
-const SHELL = { skip: tr("跳到正文"), home: tr("组UI 首页"), nav: tr("主要视图"), more: tr("更多"), brand: tr("组UI") };
+// the brand is the same word in every language (site, report, panel, title bar)
+const BRAND = "KumiUI";
+const HOME_TITLE = tr("上线前的页面检查");
+const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("更多"), brand: BRAND };
+/** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the
+ *  view is a full-bleed canvas) */
+const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible" };
+/** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
+const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage"];
+const NAV: View[] = ["home", "gate", "pricing", "usage", "make", "gallery"];
+const MORE: View[] = ["page", "studio", "edit", "import", "projects", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"];
+const viewFromUrl = (): View => {
+  const v = new URLSearchParams(location.search).get("view");
+  return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
+};
 // joiners between items: Chinese and Japanese punctuation, or English
 const SEP = UI_LANG === "en" ? "; " : UI_LANG === "ja" ? "、" : "；";
 const LIST = UI_LANG === "en" ? ", " : "、";
@@ -93,10 +107,26 @@ export function App() {
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [intent, setIntent] = useState(EXAMPLES[0]);
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
-  const [view, setView] = useState<View>(() => {
-    const v = new URLSearchParams(location.search).get("view");
-    return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
-  });
+  const [view, setViewState] = useState<View>(viewFromUrl);
+  // the address bar follows the view (?view=…, keeping ?lang= and the rest), so Back, reload and shared links work;
+  // after a change, focus goes to the new view's heading so keyboard and screen-reader users land at its top
+  const moved = useRef(false);
+  const setView = useCallback((v: View) => {
+    setViewState((cur) => {
+      if (cur !== v) {
+        const u = new URL(location.href);
+        if (v === "home") u.searchParams.delete("view"); else u.searchParams.set("view", v);
+        history.pushState({ view: v }, "", u.pathname + u.search + u.hash);
+        moved.current = true;
+      }
+      return v;
+    });
+  }, []);
+  useEffect(() => {
+    const onPop = () => { moved.current = true; setViewState(viewFromUrl()); };
+    addEventListener("popstate", onPop);
+    return () => removeEventListener("popstate", onPop);
+  }, []);
   const [paletteId, setPaletteId] = useState<string | null>(null);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
   const stored = <T extends string>(k: string, d: T): T => {
@@ -213,7 +243,35 @@ export function App() {
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   const density = densityOverride ?? eff.density;
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
-  useEffect(() => { document.documentElement.lang = UI_CODE[UI_LANG]; }, [view]);
+  useEffect(() => {
+    document.documentElement.lang = UI_CODE[UI_LANG];
+    document.title = view === "home" ? BRAND + " · " + HOME_TITLE : `${VIEW_LABEL[view]} · ${BRAND}`;
+    if (!moved.current) return;
+    moved.current = false;
+    // wait for the view to render, then move focus to its h1
+    requestAnimationFrame(() => {
+      const h = document.querySelector<HTMLElement>("#main h1");
+      if (!h) return;
+      if (!h.hasAttribute("tabindex")) h.setAttribute("tabindex", "-1");
+      h.focus({ preventScroll: true });
+      window.scrollTo({ top: 0 });
+    });
+  }, [view]);
+  const more = useRef<HTMLDetailsElement>(null);
+  // the More menu closes with Escape (focus back on its button) and when you click or tab outside it
+  useEffect(() => {
+    const away = (e: Event) => { const d = more.current; if (d?.open && !d.contains(e.target as Node)) d.open = false; };
+    document.addEventListener("pointerdown", away);
+    document.addEventListener("focusin", away);
+    return () => { document.removeEventListener("pointerdown", away); document.removeEventListener("focusin", away); };
+  }, []);
+  const onPopKey = (e: React.KeyboardEvent<HTMLDetailsElement>) => {
+    if (e.key !== "Escape" || !e.currentTarget.open) return;
+    e.preventDefault();
+    e.currentTarget.open = false;
+    e.currentTarget.querySelector("summary")?.focus();
+  };
+  const product = PRODUCT_VIEWS.includes(view);
   const usedText = used.length ? paren(used.join(" + ")) : "";
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
@@ -225,28 +283,29 @@ export function App() {
     <div>
       <a className="skip-link" href="#main">{SHELL.skip}</a>
       <header className="tb">
-        <button className="tb-brand" onClick={() => setView("home")} aria-label={SHELL.home}>
+        <button className="tb-brand" onClick={() => setView("home")} aria-label={`${BRAND} · ${VIEW_LABEL.home}`}>
           <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
             <rect x="1" y="1" width="9" height="9" rx="2" fill="currentColor" />
             <rect x="12" y="1" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
             <rect x="1" y="12" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
-            <rect x="12" y="12" width="9" height="9" rx="4.5" fill="#d97706" />
+            <rect x="12" y="12" width="9" height="9" rx="4.5" style={{ fill: "var(--c-acc)" }} />
           </svg>
           <b>{SHELL.brand}</b>
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
         <nav className="tb-nav" aria-label={SHELL.nav}>
-          {(["home", "gate", "pricing", "usage", "make", "gallery"] as View[]).map((v) => (
+          {NAV.map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {VIEW_LABEL[v]}
             </button>
           ))}
-          <details className="tb-more">
-            <summary aria-current={!["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) || undefined}>{["home", "gate", "pricing", "usage", "make", "gallery"].includes(view) ? SHELL.more : VIEW_LABEL[view]}</summary>
+          <details className="tb-more" ref={more} onKeyDown={onPopKey}>
+            <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : VIEW_LABEL[view]}</summary>
             <div className="tb-pop">
-              {(["page", "studio", "edit", "import", "projects", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"] as View[]).map((v) => (
+              {MORE.map((v) => (
                 <button
                   key={v}
+                  aria-current={view === v || undefined}
                   onClick={(e) => {
                     setView(v);
                     (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
@@ -258,8 +317,8 @@ export function App() {
             </div>
           </details>
         </nav>
-        {/* the page check is its own product: no page generator, palette or score around it */}
-        {view !== "gate" ? (<>
+        {/* the page check and its site are their own product: no page generator, palette or score around them */}
+        {!product ? (<>
         <form
           className="tb-cmd"
           onSubmit={(e) => {
@@ -270,7 +329,7 @@ export function App() {
         >
           <Icon name="search" size={15} />
           <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder={tr("描述你要的页面，例如：电商订单后台")} aria-label={tr("页面描述")} />
-          <details className="tb-ex">
+          <details className="tb-ex" onKeyDown={onPopKey}>
             <summary>{tr("示例")}</summary>
             <div className="tb-pop tb-pop-ex">
               {EXAMPLES.map((x) => (
@@ -321,6 +380,8 @@ export function App() {
         </div>
         </>) : null}
       </header>
+      <main id="main">
+      {SHELL_H1[view] ? <h1 className={SHELL_H1[view] === "sr" ? "k-sr" : "pg-h1"}>{VIEW_LABEL[view]}</h1> : null}
       {view === "page" ? (
         <div className="tb-sub">
           <span>
@@ -334,7 +395,6 @@ export function App() {
         </div>
       ) : null}
 
-      <main id="main">
       {view === "home" && <Landing onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
       {view === "usage" && <UsageView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
@@ -483,15 +543,13 @@ export function App() {
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}
       {view === "prompt" && <pre className="pg-pre">{prompt}</pre>}
-      </main>
       {view === "a2ui" && (
         <div className="pg-lint">
           <p className="pg-note">{tr("当前页面导出为 Google A2UI v1.0 消息（每行一条）。别的 Agent 可以直接发这些消息让任何 A2UI 客户端渲染；也可以把别人发来的消息贴到下面导入。")}</p>
-          <pre className="pg-pre pg-box">{a2ui}</pre>
-          <textarea className="ed-json num" rows={6} placeholder={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} value={a2uiText} onChange={(e) => setA2uiText(e.target.value)} />
+          <pre className="pg-pre pg-box" tabIndex={0} role="region" aria-label={tr("A2UI 消息")}>{a2ui}</pre>
+          <textarea className="ed-json num" rows={6} aria-label={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} placeholder={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} value={a2uiText} onChange={(e) => setA2uiText(e.target.value)} />
           <button
-            className="k-btn"
-            style={{ marginTop: 8 }}
+            className="k-btn pg-after"
             onClick={() => {
               try {
                 const t = a2uiText.trim();
@@ -521,7 +579,7 @@ export function App() {
                     {i.severity === "error" ? tr("错误") : tr("提醒")}
                   </td>
                   <td className="num" style={{ width: 60 }}>{i.rule}</td>
-                  <td className="num" style={{ width: 150, color: "var(--n-500)" }}>{i.at}</td>
+                  <td className="num pg-lint-at" style={{ width: 150 }}>{i.at}</td>
                   <td style={{ whiteSpace: "normal" }}>{i.message}</td>
                 </tr>
               ))}
@@ -529,7 +587,8 @@ export function App() {
           </table>
         </div>
       )}
-      <div id="pg-toast" className="pg-toast" />
+      </main>
+      <div id="pg-toast" className="pg-toast" role="status" aria-live="polite" />
     </div>
   );
 }

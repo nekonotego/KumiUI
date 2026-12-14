@@ -82,7 +82,8 @@
     "sinceH": "和上次檢查（{date}）相比：",
     "sinceLine": "修好 {fixed} 項，新出現 {added} 項，還沒修 {still} 項",
     "fixedH": "上次以來修好的問題（{n}）",
-    "newBadge": "新出現"
+    "newBadge": "新出現",
+    "pagesFailed": "無法檢查的頁面（{n}）：{l}"
   },
   "prompt": {
     "head": "請修正這個頁面上的下列問題。",
@@ -135,7 +136,12 @@
     "failed": "沒能檢查",
     "note": "自動檢查能發現很多常見問題，但不是全部；這不是法律合規證明。",
     "fixedCol": "修好",
-    "newCol": "新出現"
+    "newCol": "新出現",
+    "errTimeout": "檢查逾時：頁面一直沒有回應，已停止",
+    "errHttp": "頁面回傳了錯誤（HTTP {code}）",
+    "errPrivate": "拒絕檢查內網或本機位址（檢查自己的伺服器請加 --allow-local）",
+    "errNoBrowser": "找不到可用的 Chrome（安裝 Chrome，或執行 npx playwright-core install chromium）",
+    "errInput": "這個位址無法檢查"
   },
   "msg": {
     "jp-tax-excluded": [

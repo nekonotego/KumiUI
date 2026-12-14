@@ -83,7 +83,8 @@
     "sinceH": "Dall’ultimo controllo ({date}):",
     "sinceLine": "{fixed} risolti, {added} nuovi, {still} ancora aperti",
     "fixedH": "Risolti dall’ultimo controllo ({n})",
-    "newBadge": "Nuovo"
+    "newBadge": "Nuovo",
+    "pagesFailed": "Pagine che non è stato possibile controllare ({n}): {l}"
   },
   "prompt": {
     "head": "Correggi i problemi qui sotto in questa pagina.",
@@ -136,7 +137,12 @@
     "failed": "Controllo non riuscito",
     "note": "I controlli automatici trovano molti problemi comuni, ma non tutti; questo non è un certificato di conformità legale.",
     "fixedCol": "Risolti",
-    "newCol": "Nuovi"
+    "newCol": "Nuovi",
+    "errTimeout": "Tempo scaduto: la pagina ha smesso di rispondere e il controllo è stato interrotto",
+    "errHttp": "La pagina ha risposto con un errore (HTTP {code})",
+    "errPrivate": "Rifiutato: indirizzo privato o locale (aggiungi --allow-local per il tuo server)",
+    "errNoBrowser": "Nessun Chrome utilizzabile trovato (installa Chrome o esegui npx playwright-core install chromium)",
+    "errInput": "Questo indirizzo non può essere controllato"
   },
   "words": {
     "scroll": "Contenuto scorrevole",

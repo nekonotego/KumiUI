@@ -99,7 +99,7 @@ export function Review(p: {
     <div className="rv">
       <div className="rv-head">
         <div>
-          <h2>{tr("审阅")}</h2>
+          <h1>{tr("审阅")}</h1>
           <p className="pg-note">{tr("规则和模型出方案，你来定。每次「采用」或「不要 + 原因」都会记下来，攒够了就变成看得见、删得掉的偏好（在「设定」里）。")}</p>
         </div>
         <button className="k-btn primary" onClick={make}>

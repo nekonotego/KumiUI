@@ -83,7 +83,8 @@
     "sinceH": "Sinds de vorige controle ({date}):",
     "sinceLine": "{fixed} opgelost, {added} nieuw, {still} nog open",
     "fixedH": "Opgelost sinds de vorige controle ({n})",
-    "newBadge": "Nieuw"
+    "newBadge": "Nieuw",
+    "pagesFailed": "Pagina’s die niet gecontroleerd konden worden ({n}): {l}"
   },
   "prompt": {
     "head": "Los de problemen hieronder op deze pagina op.",
@@ -136,7 +137,12 @@
     "failed": "Controle niet gelukt",
     "note": "Automatische controles vinden veel veelvoorkomende problemen, maar niet alle; dit is geen bewijs van wettelijke naleving.",
     "fixedCol": "Opgelost",
-    "newCol": "Nieuw"
+    "newCol": "Nieuw",
+    "errTimeout": "Time-out: de pagina reageerde niet meer, de controle is gestopt",
+    "errHttp": "De pagina gaf een fout terug (HTTP {code})",
+    "errPrivate": "Geweigerd: privé- of lokaal adres (voeg --allow-local toe voor je eigen server)",
+    "errNoBrowser": "Geen bruikbare Chrome gevonden (installeer Chrome of voer npx playwright-core install chromium uit)",
+    "errInput": "Dit adres kan niet worden gecontroleerd"
   },
   "words": {
     "scroll": "Scrollbare inhoud",

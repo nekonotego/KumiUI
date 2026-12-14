@@ -67,7 +67,7 @@
   /* ---- semantic colors: only for meaning, never decoration ---- */
   --pos: #2e6b45;
   --neg: #a63d2c;
-  --warn: #9a6a14;
+  --warn: #85600f; /* 4.5:1+ on --n-50 (#f6f5f1) and every surface the app's own screens use */
 
   /* ---- chart series: accent first, then neutrals, then one ochre ---- */
   --series-1: var(--accent-ink);
@@ -132,7 +132,7 @@
   --accent-foreground: var(--n-900);
   --destructive: var(--neg);
   --border: var(--n-200);
-  --input: var(--n-300);
+  --input: #8a857a; /* form-control borders: 3:1 against the page and cards (WCAG 1.4.11) */
   --ring: var(--accent-ink);
 }
 
@@ -204,7 +204,15 @@
 }
 
 /* root stays at the browser default (respects the user's own font setting; rem-based utilities stay correct) */
-html { font-size: 100%; }
+html { font-size: 100%; color-scheme: light; }
+/* The app's own screens are light only, on purpose: every palette, the editor canvas and the page previews are
+   measured for contrast against light surfaces, and a half-dark app around light previews reads as broken.
+   The client report and the bookmark panel (src/check/theme.ts) do follow the reader's dark setting. */
+/* Japanese and Chinese: break between phrases, never strand one character or a closing mark on its own line */
+:lang(ja) { word-break: auto-phrase; line-break: strict; }
+:lang(zh) { line-break: strict; }
+/* native checkboxes, radios and ranges take the app's accent, not the browser's blue */
+input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--c-acc); }
 body {
   background: var(--background);
   color: var(--foreground);

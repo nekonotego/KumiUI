@@ -45,5 +45,16 @@ ok(run("stop", { session_id: sid("none") }).status === 0, "这次没改页面：
 run("record", { session_id: sid("e"), cwd: process.cwd(), tool_name: "Edit", tool_input: { file_path: "src/lib/data.ts" } });
 ok(run("stop", { session_id: sid("e") }).status === 0, "只改了非页面文件：放行");
 
+// 5. errors that only the owner can settle (a placeholder email): the checker fails the page, but the fix request is
+// empty, so there is nothing the agent could do; the gate notes it and lets the agent stop (no 3 empty rounds)
+write("p", "examples/attack/placeholder.html");
+const p = run("stop", { session_id: sid("p") });
+ok(p.status === 0 && /not blocking/.test(p.stderr), `只剩需要主人提供事实的问题（修改要求为空）：不拦，只在 stderr 说明（exit ${p.status}）`);
+ok(run("stop", { session_id: sid("p") }).status === 0, "再停一次也不拦（不会空转 3 轮）");
+
+// 6. the state file is per user and project: the same session id from another project is another file
+write("q", "examples/business/cafe-bad.html");
+ok(run("stop", { session_id: sid("q"), cwd: "/" }).status === 0, "同一个会话 id、另一个项目目录：看不到这个项目记下的页面");
+
 if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }
 console.log("\n✓ gate");

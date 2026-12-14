@@ -63,7 +63,7 @@ Needs Node.js 20+ and Google Chrome (or `npx playwright install chromium`).
 ## How it is built
 
 - **Rules first.** The result comes from fixed rules. An optional AI reviewer can only lower a score, never raise it, and its scoring is calibrated against recorded human verdicts.
-- **Safe on other people's pages.** Uploaded files run sandboxed. Every network request the page makes is checked so it never reaches private addresses. The fix request never quotes the page's text, so instructions hidden in a page can't reach your AI agent.
+- **Safe on other people's pages.** Uploaded files run sandboxed. Every network request the page makes is checked so it never reaches private addresses. The fix request and the MCP answers never quote the page's text, ids or attribute values (only our own wording and a structural location such as `main > div.card`), so instructions hidden in a page can't reach your AI agent.
 - **Fixes never touch the original.** `--fix` writes a copy plus a diff, and never changes a page that has no findings.
 - **Tested on itself.** 18 test suites run on every push, with seeded bad pages and known-good pages, including no-false-alarm checks.
 

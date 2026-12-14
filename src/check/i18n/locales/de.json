@@ -83,7 +83,8 @@
     "sinceH": "Seit der letzten Prüfung ({date}):",
     "sinceLine": "{fixed} behoben, {added} neu, {still} noch offen",
     "fixedH": "Seit der letzten Prüfung behoben ({n})",
-    "newBadge": "Neu"
+    "newBadge": "Neu",
+    "pagesFailed": "Seiten, die nicht geprüft werden konnten ({n}): {l}"
   },
   "prompt": {
     "head": "Behebe die folgenden Probleme auf dieser Seite.",
@@ -136,7 +137,12 @@
     "failed": "Prüfung nicht möglich",
     "note": "Automatische Prüfungen finden viele häufige Probleme, aber nicht alle; dies ist kein Nachweis rechtlicher Konformität.",
     "fixedCol": "Behoben",
-    "newCol": "Neu"
+    "newCol": "Neu",
+    "errTimeout": "Zeitüberschreitung: Die Seite reagierte nicht mehr, die Prüfung wurde abgebrochen",
+    "errHttp": "Die Seite antwortete mit einem Fehler (HTTP {code})",
+    "errPrivate": "Abgelehnt: private oder lokale Adresse (für den eigenen Server --allow-local angeben)",
+    "errNoBrowser": "Kein nutzbares Chrome gefunden (Chrome installieren oder npx playwright-core install chromium ausführen)",
+    "errInput": "Diese Adresse kann nicht geprüft werden"
   },
   "words": {
     "scroll": "Scrollbarer Inhalt",

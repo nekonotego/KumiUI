@@ -2,7 +2,9 @@
  * Component gallery copy: what each component is FOR, when NOT to use it, and how to try its interaction.
  * Demo props override the data-bound defaults where a richer example shows the component better.
  */
-import { trIn } from "../i18n/ui";
+import { UI_LANG, trIn } from "../i18n/ui";
+// the before/after screenshots are taken in each language (public/compare/*.en.webp, *.ja.webp; Chinese has no suffix)
+const SHOT = UI_LANG === "zh" ? "" : `.${UI_LANG}`;
 const tr = trIn("gallery");
 
 export interface ZhCopy {
@@ -50,7 +52,7 @@ export const ZH: Record<string, ZhCopy> = {
   WeekCalendar: { title: tr("周日程"), use: tr("预约、排班、会议这种一周内的安排"), avoid: tr("几个月的计划（用时间线）"), tryIt: tr("点一个日程，右上角显示详情"), demo: { title: tr("本周排班"), today: 2, events: [{ title: tr("新宿店早班"), day: 0, start: 9, end: 13, who: tr("佐藤"), tone: "a" }, { title: tr("供应商会议"), day: 1, start: 14, end: 15.5, tone: "b" }, { title: tr("新宿店晚班"), day: 2, start: 13, end: 18, who: tr("铃木"), tone: "a" }, { title: tr("盘点"), day: 2, start: 9.5, end: 11, tone: "c" }, { title: tr("新品拍摄"), day: 3, start: 10, end: 12.5, tone: "b" }, { title: tr("周会"), day: 4, start: 16, end: 17, tone: "c" }] }, wide: true },
   SortableList: { title: tr("拖动排序"), use: tr("让人自己定顺序：优先级、路线图、排名"), avoid: tr("顺序本来就由数据决定时（给表格排序）"), tryIt: tr("按住左边的点阵拖上拖下，序号会跟着变"), demo: { title: tr("本季度优先级"), items: [{ id: "a", label: tr("支付接入"), meta: tr("8 点") }, { id: "b", label: tr("官网改版"), meta: tr("5 点") }, { id: "c", label: tr("数据看板"), meta: tr("5 点") }, { id: "d", label: tr("客服工单自动分派"), meta: tr("3 点") }, { id: "e", label: tr("移动端适配"), meta: tr("8 点") }] } },
   SwipeDeck: { title: tr("滑卡筛选"), use: tr("一个个过很多候选：设计稿、线索、简历"), avoid: tr("需要并排比较的时候"), tryIt: tr("把卡片往右甩是保留，往左是跳过；也可以用方向键，Z 撤销"), demo: { title: tr("挑选首页方案"), items: [{ title: tr("方案 A · 账本"), body: tr("米白底，深绿结构色，衬线标题"), meta: tr("得分 96") }, { title: tr("方案 B · 港湾"), body: tr("浅灰底，海军蓝侧栏，橙色强调"), meta: tr("得分 92") }, { title: tr("方案 C · 石墨"), body: tr("深色顶栏，暖橙主按钮"), meta: tr("得分 90") }, { title: tr("方案 D · 抹茶"), body: tr("浅绿结构色，墨绿强调"), meta: tr("得分 88") }, { title: tr("方案 E · 钢灰"), body: tr("冷灰底，青柠强调"), meta: tr("得分 85") }] } },
-  CompareSlider: { title: tr("前后对比"), use: tr("展示一次改动：改版前后、修图、旧版新版"), avoid: tr("超过两个版本"), tryIt: tr("拖中间的分割线，或者点一下任意位置"), demo: { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: "./compare/before.webp" }, after: { label: tr("组UI 规则组装"), image: "./compare/after.webp" } }, wide: true },
+  CompareSlider: { title: tr("前后对比"), use: tr("展示一次改动：改版前后、修图、旧版新版"), avoid: tr("超过两个版本"), tryIt: tr("拖中间的分割线，或者点一下任意位置"), demo: { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: `./compare/before${SHOT}.webp` }, after: { label: tr("组UI 规则组装"), image: `./compare/after${SHOT}.webp` } }, wide: true },
   Dock: { title: tr("放大快捷栏"), use: tr("在几个工具或应用之间跳转"), avoid: tr("栏目很多的主导航（用侧栏）"), tryIt: tr("鼠标从左扫到右，图标会跟着放大；点一下切换"), demo: { items: [{ label: tr("首页"), value: "home", icon: "home" }, { label: tr("收支"), value: "wallet", icon: "wallet" }, { label: tr("客户"), value: "deal", icon: "deal", badge: 3 }, { label: tr("图表"), value: "chart", icon: "chart" }, { label: tr("日历"), value: "cal", icon: "calendar" }, { label: tr("消息"), value: "msg", icon: "message", badge: 12 }, { label: tr("设置"), value: "set", icon: "settings" }] }, wide: true },
   Ticker: { title: tr("实时行情"), use: tr("实时变动的价格或数值"), avoid: tr("历史数据（用折线图）"), tryIt: tr("价格每秒左右跳一次，涨绿跌红闪一下；点右上角可以暂停"), demo: { title: tr("自选"), items: [{ symbol: "600519", name: tr("贵州茅台"), price: 1458.2 }, { symbol: "300750", name: tr("宁德时代"), price: 214.36 }, { symbol: "AAPL", name: "Apple", price: 231.5 }, { symbol: "NVDA", name: "NVIDIA", price: 138.9 }, { symbol: "7203", name: "トヨタ", price: 2841 }] } },
   GoalRing: { title: tr("目标环"), use: tr("1–3 个本期目标：销售额、注册数、完成任务"), avoid: tr("超过 3 个目标（用对比目标）"), tryIt: tr("鼠标移到右边某一行，只亮那一圈"), demo: { title: tr("十二月目标"), items: [{ label: tr("销售额"), value: 82862, target: 120000, unit: tr(" 元") }, { label: tr("新客户"), value: 41, target: 50 }, { label: tr("工单解决"), value: 23, target: 64 }] } },
@@ -84,13 +86,13 @@ export const ZH: Record<string, ZhCopy> = {
   AxSegmented: { title: tr("分段切换（Astryx）"), use: tr("同一视图的 2–5 种模式，比如按周 / 按月"), avoid: tr("当导航"), tryIt: tr("点不同分段") },
   AxMetadata: { title: tr("详情列表（Astryx）"), use: tr("一条记录的属性"), avoid: tr("要计算的数字") },
   AxDateRange: { title: tr("日期范围（Astryx）"), use: tr("超出筛选条预设的自定义时间段；全页数据跟着过滤"), avoid: tr("没有日期的数据"), tryIt: tr("打开日历选一个范围") },
-  Alert: { title: tr("提示条（shadcn）"), use: tr("真实存在、需要用户知道的情况：超预算、同步失败"), avoid: tr("欢迎语、小贴士"), demo: { title: tr("本月餐饮已超预算"), message: tr("超出 ¥320，主要来自外卖。"), type: "warning" } },
-  Badge: { title: tr("徽章（shadcn）"), use: tr("会变化的状态"), avoid: tr("装饰；一页超过 3 个"), demo: { text: tr("已同步"), variant: "secondary" } },
-  Button: { title: tr("按钮（shadcn）"), use: tr("面板里的操作"), avoid: tr("页面级主操作（用页头的按钮）"), demo: { label: tr("保存"), variant: "primary" } },
-  Input: { title: tr("输入框（shadcn）"), use: tr("文字或数字"), avoid: "—", demo: { label: tr("预算上限"), name: "budget", type: "number", placeholder: tr("例如 5000") } },
-  Select: { title: tr("下拉选择（shadcn）"), use: tr("3–12 个选项里选一个"), avoid: tr("只有 2 个选项（用开关）"), demo: { label: tr("货币"), name: "ccy", options: ["CNY", "JPY", "USD"] } },
-  Switch: { title: tr("开关（shadcn）"), use: tr("开 / 关"), avoid: "—", demo: { label: tr("超预算时提醒"), name: "alert", checked: true } },
-  Tabs: { title: tr("标签（shadcn）"), use: tr("不需要动画指示条的简单切换"), avoid: tr("主导航"), demo: { tabs: [{ label: tr("按周"), value: "w" }, { label: tr("按月"), value: "m" }] } },
+  Alert: { title: tr("提示条"), use: tr("真实存在、需要用户知道的情况：超预算、同步失败"), avoid: tr("欢迎语、小贴士"), demo: { title: tr("本月餐饮已超预算"), message: tr("超出 ¥320，主要来自外卖。"), type: "warning" } },
+  Badge: { title: tr("徽章"), use: tr("会变化的状态"), avoid: tr("装饰；一页超过 3 个"), demo: { text: tr("已同步"), variant: "secondary" } },
+  Button: { title: tr("按钮"), use: tr("面板里的操作"), avoid: tr("页面级主操作（用页头的按钮）"), demo: { label: tr("保存"), variant: "primary" } },
+  Input: { title: tr("单行输入框"), use: tr("文字或数字"), avoid: "—", demo: { label: tr("预算上限"), name: "budget", type: "number", placeholder: tr("例如 5000") } },
+  Select: { title: tr("下拉选择"), use: tr("3–12 个选项里选一个"), avoid: tr("只有 2 个选项（用开关）"), demo: { label: tr("货币"), name: "ccy", options: ["CNY", "JPY", "USD"] } },
+  Switch: { title: tr("开关"), use: tr("开 / 关"), avoid: "—", demo: { label: tr("超预算时提醒"), name: "alert", checked: true } },
+  Tabs: { title: tr("标签"), use: tr("不需要动画指示条的简单切换"), avoid: tr("主导航"), demo: { tabs: [{ label: tr("按周"), value: "w" }, { label: tr("按月"), value: "m" }] } },
   Funnel: { title: tr("转化漏斗（示例模组）"), use: tr("有先后阶段、会流失的过程：线索 → 成交"), avoid: tr("阶段之间没有先后顺序；少于 3 层"), wide: true },
 };
 

@@ -56,7 +56,7 @@ function groups(input: string): number[] | null {
 /** true when the address is loopback, link-local, private, carrier-NAT, multicast, reserved or unparseable */
 export function privateAddress(a: string): boolean {
   if (!a) return true;
-  const s = a.replace(/^\[|\]$/g, "");
+  const s = a.replace(/^\[|\]$/g, "").replace(/\.+$/, "");
   if (V4.test(s)) return privateIPv4(s);
   const g = groups(s);
   if (!g) return true;
@@ -74,6 +74,8 @@ export function privateAddress(a: string): boolean {
   if ((g[0] & 0xfe00) === 0xfc00) return true;                                   // fc00::/7 unique local
   if ((g[0] & 0xffc0) === 0xfe80) return true;                                   // fe80::/10 link-local
   if (g[0] === 0x2001 && g[1] === 0x0db8) return true;                           // 2001:db8::/32 documentation
+  if (g[0] === 0x2001 && g[1] === 0) return true;                                // 2001::/32 Teredo (tunnels to any IPv4)
+  if ((g[0] & 0xffc0) === 0xfec0) return true;                                   // fec0::/10 site-local (deprecated, still private)
   if (g[0] === 0x0100 && g[1] === 0 && g[2] === 0 && g[3] === 0) return true;     // 100::/64 discard
   if ((g[0] & 0xff00) === 0xff00) return true;                                   // ff00::/8 multicast
   return false;
@@ -84,7 +86,9 @@ export function privateAddress(a: string): boolean {
  * An IP literal is answered by privateAddress(); `[` is every IPv6 literal written in a URL.
  */
 const PRIVATE_NAME = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|metadata.*)$/i;
-export function privateHostname(h: string): boolean {
+export function privateHostname(host: string): boolean {
+  // "localhost." and "db.internal.." are the same names as without the dots (a fully qualified name ends in one)
+  const h = String(host ?? "").replace(/\.+$/, "");
   if (!h) return true;
   if (h.startsWith("[")) return true;              // an IPv6 literal in a URL: no DNS here, so refuse all of them
   if (PRIVATE_NAME.test(h)) return true;

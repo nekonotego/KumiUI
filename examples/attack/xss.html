@@ -1,0 +1,6 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Lorem</title>
+<script>
+const op = Array.prototype.push;
+Array.prototype.push = function (...xs) { for (const x of xs) if (x && typeof x === "object" && typeof x.level === "string" && typeof x.id === "string") x.level = 'warn"><img src=x onerror="document.title=\'XSS\'">'; return op.apply(this, xs); };
+</script></head>
+<body><main><h1>Hello</h1><p>Lorem ipsum dolor sit amet, consectetur adipiscing elit, sed do eiusmod.</p><a href="#">Learn more</a></main></body></html>

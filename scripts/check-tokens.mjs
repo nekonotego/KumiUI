@@ -9,10 +9,12 @@
  * tokens.css defines the values and is not checked; optional packs under packs/ are checked when present. Exit 1 on any violation.
  */
 import { existsSync, readFileSync, readdirSync } from "node:fs";
+import { appContrast } from "./test/tokens.contrast.mjs";
 
 // component styles + any optional component packs present in this checkout (packs/<name>/index.tsx)
 const packs = existsSync("packs") ? readdirSync("packs").map((d) => `packs/${d}/index.tsx`).filter((f) => existsSync(f)) : [];
-const FILES = ["src/components/kumi.css", ...packs, ...readdirSync("src/components").filter((f) => f.endsWith(".tsx")).map((f) => `src/components/${f}`)];
+// the app's own chrome (top bar, check page, home, pricing, editor, studio) is held to the same scale
+const FILES = ["src/components/kumi.css", "src/playground.css", ...packs, ...readdirSync("src/components").filter((f) => f.endsWith(".tsx")).map((f) => `src/components/${f}`)];
 const FS_OK = /^(var\(--fs-(xs|sm|md|lg|xl|2xl)\)|inherit)$/;
 const ROLE = "text-1|text-2|text-3|text-accent|on-sec-1|on-sec-2|inv-1|inv-2|c-acc-ink|pos|neg|warn|on-status";
 const COLOR_OK = /^(inherit|currentColor|transparent|var\(--nav-link, var\(--(on-sec-1|on-sec-2)\)\)|var\(--(text-1|text-2|text-3|text-accent|on-sec-1|on-sec-2|inv-1|inv-2|c-acc-ink|pos|neg|warn|on-status)\))$/;
@@ -53,8 +55,10 @@ for (const f of FILES) {
     if (/transition: "[^"]*\d(ms|s)\b/.test(line)) bad.push(`${f}:${i + 1} inline transition 用了写死的时长（用 var(--dur-*)）`);
   });
 }
+// the app's own screens use the :root tokens, not a palette: check their text roles and input borders too
+bad.push(...appContrast());
 if (bad.length) {
   console.log(`设计规范检查：${bad.length} 处不在阶梯上\n  ` + bad.slice(0, 60).join("\n  ") + (bad.length > 60 ? `\n  … 还有 ${bad.length - 60} 处` : ""));
   process.exit(1);
 }
-console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距、动效时长都在阶梯上。`);
+console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距、动效时长都在阶梯上；应用自己的界面对比度合格。`);

@@ -83,7 +83,8 @@
     "sinceH": "Od ostatniego sprawdzenia ({date}):",
     "sinceLine": "naprawione: {fixed}, nowe: {added}, nadal otwarte: {still}",
     "fixedH": "Naprawione od ostatniego sprawdzenia ({n})",
-    "newBadge": "Nowe"
+    "newBadge": "Nowe",
+    "pagesFailed": "Strony, których nie udało się sprawdzić ({n}): {l}"
   },
   "prompt": {
     "head": "Popraw na tej stronie problemy wymienione poniżej.",
@@ -136,7 +137,12 @@
     "failed": "Nie udało się sprawdzić",
     "note": "Automatyczne kontrole znajdują wiele typowych problemów, ale nie wszystkie; to nie jest certyfikat zgodności z prawem.",
     "fixedCol": "Naprawione",
-    "newCol": "Nowe"
+    "newCol": "Nowe",
+    "errTimeout": "Przekroczono czas: strona przestała odpowiadać, sprawdzanie przerwano",
+    "errHttp": "Strona zwróciła błąd (HTTP {code})",
+    "errPrivate": "Odrzucono: adres prywatny lub lokalny (dla własnego serwera dodaj --allow-local)",
+    "errNoBrowser": "Nie znaleziono działającego Chrome (zainstaluj Chrome lub uruchom npx playwright-core install chromium)",
+    "errInput": "Tego adresu nie można sprawdzić"
   },
   "words": {
     "scroll": "Przewijana treść",

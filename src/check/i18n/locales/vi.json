@@ -83,7 +83,8 @@
     "sinceH": "So với lần kiểm tra trước ({date}):",
     "sinceLine": "đã sửa {fixed}, mới {added}, còn lại {still}",
     "fixedH": "Đã sửa kể từ lần kiểm tra trước ({n})",
-    "newBadge": "Mới"
+    "newBadge": "Mới",
+    "pagesFailed": "Các trang không kiểm tra được ({n}): {l}"
   },
   "prompt": {
     "head": "Hãy sửa các vấn đề dưới đây trên trang này.",
@@ -136,7 +137,12 @@
     "failed": "Không kiểm tra được",
     "note": "Kiểm tra tự động tìm được nhiều lỗi thường gặp nhưng không phải tất cả; đây không phải chứng nhận tuân thủ pháp luật.",
     "fixedCol": "Đã sửa",
-    "newCol": "Mới"
+    "newCol": "Mới",
+    "errTimeout": "Hết thời gian: trang ngừng phản hồi nên đã dừng kiểm tra",
+    "errHttp": "Trang trả về lỗi (HTTP {code})",
+    "errPrivate": "Từ chối: địa chỉ nội bộ hoặc cục bộ (thêm --allow-local cho máy chủ của bạn)",
+    "errNoBrowser": "Không tìm thấy Chrome dùng được (cài Chrome hoặc chạy npx playwright-core install chromium)",
+    "errInput": "Không thể kiểm tra địa chỉ này"
   },
   "words": {
     "scroll": "Nội dung cuộn được",

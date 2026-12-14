@@ -83,7 +83,8 @@
     "sinceH": "Desde la última revisión ({date}):",
     "sinceLine": "{fixed} corregidos, {added} nuevos, {still} pendientes",
     "fixedH": "Corregidos desde la última revisión ({n})",
-    "newBadge": "Nuevo"
+    "newBadge": "Nuevo",
+    "pagesFailed": "Páginas que no se pudieron revisar ({n}): {l}"
   },
   "prompt": {
     "head": "Corrige los problemas de abajo en esta página.",
@@ -136,7 +137,12 @@
     "failed": "No se pudo revisar",
     "note": "Las revisiones automáticas encuentran muchos problemas comunes, pero no todos; esto no es un certificado de cumplimiento legal.",
     "fixedCol": "Corregidos",
-    "newCol": "Nuevos"
+    "newCol": "Nuevos",
+    "errTimeout": "Tiempo agotado: la página dejó de responder y se detuvo la revisión",
+    "errHttp": "La página respondió con un error (HTTP {code})",
+    "errPrivate": "Rechazado: dirección privada o local (añade --allow-local para tu propio servidor)",
+    "errNoBrowser": "No se encontró un Chrome utilizable (instala Chrome o ejecuta npx playwright-core install chromium)",
+    "errInput": "Esta dirección no se puede revisar"
   },
   "words": {
     "scroll": "Contenido desplazable",

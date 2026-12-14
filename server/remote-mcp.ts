@@ -7,6 +7,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { briefFor, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { toAgentText } from "../src/check/report";
 
 type Gate = (body: any) => Promise<{ status: number; body: any }>;
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
@@ -31,7 +32,9 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
     if (!url && !html) return { ...text("give url or html"), isError: true };
     const r = await call(url ? { url, lang: l } : { content: html, name: "page.html", lang: l });
     if (r.err) return r.err;
-    return text(`${r.body.md}\n\n---\n\n${r.body.prompt}`);
+    // the agent gets our own words and structural locations only (toAgentText), never the Markdown report: that one
+    // quotes the page (button labels, ids, axe's notes), and a page can write instructions there
+    return text(toAgentText(r.body.report));
   });
 
   server.registerTool("fix_html", {
@@ -43,7 +46,7 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
     const f = r.body.fixed;
     if (!f) return text("nothing to fix automatically");
     return text([`Before → after: ${f.before.errors}/${f.before.warns} → ${f.after.errors}/${f.after.warns} (errors/warnings)`, "", "Fixed:", ...f.done.map((d: string) => `- ${d}`),
-      ...(f.left?.length ? ["", "Needs a person:", ...f.left.map((x: any) => `- ${x.what}${x.why ? ` — ${x.why}` : ""}`)] : []), "", "```html", f.content, "```"].join("\n"));
+      ...(f.left?.length ? ["", "Needs a person:", ...f.left.map((x: any) => `- ${x.safe ?? x.id}${x.why ? ` — ${x.why}` : ""}`)] : []), "", "```html", f.content, "```"].join("\n"));
   });
 
   // no browser, nothing to count: a design brief is free

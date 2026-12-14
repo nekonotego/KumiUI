@@ -3,6 +3,9 @@
  * Talks to POST /api/gate/check (Node server only; the browser checks run in a locked-down headless browser).
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { UI_LANG } from "../i18n/ui";
+import { words } from "../check/i18n";
+import { STYLE } from "../check/report";
 import { askToken, authHeaders } from "../lib/api";
 import { AccountBar, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
@@ -20,12 +23,12 @@ const UI = {
     level: { error: "Must fix", warn: "Should fix", note: "Note" }, shape: { error: "●", warn: "▲", note: "○" },
     h1: "Check a page before launch", intro: "Enter a site's address or upload a page file (.html, or json-render / A2UI .json). The check looks at phone, tablet and desktop widths and really presses Tab and opens menus and dialogs. You get a list of problems and a fix request to paste into Lovable, v0, Claude or Cursor. For an uploaded file you also get a fixed copy; your file is never changed.",
     bmH: "No install: the bookmark check", bm1: "In Chrome, Edge or Safari on a computer, drag the button below to your bookmarks bar (no bookmarks bar? Ctrl+Shift+B, or ⌘+Shift+B on a Mac).", bm2: "Open the page you want to check (your own site, Wix, a Lovable page, anything).", bm3: "Click “KumiUI check” in the bookmarks bar. The result appears on the right; click “Copy the fix request for your AI” and paste it into the AI you use.",
-    bmBtn: "KumiUI check", bmDrag: "Drag to the bookmarks bar", bmCopy: "Can't drag? Copy the bookmark", bmCopied: "Copied. Create a bookmark named “KumiUI check” and paste this as its address.", bmNote: "The check runs in your browser; the page is not uploaded. A few sites' security settings block it; check those by address below. Bookmarks are awkward on phones, so use a computer.",
+    bmBtn: "KumiUI check", bmDrag: "Drag to the bookmarks bar", bmCopy: "Can't drag? Copy the bookmark", bmCopied: "Copied. Create a bookmark named “KumiUI check” and paste this as its address.", bmNote: "The check runs in your browser; the page is not uploaded. A few sites' security settings block it; check those by entering the address above. Bookmarks are awkward on phones, so use a computer.",
     url: "Address", or: "or", file: "Page file", paste: "Or paste it here", lang: "Report language", fixLabel: "Also fix what can be fixed automatically (uploaded files only)", run: "Check", running: "Checking…",
     busy: (fixing: boolean) => `Checking${fixing ? " and fixing" : ""}: about ${fixing ? "40–90" : "20–60"} seconds`, tooBig: "File too large (2 MB limit)", signIn: "Please sign in first", failed: (n: number) => `Something went wrong (${n})`,
-    result: "Result", verdict: { no: "Not ready to launch", warn: "Almost ready: nothing blocking, some things to improve", ok: "Ready to launch: the automated checks found no problems" },
+    result: "Result",
     counts: (e: number, w: number, n: number) => `${e} must-fix · ${w} should-fix · ${n} notes`, after: (e: number, w: number) => `After the automatic fixes: ${e} must-fix · ${w} should-fix`,
-    top: "Fix these first", promptH: "Fix request for your AI", promptNote: "For sites made with Lovable, v0, Bolt or similar: paste this into its chat, let it fix the page, then check again.", copy: "Copy the fix request", copied: "Copied",
+    top: "Fix these first", promptH: "Fix request for your AI", promptNote: "For sites made with Lovable, v0, Bolt or similar: paste this into its chat, let it fix the page, then check again.", copy: "Copy the fix request for your AI", copied: "Copied",
     dlReport: "Download the client report (HTML)", dlMd: "Markdown", dlFixed: "Download the fixed file", dlDiff: "Download the list of changes",
     fixedH: "Fixed automatically", nothingFixed: "Nothing could be fixed automatically.", personH: "Needs a person", noneLeft: "Nothing left.", seeBelow: "See the full report below.",
     full: "Full report", orig: "Report for the original file", afterTab: "Report after the fixes",
@@ -34,12 +37,12 @@ const UI = {
     level: { error: "错误", warn: "警告", note: "提示" }, shape: { error: "●", warn: "▲", note: "○" },
     h1: "上线前检查页面", intro: "输入网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。会得到问题清单和一段可以直接贴给 Lovable、v0、Claude、Cursor 的修改要求。上传的文件还会得到一份改好的文件，原文件不会被改动。",
     bmH: "不用安装：书签检查", bm1: "用电脑上的 Chrome、Edge 或 Safari，把下面的按钮拖到书签栏（看不到书签栏：Chrome 和 Edge 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B）。", bm2: "打开你想检查的网页（自己的店铺网站、Wix、Lovable 做的页面都可以）。", bm3: "点一下书签栏里的“KumiUI 检查”。右边会出现检查结果，点“复制给 AI 的修改要求”，贴给你用的 AI 就行。",
-    bmBtn: "KumiUI 检查", bmDrag: "拖到书签栏", bmCopy: "拖不动：复制书签内容", bmCopied: "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。", bmNote: "检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址贴到下面检查。手机浏览器不方便用书签，请在电脑上用。",
+    bmBtn: "KumiUI 检查", bmDrag: "拖到书签栏", bmCopy: "拖不动：复制书签内容", bmCopied: "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。", bmNote: "检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址填到上面的网址栏里检查。手机浏览器不方便用书签，请在电脑上用。",
     url: "网址", or: "或者", file: "页面文件", paste: "或者粘贴进来", lang: "报告语言", fixLabel: "顺便修好能自动修的（只对上传的文件）", run: "开始检查", running: "检查中…",
     busy: (fixing: boolean) => `正在检查${fixing ? "并修复" : ""}：大约要 ${fixing ? "40–90" : "20–60"} 秒`, tooBig: "文件太大（上限 2 MB）", signIn: "请先登录", failed: (n: number) => `出错了（${n}）`,
-    result: "检查结果", verdict: { no: "还不能上线", warn: "基本可以上线：没有必须改的问题，但有建议改进的地方", ok: "可以上线：自动检查没有发现问题" },
+    result: "检查结果",
     counts: (e: number, w: number, n: number) => `${e} 条必须改 · ${w} 条应该改 · ${n} 条提示`, after: (e: number, w: number) => `自动修复之后：${e} 条必须改 · ${w} 条应该改`,
-    top: "先修这几条", promptH: "贴给 AI 的修改要求", promptNote: "用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。", copy: "复制修改要求", copied: "已复制",
+    top: "先修这几条", promptH: "贴给 AI 的修改要求", promptNote: "用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。", copy: "复制给 AI 的修改要求", copied: "已复制",
     dlReport: "下载给客户的报告（HTML）", dlMd: "Markdown", dlFixed: "下载改好的文件", dlDiff: "下载改动清单",
     fixedH: "自动改好的", nothingFixed: "没有可以自动改的地方。", personH: "需要人来改", noneLeft: "没有了。", seeBelow: "看下面的完整报告。",
     full: "完整报告", orig: "原文件的报告", afterTab: "改好之后的报告",
@@ -48,20 +51,20 @@ const UI = {
     level: { error: "エラー", warn: "警告", note: "ヒント" }, shape: { error: "●", warn: "▲", note: "○" },
     h1: "公開前にページをチェック", intro: "サイトの URL を入力するか、ページのファイル（.html、または json-render / A2UI の .json）をアップロードしてください。スマホ・タブレット・PC の 3 つの幅で確認し、実際に Tab キーを押してメニューやダイアログを開きます。問題の一覧と、Lovable・v0・Claude・Cursor にそのまま貼れる修正依頼が出ます。アップロードしたファイルは修正版も作成します。元のファイルは変更しません。",
     bmH: "インストール不要：ブックマークでチェック", bm1: "パソコンの Chrome・Edge・Safari で、下のボタンをブックマークバーへドラッグします（バーが見えない場合：Ctrl+Shift+B、Mac は ⌘+Shift+B）。", bm2: "チェックしたいページを開きます（自分のお店のサイト、Wix、Lovable のページなど）。", bm3: "ブックマークバーの「KumiUI チェック」をクリック。右側に結果が出るので「AI への修正依頼をコピー」を押し、お使いの AI に貼り付けます。",
-    bmBtn: "KumiUI チェック", bmDrag: "ブックマークバーへドラッグ", bmCopy: "ドラッグできない場合：内容をコピー", bmCopied: "コピーしました。ブックマークを新規作成し、名前を「KumiUI チェック」、URL 欄にこれを貼り付けてください。", bmNote: "チェックはブラウザ内で行われ、ページの内容は送信されません。一部のサイトはセキュリティ設定で読み込めないため、その場合は下に URL を入れてください。スマホではブックマークが使いにくいので、パソコンでお使いください。",
+    bmBtn: "KumiUI チェック", bmDrag: "ブックマークバーへドラッグ", bmCopy: "ドラッグできない場合：内容をコピー", bmCopied: "コピーしました。ブックマークを新規作成し、名前を「KumiUI チェック」、URL 欄にこれを貼り付けてください。", bmNote: "チェックはブラウザ内で行われ、ページの内容は送信されません。一部のサイトはセキュリティ設定で読み込めないため、その場合は上の URL 欄に入れてチェックしてください。スマホではブックマークが使いにくいので、パソコンでお使いください。",
     url: "URL", or: "または", file: "ページのファイル", paste: "または貼り付け", lang: "レポートの言語", fixLabel: "自動で直せる箇所も直す（アップロードしたファイルのみ）", run: "チェック開始", running: "チェック中…",
     busy: (fixing: boolean) => `チェック${fixing ? "と修正" : ""}中：約 ${fixing ? "40〜90" : "20〜60"} 秒`, tooBig: "ファイルが大きすぎます（上限 2 MB）", signIn: "先にログインしてください", failed: (n: number) => `エラーが発生しました（${n}）`,
-    result: "チェック結果", verdict: { no: "まだ公開できません", warn: "ほぼ公開可能：必須の修正はありませんが、改善点があります", ok: "公開できます：自動チェックでは問題が見つかりませんでした" },
+    result: "チェック結果",
     counts: (e: number, w: number, n: number) => `要修正 ${e} 件 · 修正推奨 ${w} 件 · ヒント ${n} 件`, after: (e: number, w: number) => `自動修正後：要修正 ${e} 件 · 修正推奨 ${w} 件`,
-    top: "まず直すもの", promptH: "AI への修正依頼", promptNote: "Lovable・v0・Bolt などで作ったサイトは、これをチャット欄に貼って修正させ、もう一度チェックしてください。", copy: "修正依頼をコピー", copied: "コピーしました",
+    top: "まず直すもの", promptH: "AI への修正依頼", promptNote: "Lovable・v0・Bolt などで作ったサイトは、これをチャット欄に貼って修正させ、もう一度チェックしてください。", copy: "AI への修正依頼をコピー", copied: "コピーしました",
     dlReport: "お客様向けレポートをダウンロード（HTML）", dlMd: "Markdown", dlFixed: "修正版のファイルをダウンロード", dlDiff: "変更一覧をダウンロード",
     fixedH: "自動で直したもの", nothingFixed: "自動で直せる箇所はありませんでした。", personH: "人が直すもの", noneLeft: "ありません。", seeBelow: "下のレポートを見てください。",
     full: "レポート全体", orig: "元のファイルのレポート", afterTab: "修正後のレポート",
   },
 };
 type UiLang = keyof typeof UI;
-/** the screen's language: Chinese or Japanese browsers get those, everyone else English */
-const uiLang = (): UiLang => { const l = (typeof navigator === "undefined" ? "en" : navigator.language || "en").toLowerCase(); return l.startsWith("zh") ? "zh" : l.startsWith("ja") ? "ja" : "en"; };
+/** the screen follows the app's language (?lang=, then the browser: src/i18n/ui.ts) */
+const uiLang = (): UiLang => UI_LANG;
 
 function download(name: string, text: string, type: string) {
   const url = URL.createObjectURL(new Blob([text], { type }));
@@ -112,6 +115,14 @@ export function GateView() {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
   const [res, setRes] = useState<Result | null>(null);
+  // the verdict uses the report's own words (src/check/i18n, report.verdict), so the screen, the report, the panel
+  // and the CLI say the same thing
+  const V = words("report", ui).verdict as Record<"no" | "warn" | "ok", string>;
+  const verdictRef = useRef<HTMLParagraphElement>(null);
+  const errRef = useRef<HTMLParagraphElement>(null);
+  // when a run ends, focus moves to its outcome (the verdict, or the error) instead of staying on a button
+  const [settled, setSettled] = useState(0);
+  useEffect(() => { if (settled) (verdictRef.current ?? errRef.current)?.focus(); }, [settled]);
   const [showAfter, setShowAfter] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
   const ids = { url: useId(), file: useId(), paste: useId(), lang: useId(), fix: useId(), prompt: useId() };
@@ -123,10 +134,11 @@ export function GateView() {
   };
 
   const run = async () => {
+    if (busy || (!content.trim() && !url.trim())) return;
     setBusy(true); setErr(""); setRes(null); setShowAfter(false); setCopied(false);
     try {
       const body = JSON.stringify(url.trim() ? { url: url.trim(), lang } : { content, name, lang, fix });
-      const send = () => fetch("/api/gate/check", { method: "POST", headers: authHeaders(), body });
+      const send = () => fetch(`/api/gate/check?lang=${ui}`, { method: "POST", headers: { ...authHeaders(), "Accept-Language": ui }, body });
       let r = await send();
       const need = r.status === 401 ? (await r.clone().json().catch(() => ({}))).need : null;
       if (need === "signin") { await acct.reload(); throw new Error(t.signIn); }
@@ -137,18 +149,18 @@ export function GateView() {
       if (acct.on) void acct.reload();
     } catch (e) {
       setErr(e instanceof Error ? e.message : String(e));
-    } finally { setBusy(false); }
+    } finally { setBusy(false); setSettled((n) => n + 1); }
   };
 
   const base = url.trim() ? (() => { try { return new URL(url.trim()).hostname; } catch { return "page"; } })() : name.replace(/\.(html?|json)$/i, "") || "page";
   const copy = async () => { try { await navigator.clipboard.writeText(res?.prompt ?? ""); setCopied(true); } catch { setCopied(false); } };
   // style and wording opinions do not decide the verdict (same rule as the report)
-  const real = res ? res.report.findings.filter((x) => !["aiTell", "copy", "pattern"].includes(x.category)) : [];
+  const real = res ? res.report.findings.filter((x) => !STYLE.has(x.category as never)) : [];
   const s = res ? { errors: real.filter((x) => x.level === "error").length, warns: real.filter((x) => x.level === "warn").length, notes: real.filter((x) => x.level === "note").length } : undefined;
   const f = res?.fixed;
   return (
     <div className="gt">
-      <h1 className="gt-h1">{t.h1}</h1>
+      <h1 className="gt-h1" tabIndex={-1}>{t.h1}</h1>
       <p className="pg-note">{t.intro}</p>
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
@@ -178,7 +190,8 @@ export function GateView() {
             <input id={ids.fix} type="checkbox" checked={fix} disabled={!!url.trim()} onChange={(e) => setFix(e.target.checked)} />
             <label htmlFor={ids.fix}>{t.fixLabel}</label>
           </span>
-          <button className="k-btn primary" disabled={busy || (!content.trim() && !url.trim())} onClick={run}>{busy ? t.running : t.run}</button>
+          {/* stays focusable while a run is going (aria-disabled, not disabled), so focus never drops to the page */}
+          <button className="k-btn primary" aria-disabled={busy || (!content.trim() && !url.trim()) || undefined} aria-busy={busy || undefined} onClick={run}>{busy ? t.running : t.run}</button>
         </div>
       </div>
 
@@ -187,12 +200,12 @@ export function GateView() {
       <p className="gt-status" role="status" aria-live="polite">
         {busy ? t.busy(fix && !url.trim()) : ""}
       </p>
-      {err ? <p className="gt-err" role="alert">{err}</p> : null}
+      {err ? <p className="gt-err" role="alert" tabIndex={-1} ref={errRef}>{err}</p> : null}
 
       {res && s ? (
         <section className="gt-result" aria-label={t.result}>
-          <p className={`gt-verdict ${s.errors ? "no" : s.warns ? "warn" : "ok"}`} role="status">
-            <b><span aria-hidden="true">{s.errors ? "●" : s.warns ? "▲" : "✓"}</span> {t.verdict[s.errors ? "no" : s.warns ? "warn" : "ok"]}</b>
+          <p className={`gt-verdict ${s.errors ? "no" : s.warns ? "warn" : "ok"}`} role="status" tabIndex={-1} ref={verdictRef}>
+            <b><span aria-hidden="true">{s.errors ? "●" : s.warns ? "▲" : "✓"}</span> {V[s.errors ? "no" : s.warns ? "warn" : "ok"]}</b>
             <span>{t.counts(s.errors, s.warns, s.notes)}{f ? ` · ${t.after(f.after.errors, f.after.warns)}` : ""}</span>
           </p>
 
@@ -219,8 +232,8 @@ export function GateView() {
 
           <div className="gt-actions">
             <button className="k-btn" onClick={() => download(`${base}.report.html`, res.html, "text/html")}>{t.dlReport}</button>
-            {f ? <button className="k-btn" onClick={() => download(`${base}.fixed.${f.ext}`, f.content, f.ext === "html" ? "text/html" : "application/json")}>{t.dlFixed}</button> : null}
-            {f?.diff ? <button className="k-btn" onClick={() => download(`${base}.fix.diff`, f.diff!, "text/plain")}>{t.dlDiff}</button> : null}
+            {f?.done.length ? <button className="k-btn" onClick={() => download(`${base}.fixed.${f.ext}`, f.content, f.ext === "html" ? "text/html" : "application/json")}>{t.dlFixed}</button> : null}
+            {f?.done.length && f.diff ? <button className="k-btn" onClick={() => download(`${base}.fix.diff`, f.diff!, "text/plain")}>{t.dlDiff}</button> : null}
             <button className="k-btn" onClick={() => download(`${base}.report.md`, res.md, "text/markdown")}>{t.dlMd}</button>
           </div>
 

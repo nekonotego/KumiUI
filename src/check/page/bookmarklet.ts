@@ -25,6 +25,17 @@ async function ensureLang(l: Lang) {
   if (g.__kumiLocales?.[l]) { register(l, g.__kumiLocales[l]); T = words("panel", l); }
 }
 const COLON = /^(zh|ja)/.test(L) ? "：" : ": ";
+/** test hooks (__kumiShow, __kumiLastReport, __kumiPanel) exist only when the page asked for them before loading */
+const TEST = (globalThis as any).__kumiTest === true;
+/** after this long the wait text says the check is slow and offers Cancel */
+const SLOW_MS = 45_000;
+// panel words not yet in src/check/i18n (PANEL): used when the locale has none. TODO move to base.ts PANEL.
+const SLOW: Record<string, { slow: string; cancel: string }> = {
+  zh: { slow: "这个页面检查得比平时慢（可能很大，或者一直在加载）。可以继续等，也可以取消。", cancel: "取消检查" },
+  ja: { slow: "このページのチェックはいつもより時間がかかっています（大きいページか、読み込みが続いている可能性があります）。このまま待つか、キャンセルできます。", cancel: "チェックをキャンセル" },
+  en: { slow: "This page is taking longer than usual (it may be large, or still loading). You can keep waiting or cancel.", cancel: "Cancel the check" },
+};
+const slowWords = () => ({ ...(SLOW[L.split("-")[0]] ?? SLOW.en), ...(T.slow ? { slow: T.slow } : {}), ...(T.cancel ? { cancel: T.cancel } : {}) });
 
 /** find a finding's element: axe gives CSS selectors; our own checks give "tag.class \"text\"" */
 function locate(f: { where?: string; places?: string[] } | undefined, host: Element): Element | null {
@@ -54,19 +65,21 @@ const CSS = `
 .p { position: fixed; top: 12px; inset-inline-end: 12px; bottom: 12px; width: min(400px, calc(100vw - 24px)); z-index: 2147483647; display: flex; flex-direction: column;
   background: var(--k-card); color: var(--k-t1); border: 1px solid var(--k-line); border-radius: 12px; box-shadow: 0 8px 32px rgba(0,0,0,.18);
   font: 14px/1.6 var(--k-font); }
-header { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--k-line); }
+.hd { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 12px 16px; border-bottom: 1px solid var(--k-line); }
 h2 { margin: 0; font-size: 16px; font-weight: 700; }
 .body { flex: 1; overflow: auto; padding: 12px 16px; background: var(--k-page); }
-.body:focus { outline: none; } .k-verdict:focus { outline: none; }
+.body:focus-visible { outline: 2px solid var(--k-brand); outline-offset: -2px; }
+.k-verdict:focus { outline: 2px solid var(--k-brand); outline-offset: 2px; }
 button:focus-visible, summary:focus-visible { outline: 2px solid var(--k-brand); outline-offset: 2px; border-radius: 4px; }
 h3 { font-size: 12px; color: var(--k-t2); margin: 16px 0 8px; font-weight: 600; text-transform: none; }
 .k-f { padding: 8px 12px; } .k-f h3 { font-size: 14px; margin: 4px 0; } .k-f p { font-size: 12px; }
 .small { font-size: 12px; color: var(--k-t2); }
-footer { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--k-line); }
-footer[hidden] { display: none; }
+.ft { display: flex; flex-wrap: wrap; gap: 8px; padding: 12px 16px; border-top: 1px solid var(--k-line); }
+.ft[hidden] { display: none; }
 button { font: inherit; cursor: pointer; border-radius: 8px; padding: 8px 12px; border: 1px solid var(--k-line); background: var(--k-card); color: var(--k-t1); }
 button:hover { background: var(--k-head); }
-button.primary { flex: 1 1 100%; background: var(--k-brand); border-color: var(--k-brand); color: #fff; font-weight: 600; } button.primary:hover { background: var(--k-brand-hover); }
+button.primary { flex: 1 1 100%; background: var(--k-brand); border-color: var(--k-brand); color: var(--k-on-brand); font-weight: 600; } button.primary:hover { background: var(--k-brand-hover); }
+.slow { margin: 12px 0 8px; }
 .x { padding: 4px 8px; }
 details { margin-top: 12px; } summary { cursor: pointer; }
 .status { flex: 1 1 100%; margin: 0; min-height: 1.6em; }
@@ -75,16 +88,28 @@ details { margin-top: 12px; } summary { cursor: pointer; }
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 
+// where focus was before the panel opened; it goes back there when the panel closes
+let returnTo: HTMLElement | null = null;
 function mount() {
   document.querySelector("kumi-check-ui")?.remove();
+  const before = document.activeElement as HTMLElement | null;
+  if (before && before !== document.body && before.tagName !== "KUMI-CHECK-UI") returnTo = before;
   const host = document.createElement("kumi-check-ui");
   const root = host.attachShadow({ mode: "closed" });
-  root.innerHTML = `<style>${THEME_CSS}${CSS}</style><section class="p" dir="${RTL.has(L.split("-")[0]) ? "rtl" : "ltr"}" lang="${L}" role="dialog" aria-label="${esc(T.title)}"><header><h2>${esc(T.title)}</h2><button class="x" data-a="close">${esc(T.close)}</button></header><div class="body" tabindex="0" role="region" aria-live="polite" aria-label="${esc(T.title)}"></div><footer hidden></footer></section>`;
+  // plain divs for the panel's top and bottom: <header>/<footer> would add banner/contentinfo landmarks to the client's page
+  root.innerHTML = `<style>${THEME_CSS}${CSS}</style><section class="p" dir="${RTL.has(L.split("-")[0]) ? "rtl" : "ltr"}" lang="${L}" role="dialog" aria-label="${esc(T.title)}"><div class="hd"><h2>${esc(T.title)}</h2><button class="x" data-a="close">${esc(T.close)}</button></div><div class="body" tabindex="0" role="region" aria-live="polite" aria-label="${esc(T.title)}"></div><div class="ft" hidden></div></section>`;
   document.documentElement.appendChild(host);
   const $ = (s: string) => root.querySelector(s) as HTMLElement;
-  $("[data-a=close]").addEventListener("click", () => host.remove());
-  root.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") host.remove(); });
-  return { host, root, $ };
+  const close = () => {
+    host.remove();
+    const to = returnTo;
+    returnTo = null;
+    if (to && to.isConnected) to.focus({ preventScroll: true });
+  };
+  $("[data-a=close]").addEventListener("click", close);
+  root.addEventListener("keydown", (e) => { if ((e as KeyboardEvent).key === "Escape") close(); });
+  if (TEST) (window as any).__kumiPanel = root;
+  return { host, root, $, close };
 }
 
 function render(ui: ReturnType<typeof mount>, r: Report) {
@@ -94,7 +119,7 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
   const c = (n: number, w: string) => fill(R.count ?? "{n} {w}", { n, w });
   const shown: Report["findings"] = [];
   const card = (f: Report["findings"][number]) => { const i = shown.push(f) - 1; const at = f.where && f.where !== R.page && f.where !== "page" && f.where !== "html";
-    return `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${esc(R.level[f.level])}</span>${at ? `<code class="k-where">${esc(f.where.slice(0, 60))}</code>` : ""}</div><h3>${esc(f.what)}</h3>${f.fix ? `<p>${esc(f.fix)}</p>` : ""}${at ? `<button class="small show" data-show="${i}">${esc(T.show ?? "Show on page")}</button>` : ""}</article>`; };
+    return `<article class="k-f ${esc(f.level)}"><div class="k-meta"><span class="k-lv ${esc(f.level)}"><i aria-hidden="true">${SHAPE[f.level]}</i>${esc(R.level[f.level])}</span>${at ? `<code class="k-where">${esc(f.where.slice(0, 60))}</code>` : ""}</div><h3>${esc(f.what)}</h3>${f.fix ? `<p>${esc(f.fix)}</p>` : ""}${at ? `<button class="small show" data-show="${i}">${esc(T.show ?? "Show on page")}</button>` : ""}</article>`; };
   const top = new Set(r.top), isStyle = (f: Report["findings"][number]) => STYLE.has(f.category);
   const rest = r.findings.filter((f) => !top.has(f) && !isStyle(f)), style = r.findings.filter((f) => !top.has(f) && isStyle(f));
   const prompt = toFixPrompt(r);
@@ -107,16 +132,16 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
     <p class="small">${esc(T.privacy)}</p>`;
   // "Show on page": scroll to the element and draw a box around it for a few seconds, without touching the page's own styles
   // the panel is in a closed shadow root; tests reach "Show on page" through this hook
-  (window as any).__kumiShow = (i = 0) => { const b = ui.$(".body").querySelectorAll("[data-show]")[i] as HTMLElement | undefined; b?.click(); return ui.$(".body").querySelectorAll("[data-show]").length; };
+  if (TEST) (window as any).__kumiShow = (i = 0) => { const b = ui.$(".body").querySelectorAll("[data-show]")[i] as HTMLElement | undefined; b?.click(); return ui.$(".body").querySelectorAll("[data-show]").length; };
   ui.$(".body").addEventListener("click", (ev: Event) => {
     const b = (ev.target as HTMLElement).closest?.("[data-show]") as HTMLElement | null; if (!b) return;
     const el = locate(shown[Number(b.dataset.show)], document.querySelector("kumi-check-ui") ?? document.body);
-    const status = ui.$("footer .status") as HTMLElement | null;
+    const status = ui.$(".ft .status") as HTMLElement | null;
     if (!el) { if (status) status.textContent = T.notFound ?? ""; return; }
     el.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" });
     setTimeout(() => outline(el), 350);
   });
-  const foot = ui.$("footer");
+  const foot = ui.$(".ft");
   foot.hidden = false;
   foot.innerHTML = `${!prompt ? "" : `<button class="primary" data-a="copy">${esc(T.copy)}</button>`}<button data-a="html">${esc(T.md)}</button><button data-a="again">${esc(T.again)}</button><p class="small status" role="status"></p>`;
   foot.querySelector("[data-a=copy]")?.addEventListener("click", async () => {
@@ -141,13 +166,25 @@ async function run() {
   await ensureLang(L);
   const ui = mount();
   ui.$(".body").innerHTML = `<p><span class="spin" aria-hidden="true">◌</span> ${esc(T.running)}</p><p class="small">${esc(T.privacy)}</p>`;
+  // a check that runs long says so and can be cancelled (the panel closes; a late result is dropped)
+  let cancelled = false;
+  const slow = setTimeout(() => {
+    if (!ui.host.isConnected) return;
+    const w = slowWords();
+    const p = document.createElement("div");
+    p.innerHTML = `<p class="slow">${esc(w.slow)}</p><button data-a="cancel">${esc(w.cancel)}</button>`;
+    ui.$(".body").appendChild(p);
+    p.querySelector("[data-a=cancel]")!.addEventListener("click", () => { cancelled = true; ui.close(); });
+  }, (TEST && (globalThis as any).__kumiSlowMs) || SLOW_MS);
   try {
     const r = await checkHere(L);
-    (window as any).__kumiLastReport = { lang: r.lang, summary: r.summary, ids: r.findings.map((f) => f.id), skipped: r.skipped, first: r.findings[0]?.what ?? "", title: T.title };
+    if (TEST) (window as any).__kumiLastReport = { lang: r.lang, summary: r.summary, ids: r.findings.map((f) => f.id), skipped: r.skipped, first: r.findings[0]?.what ?? "", title: T.title };
+    if (cancelled || !ui.host.isConnected) return;
     render(ui, r);
   } catch (e) {
+    if (cancelled || !ui.host.isConnected) return;
     ui.$(".body").innerHTML = `<p>${esc(T.failed)} ${esc((e as Error)?.message ?? e)}</p>`;
-  }
+  } finally { clearTimeout(slow); }
 }
 
 (window as any).__kumiCheck = run;

@@ -83,7 +83,8 @@
     "sinceH": "Son kontrolden ({date}) bu yana:",
     "sinceLine": "Düzeltilen: {fixed}, yeni: {added}, hâlâ açık: {still}",
     "fixedH": "Son kontrolden bu yana düzeltilenler ({n})",
-    "newBadge": "Yeni"
+    "newBadge": "Yeni",
+    "pagesFailed": "Kontrol edilemeyen sayfalar ({n}): {l}"
   },
   "prompt": {
     "head": "Bu sayfadaki aşağıdaki sorunları düzelt.",
@@ -136,7 +137,12 @@
     "failed": "Denetlenemedi",
     "note": "Otomatik denetimler sık görülen birçok sorunu bulur ama hepsini bulmaz; bu bir yasal uygunluk belgesi değildir.",
     "fixedCol": "Düzeltilen",
-    "newCol": "Yeni"
+    "newCol": "Yeni",
+    "errTimeout": "Zaman aşımı: sayfa yanıt vermeyi bıraktı, kontrol durduruldu",
+    "errHttp": "Sayfa bir hata döndürdü (HTTP {code})",
+    "errPrivate": "Reddedildi: özel veya yerel adres (kendi sunucunuz için --allow-local ekleyin)",
+    "errNoBrowser": "Kullanılabilir Chrome bulunamadı (Chrome’u kurun veya npx playwright-core install chromium çalıştırın)",
+    "errInput": "Bu adres kontrol edilemez"
   },
   "words": {
     "scroll": "Kaydırılabilir içerik",

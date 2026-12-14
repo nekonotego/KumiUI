@@ -46,6 +46,20 @@ const dataArg = z.record(z.string(), z.array(z.record(z.string(), z.unknown())))
 
 const server = new McpServer({ name: "kumiui", version: "0.4.0" });
 
+/**
+ * A URL is somebody else's page, as in the CLI: the browser goes through the outbound gate and private addresses
+ * are refused. KUMI_ALLOW_LOCAL=1 in the MCP server's environment (set by the person, not the agent) lifts that for
+ * a dev server on this machine. Local HTML files are checked as files.
+ */
+async function checkRendered(url: string, lang: "zh" | "en" | "ja") {
+  const { checkPage, launch } = await import("../src/check/page/node");
+  const target = url.replace(/^file:\/\//i, "");
+  const isUrl = /^https?:\/\//i.test(target), guard = isUrl && process.env.KUMI_ALLOW_LOCAL !== "1";
+  const browser = await launch({ egress: guard });
+  try { return await checkPage(target, { browser, lang, publicOnly: guard }); }
+  finally { await browser.close().catch(() => {}); }
+}
+
 server.registerTool(
   "list_components",
   { description: "List KumiUI components with what each is for, what to avoid, and minimum width on the 12-column grid. Showcase components (decorative motion that rarely carries information) are left out unless include_showcase is true.", inputSchema: { group: z.string().optional(), include_showcase: z.boolean().optional() } },
@@ -108,13 +122,13 @@ server.registerTool(
     inputSchema: { spec: z.any().optional(), a2ui: z.array(z.any()).optional(), url: z.string().optional(), intent: z.string().optional(), lang: z.enum(["zh", "en", "ja"]).optional() },
   },
   async ({ spec, a2ui, url, intent, lang = "zh" }) => {
-    const { checkSpec, checkA2UI, fromRendered, toMarkdown } = await import("../src/check/report");
+    const { checkSpec, checkA2UI, fromRendered, toMarkdown, toAgentText } = await import("../src/check/report");
     if (spec) return text(toMarkdown(checkSpec(spec, { intent, name: "spec", lang })));
     if (a2ui) return text(toMarkdown(checkA2UI(a2ui as any, { intent, name: "a2ui", lang })));
     if (url) {
       if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" }); // i18n-skip: read by the calling model
-      const { checkPage } = await import("../src/check/page/node");
-      return text(toMarkdown(fromRendered(await checkPage(url.replace(/^file:\/\//i, ""), { lang }), url)));
+      // a rendered page answers in our own words only: its text, ids and attribute values could carry instructions
+      return text(toAgentText(fromRendered(await checkRendered(url, lang), url)));
     }
     return text({ error: "给 spec、a2ui 或 url 其中一个" }); // i18n-skip: read by the calling model
   },
@@ -122,11 +136,11 @@ server.registerTool(
 
 server.registerTool(
   "check_url",
-  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`).", inputSchema: { url: z.string() } },
-  async ({ url }) => {
+  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`). Private and local addresses are refused unless the server runs with KUMI_ALLOW_LOCAL=1.", inputSchema: { url: z.string(), lang: z.enum(["zh", "en", "ja"]).optional() } },
+  async ({ url, lang = "en" }) => {
     if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" }); // i18n-skip: read by the calling model
-    const { checkPage } = await import("../src/check/page/node");
-    return text(await checkPage(url.replace(/^file:\/\//i, "")));
+    const { fromRendered, toAgentText } = await import("../src/check/report");
+    return text(toAgentText(fromRendered(await checkRendered(url, lang), url)));
   },
 );
 

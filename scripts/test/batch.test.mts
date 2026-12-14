@@ -32,7 +32,7 @@ try {
   const csv = readFileSync(join(dir, "a", "summary.csv"), "utf8").trim().split("\n");
   ok(csv.length === 4 && /real_problems_confirmed,false_alarms,missed_problems,minutes_to_fix,would_send_to_client/.test(csv[0]), "summary.csv: 3 sites + review columns");
   ok(/cafe-bad\.html,ok,[1-9]/.test(csv[1]) && /cafe-good\.html,ok,0,0,/.test(csv[2]), "bad page has errors, good page has none");
-  ok(/missing\.html,failed: HTTP 404/.test(csv[3]), "a 404 is reported as failed, not checked");
+  ok(/missing\.html,"?failed: [^,]*HTTP 404/.test(csv[3]), "a 404 is reported as failed, not checked (in the report language)");
   const rep = readFileSync(join(dir, "a", "01-localhost.html"), "utf8");
   ok(/by Acme Web Studio/.test(rep) && /<h1>Site check: localhost<\/h1>/.test(rep) && !/<h1>KumiUI/.test(rep) && !/Style notes/.test(rep), "client report: studio name, neutral heading");
   ok(/not a WCAG or ADA compliance certificate/.test(rep), "client report states its limits");

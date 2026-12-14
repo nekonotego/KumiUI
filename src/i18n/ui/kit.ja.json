@@ -265,5 +265,5 @@
   "你的组件": "自社コンポーネント",
   "{name}（服务器端没有加载组件代码）": "{name}（サーバー側ではコンポーネントのコードを読み込んでいません）",
   "客户自有": "お客様所有",
-  "通过 npm run index-components 接入的自有组件。组UI 不修改它们的代码。": "npm run index-components で取り込んだ自社のコンポーネント。組UI はコードを変更しません。"
+  "通过 npm run index-components 接入的自有组件。组UI 不修改它们的代码。": "npm run index-components で取り込んだ自社のコンポーネント。KumiUI はコードを変更しません。"
 }

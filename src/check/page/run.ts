@@ -8,6 +8,8 @@ import * as A from "./assets";
 import { BIZ_MSG, businessFindings, lawFindings, type Facts } from "./industry";
 
 import { extend } from "../i18n";
+import { AXE_RULES } from "./axe-rules";
+import { IMPACTS, isAxeRule, isLevel, isOwnId, validMeasure } from "../safe";
 
 for (const l of ["zh", "en", "ja"] as const) A.MSG[l] = { ...BIZ_MSG[l], ...(A.MSG[l] ?? {}) };
 // other languages: one JSON each in src/check/i18n/locales, English under every missing key
@@ -78,11 +80,28 @@ export function standards(scs: string[], levelHint?: string): string[] {
   });
 }
 
-/** arguments we computed ourselves; every other string argument came from the page and is blanked for the fix request */
-const OUR_ARGS = new Set(["actual", "code", "fmts", "list"]);
+/**
+ * Arguments that may stay in the fix request. The probes run inside the page, so even what they "compute" can be
+ * forged by the page's scripts: numbers stay, and a few arguments stay only in their exact shape (a language code,
+ * date formats, a list of font sizes, a language name we looked up ourselves). Every other string is blanked.
+ */
+const ARG_SHAPE: Record<string, RegExp> = {
+  code: /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8}){0,3}$/,
+  fmts: /^(YYYY-MM-DD|MM\/DD\/YYYY|MM\/DD|YYYY\/MM\/DD|YYYY年M月D日|Mon D, YYYY|DD\.MM\.YYYY)( \/ (YYYY-MM-DD|MM\/DD\/YYYY|MM\/DD|YYYY\/MM\/DD|YYYY年M月D日|Mon D, YYYY|DD\.MM\.YYYY)){0,6}$/,
+  list: /^[\d.]{1,6}( \/ [\d.]{1,6}){0,20}$/,
+  actual: /^[\p{L}\p{M} ()'’-]{1,40}$/u,
+};
 function ourArgs(a: Record<string, any> = {}) {
-  return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, typeof v === "number" || OUR_ARGS.has(k) || /^[\d.,%\s+−-]{0,20}$/.test(String(v)) ? v : "…"]));
+  return Object.fromEntries(Object.entries(a).map(([k, v]) => [k, (typeof v === "number" && Number.isFinite(v)) || (typeof v === "string" && (/^[\d.,%\s+−-]{0,20}$/.test(v) || ARG_SHAPE[k]?.test(v))) ? v : "…"]));
 }
+const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);
+const str = (x: unknown, max = 300) => (typeof x === "string" ? x.slice(0, max) : "");
+const int = (x: unknown, lo: number, hi: number) => (typeof x === "number" && Number.isFinite(x) ? Math.max(lo, Math.min(hi, Math.round(x))) : lo);
+/** an unguessable global name for our own copy of axe: a page cannot have prepared a getter or a fake under it */
+const axeName = () => { const b = new Uint32Array(4); globalThis.crypto.getRandomValues(b); return "__kumiAxe_" + [...b].map((x) => x.toString(36)).join(""); };
+/** axe-core's source, run so that it hands itself to window[name] and never reads or writes window.axe */
+export const wrapAxe = (src: string, name: string) =>
+  `/*kumi-axe:${name}*/(function(){var module={exports:{}},define=void 0;\n${src}\n;window[${JSON.stringify(name)}]=module.exports;})();`;
 
 function fmt(lang: Lang, id: string, args: Record<string, any> = {}): [string, string] {
   const [what, fix] = A.MSG[lang]?.[id] ?? A.MSG.en?.[id] ?? [id, ""];
@@ -229,9 +248,11 @@ export async function collectPage(open: Opener, o: {
   // appeared after that is not in this report, and the report says so rather than looking repeatable
   const settled = main.kumiSettled;
   try {
-    await main.addScriptTag({ content: o.axeSource });
-    if (o.axeLocale) await ev(main, `() => { try { axe.configure({ locale: ${JSON.stringify(o.axeLocale)} }); } catch {} }`);
-    axr = await ev(main, A.AXE_RUN);
+    // our own copy of axe under a fresh name: a page that defines window.axe (or a getter for it) gets no say
+    const ax = axeName();
+    await main.addScriptTag({ content: wrapAxe(o.axeSource, ax) });
+    if (o.axeLocale) await ev(main, `() => { try { window[${JSON.stringify(ax)}].configure({ locale: ${JSON.stringify(o.axeLocale)} }); } catch {} }`);
+    axr = await ev(main, A.AXE_RUN, ax);
     probe = await ev(main, A.PROBE, year);
     typ = await ev(main, A.TYPE);
     const facts = (await ev(main, A.FACTS)) as Facts;
@@ -256,23 +277,38 @@ export async function collectPage(open: Opener, o: {
   }
   const keys = o.noInteract ? [] : await interact(() => open(width, 900));
 
-  const ax = (axr.violations as any[]).map((v) => {
-    const scs = [...new Set((v.tags as string[]).filter((t) => /^wcag\d{3,4}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, "$1.$2.$3")))].sort();
-    const lvl = v.tags.includes("wcag2aa") || v.tags.includes("wcag21aa") || v.tags.includes("wcag22aa") ? "AA" : v.tags.includes("wcag2a") || v.tags.includes("wcag21a") ? "A" : "";
-    return { ...v, name: A.AXE_NAME[L]?.[v.id] ?? v.help, fixText: A.AXE_FIX[L]?.[v.id] ?? v.fix, standards: standards(scs, lvl) };
+  // what the probes return is the page's to forge (its scripts run in the same world): rule ids must be rules of the
+  // bundled axe, levels and impacts our enums, counts numbers, the measurement one exact format
+  const ax = arr(axr?.violations).filter((v) => v && isAxeRule(v.id)).slice(0, 200).map((v) => {
+    const tags = arr(v.tags).filter((t): t is string => typeof t === "string" && /^[a-z0-9.-]{1,40}$/i.test(t));
+    const scs = [...new Set(tags.filter((t) => /^wcag\d{3,4}$/.test(t)).map((t) => t.replace(/^wcag(\d)(\d)(\d+)$/, "$1.$2.$3")))].sort();
+    const lvl = tags.includes("wcag2aa") || tags.includes("wcag21aa") || tags.includes("wcag22aa") ? "AA" : tags.includes("wcag2a") || tags.includes("wcag21a") ? "A" : "";
+    const ourName: string | undefined = A.AXE_NAME[L]?.[v.id], ourFix: string | undefined = A.AXE_FIX[L]?.[v.id];
+    const measure = validMeasure(v.measure);
+    return { id: v.id as string, impact: IMPACTS.has(v.impact) ? v.impact : "moderate", nodes: int(v.nodes, 1, 100_000), tags, where: str(v.where), places: arr(v.places).filter((x) => typeof x === "string").slice(0, 10).map((x: string) => x.slice(0, 300)),
+      help: str(v.help), fix: str(v.fix, 500), ...(measure ? { measure } : {}),
+      // name / fixText: what a person reads (axe's own wording in the reader's language when we have none);
+      // safeName / safeFix: our dictionaries or the bundled axe text only, for anything an agent reads
+      name: ourName ?? (str(v.help) || AXE_RULES[v.id]), fixText: ourFix ?? str(v.fix, 500), safeName: ourName ?? AXE_RULES[v.id], safeFix: ourFix ?? AXE_RULES[v.id],
+      standards: standards(scs, lvl) };
   });
   const findings: any[] = [];
   const push = (f: RawFinding, group: string) => {
-    const [what, fix] = fmt(L, f.id, f.a);
+    // a finding the page made up (it can override Array.prototype.push and friends) has an id we have no words for
+    if (!f || typeof f !== "object" || !isOwnId(f.id) || !A.MSG.en?.[f.id] || !isLevel(f.level)) return;
+    const a = f.a && typeof f.a === "object" && !Array.isArray(f.a) ? f.a : {};
+    const [what, fix] = fmt(L, f.id, a);
     // the same sentence with everything the page wrote (button labels, titles, placeholders, font names) blanked:
     // only this version may reach the fix request an AI builder acts on
-    const [safe] = fmt(L, f.id, ourArgs(f.a));
-    findings.push({ id: f.id, group, level: f.level, where: f.where ?? "page", what, fix, ...(safe !== what ? { safe } : {}), standards: standards(A.OWN_SC[f.id] ?? []), ...(A.OWN_REL[f.id] ? { related: standards(A.OWN_REL[f.id]) } : {}), ...(f.fx ? { fx: f.fx } : {}) });
+    const [safe, safeFix] = fmt(L, f.id, ourArgs(a));
+    findings.push({ id: f.id, group, level: f.level, where: str(f.where) || "page", what, fix, safe, safeFix, standards: standards(A.OWN_SC[f.id] ?? []), ...(A.OWN_REL[f.id] ? { related: standards(A.OWN_REL[f.id]) } : {}), ...(f.fx ? { fx: f.fx } : {}) });
   };
-  for (const f of probe) push(f, LOOK.has(f.id) ? "look" : "page");
-  for (const f of typ.findings) push(f, "type");
+  probe = arr(probe); mob = arr(mob); biz = arr(biz); law = arr(law); launch = arr(launch); language = arr(language); clip = arr(clip);
+  typ = typ && typeof typ === "object" ? typ : {};
+  for (const f of probe) push(f, LOOK.has(f?.id) ? "look" : "page");
+  for (const f of arr(typ.findings)) push(f, "type");
   // axe's target-size already reports the same element: one finding, not two
-  const axeTarget = (axr.violations as any[]).some((v) => v.id === "target-size");
+  const axeTarget = ax.some((v) => v.id === "target-size");
   for (const f of mob) if (!(axeTarget && f.id === "tap-target")) push(f, "mobile");
   for (const f of keys) push(f, "a11y");
   for (const f of biz) push(f, "business");
@@ -282,9 +318,15 @@ export async function collectPage(open: Opener, o: {
   const langName = (code: string) => { try { return new Intl.DisplayNames([L], { type: "language" }).of(code) ?? code; } catch { return code; } };
   const scriptName = (code: string) => { try { return new Intl.DisplayNames([L], { type: "script" }).of(code) ?? code; } catch { return code; } };
   // a script (Cyrillic, Arabic, Devanagari) is shared by many languages: name the script, not a guessed language
-  for (const f of language) push({ ...f, a: { ...f.a, actual: f.a?.script ? scriptName(String(f.a.script)) : langName(String(f.a?.actual ?? "")) } }, "a11y");
+  // the codes come from the page: only a well-formed code is looked up, anything else is not named at all
+  const codeOk = (c: unknown) => typeof c === "string" && /^[A-Za-z]{2,8}(-[A-Za-z0-9]{1,8}){0,3}$/.test(c);
+  for (const f of language) {
+    const sc = f?.a?.script, ac = f?.a?.actual;
+    push({ ...f, a: { ...f?.a, actual: sc ? (codeOk(sc) ? scriptName(sc) : "…") : codeOk(ac) ? langName(ac) : "…" } }, "a11y");
+  }
   for (const f of clip) push(f, "mobile");
-  if (axr.reviewContrast) push({ id: "contrast-review", level: "note", where: axr.reviewWhere, a: { n: axr.reviewContrast } }, "a11y");
+  const review = int(axr?.reviewContrast, 0, 100_000);
+  if (review) push({ id: "contrast-review", level: "note", where: str(axr.reviewWhere), a: { n: review } }, "a11y");
 
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);
   // the measured result wins: when the keyboard walk saw focus it could not see, the CSS hint about removed outlines says nothing more
@@ -292,6 +334,7 @@ export async function collectPage(open: Opener, o: {
   mergeSame(findings);
   const errs = findings.filter((f) => f.level === "error").length, warns = findings.filter((f) => f.level === "warn").length;
   const score = Math.max(0, 100 - Math.min(50, nodes * 4) - Math.min(40, errs * 8) - Math.min(30, warns * 3));
-  return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: typ.sizes, body: typ.body, textColors: typ.textColors, maxLine: typ.maxLine },
+  const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
+  return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: arr(typ.sizes).filter((x) => typeof x === "number").slice(0, 40), body: num(typ.body), textColors: num(typ.textColors), maxLine: num(typ.maxLine) },
     mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(settled === false ? { unsettled: true } : {}), ...(shot ? { shot } : {}) };
 }

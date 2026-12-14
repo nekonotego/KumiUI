@@ -86,5 +86,7 @@
   "深色": "Dark",
   "浅色": "Light",
   "适合 {list}": "For {list}",
-  "对比度检查通过（WCAG AA）": "Contrast check passed (WCAG AA)"
+  "对比度检查通过（WCAG AA）": "Contrast check passed (WCAG AA)",
+  "A2UI 消息": "A2UI messages",
+  "上线前的页面检查": "Pre-launch page checks"
 }

@@ -71,7 +71,7 @@ export function Projects(p: {
   return (
     <div className="pj">
       <section className="pj-col">
-        <h3>{tr("项目")}</h3>
+        <h2>{tr("项目")}</h2>
         <p className="pg-note">{isDemo() ? tr("演示模式：项目只存在这个浏览器里。本地运行 npm run dev / npm run server 时存到 SQLite，部署到 Cloudflare 时存到 D1。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <input className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
@@ -104,7 +104,7 @@ export function Projects(p: {
         </ul>
       </section>
       <section className="pj-col">
-        <h3>{tr("版本")}</h3>
+        <h2>{tr("版本")}</h2>
         {p.current ? (
           <>
             <div className="pj-new">

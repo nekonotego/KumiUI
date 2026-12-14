@@ -46,14 +46,14 @@ async function inject(win: Window, code: string, isExpr: boolean): Promise<any> 
 const wait = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 function mainPage(): PageLike {
-  (window as any).axe ??= axe;
   return {
     evaluate: callKnown,
     keyboard: { press: async () => {} },
     locator: () => ({ count: async () => 0, focus: async () => {}, getAttribute: async () => null, hover: async () => {}, click: async () => {} }),
     url: () => location.href,
     addStyleTag: async () => undefined,
-    addScriptTag: async () => undefined, // axe is bundled and already on window
+    // axe is bundled: hand our copy to the fresh name the checker asks for (wrapAxe), never reuse the page's window.axe
+    addScriptTag: async (o: { content: string }) => { const m = /^\/\*kumi-axe:(__kumiAxe_\w+)\*\//.exec(o.content); if (m) (window as any)[m[1]] = axe; return undefined; },
     screenshot: async () => new Uint8Array(),
     waitForTimeout: wait,
     close: async () => {},

@@ -596,5 +596,12 @@
   "别用在": "Avoid for",
   "试试看": "Try it",
   "宽度": "Width",
-  "最少 {min} 列，建议 {ideal} 列（共 12）": "At least {min} columns, {ideal} recommended (of 12)"
+  "最少 {min} 列，建议 {ideal} 列（共 12）": "At least {min} columns, {ideal} recommended (of 12)",
+  "提示条": "Alert",
+  "徽章": "Badge",
+  "按钮": "Button",
+  "下拉选择": "Select",
+  "开关": "Switch",
+  "标签": "Tabs",
+  "单行输入框": "Input"
 }

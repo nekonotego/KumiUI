@@ -83,7 +83,8 @@
     "sinceH": "지난 검사({date})와 비교:",
     "sinceLine": "수정됨 {fixed}건, 새로 생김 {added}건, 남은 문제 {still}건",
     "fixedH": "지난 검사 이후 수정된 문제({n})",
-    "newBadge": "새로 생김"
+    "newBadge": "새로 생김",
+    "pagesFailed": "확인하지 못한 페이지({n}): {l}"
   },
   "prompt": {
     "head": "이 페이지에서 아래 문제를 고쳐 주세요.",
@@ -136,7 +137,12 @@
     "failed": "검사하지 못함",
     "note": "자동 검사는 흔한 문제를 많이 찾아내지만 전부는 아닙니다. 법적 준수 증명이 아닙니다.",
     "fixedCol": "수정됨",
-    "newCol": "새로 생김"
+    "newCol": "새로 생김",
+    "errTimeout": "시간 초과: 페이지가 응답하지 않아 검사를 중단했습니다",
+    "errHttp": "페이지가 오류를 반환했습니다(HTTP {code})",
+    "errPrivate": "내부망 또는 로컬 주소는 검사하지 않습니다(자신의 서버는 --allow-local을 추가하세요)",
+    "errNoBrowser": "사용할 수 있는 Chrome이 없습니다(Chrome을 설치하거나 npx playwright-core install chromium을 실행하세요)",
+    "errInput": "이 주소는 검사할 수 없습니다"
   },
   "words": {
     "scroll": "가로로 스크롤되는 내용",

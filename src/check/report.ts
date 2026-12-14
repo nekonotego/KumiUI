@@ -12,6 +12,8 @@ import { checkExemplars, EXEMPLARS, kindOf } from "../engine/exemplars";
 import { fromA2UI, type A2UIMessage } from "../engine/a2ui";
 import { walk, type Spec } from "../engine/spec";
 import { defs } from "../catalog/defs";
+import { axeHelp, isAxeRule, isLevel, isOwnId, safeSelector, validMeasure } from "./safe";
+export { safeSelector } from "./safe";
 
 /**
  * What the gate can do today, in the persona study's vocabulary (examples/personas/personas.json "_needs").
@@ -38,6 +40,10 @@ export interface Finding {
   places?: string[];
   /** `what` with the page's own words blanked (rendered checks); the fix request uses this, never the page's text */
   safe?: string;
+  /** `fix` in our own words only (rendered checks): the fix request and MCP answers use this */
+  safeFix?: string;
+  /** language-neutral location for comparing runs (rendered checks): the raw selector, or "page" */
+  loc?: string;
   fix?: string;
   /** WCAG 2.2 / EN 301 549 / JIS X 8341-3 clauses, when the finding is an accessibility failure */
   standards?: string[];
@@ -237,22 +243,51 @@ const ID_CAT: Record<string, Category> = {
 export function fromRendered(rep: any, name?: string, shot?: string): Report {
   const lang: Lang = rep.lang ?? "zh", t = T(lang);
   const findings: Finding[] = [];
+  // every field below can come from the checked page (its scripts run next to the probes): levels and categories
+  // are cut to our enums, rule ids to the bundled axe rules and our own ids, measurements to one exact format
+  const arr = (x: unknown): any[] => (Array.isArray(x) ? x : []);
+  const str = (x: unknown, max = 300) => (typeof x === "string" ? x.slice(0, max) : "");
+  const strs = (x: unknown) => arr(x).filter((v) => typeof v === "string").slice(0, 10).map((v: string) => v.slice(0, 300));
+  const catOf = (x: unknown, fallback: Category): Category => (typeof x === "string" && x in CAT_W ? (x as Category) : fallback);
+  const pageLoc = (w: string) => (!w || w === "page" || w === t.page ? "page" : w);
   // axe "best practice" rules (no WCAG tag) are advice, not failures: notes, so they do not drown the real problems
-  const isWcag = (v: any) => !v.tags || v.tags.some((x: string) => /^wcag/.test(x));
-  for (const v of rep.a11y ?? []) findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where: v.where, what: `${v.name ?? v.zh ?? v.help}${v.nodes > 1 ? ` ×${v.nodes}` : ""}`, fix: v.fixText ?? v.fix, standards: v.standards, count: v.nodes, ...(v.measure ? { measure: v.measure } : {}), ...(v.places?.length > 1 ? { places: v.places } : {}) });
+  const isWcag = (v: any) => !Array.isArray(v.tags) || v.tags.some((x: unknown) => typeof x === "string" && /^wcag/.test(x));
+  for (const v of arr(rep.a11y)) {
+    if (!v || !isAxeRule(v.id)) continue;
+    const nodes = Number.isFinite(v.nodes) ? Math.max(1, Math.min(100_000, Math.round(v.nodes))) : 1;
+    const places = strs(v.places), where = str(v.where), measure = validMeasure(v.measure);
+    const name = str(v.name ?? v.zh ?? v.help) || axeHelp(v.id), times = nodes > 1 ? ` ×${nodes}` : "";
+    findings.push({ id: `axe:${v.id}`, category: "a11y", level: !isWcag(v) ? "note" : v.impact === "critical" || v.impact === "serious" ? "error" : "warn", where, loc: pageLoc(where),
+      what: `${name}${times}`, safe: `${str(v.safeName) || axeHelp(v.id)}${times}`, fix: str(v.fixText ?? v.fix, 500), safeFix: str(v.safeFix, 500) || axeHelp(v.id),
+      standards: strs(v.standards), count: nodes, ...(measure ? { measure } : {}), ...(places.length > 1 ? { places } : {}) });
+  }
   const prefix = (f: any) => (f.group === "type" || f.group === "mobile" || f.group === "a11y" || f.group === "business" || f.group === "law" || f.group === "launch" ? f.group : ID_CAT[f.id] === "a11y" ? "a11y" : ID_CAT[f.id] === "data" ? "data" : ID_CAT[f.id] === "content" ? "content" : "look");
-  for (const f of rep.findings ?? []) findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: f.where === "page" ? t.page : f.where, what: f.what, ...(f.safe ? { safe: f.safe } : {}), fix: f.fix, standards: f.standards?.length ? f.standards : undefined, ...(f.related?.length ? { related: f.related } : {}) });
+  for (const f of arr(rep.findings)) {
+    if (!f || !isOwnId(f.id) || !isLevel(f.level)) continue;
+    const where = str(f.where) || "page", places = strs(f.places);
+    const multi = places.length > 1 || (Number.isFinite(f.count) && f.count > 1);
+    findings.push({ id: `${prefix(f)}:${f.id}`, category: ID_CAT[f.id] ?? GROUP_CAT[f.group] ?? "aiTell", level: f.level, where: where === "page" ? t.page : where, loc: pageLoc(where),
+      what: str(f.what, 500), safe: str(f.safe ?? f.what, 500), fix: str(f.fix, 500), safeFix: str(f.safeFix ?? f.fix, 500),
+      standards: strs(f.standards).length ? strs(f.standards) : undefined, ...(strs(f.related).length ? { related: strs(f.related) } : {}),
+      ...(multi ? { count: Math.max(1, Math.min(10_000, Math.round(Number(f.count) || places.length))) } : {}), ...(places.length > 1 ? { places } : {}) });
+  }
   // older page-check output (aiLook / type.findings), kept so recorded reports still load
-  for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
-  for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
+  for (const s of arr(rep.aiLook)) if (s && isOwnId(s.id)) findings.push({ id: `look:${s.id}`, category: catOf(ID_CAT[s.id], "aiTell"), level: s.level === "warn" ? "warn" : "note", where: str(s.where), loc: pageLoc(str(s.where)), what: str(s.what), fix: str(s.fix) });
+  for (const x of arr(rep.type?.findings)) if (x && isOwnId(x.id) && isLevel(x.level)) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: str(x.where) || t.page, loc: pageLoc(str(x.where)), what: str(x.what), fix: str(x.fix) });
   const skipped = [t.skip.renderedData, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []),
     ...(rep.unsettled ? [t.skip.unsettled] : []), t.skip.manual];
-  return finish({ input: { kind: "rendered", name: name ?? rep.url }, lang, findings, good: [], skipped, shot });
+  return finish({ input: { kind: "rendered", name: name ?? str(rep.url) }, lang, findings, good: [], skipped, shot });
 }
 
 /* ── several pages of one site, and the change since the last check ──────────────────────────────────────────── */
-const keyOf = (f: Finding) => `${f.id}\u0000${f.where}`;
 const pathOf = (u: string) => { try { const x = new URL(u); return x.pathname || "/"; } catch { return u; } };
+/** where a finding is, in words that do not depend on the report language (older JSON without loc: its where) */
+const locOf = (f: Finding, lang?: Lang) => f.loc ?? (lang && f.where === T(lang).page ? "page" : f.where);
+/** the same problem in several places is one finding: fixing one of three places is not "fixed 1, new 1" */
+const isMulti = (f: Finding) => (f.places?.length ?? 0) > 1 || (f.count ?? 1) > 1;
+/** the key that says "the same problem" across runs and pages: rule id + where, or + "multi" when it was merged */
+export const findingKey = (f: Finding, lang?: Lang) => `${f.id}|${isMulti(f) ? "multi" : locOf(f, lang)}`;
+const spots = (f: Finding, lang?: Lang) => new Set([locOf(f, lang), ...(f.places ?? [])]);
 
 /** one report for a site from the reports of its pages: the same problem on several pages is listed once, with its pages */
 export function mergeSite(reports: Report[], urls: string[]): Report {
@@ -260,9 +295,13 @@ export function mergeSite(reports: Report[], urls: string[]): Report {
   const byKey = new Map<string, Finding>();
   reports.forEach((r, i) => {
     for (const f of r.findings) {
-      const k = keyOf(f), had = byKey.get(k), p = pathOf(urls[i]);
-      if (had) { if (!had.pages!.includes(p)) had.pages!.push(p); had.count = (had.count ?? 1) + (f.count ?? 1); }
-      else byKey.set(k, { ...f, pages: [p] });
+      const k = `${f.id}|${locOf(f, r.lang)}`, had = byKey.get(k), p = pathOf(urls[i]);
+      if (had) {
+        if (!had.pages!.includes(p)) had.pages!.push(p);
+        had.count = (had.count ?? 1) + (f.count ?? 1);
+        // "×3" in the sentence follows the merged count
+        for (const key of ["what", "safe"] as const) if (had[key] && / ×\d+$/.test(had[key]!)) had[key] = had[key]!.replace(/ ×\d+$/, ` ×${had.count}`);
+      } else byKey.set(k, { ...f, pages: [p] });
     }
   });
   const first = reports[0];
@@ -270,14 +309,42 @@ export function mergeSite(reports: Report[], urls: string[]): Report {
     good: first.good, skipped: [...new Set(reports.flatMap((r) => r.skipped))], shot: first.shot });
 }
 
-/** compare with the last check of the same page or site: what was fixed, what is new (new ones are marked) */
-export function compareReports(prev: Report, cur: Report): { fixed: Finding[]; added: number; still: number } {
-  const before = new Set(prev.findings.map(keyOf)), now = new Set(cur.findings.map(keyOf));
+/**
+ * compare with the last check of the same page or site: what was fixed, what is new (new ones are marked).
+ * checked: the pages checked this run (URLs or paths). An earlier finding that was only on pages not checked now
+ * (the page failed to load, or was not picked this time) is neither fixed nor still open: it is left out.
+ */
+export function compareReports(prev: Report, cur: Report, checked?: string[]): { fixed: Finding[]; added: number; still: number } {
+  const now = checked ? new Set(checked.map(pathOf)) : null;
+  const seenNow = (f: Finding) => !now || !f.pages?.length || f.pages.some((p) => now.has(p));
+  const before = prev.findings.filter(seenNow);
+  const keys = (r: Finding[], lang: Lang) => new Set(r.map((f) => findingKey(f, lang)));
+  const kBefore = keys(before, prev.lang), kNow = keys(cur.findings, cur.lang);
+  // the same rule in an overlapping place (3 places became 1, or 1 became 3) is the same problem
+  const overlaps = (a: Finding, la: Lang, b: Finding, lb: Lang) => { if (a.id !== b.id) return false; const x = spots(b, lb); for (const s of spots(a, la)) if (x.has(s)) return true; return false; };
+  const had = (f: Finding) => kBefore.has(findingKey(f, cur.lang)) || before.some((p) => overlaps(f, cur.lang, p, prev.lang));
+  const has = (p: Finding) => kNow.has(findingKey(p, prev.lang)) || cur.findings.some((f) => overlaps(p, prev.lang, f, cur.lang));
   let added = 0;
-  for (const f of cur.findings) if (!before.has(keyOf(f))) { f.isNew = true; if (f.level !== "note") added++; }
-  const fixed = prev.findings.filter((f) => !now.has(keyOf(f)) && f.level !== "note");
+  for (const f of cur.findings) if (!had(f)) { f.isNew = true; if (f.level !== "note") added++; }
+  const fixed = before.filter((f) => !has(f) && f.level !== "note");
   const still = cur.findings.filter((f) => !f.isNew && f.level !== "note").length;
   return { fixed, added, still };
+}
+
+/**
+ * The one count of what needs doing, used everywhere a number decides something: the client report's verdict, the
+ * batch index and CSV, the CLI's --fail-on and exit code, and the Claude Code gate. Style and wording opinions
+ * (STYLE) are not counted: they never block and never make a page "fail".
+ */
+export function actionable(r: Report): { errors: number; warns: number; notes: number } {
+  const real = r.findings.filter((f) => !STYLE.has(f.category));
+  return { errors: real.filter((f) => f.level === "error").length, warns: real.filter((f) => f.level === "warn").length, notes: real.filter((f) => f.level === "note").length };
+}
+
+/** a URL in one spelling, so a later run finds the earlier report of the same page (not of the same file name) */
+export function normUrl(u: string): string {
+  try { const x = new URL(u); x.hash = ""; const path = x.pathname.replace(/\/+$/, "") || "/"; return `${x.protocol}//${x.host.toLowerCase().replace(/^www\./, "")}${path}${x.search}`; }
+  catch { return String(u).trim(); }
 }
 
 /** what kind of input a parsed JSON value is */
@@ -332,6 +399,8 @@ export interface HtmlOptions {
   date?: Date;
   /** the pages checked, when a report covers several pages of one site */
   pages?: string[];
+  /** pages of the site that could not be checked this run (they failed to load); listed, never counted as fixed */
+  failedPages?: string[];
   /** compared with the last check (compareReports), and its date */
   since?: { fixed: Finding[]; added: number; still: number; date?: string };
 }
@@ -347,13 +416,14 @@ export function toHTML(r: Report, o: HtmlOptions = {}): string {
   const s = r.summary;
   const htmlLang = r.lang === "zh" ? "zh-CN" : r.lang;
   const real = r.findings.filter((f) => !STYLE.has(f.category)), style = r.findings.filter((f) => STYLE.has(f.category));
-  const cnt = (lv: Level) => real.filter((f) => f.level === lv).length;
+  const counts = actionable(r), cnt = (lv: Level) => (lv === "error" ? counts.errors : lv === "warn" ? counts.warns : counts.notes);
   const verdict = cnt("error") ? "no" : cnt("warn") ? "warn" : "ok";
   const c = (n: number, w: string) => fill(t.count ?? "{n} {w}", { n, w });
   let date = "";
   try { date = new Intl.DateTimeFormat(htmlLang, { dateStyle: "medium" }).format(o.date ?? new Date()); } catch { date = (o.date ?? new Date()).toISOString().slice(0, 10); }
   const site = o.site ?? r.input.name;
-  const card = (f: Finding) => `<article class="k-f ${f.level}"><div class="k-meta"><span class="k-lv ${f.level}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.isNew && o.since ? `<span class="k-new">${h(t.newBadge ?? "New")}</span>` : ""}${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
+  // level is one of three words by now (fromRendered), but a class attribute is still escaped like any other value
+  const card = (f: Finding) => `<article class="k-f ${h(f.level)}"><div class="k-meta"><span class="k-lv ${h(f.level)}"><i aria-hidden="true">${SHAPE[f.level]}</i>${h(t.level[f.level])}</span><span>${h(t.cat[f.category] ?? "")}</span>${f.isNew && o.since ? `<span class="k-new">${h(t.newBadge ?? "New")}</span>` : ""}${f.where === t.page ? `<span>${h(f.where)}</span>` : `<code class="k-where">${h(f.where.slice(0, 80))}</code>`}</div>
 <h3>${h(f.what)}</h3>${f.fix ? `<p>${h(f.fix)}</p>` : ""}${f.pages && o.pages && o.pages.length > 1 ? `<p class="k-std">${h(t.onPages ?? "On")}: ${h(f.pages.join(" · "))}</p>` : ""}${f.standards?.length ? `<p class="k-std">${h(f.standards.join(" · "))}</p>` : ""}${f.related?.length ? `<p class="k-std">${h(`${t.related ?? "Related"}: ${f.related.join(" · ")}`)}</p>` : ""}</article>`;
   const top = new Set(r.top), rest = real.filter((f) => !top.has(f));
   const skipped = [...r.skipped.filter(Boolean), ...(r.input.kind === "rendered" ? (t.notCovered ?? []) : [])];
@@ -375,7 +445,7 @@ footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1p
 </style></head><body><main>
 <header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
 <p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
-<p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}${o.pages && o.pages.length > 1 ? `<p class="k-sub">${h(fill(t.pagesChecked ?? "{n}", { n: o.pages.length }))}: ${h(o.pages.map(pathOf).join(" · "))}</p>` : ""}${o.since ? `<p class="k-since"><b>${h(fill(t.sinceH ?? "{date}", { date: o.since.date ?? "" }))}</b> ${h(fill(t.sinceLine ?? "{fixed} {added} {still}", { fixed: o.since.fixed.length, added: o.since.added, still: o.since.still }))}</p>` : ""}</div>
+<p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}${o.pages && o.pages.length > 1 ? `<p class="k-sub">${h(fill(t.pagesChecked ?? "{n}", { n: o.pages.length }))}: ${h(o.pages.map(pathOf).join(" · "))}</p>` : ""}${o.failedPages?.length ? `<p class="k-sub">${h(fill(t.pagesFailed ?? "{l}", { n: o.failedPages.length, l: o.failedPages.map(pathOf).join(" · ") }))}</p>` : ""}${o.since ? `<p class="k-since"><b>${h(fill(t.sinceH ?? "{date}", { date: o.since.date ?? "" }))}</b> ${h(fill(t.sinceLine ?? "{fixed} {added} {still}", { fixed: o.since.fixed.length, added: o.since.added, still: o.since.still }))}</p>` : ""}</div>
 ${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(r.shot ?? "")) ? `<figure class="k-shot" tabindex="0" role="region" aria-label="${h(t.shot ?? "")}"><img src="${h(r.shot!)}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
 ${o.since?.fixed.length ? `<h2>${h(fill(t.fixedH ?? "{n}", { n: o.since.fixed.length }))}</h2><ul class="k-fixed">${o.since.fixed.map((f) => `<li><span aria-hidden="true">${SHAPE.ok}</span> ${h(f.what)}</li>`).join("")}</ul>` : ""}
 ${r.top.length ? `<h2>${h(t.fixFirst)}</h2>${r.top.map(card).join("\n")}` : `<p>${h(t.none)}</p>`}
@@ -399,29 +469,51 @@ export function toFixPrompt(r: Report, max = 12): string {
   const wanted = r.findings.filter((x) => x.level !== "note" && !STYLE.has(x.category) && x.category !== "design");
   const asked = wanted.filter((x) => !manual(x)), held = wanted.length - asked.length;
   if (!asked.length) return "";  // nothing a builder can fix without the owner
+  // the page's own words never reach the builder's prompt: a page could hide instructions in a button label, an id,
+  // an attribute value or a fake window.axe. A rendered finding is told only in our own words (safe / safeFix, filled
+  // from our dictionaries) and located only by structure (safeSelector); a measurement only in its one exact format.
+  const rendered = r.input.kind === "rendered";
+  const sayWhat = (f: Finding) => (rendered ? f.safe ?? f.id : f.safe ?? f.what);
+  const sayFix = (f: Finding) => (rendered ? f.safeFix ?? "" : f.fix ?? "");
+  const plain = (w: string) => (rendered ? safeSelector(w) || R.page : w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/[^\x20-\x7e…]/g, "")
+    .replace(/([.#])([\w-]{12})[\w-]+/g, "$1$2…").replace(/\s+/g, " ").slice(0, 80));
   // everything wrong with one popup becomes one request, so the builder fixes the dialog as a whole
   const items: { level: Level; what: string[]; where: string; places?: string[]; measure?: string; fix: string[] }[] = [];
   for (const f of asked) {
     const same = /dialog-/.test(f.id) ? items.find((x) => x.where === f.where && x.what.length) : undefined;
-    const what = f.safe ?? f.what;
-    if (same) { same.what.push(what); same.fix.push(f.fix ?? ""); } else items.push({ level: f.level, what: [what], where: f.where ?? "", places: f.places, measure: f.measure, fix: [f.fix ?? ""] });
+    const what = sayWhat(f), measure = rendered ? validMeasure(f.measure) : f.measure;
+    if (same) { same.what.push(what); same.fix.push(sayFix(f)); } else items.push({ level: f.level, what: [what], where: f.where ?? "", places: f.places, measure, fix: [sayFix(f)] });
   }
   const sep = /^(zh|ja)/.test(r.lang ?? "zh") ? "；" : "; ";
-  // the page's own words never reach the builder's prompt: a page could hide instructions in a button label.
-  // Locations keep the tag, id and classes; quoted text and attribute values become “…”.
-  // ids and class names are written by whoever wrote the page, so they are cut to the length that still locates
-  // the element (a sentence of instructions does not fit in 12 characters)
-  const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/[^\x20-\x7e…]/g, "")
-    .replace(/([.#])([\w-]{12})[\w-]+/g, "$1$2…").replace(/\s+/g, " ").slice(0, 80);
   const shown = items.slice(0, max);
   let n = 0;
   const block = (lv: Level, head: string) => { const xs = shown.filter((x) => x.level === lv); if (!xs.length) return [];
     return ["", head, ...xs.map((f) => { n++;
-      const where = f.places?.length ? `${fill(t.places, { n: f.places.length })}: ${f.places.map(plain).join(", ")}` : plain(f.where);
+      const where = f.places?.length ? `${fill(t.places, { n: f.places.length })}: ${[...new Set(f.places.map(plain))].join(", ")}` : plain(f.where);
       return `${n}. ${f.what.join(sep)}${f.measure ? ` (${fill(t.measured, { m: f.measure })})` : ""}\n   ${t.at}: ${where}\n   ${t.how}: ${[...new Set(f.fix)].join(sep)}`; })]; };
   const keep = [t.keepFocus, ...(asked.some((f) => /dialog-/.test(f.id)) ? [t.keepDialog] : []), ...(asked.some((f) => /h-overflow|no-viewport/.test(f.id)) ? [t.keepReflow] : [])];
   return [t.head, "", t.rules, ...block("error", `${R.level.error}`), ...block("warn", `${R.level.warn}`),
     ...(items.length > max ? ["", fill(t.more, { n: items.length - max })] : []),
     ...(held ? ["", fill(t.manual ?? "", { n: held })] : []),
     "", t.keep, ...keep.map((k) => `- ${k}`), "", t.tail].join("\n");
+}
+
+/**
+ * What an AI agent gets back from a check of a rendered page (MCP check / check_url / check_page): counts, each
+ * finding in our own words with a structural location and its rule id, and the fix request. Never the page's text:
+ * the agent would read it as part of its instructions.
+ */
+export function toAgentText(r: Report): string {
+  const t = T(r.lang), a = actionable(r), rendered = r.input.kind === "rendered";
+  const c = (n: number, w: string) => fill(t.count ?? "{n} {w}", { n, w });
+  const lines = [`${t.title}`, [c(a.errors, t.errors), c(a.warns, t.warns), c(a.notes, t.notes)].join(" · "), ""];
+  for (const f of r.findings.slice(0, 40)) {
+    const what = rendered ? f.safe ?? f.id : f.safe ?? f.what, fix = rendered ? f.safeFix : f.fix;
+    const where = rendered ? safeSelector(f.where) || t.page : f.where;
+    const measure = rendered ? validMeasure(f.measure) : f.measure;
+    lines.push(`- [${t.level[f.level]}] ${f.id} · ${where}: ${what}${measure ? ` (${measure})` : ""}${fix && fix !== what.replace(/ ×\d+$/, "") ? ` → ${fix}` : ""}`);
+  }
+  if (r.findings.length > 40) lines.push(`- … +${r.findings.length - 40}`);
+  const prompt = toFixPrompt(r);
+  return [...lines, ...(prompt ? ["", "---", "", prompt] : [])].join("\n");
 }

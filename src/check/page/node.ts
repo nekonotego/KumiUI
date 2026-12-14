@@ -10,7 +10,7 @@ import { homedir } from "node:os";
 import { join, resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createRequire } from "node:module";
-import { chromium, type Browser, type Route } from "playwright-core";
+import { chromium, type Browser, type BrowserContext, type Route } from "playwright-core";
 import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
 import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
 import * as A from "./assets";
@@ -18,6 +18,15 @@ import { egressArgs, startEgress } from "./egress";
 import { privateAddress } from "./addr";
 
 const require = createRequire(import.meta.url);
+
+/**
+ * A check that could not run, with a code a caller can put into the reader's language (batch index, CSV, CLI).
+ * The message stays as it was (Chinese) for logs and older callers.
+ */
+export type CheckErrorCode = "timeout" | "http" | "private" | "no-browser" | "input";
+export class CheckError extends Error {
+  constructor(public code: CheckErrorCode, message: string, public detail?: string | number) { super(message); this.name = "CheckError"; }
+}
 export const axeSource = (): string => require("axe-core").source;
 /** axe-core ships translations for some of our languages; zh / ja / en use our own wording first */
 const AXE_LOCALE: Record<string, string> = { "zh-TW": "zh_TW", ko: "ko", es: "es", "pt-BR": "pt_BR", fr: "fr", de: "de", zh: "zh_CN", ja: "ja", it: "it", nl: "nl", pl: "pl", ru: "ru" };
@@ -49,7 +58,7 @@ export async function launch(o: { egress?: boolean } = {}): Promise<Browser> {
     const b = await chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chrome" }), args: gate ? egressArgs(gate.proxy) : [] });
     if (gate) b.on("disconnected", () => { void gate.close(); });
     return b;
-  } catch (e) { await gate?.close(); throw new Error("找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
+  } catch (e) { await gate?.close(); throw new CheckError("no-browser", "找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
 }
 
 /** true when every address the URL's host resolves to is public (same policy as the outbound gate: addr.ts) */
@@ -82,22 +91,35 @@ export type NodeCheckOpts = { publicOnly?: boolean; deadlineMs?: number; lang?: 
 export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<PageReport> {
   const isUrl = /^https?:\/\//i.test(target);
   const publicOnly = o.publicOnly || process.env.KUMI_URLCHECK_PUBLIC_ONLY === "1";
-  if (!isUrl && /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target)) throw new Error(`只检查 http(s) 网页或本机 HTML 文件：${target}`);
-  if (!isUrl && publicOnly && !o.sandbox) throw new Error("对外开放时不检查本机文件");
-  if (isUrl && o.sandbox) throw new Error("sandbox 只用于上传的文件");
-  if (isUrl && publicOnly && !(await isPublic(target))) throw new Error(`拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${target}`);
+  if (!isUrl && /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target)) throw new CheckError("input", `只检查 http(s) 网页或本机 HTML 文件：${target}`);
+  if (!isUrl && publicOnly && !o.sandbox) throw new CheckError("private", "对外开放时不检查本机文件");
+  if (isUrl && o.sandbox) throw new CheckError("input", "sandbox 只用于上传的文件");
+  if (isUrl && publicOnly && !(await isPublic(target))) throw new CheckError("private", `拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${target}`);
   const url = isUrl ? target : pathToFileURL(resolve(target)).href;
   const html = o.sandbox ? readFileSync(target, "utf8") : "";
   const browser = o.browser ?? (await launch({ egress: publicOnly || !!o.sandbox }));
-  // a page can hang its own main thread (for(;;){}): past the deadline the browser is closed, which ends the job
+  // a page can hang its own main thread (for(;;){}): past the deadline this check's contexts are closed (the whole
+  // browser only when it is ours: a browser the caller passed in goes on checking the next page) and the check ends
+  // at once, even if closing a frozen page takes a while
   let timedOut = false;
-  const timer = setTimeout(() => { timedOut = true; void browser.close().catch(() => {}); }, o.deadlineMs ?? 240_000);
+  const contexts = new Set<BrowserContext>();
+  let expire: (e: Error) => void = () => {};
+  const deadline = new Promise<never>((_, bad) => { expire = bad; });
+  const timer = setTimeout(() => {
+    timedOut = true;
+    if (o.browser) for (const c of contexts) void c.close().catch(() => {});
+    else void browser.close().catch(() => {});
+    expire(new CheckError("timeout", "检查超时：页面一直没有响应（可能有死循环），已停止"));
+  }, o.deadlineMs ?? 240_000);
   try {
     // the first viewport decides whether the page ever settles; the later ones reload a warm page, so they wait
     // for quiet but not for the full floor again
     let first = true;
     const open = async (w: number, h: number, mobile = false): Promise<PageLike> => {
+      if (timedOut) throw new CheckError("timeout", "检查超时：页面一直没有响应（可能有死循环），已停止");
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block" });
+      contexts.add(ctx);
+      ctx.on("close", () => contexts.delete(ctx));
       const pg = await ctx.newPage();
       if (o.sandbox) {
         await pg.route("**/*", async (r: Route) => {
@@ -110,19 +132,22 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       }
       const resp = await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
       // an error page (404, 500…) is not the page that was asked for: checking it would report the error page's problems
-      if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new Error(`HTTP ${resp.status()}: ${url}`); }
+      if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new CheckError("http", `HTTP ${resp.status()}: ${url}`, resp.status()); }
       const quiet = await settle(pg, first ? 2500 : 900);
       first = false;
       const close = pg.close.bind(pg);
       return Object.assign(pg, { kumiSettled: quiet, close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
     };
-    return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource(), axeLocale: axeLocale(o.lang) });
+    const job = collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource(), axeLocale: axeLocale(o.lang) });
+    job.catch(() => {});   // after the deadline its rejection ("Target closed") is not news
+    return await Promise.race([job, deadline]);
   } catch (e) {
-    if (timedOut) throw new Error("检查超时：页面一直没有响应（可能有死循环），已停止");
+    if (timedOut) throw new CheckError("timeout", "检查超时：页面一直没有响应（可能有死循环），已停止");
     throw e;
   } finally {
     clearTimeout(timer);
     if (!o.browser) await browser.close().catch(() => {});
+    else for (const c of contexts) await c.close().catch(() => {});
   }
 }
 
@@ -181,29 +206,55 @@ export async function fixFile(input: string, o: { out?: string; lang?: Lang; san
 const WANT = /about|service|work|portfolio|project|case|contact|pricing|price|plans|team|product|shop|menu|book|faq|blog|careers|uber|über|leistung|kontakt|preise|nosotros|servicios|contacto|precios|propos|tarif|contatti|prezzi|会社|サービス|料金|お問い合わせ|事例|关于|服务|联系|价格|案例/i;
 const SKIP = /privacy|terms|cookie|legal|impressum|datenschutz|login|log-in|signin|sign-in|signup|register|account|cart|checkout|basket|logout|wp-admin|wp-login|feed|rss|sitemap|\.(pdf|jpe?g|png|gif|webp|svg|zip|docx?|xlsx?|mp4|mp3)$|\/tag\/|\/category\/|\/author\/|\/page\/\d/i;
 
-/** pick up to n pages of the site at url (the url itself first): navigation links first, then body, then footer */
-export async function discoverPages(url: string, n: number, o: { browser?: Browser; publicOnly?: boolean } = {}): Promise<string[]> {
+/**
+ * pick up to n pages of the site at url (the url itself first): navigation links first, then body, then footer.
+ * Only pages on the host the check started on: a site that redirects elsewhere is checked as that one address.
+ * Past the deadline (a page that freezes) it gives up looking and returns [url].
+ */
+export async function discoverPages(url: string, n: number, o: { browser?: Browser; publicOnly?: boolean; deadlineMs?: number } = {}): Promise<string[]> {
   if (n <= 1) return [url];
   const publicOnly = o.publicOnly || process.env.KUMI_URLCHECK_PUBLIC_ONLY === "1";
-  if (publicOnly && !(await isPublic(url))) throw new Error(`拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${url}`);
+  if (publicOnly && !(await isPublic(url))) throw new CheckError("private", `拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${url}`);
+  const hostOf = (u: string) => { try { return new URL(u).hostname.toLowerCase().replace(/^www\./, "").replace(/\.+$/, ""); } catch { return ""; } };
+  const home = hostOf(url);
   const browser = o.browser ?? (await launch({ egress: publicOnly }));
-  try {
-    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+  let ctx: BrowserContext | undefined, timedOut = false;
+  let expire: () => void = () => {};
+  const deadline = new Promise<"late">((done) => { expire = () => done("late"); });
+  const timer = setTimeout(() => { timedOut = true; void ctx?.close().catch(() => {}); expire(); }, o.deadlineMs ?? 45_000);
+  const look = async (): Promise<string[]> => {
+    ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
+    if (timedOut) return [url];
     const pg = await ctx.newPage();
     if (publicOnly) await pg.route("**/*", async (r: Route) => ((await isPublic(r.request().url())) ? r.continue() : r.abort()));
     await pg.goto(url, { waitUntil: "load", timeout: 60_000 });
+    // a redirect to another site: its pages are not this site's pages
+    if (hostOf(pg.url()) !== home) return [url];
     await settle(pg, 1200);
     const links = (await pg.evaluate(`(${A.LINKS})()`)) as { href: string; path: string; text: string; area: number }[];
-    await ctx.close();
     const best = new Map<string, number>();
-    for (const l of links) {
+    for (const l of Array.isArray(links) ? links : []) {
+      if (!l || typeof l.href !== "string" || typeof l.path !== "string" || hostOf(l.href) !== home || !/^https?:/i.test(l.href)) continue;
       if (SKIP.test(l.path)) continue;
       const depth = l.path.split("/").filter(Boolean).length;
       if (depth > 3) continue;
-      const score = l.area * 10 + (WANT.test(l.path + " " + l.text) ? 20 : 0) - depth * 2;
+      const score = (Number(l.area) || 0) * 10 + (WANT.test(l.path + " " + String(l.text ?? "")) ? 20 : 0) - depth * 2;
       best.set(l.href, Math.max(best.get(l.href) ?? -Infinity, score));
     }
     const picked = [...best.entries()].sort((a, b) => b[1] - a[1]).map(([h]) => h);
     return [url, ...picked].filter((u, i, a) => a.indexOf(u) === i).slice(0, n);
-  } finally { if (!o.browser) await browser.close().catch(() => {}); }
+  };
+  try {
+    const job = look();
+    job.catch(() => {});
+    const r = await Promise.race([job, deadline]);
+    return r === "late" ? [url] : r;
+  } catch (e) {
+    if (timedOut) return [url];
+    throw e;
+  } finally {
+    clearTimeout(timer);
+    await ctx?.close().catch(() => {});
+    if (!o.browser) await browser.close().catch(() => {});
+  }
 }

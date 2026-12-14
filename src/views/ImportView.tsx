@@ -153,7 +153,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
       </div>
 
       <section className="im-fits">
-        <h3>{tr("这些页面适合你的数据")}</h3>
+        <h2>{tr("这些页面适合你的数据")}</h2>
         {fits.length ? (
           <div className="im-fit-list">
             {fits.map((r) => (

@@ -83,7 +83,8 @@
     "sinceH": "Sejak pemeriksaan terakhir ({date}):",
     "sinceLine": "{fixed} diperbaiki, {added} baru, {still} masih terbuka",
     "fixedH": "Diperbaiki sejak pemeriksaan terakhir ({n})",
-    "newBadge": "Baru"
+    "newBadge": "Baru",
+    "pagesFailed": "Halaman yang tidak dapat diperiksa ({n}): {l}"
   },
   "prompt": {
     "head": "Perbaiki masalah di bawah ini pada halaman ini.",
@@ -136,7 +137,12 @@
     "failed": "Tidak dapat diperiksa",
     "note": "Pemeriksaan otomatis menemukan banyak masalah umum, tetapi tidak semuanya; ini bukan sertifikat kepatuhan hukum.",
     "fixedCol": "Diperbaiki",
-    "newCol": "Baru"
+    "newCol": "Baru",
+    "errTimeout": "Waktu habis: halaman berhenti merespons, pemeriksaan dihentikan",
+    "errHttp": "Halaman mengembalikan galat (HTTP {code})",
+    "errPrivate": "Ditolak: alamat privat atau lokal (tambahkan --allow-local untuk server Anda sendiri)",
+    "errNoBrowser": "Chrome yang dapat dipakai tidak ditemukan (pasang Chrome atau jalankan npx playwright-core install chromium)",
+    "errInput": "Alamat ini tidak dapat diperiksa"
   },
   "words": {
     "scroll": "Konten yang dapat digulir",

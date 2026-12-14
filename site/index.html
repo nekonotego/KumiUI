@@ -46,6 +46,7 @@
   .btn.secondary { color: var(--accent); background: transparent; }
   .btn.secondary:hover { background: var(--accent-soft); }
   .fine { font-size: 14px; color: var(--ink-2); }
+  .fine.gap { margin-top: 12px; }
   figure { margin: 0; }
   .shot { border: 1px solid var(--line); border-radius: 10px; background: var(--surface); box-shadow: 0 1px 2px rgba(0,0,0,.05); overflow: hidden; }
   .shot img { display: block; width: 100%; height: auto; }
@@ -153,26 +154,29 @@
       <div>
         <h2 id="out-h">What your AI tool gets</h2>
         <p>The request never quotes the page's own text, so instructions hidden in a page can't reach your agent.</p>
-<pre><code>Please fix this page. Change only the problems
-listed below and keep the rest as it is:
+<pre><code>Fix the problems below on this page.
 
-1. Images that do not load: 1
+Must fix
+1. Images that do not load: 1 (wrong address
+   or missing file)
    Where: img
    Fix: Fix the image addresses; every image
    should open before launch
-2. Contact details are still template placeholders
-   (example.com email, 555 phone number…)
-   Fix: Replace them with the real email and phone</code></pre>
+
+2 more items need facts only the site owner has
+(contact details, prices, opening hours, names,
+link targets); they are in the report, not in
+this request.</code></pre>
       </div>
-      <div id="try">
-        <h2>Three ways to run it</h2>
+      <div id="try" aria-labelledby="try-h">
+        <h2 id="try-h">Three ways to run it</h2>
         <h3>In your browser, no install</h3>
         <p>Drag this button to your bookmarks bar, open any page and click the bookmark. The check runs in your browser and the page is not uploaded.</p>
         <p><a class="btn secondary bm" href="javascript:(()=&gt;{if(window.__kumiCheck)return window.__kumiCheck();var l=(navigator.language||&#x27;&#x27;).slice(0,2),m={zh:&#x27;KumiUI：这个网站的安全设置不允许加载检查工具。请把网址贴到 KumiUI 的检查页面里检查。&#x27;,ja:&#x27;KumiUI：このサイトのセキュリティ設定により、チェックを読み込めません。KumiUI のチェックページに URL を貼り付けてください。&#x27;},s=document.createElement(&#x27;script&#x27;);s.src=&#x27;https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/kumi-check.js&#x27;;s.onerror=function(){alert(m[l]||&#x27;KumiUI: this site does not allow the check to load (its security settings). Paste its address into the KumiUI check page instead.&#x27;)};document.documentElement.appendChild(s)})()">KumiUI check</a></p>
         <h3>Many client sites at once</h3>
 <pre><code>npx -y github:nekonotego/KumiUI#cli batch urls.txt \
   --lang en --by "Your Studio"</code></pre>
-        <p class="fine" style="margin-top:12px">One report per site under your studio’s name. Needs Node.js 20+ and Chrome.</p>
+        <p class="fine gap">One report per site under your studio’s name. Needs Node.js 20+ and Chrome.</p>
         <h3>Inside your AI agent</h3>
         <p>In Claude Code: <code>/plugin install kumiui --marketplace nekonotego/KumiUI</code>. Pages are checked before the agent says it is done.</p>
       </div>

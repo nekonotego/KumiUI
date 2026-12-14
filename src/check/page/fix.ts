@@ -22,7 +22,7 @@ export type PageAccess = {
   /** run a probe (function source) in the page at a viewport and return its result */
   scan(html: string, width: number, height: number, probe: string): Promise<any>;
 };
-export type FixResult = { html: string; done: string[]; before: Counts; after: Counts; left: { id: string; what: string; why: string }[]; beforeReport: PageReport; afterReport: PageReport };
+export type FixResult = { html: string; done: string[]; before: Counts; after: Counts; left: { id: string; what: string; safe: string; why: string }[]; beforeReport: PageReport; afterReport: PageReport };
 type Counts = { error: number; warn: number; note: number };
 
 const elements = (n: El) => (n.childNodes ?? []).filter((c) => c.tagName);
@@ -302,8 +302,8 @@ export async function fixHtml(src: string, page: PageAccess, L: Lang = "zh"): Pr
   const P = F.NEEDS_PERSON[L], G = F.PERSON_GROUP;
   const DATA = new Set(["pct-sum", "negative-rate", "mixed-dates", "mixed-currency", "total-mismatch"]);
   const left = [
-    ...after.a11y.map((v: any) => ({ id: v.id, what: v.name ?? v.help, why: P[v.id] ?? P[G[v.id]] ?? "" })),
-    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, why: P[f.id] ?? (DATA.has(f.id) ? P.data : f.id.startsWith("biz-") || f.id.startsWith("jp-") ? (P.business ?? BIZ_WHY[L] ?? BIZ_WHY.en) : P[G[f.id]]) ?? "" })),
+    ...after.a11y.map((v: any) => ({ id: v.id, what: v.name ?? v.help, safe: v.safeName ?? v.id, why: P[v.id] ?? P[G[v.id]] ?? "" })),
+    ...after.findings.filter((f) => f.level !== "note").map((f) => ({ id: f.id, what: f.what, safe: f.safe ?? f.id, why: P[f.id] ?? (DATA.has(f.id) ? P.data : f.id.startsWith("biz-") || f.id.startsWith("jp-") ? (P.business ?? BIZ_WHY[L] ?? BIZ_WHY.en) : P[G[f.id]]) ?? "" })),
   ];
   return { html: done.length ? html : src, done, before: count(one.before), after: count(after), left, beforeReport: one.before, afterReport: after };
 }

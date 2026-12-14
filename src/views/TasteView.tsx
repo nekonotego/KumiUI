@@ -27,7 +27,7 @@ export function TasteView({ taste, onChange }: { taste: Taste; onChange: (t: Tas
   return (
     <div className="tv">
       <section>
-        <h3>{tr("品牌色（60 / 30 / 10）")}</h3>
+        <h2>{tr("品牌色（60 / 30 / 10）")}</h2>
         <label className="ed-check">
           <input type="checkbox" checked={taste.brand.enabled} onChange={(e) => set("brand", { ...taste.brand, enabled: e.target.checked })} />{" "}{tr("用我的品牌色（会成为默认配色）")}
         </label>
@@ -67,7 +67,7 @@ export function TasteView({ taste, onChange }: { taste: Taste; onChange: (t: Tas
       </section>
 
       <section>
-        <h3>{tr("自动挑配色时只用这些")}</h3>
+        <h2>{tr("自动挑配色时只用这些")}</h2>
         <div className="tv-checks">
           {palettes.map((p) => (
             <label key={p.id} className="ed-check">
@@ -108,7 +108,7 @@ export function TasteView({ taste, onChange }: { taste: Taste; onChange: (t: Tas
       </section>
 
       <section>
-        <h3>{tr("组件")}</h3>
+        <h2>{tr("组件")}</h2>
         <p className="pg-note">{tr("禁用：规则和 AI 都不会用，出现了就报错（T01）。偏好：告诉 AI 优先考虑。")}</p>
         <div className="tv-comps">
           {comps.map((n) => (
@@ -122,7 +122,7 @@ export function TasteView({ taste, onChange }: { taste: Taste; onChange: (t: Tas
       </section>
 
       <section>
-        <h3>{tr("检查规则强度")}</h3>
+        <h2>{tr("检查规则强度")}</h2>
         <p className="pg-note">{tr("结构类规则（S/L00–L02/D）不能关，页面会坏。其余可以改成关闭、提醒或错误。错误会扣更多分，更容易触发交给模型。")}</p>
         <div className="tv-rules">
           {rules.map(([id, title, def]) => (
@@ -153,14 +153,14 @@ export function TasteView({ taste, onChange }: { taste: Taste; onChange: (t: Tas
       </section>
 
       <section>
-        <h3>{tr("给 AI 的话")}</h3>
+        <h2>{tr("给 AI 的话")}</h2>
         <textarea className="ed-json" rows={3} placeholder={tr("例如：我们的用户是会计，数字一律保留两位小数；不要用「洞察」这个词。")} value={taste.notes} onChange={(e) => set("notes", e.target.value)} />
       </section>
 
       <Agreement />
 
       <section>
-        <h3>{tr("从你的选择中学到的")}</h3>
+        <h2>{tr("从你的选择中学到的")}</h2>
         <p className="pg-note">{tr("来自「审阅」和编辑器里的采用 / 不要。每一条都可以删掉，删掉的不会再学回来。共 {n} 次决定。每次决定连同当时的页面一起存进本机数据库，用来校准自动评审（", { n: taste.feedback.length })}<code>npm run harness</code>{tr("）；")}<a href="/api/judgments?format=jsonl" download="judgments.jsonl">{tr("导出为数据集")}</a>{tr("。")}</p>
         {taste.learned.filter((l) => !taste.dismissed.includes(l.id)).length === 0 ? <p className="pg-note">{tr("还没有。至少要两三次同样的选择才会形成一条。")}</p> : null}
         <ul className="tv-learned">
@@ -218,7 +218,7 @@ function Agreement() {
   const dis = withAi.filter((r) => r.scores.ai.verdict !== r.decision).slice(0, 6);
   return (
     <section>
-      <h3>{tr("AI 评审和你的选择")}</h3>
+      <h2>{tr("AI 评审和你的选择")}</h2>
       <p className="pg-note">{tr("在「审阅」里每做一次决定，AI 评审也会对同一个页面给出判断（你做完决定后才显示）。两者不一致的地方，就是规则该补的地方；在终端运行")}{" "}<code>npm run harness</code>{" "}{tr("会按这些记录校准评审。")}</p>
       {rows === null ? <p className="pg-note">{tr("读取中…")}</p> : withAi.length === 0 ? (
         <p className="pg-note">{isDemo() ? tr("在线演示不保存判断；本地运行后这里会有数据。") : tr("还没有记录。去「审阅」生成候选，做几次采用 / 不要。")}</p>

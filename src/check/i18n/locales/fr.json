@@ -83,7 +83,8 @@
     "sinceH": "Depuis la dernière vérification ({date}) :",
     "sinceLine": "{fixed} corrigés, {added} nouveaux, {still} encore ouverts",
     "fixedH": "Corrigés depuis la dernière vérification ({n})",
-    "newBadge": "Nouveau"
+    "newBadge": "Nouveau",
+    "pagesFailed": "Pages qui n’ont pas pu être vérifiées ({n}) : {l}"
   },
   "prompt": {
     "head": "Corrige les problèmes ci-dessous sur cette page.",
@@ -136,7 +137,12 @@
     "failed": "Vérification impossible",
     "note": "Les vérifications automatiques trouvent beaucoup de problèmes courants, mais pas tous ; ce n’est pas un certificat de conformité légale.",
     "fixedCol": "Corrigés",
-    "newCol": "Nouveaux"
+    "newCol": "Nouveaux",
+    "errTimeout": "Délai dépassé : la page ne répondait plus, la vérification a été arrêtée",
+    "errHttp": "La page a renvoyé une erreur (HTTP {code})",
+    "errPrivate": "Refusé : adresse privée ou locale (ajoutez --allow-local pour votre propre serveur)",
+    "errNoBrowser": "Aucun Chrome utilisable trouvé (installez Chrome ou lancez npx playwright-core install chromium)",
+    "errInput": "Cette adresse ne peut pas être vérifiée"
   },
   "words": {
     "scroll": "Contenu défilant",

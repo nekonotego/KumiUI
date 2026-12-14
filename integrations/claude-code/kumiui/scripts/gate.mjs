@@ -16,21 +16,29 @@
  *   KUMI_FAIL_ON       error | warn (default error)
  *   KUMI_MAX_ROUNDS    default 3
  *
- * What it sends back is the checker's fix request: findings and how to fix them, never the page's own text
- * (page text could carry instructions aimed at the agent).
+ * What it sends back is the checker's fix request: findings and how to fix them in the checker's own words, never the
+ * page's own text (page text could carry instructions aimed at the agent). It blocks only when that request has
+ * something in it: items only the owner can settle (real contact details, prices, legal wording) are not something
+ * the agent can fix, so they are noted on stderr and the agent may stop.
  */
 import { spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import { existsSync, mkdtempSync, readFileSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import { extname, isAbsolute, join, resolve } from "node:path";
 
 const mode = process.argv[2];
 let input = {};
 try { input = JSON.parse(readFileSync(0, "utf8") || "{}"); } catch { /* no input */ }
 const sid = String(input.session_id ?? "nosession").replace(/[^\w-]/g, "").slice(0, 64) || "nosession";
-const stateFile = join(tmpdir(), `kumi-gate-${sid}.json`);
-const load = () => { try { return JSON.parse(readFileSync(stateFile, "utf8")); } catch { return { pages: [], ui: false, rounds: 0 }; } };
-const save = (s) => writeFileSync(stateFile, JSON.stringify(s));
+// one state file per user, project and session: another user on the machine (shared temp dir) or another project
+// cannot guess its name and plant page paths or reset the round counter
+const who = (() => { try { return userInfo().username; } catch { return process.env.USER ?? process.env.USERNAME ?? ""; } })();
+const project = resolve(typeof input.cwd === "string" ? input.cwd : process.cwd());
+const tag = createHash("sha256").update(`${who}\0${project}\0${sid}`).digest("hex").slice(0, 24);
+const stateFile = join(tmpdir(), `kumi-gate-${tag}.json`);
+const load = () => { try { const s = JSON.parse(readFileSync(stateFile, "utf8")); return { pages: Array.isArray(s.pages) ? s.pages.filter((p) => typeof p === "string") : [], ui: !!s.ui, rounds: Number(s.rounds) || 0 }; } catch { return { pages: [], ui: false, rounds: 0 }; } };
+const save = (s) => writeFileSync(stateFile, JSON.stringify(s), { mode: 0o600 });
 
 const PAGE = new Set([".html", ".htm"]);
 const UI = new Set([".tsx", ".jsx", ".vue", ".svelte", ".astro", ".css", ".scss", ".html", ".htm", ".mdx"]);
@@ -74,16 +82,19 @@ const lang = ["zh", "en", "ja"].includes(process.env.KUMI_LANG) ? process.env.KU
 const failOn = process.env.KUMI_FAIL_ON === "warn" ? "warn" : "error";
 const dir = mkdtempSync(join(tmpdir(), "kumi-gate-"));
 
-const failed = [];
+const failed = [], manualOnly = [];
 for (const [i, t] of targets.entries()) {
   const json = join(dir, `r${i}.json`), prompt = join(dir, `r${i}.txt`);
   // KUMI_CHECK_URL is the developer's own dev server, so the checker's public-addresses-only rule is lifted for it
   const own = t === url ? ["--allow-local"] : [];
   const r = spawnSync(runner.cmd, [...runner.pre, t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact", ...own],
     { encoding: "utf8", timeout: 200_000, cwd: runner.cwd, shell: runner.shell });
-  if (r.status === 1 && existsSync(prompt)) failed.push({ t, prompt: readFileSync(prompt, "utf8"), json });
+  const ask = r.status === 1 && existsSync(prompt) ? readFileSync(prompt, "utf8").trim() : "";
+  if (ask) failed.push({ t, prompt: ask, json });
+  else if (r.status === 1) manualOnly.push(t);
   // status 2 = the checker could not run (no browser, bad target): say nothing rather than block on our own failure
 }
+if (manualOnly.length) process.stderr.write(`KumiUI: ${manualOnly.join(", ")}: only items the owner must settle are left (contact details, prices, legal wording); not blocking. Ask the user for them.\n`);
 if (!failed.length) { save({ ...s, rounds: 0 }); process.exit(0); }
 if (s.rounds >= max) {
   // give up blocking; the agent may stop, and the person can read the reports

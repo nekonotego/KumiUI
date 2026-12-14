@@ -1,6 +1,7 @@
 /**
  * 价格: free, Pro, self-hosted. Daily limits come from the server (/api/status → plans), so the page never
- * promises a number the server does not enforce. The Pro button appears only when a checkout link is configured.
+ * promises a number the server does not enforce. Paid plans are not on sale while pilots run: Pro shows no price and
+ * no button unless the server has a checkout configured, so the page never offers something that can't be bought.
  */
 import { useEffect, useState } from "react";
 import { trIn } from "../i18n/ui";
@@ -19,7 +20,8 @@ export function PricingView({ onGo }: { onGo: Go }) {
   return (
     <div className="lp">
       <section className="lp-hero lp-hero-s">
-        <h1>{tr("价格")}</h1>
+        <h1 tabIndex={-1}>{tr("价格")}</h1>
+        <p>{tr("付费方案还没有开始卖。试点期间可以免费使用。")}</p>
         <p>{tr("一次检查就是开一个真浏览器跑一遍页面，大约一分钟。次数按自然日（UTC）重置，网页、MCP 和 HTTP 接口共用。")}</p>
       </section>
 
@@ -36,7 +38,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
         </li>
         <li className="lp-plan">
           <h2>Pro</h2>
-          <p className="lp-amt"><b>$12</b>{" "}{tr("每月")}</p>
+          {s.checkout ? <p className="lp-amt"><b>$12</b>{" "}{tr("每月")}</p> : <p className="lp-amt"><b className="lp-amt-word">{tr("还没开始卖")}</b></p>}
           <ul className="lp-list">
             <li>{tr("每天 {n} 次检查", { n: pro })}</li>
             <li>{tr("适合每次预览部署都查一遍")}</li>
@@ -45,7 +47,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
           {s.checkout ? (
             <button className="k-btn" onClick={() => onGo("gate")}>{tr("登录后在账号里升级")}</button>
           ) : (
-            <p className="lp-small">{tr("在线付款还没开通。需要的话先用免费版，或自己部署。")}</p>
+            <p className="lp-small">{tr("付费方案还没有开始卖。试点期间免费；需要更多次数，写邮件给我们，或者自己部署。")}</p>
           )}
         </li>
         <li className="lp-plan">
