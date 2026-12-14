@@ -14,7 +14,8 @@ const ROOTS = ["src/App.tsx", "src/taste", "src/data", "src/lib", "src/kit", "sr
 const OWN_I18N = new Set(["src/views/GateView.tsx"]);   // has its own en/zh/ja table
 const HAN = /\p{Script=Han}/u;
 const files: string[] = [];
-const walk = (p: string) => { try { const s = statSync(p); if (s.isDirectory()) for (const f of readdirSync(p)) walk(join(p, f)); else if (/\.(ts|tsx)$/.test(p) && !OWN_I18N.has(p)) files.push(p); } catch {} };
+// join() gives backslashes on Windows; OWN_I18N and packDict() are written with forward slashes
+const walk = (p: string) => { try { const s = statSync(p); if (s.isDirectory()) for (const f of readdirSync(p)) walk(join(p, f)); else if (/\.(ts|tsx)$/.test(p) && !OWN_I18N.has(p.replace(/\\/g, "/"))) files.push(p.replace(/\\/g, "/")); } catch {} };
 ROOTS.forEach(walk);
 
 let bare = 0, missing = 0, badVars = 0;

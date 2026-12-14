@@ -44,7 +44,8 @@ if (!urls.length) { console.error("no URLs in the list"); process.exit(2); }
 mkdirSync(outDir, { recursive: true });
 
 const esc = (s: unknown) => String(s ?? "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
-const csv = (v: unknown) => { const s = String(v ?? ""); return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
+// a leading = + - @ or a tab makes Excel and Sheets read the cell as a formula: keep it text with a leading '
+const csv = (v: unknown) => { const s0 = String(v ?? ""); const s = /^[=+\-@\t\r]/.test(s0) ? `'${s0}` : s0; return /[",\n]/.test(s) ? `"${s.replace(/"/g, '""')}"` : s; };
 const T = words("batch", lang);
 
 const { checkPage, discoverPages, launch } = await import("../src/check/page/node");

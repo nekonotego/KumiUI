@@ -14,3 +14,9 @@ harness/render.json
 harness/shots/
 harness/evaluator.json
 /cli/
+
+# working-copy snapshots (.kumi-sync*.tgz): they hold packs/pro and pilot data
+*.tgz
+*.zip
+pilot/
+review/

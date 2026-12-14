@@ -32,7 +32,9 @@ try {
   writeFileSync(join(dir, "urls.txt"), base + "\n");
   // async: the test server lives in this process and must keep answering while the batch runs
   const run = (out: string, extra: string[] = []) => new Promise<{ status: number | null }>((done) => {
-    const c = spawn("npx", ["tsx", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), "--lang", "en", "--pages", "4", "--allow-local", "--no-mobile", ...extra], { stdio: "ignore" });
+    // node + tsx's own CLI, not npx: on Windows spawning npx.cmd without a shell is EINVAL, and with one a path
+    // holding a space would break apart
+    const c = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), "--lang", "en", "--pages", "4", "--allow-local", "--no-mobile", ...extra], { stdio: "ignore" });
     c.on("close", (status) => done({ status }));
   });
   const r1 = await run("a");

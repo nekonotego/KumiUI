@@ -9,9 +9,9 @@ import http from "node:http";
 import net from "node:net";
 import { lookup } from "node:dns/promises";
 
-const PRIV4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^22[4-9]\./, /^2[3-5]\d\./, /^198\.1[89]\./];
-export const privateAddress = (a: string) =>
-  net.isIP(a) === 6 ? /^(::1?$|::ffff:|f[cd]|fe[89ab]|64:ff9b:|2001:db8:|100::)/i.test(a) : PRIV4.some((r) => r.test(a));
+// the address policy itself lives in addr.ts, shared with node.ts and the Worker runner
+import { privateAddress } from "./addr";
+export { privateAddress };
 
 /** one public address for host, or null (unresolvable, or any address private) */
 async function resolvePublic(host: string, port: number, allow?: (ip: string, port: number) => boolean): Promise<string | null> {

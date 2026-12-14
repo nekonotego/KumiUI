@@ -57,5 +57,23 @@ const judgment = { method: "POST", body: JSON.stringify({ intent: "x", decision:
   ok((await call("/api/v1/check", { method: "POST", body: "{}" })).status === 401, "付费接口：没有 API key 被拒绝");
 }
 
+// 5. the list of routes, not a hand-written list of examples: a route added outside the guard fails this
+{
+  const app = createApp({ store: await sqliteStore(":memory:", schema), env: {} });   // reachable from the network, no token
+  const outside: string[] = [];
+  const routes = ((app as any).routes ?? []) as { method: string; path: string }[];
+  ok(routes.length > 20, `路由表读到了 ${routes.length} 条（空表会让下面这项白白通过）`);
+  for (const r of routes) {
+    if (r.path.endsWith("*")) continue;                                   // the guard itself and other middleware
+    const path = r.path.replace(/:[^/]+/g, "x");
+    // /api/status is the health check; /api/v1/* carries its own API keys (checked above)
+    if (path === "/api/status" || path.startsWith("/api/v1/")) continue;
+    const method = r.method === "ALL" ? "GET" : r.method;
+    const res = await app.fetch(new Request(`http://kumi.example${path}`, { method, headers: { host: "kumi.example" } }));
+    if (res.status !== 401 && res.status !== 403) outside.push(`${method} ${path} → ${res.status}`);
+  }
+  ok(outside.length === 0, `每个 /api 路由都在访问守卫之内${outside.length ? "，这些不是：" + outside.join(", ") : ""}`);
+}
+
 if (failed) { console.log(`\n${failed} 项失败`); process.exit(1); }
 console.log("\n访问控制测试全部通过");

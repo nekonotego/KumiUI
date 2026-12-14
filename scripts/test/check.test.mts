@@ -4,6 +4,7 @@
  */
 import { readFileSync } from "node:fs";
 import { checkA2UI, checkSpec, detect, fromRendered, toHTML, toMarkdown } from "../../src/check/report";
+import { mergeSame } from "../../src/check/page/run";
 import "../../src/packs";
 
 const read = (f: string) => JSON.parse(readFileSync(new URL(`../../examples/check/${f}`, import.meta.url), "utf8"));
@@ -71,6 +72,16 @@ const ok = (cond: boolean, label: string) => { console.log(`${cond ? "✓" : "�
   ok(ja.findings.some((f) => f.id === "pct-sum" && f.what.includes("割合の合計")), "日文报告：占比加起来超过 100%");
   ok(en.findings.filter((f) => f.id === "kpi-mismatch").length === 2, "陌生目录：两个写错的 KPI 都被重新算出来（$12,940 / 6 笔）");
   ok(en.findings.some((f) => f.id === "numeric-string") && en.findings.some((f) => f.id === "mixed-dates"), "陌生目录：数据里数字是字符串、日期格式混用");
+}
+
+// 6. the same problem on several elements becomes one finding with its places
+{
+  type F = { id: string; level: string; what: string; fix: string; where: string; places?: string[]; count?: number };
+  const f = (where: string): F => ({ id: "dialog-enter", level: "warn", what: "opens on click but not with Enter", fix: "handle Enter", where });
+  const merged = mergeSame([f("button#a"), f("button#b"), { ...f("button#c"), what: "something else" }, f("button#c")]);
+  ok(merged.length === 2, `three identical findings become one (${merged.length} left of 4)`);
+  ok(merged[0].count === 3 && merged[0].places?.join(",") === "button#a,button#b,button#c", "it keeps every place it was seen at");
+  ok(mergeSame([f("button#a")])[0].places === undefined, "a single finding keeps no places list");
 }
 
 if (failed) { console.log(`\n${failed} 项失败`); process.exit(1); }

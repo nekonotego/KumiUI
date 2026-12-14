@@ -8,12 +8,28 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { egressArgs, startEgress } from "../../src/check/page/egress";
+import { privateAddress, privateHostname } from "../../src/check/page/addr";
 import { checkPage, findChrome, fixFile } from "../../src/check/page/node";
 import { fromRendered, toFixPrompt, toHTML } from "../../src/check/report";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
 const listen = (s: http.Server | net.Server) => new Promise<number>((r) => s.listen(0, "127.0.0.1", () => r((s.address() as net.AddressInfo).port)));
+
+// 0. the address policy itself (the gate test below swaps the policy for a port allowlist, so this is the only
+// place that checks it). One address has many spellings; every spelling of a private one must be refused.
+for (const a of ["127.0.0.1", "10.1.2.3", "192.168.1.1", "172.31.4.4", "169.254.169.254", "100.64.1.1", "0.0.0.0",
+  "198.18.0.1", "192.0.0.1", "::1", "::", "::ffff:127.0.0.1", "::ffff:7f00:1", "0:0:0:0:0:ffff:127.0.0.1",
+  "2002:7f00:1::", "64:ff9b::7f00:1", "fd00::1", "fe80::1", "2001:db8::1", "100::1", "ff02::1", "not-an-address",
+  "::ffff:0:127.0.0.1", "0:0:0:0:FFFF:0:7F00:1", "::ffff:0:a00:1",   // IPv4-translated, the other way to embed one
+  "010.0.0.1", "127.000.000.001"])                                   // leading zeros: the same addresses
+  ok(privateAddress(a), `refused: ${a}`);
+for (const a of ["8.8.8.8", "1.1.1.1", "93.184.216.34", "2606:2800:220:1:248:1893:25c8:1946", "::ffff:8.8.8.8"])
+  ok(!privateAddress(a), `allowed: ${a}`);
+for (const h of ["localhost", "db.internal", "printer.local", "metadata.google.internal", "[::1]", "[2606:2800::1]", "127.0.0.1",
+  "10.0.0.1.nip.io", "127-0-0-1.sslip.io", "192.168.1.1.xip.example"])
+  ok(privateHostname(h), `refused by name: ${h}`);
+ok(!privateHostname("example.com"), "allowed by name: example.com");
 
 const hits: string[] = [];
 const internal = http.createServer((q, s) => { hits.push("http " + q.url); s.end("secret"); });

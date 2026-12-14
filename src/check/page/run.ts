@@ -29,6 +29,8 @@ export interface PageLike {
   addScriptTag(o: { content: string }): Promise<unknown>;
   screenshot(o: { fullPage?: boolean; type?: "jpeg"; quality?: number }): Promise<Uint8Array>;
   waitForTimeout(ms: number): Promise<void>;
+  /** false when the opener gave up waiting for the page to stop changing (set by the runner, not by the page) */
+  kumiSettled?: boolean;
   close(): Promise<void>;
 }
 export type Opener = (width: number, height: number, mobile?: boolean) => Promise<PageLike>;
@@ -37,6 +39,8 @@ export type RawFinding = { id: string; level: "error" | "warn" | "note"; where: 
 export type PageReport = {
   url: string; lang: Lang; score: number; a11y: any[]; findings: any[]; type: any;
   mobileChecked: boolean; interactChecked: boolean; shot?: string;
+  /** the page was still changing when the check started measuring (see assets.ts SETTLE) */
+  unsettled?: boolean;
 };
 
 /** call a probe (a function's source) inside the page with a JSON argument */
@@ -44,6 +48,25 @@ const ev = (pg: PageLike, src: string, arg?: unknown) => pg.evaluate(`(${src})($
 const sleep = (pg: PageLike, ms: number) => pg.waitForTimeout(ms);
 const WORDISH = /[\p{L}\p{N}_]/u;
 const LOOK = new Set(["gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "purple", "all-centered", "default-font"]);
+
+/**
+ * The same problem on three buttons is one finding with three places, not the same sentence three times: a reader
+ * sees the pattern, and a reviewer counting problems counts problems (axe findings are already grouped this way).
+ * Changes the array in place and returns it.
+ */
+export function mergeSame<T extends { id: string; level: string; what: string; fix?: string; where?: string; places?: string[]; count?: number }>(findings: T[]): T[] {
+  for (let i = 0; i < findings.length; i++) {
+    const a = findings[i];
+    const same = findings.filter((b, j) => j > i && b.id === a.id && b.level === a.level && b.what === a.what && b.fix === a.fix);
+    if (!same.length) continue;
+    const places = [...new Set([a.where, ...same.map((b) => b.where)])].filter((w): w is string => !!w && w !== "page");
+    // count = how many findings were merged (two buttons at one selector are still two); places = where, at most 6
+    a.count = same.length + 1;
+    if (places.length > 1) a.places = places.slice(0, 6);
+    for (const b of same) findings.splice(findings.indexOf(b), 1);
+  }
+  return findings;
+}
 
 export function standards(scs: string[], levelHint?: string): string[] {
   return scs.map((sc) => {
@@ -202,6 +225,9 @@ export async function collectPage(open: Opener, o: {
   const year = new Date().getFullYear();
   const main = await open(width, 900);
   let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [], language: RawFinding[] = [], clip: RawFinding[] = [];
+  // false when the page was still changing when the opener stopped waiting (assets.ts SETTLE): anything that
+  // appeared after that is not in this report, and the report says so rather than looking repeatable
+  const settled = main.kumiSettled;
   try {
     await main.addScriptTag({ content: o.axeSource });
     if (o.axeLocale) await ev(main, `() => { try { axe.configure({ locale: ${JSON.stringify(o.axeLocale)} }); } catch {} }`);
@@ -263,8 +289,9 @@ export async function collectPage(open: Opener, o: {
   const nodes = ax.reduce((n, v) => n + v.nodes, 0);
   // the measured result wins: when the keyboard walk saw focus it could not see, the CSS hint about removed outlines says nothing more
   if (findings.some((f) => f.id === "focus-invisible")) { const i = findings.findIndex((f) => f.id === "no-focus-style"); if (i >= 0) findings.splice(i, 1); }
+  mergeSame(findings);
   const errs = findings.filter((f) => f.level === "error").length, warns = findings.filter((f) => f.level === "warn").length;
   const score = Math.max(0, 100 - Math.min(50, nodes * 4) - Math.min(40, errs * 8) - Math.min(30, warns * 3));
   return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: typ.sizes, body: typ.body, textColors: typ.textColors, maxLine: typ.maxLine },
-    mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(shot ? { shot } : {}) };
+    mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(settled === false ? { unsettled: true } : {}), ...(shot ? { shot } : {}) };
 }

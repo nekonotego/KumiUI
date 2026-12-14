@@ -52,12 +52,22 @@ if (process.env.KUMI_GATE === "off") process.exit(0);
 const home = process.env.KUMI_HOME && existsSync(join(process.env.KUMI_HOME, "package.json")) ? process.env.KUMI_HOME : null;
 const cli = process.env.KUMI_CLI || "github:nekonotego/KumiUI#cli";
 const win = process.platform === "win32";
-// a checkout runs its own script; otherwise npx fetches the small published CLI (cached after the first run)
-const runner = home ? { cmd: win ? "npm.cmd" : "npm", pre: ["--prefix", home, "run", "-s", "check", "--"], cwd: home }
-  : { cmd: win ? "npx.cmd" : "npx", pre: ["-y", cli, "check"], cwd: process.cwd() };
+// a checkout runs its own script; otherwise npx fetches the small published CLI (cached after the first run).
+// In a checkout we start node and tsx directly: no shell, so a page path or a URL holding & or | is checked too.
+const tsx = home ? join(home, "node_modules/tsx/dist/cli.mjs") : "";
+const runner = home && existsSync(tsx) ? { cmd: process.execPath, pre: [tsx, join(home, "scripts/kumi-check.ts")], cwd: home, shell: false }
+  : home ? { cmd: win ? "npm.cmd" : "npm", pre: ["--prefix", home, "run", "-s", "check", "--"], cwd: home, shell: win }
+  : { cmd: win ? "npx.cmd" : "npx", pre: ["-y", cli, "check"], cwd: process.cwd(), shell: win };
 const s = load();
 const url = process.env.KUMI_CHECK_URL;
-const targets = [...s.pages.filter((p) => existsSync(p)), ...(url && s.ui ? [url] : [])];
+// npm.cmd / npx.cmd can only be started through cmd.exe, which also reads &, |, ^ and friends out of an argument.
+// Only on that path is a target with one of those in its name skipped rather than passed to the shell.
+const SHELL_UNSAFE = /[&|<>^"'`%!\r\n]/;
+const risky = (x) => runner.shell && SHELL_UNSAFE.test(x);
+const unsafe = s.pages.filter((p) => existsSync(p) && risky(p));
+// the URL goes through the same filter: a plain query string like ?a=1&b=2 would otherwise be two commands in cmd
+const targets = [...s.pages.filter((p) => existsSync(p) && !risky(p)), ...(url && s.ui && !risky(url) ? [url] : [])];
+if (unsafe.length) process.stderr.write(`KumiUI: not checked, the file name would be read by the shell: ${unsafe.join(", ")}\n`);
 if (!targets.length) process.exit(0);
 const max = Number(process.env.KUMI_MAX_ROUNDS ?? 3);
 const lang = ["zh", "en", "ja"].includes(process.env.KUMI_LANG) ? process.env.KUMI_LANG : "zh";
@@ -67,8 +77,10 @@ const dir = mkdtempSync(join(tmpdir(), "kumi-gate-"));
 const failed = [];
 for (const [i, t] of targets.entries()) {
   const json = join(dir, `r${i}.json`), prompt = join(dir, `r${i}.txt`);
-  const r = spawnSync(runner.cmd, [...runner.pre, t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact"],
-    { encoding: "utf8", timeout: 200_000, cwd: runner.cwd, shell: win });
+  // KUMI_CHECK_URL is the developer's own dev server, so the checker's public-addresses-only rule is lifted for it
+  const own = t === url ? ["--allow-local"] : [];
+  const r = spawnSync(runner.cmd, [...runner.pre, t, "--json", json, "--prompt-out", prompt, "--lang", lang, "--fail-on", failOn, "--no-interact", ...own],
+    { encoding: "utf8", timeout: 200_000, cwd: runner.cwd, shell: runner.shell });
   if (r.status === 1 && existsSync(prompt)) failed.push({ t, prompt: readFileSync(prompt, "utf8"), json });
   // status 2 = the checker could not run (no browser, bad target): say nothing rather than block on our own failure
 }

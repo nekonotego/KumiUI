@@ -17,6 +17,8 @@
  *   --prompt                  print a request to paste into the AI builder (Lovable, v0…) instead of the report
  *   --fix [out.html]          local .html only: write a fixed copy + .diff (the original is never changed), check it again, report before → after
  *   --no-mobile, --no-interact   skip the phone/tablet widths, or the keyboard and dialog walk (URL only)
+ *   --allow-local             a URL on this machine or this network (a dev server, staging): off by default, as a
+ *                             URL is checked through the outbound gate with public addresses only
  *   --fail-on error|warn      exit 1 when anything at that level or worse is found (default: error)
  */
 import { isLang, LANGS, words } from "../src/check/i18n";
@@ -42,7 +44,7 @@ if (promptAt >= 0) args.splice(promptAt, 1);
 const fixAt = args.indexOf("--fix");
 let fixOut: string | undefined;
 if (fixAt >= 0) { const nx = args[fixAt + 1]; fixOut = nx && !nx.startsWith("--") && /\.html?$/i.test(nx) && args.filter((a) => /\.html?$/i.test(a)).length > 1 ? nx : undefined; args.splice(fixAt, fixOut ? 2 : 1); }
-const flags = ["--no-mobile", "--no-interact"].filter((f) => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; });
+const flags = ["--no-mobile", "--no-interact", "--allow-local"].filter((f) => { const i = args.indexOf(f); if (i < 0) return false; args.splice(i, 1); return true; });
 const target = args.find((a) => !a.startsWith("--"));
 if (!target) { console.error("用法：npm run check -- <页面文件 | A2UI 文件 | 网址 | HTML 文件> [--intent 需求] [--md 报告.md] [--json 报告.json] [--fail-on error|warn]"); process.exit(2); }
 
@@ -76,13 +78,16 @@ const isPage = /^https?:\/\//i.test(target) || /\.html?$/i.test(target);
 if (isPage) {
   const { checkPage, discoverPages, launch } = await import("../src/check/page/node");
   const isUrl = /^https?:\/\//i.test(target);
-  const browser = await launch({});
+  // a URL is somebody else's page: send the browser's connections through the outbound gate and refuse private
+  // addresses, as `batch` does. --allow-local lifts it for your own machine (a dev server, a staging box).
+  const guard = isUrl && !flags.includes("--allow-local");
+  const browser = await launch({ egress: guard });
   try {
-    const pages = isUrl && nPages > 1 ? await discoverPages(target, nPages, { browser }) : [target];
+    const pages = isUrl && nPages > 1 ? await discoverPages(target, nPages, { browser, publicOnly: guard }) : [target];
     const parts: Report[] = [];
     for (const [k, pu] of pages.entries()) {
       try {
-        const rep = await checkPage(pu, { browser, lang, shot: !!html && k === 0, noMobile: flags.includes("--no-mobile"), noInteract: flags.includes("--no-interact") });
+        const rep = await checkPage(pu, { browser, lang, shot: !!html && k === 0, noMobile: flags.includes("--no-mobile"), noInteract: flags.includes("--no-interact"), publicOnly: guard });
         parts.push(fromRendered(rep, pu, rep.shot)); checked.push(pu);
       } catch (e) { if (k === 0) throw e; }
     }

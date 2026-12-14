@@ -11,10 +11,10 @@ import type { PageRunner } from "./app";
 import { Said, tr } from "./msg";
 import { collectPage, type Lang, type PageLike } from "../src/check/page/run";
 import { fixDiff, fixHtml } from "../src/check/page/fix";
-import { SANDBOX_CSP, SANDBOX_URL } from "../src/check/page/assets";
+import { SANDBOX_CSP, SANDBOX_URL, SETTLE } from "../src/check/page/assets";
+import { privateHostname } from "../src/check/page/addr";
 
-const PRIVATE = /^(localhost|.*\.localhost|.*\.local|.*\.internal|.*\.lan|.*\.home\.arpa|metadata.*|0\.|10\.|127\.|169\.254\.|172\.(1[6-9]|2\d|3[01])\.|192\.168\.|100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\.|\[)/i;
-const publicUrl = (u: string) => { try { const p = new URL(u); return p.protocol === "data:" || p.protocol === "blob:" || (/^https?:$/.test(p.protocol) && !PRIVATE.test(p.hostname)); } catch { return false; } };
+const publicUrl = (u: string) => { try { const p = new URL(u); return p.protocol === "data:" || p.protocol === "blob:" || (/^https?:$/.test(p.protocol) && !privateHostname(p.hostname)); } catch { return false; } };
 
 type Source = { url: string } | { html: string };
 
@@ -38,9 +38,12 @@ function opener(b: Browser, src: Source) {
       return publicUrl(u) ? r.continue() : r.abort();
     });
     await pg.goto("html" in src ? SANDBOX_URL : src.url, { waitUntil: "load", timeout: 45_000 });
-    await pg.waitForTimeout(1500);
+    // same wait as the Node runner: until the page stops changing, not a fixed pause (src/check/page/assets.ts SETTLE)
+    await pg.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+    const r = await pg.evaluate(`(${SETTLE})(${JSON.stringify({ floor: 2500, quiet: 600, cap: 10_000 })})`).catch(() => undefined);
     const close = pg.close.bind(pg);
-    return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
+    return Object.assign(pg, { kumiSettled: typeof (r as any)?.quiet === "boolean" ? (r as any).quiet : undefined,
+      close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
   };
 }
 

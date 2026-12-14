@@ -15,6 +15,7 @@ import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
 import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
 import * as A from "./assets";
 import { egressArgs, startEgress } from "./egress";
+import { privateAddress } from "./addr";
 
 const require = createRequire(import.meta.url);
 export const axeSource = (): string => require("axe-core").source;
@@ -51,10 +52,7 @@ export async function launch(o: { egress?: boolean } = {}): Promise<Browser> {
   } catch (e) { await gate?.close(); throw new Error("找不到可用的 Chrome：安装 Google Chrome，或运行 npx playwright-core install chromium，或设置 KUMI_CHROME。" + (e instanceof Error ? ` (${e.message.split("\n")[0]})` : "")); }
 }
 
-const PRIVATE4 = [/^0\./, /^10\./, /^127\./, /^169\.254\./, /^172\.(1[6-9]|2\d|3[01])\./, /^192\.168\./, /^100\.(6[4-9]|[7-9]\d|1[01]\d|12[0-7])\./, /^22[4-9]\./, /^2[3-5]\d\./];
-const privateIP = (a: string) => isIP(a) === 6 ? /^(::1?$|f[cd]|fe[89ab]|::ffff:(0|10|127|169\.254|172\.(1[6-9]|2\d|3[01])|192\.168)\.)/i.test(a) : PRIVATE4.some((r) => r.test(a));
-
-/** true when every address the URL's host resolves to is public */
+/** true when every address the URL's host resolves to is public (same policy as the outbound gate: addr.ts) */
 export async function isPublic(u: string): Promise<boolean> {
   try {
     const p = new URL(u);
@@ -62,8 +60,20 @@ export async function isPublic(u: string): Promise<boolean> {
     if (p.protocol !== "http:" && p.protocol !== "https:") return false;
     const host = p.hostname.replace(/^\[|\]$/g, "");
     const addrs = isIP(host) ? [host] : (await lookup(host, { all: true })).map((x) => x.address);
-    return addrs.length > 0 && !addrs.some(privateIP);
+    return addrs.length > 0 && !addrs.some(privateAddress);
   } catch { return false; }
+}
+
+/**
+ * Wait until the page stops changing (A.SETTLE), not for a fixed number of milliseconds: first no pending network
+ * requests, then a quiet window with no DOM change and fonts loaded. `floor` is the shortest wait, `cap` the longest;
+ * when the cap is reached the page was still moving. The answer is the probe's return value, not a window property:
+ * a page can define its own window.__kumiSettle and hide the fact that it never settles.
+ */
+async function settle(pg: { evaluate(e: string): Promise<any>; waitForLoadState?: (s: "networkidle", o?: { timeout?: number }) => Promise<void> }, floor = 2500): Promise<boolean | undefined> {
+  await pg.waitForLoadState?.("networkidle", { timeout: 8_000 }).catch(() => {});
+  const r = await pg.evaluate(`(${A.SETTLE})(${JSON.stringify({ floor, quiet: 600, cap: 10_000 })})`).catch(() => undefined);
+  return typeof r?.quiet === "boolean" ? r.quiet : undefined;
 }
 
 export type NodeCheckOpts = { publicOnly?: boolean; deadlineMs?: number; lang?: Lang; width?: number; noMobile?: boolean; noInteract?: boolean; shot?: boolean; sandbox?: boolean; browser?: Browser };
@@ -75,7 +85,7 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
   if (!isUrl && /^[a-z][a-z0-9+.-]*:/i.test(target) && !/^[a-z]:[\\/]/i.test(target)) throw new Error(`只检查 http(s) 网页或本机 HTML 文件：${target}`);
   if (!isUrl && publicOnly && !o.sandbox) throw new Error("对外开放时不检查本机文件");
   if (isUrl && o.sandbox) throw new Error("sandbox 只用于上传的文件");
-  if (isUrl && publicOnly && !(await isPublic(target))) throw new Error(`拒绝检查内网或本机地址：${target}`);
+  if (isUrl && publicOnly && !(await isPublic(target))) throw new Error(`拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${target}`);
   const url = isUrl ? target : pathToFileURL(resolve(target)).href;
   const html = o.sandbox ? readFileSync(target, "utf8") : "";
   const browser = o.browser ?? (await launch({ egress: publicOnly || !!o.sandbox }));
@@ -83,6 +93,9 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
   let timedOut = false;
   const timer = setTimeout(() => { timedOut = true; void browser.close().catch(() => {}); }, o.deadlineMs ?? 240_000);
   try {
+    // the first viewport decides whether the page ever settles; the later ones reload a warm page, so they wait
+    // for quiet but not for the full floor again
+    let first = true;
     const open = async (w: number, h: number, mobile = false): Promise<PageLike> => {
       const ctx = await browser.newContext({ viewport: { width: w, height: h }, isMobile: mobile, hasTouch: mobile, serviceWorkers: "block" });
       const pg = await ctx.newPage();
@@ -98,9 +111,10 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       const resp = await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
       // an error page (404, 500…) is not the page that was asked for: checking it would report the error page's problems
       if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new Error(`HTTP ${resp.status()}: ${url}`); }
-      await pg.waitForTimeout(1500);
+      const quiet = await settle(pg, first ? 2500 : 900);
+      first = false;
       const close = pg.close.bind(pg);
-      return Object.assign(pg, { close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
+      return Object.assign(pg, { kumiSettled: quiet, close: async () => { await close().catch(() => {}); await ctx.close().catch(() => {}); } }) as unknown as PageLike;
     };
     return await collectPage(open, { url, lang: o.lang, width: o.width, noMobile: o.noMobile, noInteract: o.noInteract, shot: o.shot, axeSource: axeSource(), axeLocale: axeLocale(o.lang) });
   } catch (e) {
@@ -125,7 +139,7 @@ export async function scanPage(target: string, width: number, height: number, pr
       return (await isPublic(u)) ? r.continue() : r.abort();
     });
     await pg.goto(o.sandbox ? SANDBOX_URL : pathToFileURL(resolve(target)).href, { waitUntil: "load", timeout: 60_000 });
-    await pg.waitForTimeout(600);
+    await settle(pg, 800);   // the fixer scans the page many times: a shorter floor, same quiet window
     const r = await pg.evaluate(`(${probe})()`);
     await ctx.close();
     return r;
@@ -171,14 +185,14 @@ const SKIP = /privacy|terms|cookie|legal|impressum|datenschutz|login|log-in|sign
 export async function discoverPages(url: string, n: number, o: { browser?: Browser; publicOnly?: boolean } = {}): Promise<string[]> {
   if (n <= 1) return [url];
   const publicOnly = o.publicOnly || process.env.KUMI_URLCHECK_PUBLIC_ONLY === "1";
-  if (publicOnly && !(await isPublic(url))) throw new Error(`拒绝检查内网或本机地址：${url}`);
+  if (publicOnly && !(await isPublic(url))) throw new Error(`拒绝检查内网或本机地址（命令行查自己的开发服务器请加 --allow-local）：${url}`);
   const browser = o.browser ?? (await launch({ egress: publicOnly }));
   try {
     const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: "block" });
     const pg = await ctx.newPage();
     if (publicOnly) await pg.route("**/*", async (r: Route) => ((await isPublic(r.request().url())) ? r.continue() : r.abort()));
     await pg.goto(url, { waitUntil: "load", timeout: 60_000 });
-    await pg.waitForTimeout(1200);
+    await settle(pg, 1200);
     const links = (await pg.evaluate(`(${A.LINKS})()`)) as { href: string; path: string; text: string; area: number }[];
     await ctx.close();
     const best = new Map<string, number>();

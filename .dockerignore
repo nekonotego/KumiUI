@@ -4,3 +4,13 @@ dist
 kumi.db*
 packs/pro
 .git
+# working-copy snapshots: several of them hold packs/pro and pilot data, and COPY . . would bake them into the image
+*.tgz
+*.zip
+pilot
+review
+cli
+harness/runs
+harness/shots
+# nothing at runtime reads docs/, and the private tree keeps strategy notes there
+docs

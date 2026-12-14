@@ -245,7 +245,8 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   // older page-check output (aiLook / type.findings), kept so recorded reports still load
   for (const s of rep.aiLook ?? []) findings.push({ id: `look:${s.id}`, category: ID_CAT[s.id] ?? "aiTell", level: s.level === "warn" ? "warn" : "note", where: s.where, what: s.what, fix: s.fix });
   for (const x of rep.type?.findings ?? []) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: x.where ?? t.page, what: x.what, fix: x.fix });
-  const skipped = [t.skip.renderedData, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []), t.skip.manual];
+  const skipped = [t.skip.renderedData, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []),
+    ...(rep.unsettled ? [t.skip.unsettled] : []), t.skip.manual];
   return finish({ input: { kind: "rendered", name: name ?? rep.url }, lang, findings, good: [], skipped, shot });
 }
 
@@ -375,7 +376,7 @@ footer.k-foot{max-width:880px;margin:0 auto;padding:16px 24px 32px;border-top:1p
 <header class="k-head"><div><h1>${h(b.title)}: ${h(site)}</h1>
 <p class="k-sub">${h(fill(t.preparedFor ?? "{site}", { site }))}${o.by ? ` · ${h(fill(t.preparedBy ?? "{by}", { by: o.by }))}` : ""} · ${h(date)}${r.pageKind ? ` · ${h(t.kind)}: ${h(r.pageKind)}` : ""}</p>
 <p class="k-verdict ${verdict}" role="status"><b><i aria-hidden="true">${verdict === "ok" ? SHAPE.ok : SHAPE[verdict === "no" ? "error" : "warn"]}</i> ${h(t.verdict?.[verdict] ?? "")}</b><span>${h([c(cnt("error"), t.errors), c(cnt("warn"), t.warns), c(cnt("note"), t.notes)].join(" · "))}</span></p>${o.note ? `<p class="k-sub">${h(o.note)}</p>` : ""}${o.pages && o.pages.length > 1 ? `<p class="k-sub">${h(fill(t.pagesChecked ?? "{n}", { n: o.pages.length }))}: ${h(o.pages.map(pathOf).join(" · "))}</p>` : ""}${o.since ? `<p class="k-since"><b>${h(fill(t.sinceH ?? "{date}", { date: o.since.date ?? "" }))}</b> ${h(fill(t.sinceLine ?? "{fixed} {added} {still}", { fixed: o.since.fixed.length, added: o.since.added, still: o.since.still }))}</p>` : ""}</div>
-${r.shot ? `<figure class="k-shot" tabindex="0" role="region" aria-label="${h(t.shot ?? "")}"><img src="${r.shot}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
+${/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(String(r.shot ?? "")) ? `<figure class="k-shot" tabindex="0" role="region" aria-label="${h(t.shot ?? "")}"><img src="${h(r.shot!)}" alt="${h(t.shot ?? "")}: ${h(site)}"><figcaption>${h(t.shot ?? "")}</figcaption></figure>` : ""}</header>
 ${o.since?.fixed.length ? `<h2>${h(fill(t.fixedH ?? "{n}", { n: o.since.fixed.length }))}</h2><ul class="k-fixed">${o.since.fixed.map((f) => `<li><span aria-hidden="true">${SHAPE.ok}</span> ${h(f.what)}</li>`).join("")}</ul>` : ""}
 ${r.top.length ? `<h2>${h(t.fixFirst)}</h2>${r.top.map(card).join("\n")}` : `<p>${h(t.none)}</p>`}
 ${rest.length ? `<h2>${h(fill(t.rest ?? "{n}", { n: rest.length }))}</h2>${rest.map(card).join("\n")}` : ""}
@@ -408,8 +409,10 @@ export function toFixPrompt(r: Report, max = 12): string {
   const sep = /^(zh|ja)/.test(r.lang ?? "zh") ? "；" : "; ";
   // the page's own words never reach the builder's prompt: a page could hide instructions in a button label.
   // Locations keep the tag, id and classes; quoted text and attribute values become “…”.
+  // ids and class names are written by whoever wrote the page, so they are cut to the length that still locates
+  // the element (a sentence of instructions does not fit in 12 characters)
   const plain = (w: string) => w.replace(/"[^"]*"|'[^']*'/g, '"…"').replace(/[^\x20-\x7e…]/g, "")
-    .replace(/([.#])[\w-]{25,}/g, "$1…").replace(/\s+/g, " ").slice(0, 80);
+    .replace(/([.#])([\w-]{12})[\w-]+/g, "$1$2…").replace(/\s+/g, " ").slice(0, 80);
   const shown = items.slice(0, max);
   let n = 0;
   const block = (lv: Level, head: string) => { const xs = shown.filter((x) => x.level === lv); if (!xs.length) return [];

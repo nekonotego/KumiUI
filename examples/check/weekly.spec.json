@@ -1,0 +1,100 @@
+{
+  "root": "page-6",
+  "elements": {
+    "periodcompare-1": {
+      "type": "PeriodCompare",
+      "props": {
+        "title": "本周 vs 上周",
+        "source": "orders",
+        "x": "time",
+        "y": "amount",
+        "agg": "sum",
+        "days": 7,
+        "yearAgo": true,
+        "format": "currency"
+      },
+      "children": []
+    },
+    "row-2": {
+      "type": "Row",
+      "props": {
+        "spans": [
+          12
+        ]
+      },
+      "children": [
+        "periodcompare-1"
+      ]
+    },
+    "linechart-3": {
+      "type": "LineChart",
+      "props": {
+        "title": "每周走势",
+        "source": "orders",
+        "x": "time",
+        "y": [
+          "amount"
+        ],
+        "labels": [
+          "金额"
+        ],
+        "bucket": "week",
+        "agg": "sum",
+        "format": "currency"
+      },
+      "children": []
+    },
+    "anomalies-4": {
+      "type": "Anomalies",
+      "props": {
+        "title": "这周里偏离常态的日子",
+        "source": "orders",
+        "x": "time",
+        "y": "amount",
+        "agg": "sum",
+        "by": "channel",
+        "within": 7,
+        "format": "currency",
+        "limit": 5
+      },
+      "children": []
+    },
+    "row-5": {
+      "type": "Row",
+      "props": {
+        "spans": [
+          7,
+          5
+        ]
+      },
+      "children": [
+        "linechart-3",
+        "anomalies-4"
+      ]
+    },
+    "page-6": {
+      "type": "Page",
+      "props": {
+        "title": "经营周报",
+        "subtitle": "420 条记录 · 对比、走势、异常 · 数据截至 2026-12-06",
+        "actions": [
+          {
+            "label": "导出周报",
+            "primary": true
+          }
+        ]
+      },
+      "children": [
+        "row-2",
+        "row-5"
+      ]
+    }
+  },
+  "state": {
+    "ui": {
+      "period": "all",
+      "query": "",
+      "step": 0
+    }
+  }
+}

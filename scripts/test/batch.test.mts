@@ -20,7 +20,8 @@ const dir = mkdtempSync(join(tmpdir(), "kumi-batch-"));
 writeFileSync(join(dir, "urls.txt"), "# pilot\nhttp://localhost:4192/business/cafe-bad.html\n\nhttp://localhost:4192/business/cafe-good.html\nhttp://localhost:4192/missing.html\n");
 // async on purpose: a blocking spawn would freeze this process, and with it the page server the batch is calling
 const run = (out: string, extra: string[]) => new Promise<{ status: number | null; stdout: string }>((done) => {
-  const c = spawn("npx", ["tsx", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), "--no-mobile", ...extra]);
+  // node + tsx's own CLI, not npx: on Windows spawning npx.cmd without a shell is EINVAL
+  const c = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), "--no-mobile", ...extra]);
   let stdout = "";
   c.stdout.on("data", (d) => (stdout += d));
   c.on("close", (status) => done({ status, stdout }));
