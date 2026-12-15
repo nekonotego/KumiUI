@@ -130,6 +130,15 @@ try {
   ok(!/<img src=x onerror/i.test(h3) && !/onerror=/.test(h3.replace(/&[a-z]+;/g, "")), "a page that rewrites probe results cannot put markup into the HTML report");
   ok(r3.findings.every((f) => ["error", "warn", "note"].includes(f.level)), "levels are always one of our three");
 
+  // 5b. a page that patches the functions a checker calls (getComputedStyle, getBoundingClientRect, getAttribute,
+  // querySelectorAll, Array.prototype.push, JSON.stringify, MutationObserver, Object.defineProperty) gets the same
+  // report as the same page without the patch: our scripts run in their own JavaScript world (isolate.ts)
+  const ids = (r: ReturnType<typeof fromRendered>) => [...new Set(r.findings.map((f) => f.id))].sort().join(",");
+  const honest = fromRendered(await checkShared(W("honest.html"), { browser: shared, lang: "en", noMobile: true }), "honest");
+  const patched = fromRendered(await checkShared(W("patched.html"), { browser: shared, lang: "en", noMobile: true }), "patched");
+  ok(/axe:image-alt/.test(ids(honest)) && /axe:color-contrast/.test(ids(honest)), `the plain page's problems are found (${ids(honest)})`);
+  ok(ids(patched) === ids(honest), `patching browser functions changes nothing in the report${ids(patched) === ids(honest) ? "" : ` (patched: ${ids(patched)})`}`);
+
   // 6. deadlines with a browser the caller shares between pages: a page that freezes ends only its own check
   const t1 = Date.now();
   let m1 = "";

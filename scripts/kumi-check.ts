@@ -24,7 +24,7 @@
  */
 import { checkErrorText, fill, isLang, LANGS, words } from "../src/check/i18n";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { actionable, checkA2UI, checkSpec, compareReports, detect, fromRendered, mergeSite, normUrl, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
+import { actionable, checkA2UI, checkSpec, compareReports, detect, earlierReport, fromRendered, mergeSite, normUrl, toHTML, toFixPrompt, toMarkdown, toText, type Lang, type Report } from "../src/check/report";
 
 const args = process.argv.slice(2);
 const opt = (name: string) => { const i = args.indexOf(`--${name}`); return i >= 0 ? args.splice(i, 2)[1] : undefined; };
@@ -109,9 +109,12 @@ if (isPage) {
 let since: { fixed: Report["findings"]; added: number; still: number; date?: string } | undefined;
 if (sinceFile) {
   if (!existsSync(sinceFile)) { console.error(`--since: no such file: ${sinceFile}`); process.exit(2); }
-  const old = JSON.parse(readFileSync(sinceFile, "utf8"));
+  let old: { date?: unknown } | null = null, prev: Report | null = null;
+  try { old = JSON.parse(readFileSync(sinceFile, "utf8")); prev = earlierReport(old); } catch { /* below */ }
+  // a broken or foreign file is named and left out; the check itself still runs
+  if (!old || !prev) console.error(`--since: ${sinceFile} is not a KumiUI --json report; comparison skipped`);
   // only pages checked this run count: a linked page that failed now is not "fixed"
-  since = { ...compareReports(old.report ?? old, report, checked.length ? checked : undefined), date: old.date };
+  else since = { ...compareReports(prev, report, checked.length ? checked : undefined), date: typeof old.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(old.date) ? old.date : undefined };
 }
 if (promptAt >= 0) { console.log(toFixPrompt(report)); process.exit(0); }
 console.log(toText(report));

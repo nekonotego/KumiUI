@@ -8,6 +8,7 @@
  *            WebSockets never connect. An answer of 400 or more is refused, as on Node.
  */
 import { launch, type Browser } from "@cloudflare/playwright";
+import { isolate } from "../src/check/page/isolate";
 import axeSource from "axe-core/axe.min.js";
 import type { PageRunner } from "./app";
 import { Said, tr } from "./msg";
@@ -50,6 +51,9 @@ function opener(b: Browser, src: Source, blockedAll: string[] = []) {
     if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new Error(`HTTP ${resp.status()}`); }
     // same wait as the Node runner: until the page stops changing, not a fixed pause (src/check/page/assets.ts SETTLE)
     await pg.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
+    // our scripts in their own JavaScript world, as in the Node runner (src/check/page/isolate.ts); a runtime without
+    // CDP sessions keeps the old behaviour
+    await isolate(pg as never).catch(() => false);
     const r = await pg.evaluate(`(${SETTLE})(${JSON.stringify({ floor: 2500, quiet: 600, cap: 10_000 })})`).catch(() => undefined);
     guard.check();
     // hops seen later (while probing) are collected for the caller, which refuses the whole report

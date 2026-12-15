@@ -23,7 +23,7 @@ export { safeSelector } from "./safe";
 export const CAPABILITIES = ["report-zh", "report-en", "report-ja", "ci", "foreign-spec", "a2ui", "priority", "mobile", "standards", "share", "data", "placeholder", "forms", "autofix"];
 
 export type { Lang } from "./i18n";
-import { fill, RTL, words, type Lang } from "./i18n";
+import { fill, LANGS, RTL, words, type Lang } from "./i18n";
 import { SHAPE, THEME_CSS } from "./theme";
 export type Category = "data" | "a11y" | "mobile" | "content" | "copy" | "design" | "layout" | "aiTell" | "structure" | "pattern" | "business" | "law" | "launch";
 export type Level = "error" | "warn" | "note";
@@ -314,6 +314,35 @@ export function mergeSite(reports: Report[], urls: string[]): Report {
  * checked: the pages checked this run (URLs or paths). An earlier finding that was only on pages not checked now
  * (the page failed to load, or was not picked this time) is neither fixed nor still open: it is left out.
  */
+const CATEGORIES = new Set<string>(["data", "a11y", "mobile", "content", "copy", "design", "layout", "aiTell", "structure", "pattern", "business", "law", "launch"]);
+const strs = (v: unknown, max = 200): string[] | undefined => (Array.isArray(v) ? v.filter((x): x is string => typeof x === "string").slice(0, max).map((x) => x.slice(0, 500)) : undefined);
+const str = (v: unknown, max = 2000): string | undefined => (typeof v === "string" ? v.slice(0, max) : undefined);
+
+/**
+ * An earlier run's JSON (batch --since, check --since) read back as a report, or null when it is not one. The file is
+ * local data that may be hand-edited, old or broken: only known fields of the right type are kept, a finding without a
+ * known level, category and a well-formed rule id is dropped, and strings are cut to a size. A bad file is skipped with a
+ * warning by the caller, never allowed to stop the run.
+ */
+export function earlierReport(j: unknown): Report | null {
+  if (!j || typeof j !== "object") return null;
+  const o = ((j as { report?: unknown }).report ?? j) as Record<string, unknown>;
+  if (!o || typeof o !== "object" || !Array.isArray(o.findings)) return null;
+  const lang = (typeof o.lang === "string" && (LANGS as readonly string[]).includes(o.lang) ? o.lang : "en") as Lang;
+  const findings: Finding[] = [];
+  for (const f of o.findings.slice(0, 5000) as Record<string, unknown>[]) {
+    if (!f || typeof f !== "object" || !isLevel(f.level) || typeof f.category !== "string" || !CATEGORIES.has(f.category)) continue;
+    if (!(isOwnId(f.id) || isAxeRule(f.id) || (typeof f.id === "string" && /^[\w.:-]{1,80}$/.test(f.id)))) continue;
+    findings.push({
+      id: f.id as string, category: f.category as Category, level: f.level, where: str(f.where, 500) ?? "page", what: str(f.what) ?? "",
+      ...(str(f.loc, 500) !== undefined ? { loc: str(f.loc, 500) } : {}), ...(strs(f.places) ? { places: strs(f.places) } : {}),
+      ...(strs(f.pages) ? { pages: strs(f.pages) } : {}), ...(str(f.fix) !== undefined ? { fix: str(f.fix) } : {}),
+      ...(validMeasure(f.measure) ? { measure: validMeasure(f.measure) } : {}), ...(Number.isFinite(f.count) ? { count: Number(f.count) } : {}),
+    });
+  }
+  return { ...(o as object), lang, findings } as Report;
+}
+
 export function compareReports(prev: Report, cur: Report, checked?: string[]): { fixed: Finding[]; added: number; still: number } {
   const now = checked ? new Set(checked.map(pathOf)) : null;
   const seenNow = (f: Finding) => !now || !f.pages?.length || f.pages.some((p) => now.has(p));

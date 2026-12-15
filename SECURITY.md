@@ -28,11 +28,11 @@
 
 ## 被检查的页面能影响什么
 
-检查用的探针（axe 和我们自己的 probes）在被检查页面的 JavaScript 环境里运行，所以页面的脚本原则上可以改写结果：伪造或藏起问题、改 DOM 接口让探针看错。我们做了能做的部分，剩下的风险如实写在这里：
+命令行、MCP 和网页版（Node 和 Workers）的检查脚本（axe 和我们自己的 probes）运行在被检查页面的**另一个 JavaScript 环境**里（Chromium 的 isolated world，浏览器扩展用的同一种机制，`src/check/page/isolate.ts`）：和页面共用 DOM，但不共用 JavaScript。页面改写 `getComputedStyle`、`getBoundingClientRect`、`getAttribute`、`querySelectorAll`、`Array.prototype.push`、`JSON.stringify`、`MutationObserver`、`Object.defineProperty` 只改了它自己那一边，我们的脚本拿到的是浏览器原本的函数（`npm run test:attack` 里有这样一个页面，它的报告必须和不改写的同一页面完全一样）。书签检查例外：它就运行在页面里，做不到这一层。其余措施和剩下的风险：
 
 - axe 用我们自带的一份，注入时交给一个每次随机的全局名字，从不用页面上的 `window.axe`（页面自己定义 `window.axe` 或给它装 getter 都没用）。规则 id 必须是自带 axe-core 的规则（`src/check/page/axe-rules.ts`，`npm run test:attack` 会和安装的 axe-core 对一遍），我们自己的发现必须是词典里有的 id；级别、影响程度只取固定的几个值，计数只取数字，对比度测量只接受一种固定格式，其余一律丢掉。HTML 报告里的每个属性值都转义。
 - **给 AI agent 的东西**（修改要求、MCP 的 `check` / `check_url` / `check_page`、Claude Code 的关卡）只含我们自己的话：词典里的说明和改法（页面写的按钮文字、占位文字、字体名等参数一律换成“…”，只有数字和固定格式的参数保留）、规则 id，和只剩结构的位置（标签加最多 3 个 `^[A-Za-z][\w-]{0,11}$` 的 #id / .class，用 ` > ` 或空格连接；带空格的 id、属性值、引号里的文字、过长的自定义标签都去掉）。给人看的报告仍然引用页面原文，方便找到位置。
-- **剩下的风险**：一个存心捣乱的页面仍然可以让自己的报告不准——藏起真实问题、让检查失败，或者在我们的词典范围内伪造问题。所以报告干净不代表页面一定没问题；对别人的页面，报告只能当线索。它做不到的是把自己的话塞进给 agent 的内容里。
+- **剩下的风险**：页面仍然可以在被检查时改它自己的 DOM（例如认出检查器后把问题元素藏起来），这时报告反映的是它改过的样子；书签检查还可能被页面脚本改写结果、让检查失败，或者在我们的词典范围内伪造问题。所以报告干净不代表页面一定没问题；对别人的页面，报告只能当线索。它做不到的是把自己的话塞进给 agent 的内容里。
 
 ## 书签检查加载的是远程脚本
 

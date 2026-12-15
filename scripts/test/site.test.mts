@@ -6,7 +6,7 @@ import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { spawn } from "node:child_process";
 import { discoverPages, launch } from "../../src/check/page/node";
-import { compareReports, fromRendered, mergeSite, normUrl, type Report } from "../../src/check/report";
+import { compareReports, earlierReport, fromRendered, mergeSite, normUrl, type Report } from "../../src/check/report";
 
 let fails = 0;
 const ok = (c: unknown, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
@@ -62,13 +62,14 @@ try {
   const dir = mkdtempSync(join(tmpdir(), "kumi-site-"));
   writeFileSync(join(dir, "urls.txt"), base + "\n");
   // async: the test server lives in this process and must keep answering while the batch runs
-  const run = (out: string, extra: string[] = []) => new Promise<{ status: number | null; stdout: string }>((done) => {
+  const run = (out: string, extra: string[] = []) => new Promise<{ status: number | null; stdout: string; stderr: string }>((done) => {
     // node + tsx's own CLI, not npx: on Windows spawning npx.cmd without a shell is EINVAL, and with one a path
     // holding a space would break apart
-    const c = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), ...(extra.includes("--lang") ? [] : ["--lang", "en"]), ...(extra.includes("--pages") ? [] : ["--pages", "4"]), "--allow-local", "--no-mobile", ...extra], { stdio: ["ignore", "pipe", "ignore"] });
-    let stdout = "";
+    const c = spawn(process.execPath, ["node_modules/tsx/dist/cli.mjs", "scripts/kumi-batch.ts", join(dir, "urls.txt"), "--out", join(dir, out), ...(extra.includes("--lang") ? [] : ["--lang", "en"]), ...(extra.includes("--pages") ? [] : ["--pages", "4"]), "--allow-local", "--no-mobile", ...extra], { stdio: ["ignore", "pipe", "pipe"] });
+    let stdout = "", stderr = "";
     c.stdout.on("data", (d) => { stdout += d; });
-    c.on("close", (status) => done({ status, stdout }));
+    c.stderr.on("data", (d) => { stderr += d; });
+    c.on("close", (status) => done({ status, stdout, stderr }));
   });
   const r1 = await run("a");
   ok(r1.status === 0, "first run");
@@ -102,6 +103,22 @@ try {
   ok(/<th scope="col">Fixed<\/th>/.test(idx) && /<th scope="col">New<\/th>/.test(idx), "the summary page has Fixed and New columns");
   const csv = readFileSync(join(dir, "b", "summary.csv"), "utf8");
   ok(/pages_checked,fixed_since_last,new_since_last/.test(csv), "the CSV has the new columns at the end (old columns keep their places)");
+  // a broken or hand-edited file in the earlier folder is skipped with a warning; the run goes on
+  writeFileSync(join(dir, "c", "98-broken.json"), "{ not json");
+  writeFileSync(join(dir, "c", "99-forged.json"), JSON.stringify({ url: base, findings: "x" }));
+  const c3 = await run("e", ["--pages", "1", "--since", join(dir, "c")]);
+  ok(c3.status === 0 && /skipped 98-broken\.json/.test(c3.stderr) && /skipped 99-forged\.json/.test(c3.stderr), "a broken or forged earlier file is skipped, named, and the run finishes");
 } finally { srv.close(); }
+
+// earlierReport keeps only well-formed findings and known fields
+{
+  ok(earlierReport(null) === null && earlierReport({}) === null && earlierReport({ findings: {} }) === null && earlierReport("x") === null, "not a report → null");
+  const r = earlierReport({ lang: "xx", evil: 1, findings: [
+    { id: "img-alt", category: "a11y", level: "error", where: "img", what: "w", loc: "img.a", pages: ["/", 3], measure: "<script>", count: "9", junk: "<b>" },
+    { id: "x", category: "nope", level: "error" }, { id: "<script>", category: "a11y", level: "warn" }, { id: "img-alt", category: "a11y", level: "fatal" }, null] })!;
+  const f = r.findings[0] as unknown as Record<string, unknown>;
+  ok(r.lang === "en" && r.findings.length === 1, "unknown language → en; findings with a bad category, id or level are dropped");
+  ok(f.junk === undefined && f.measure === undefined && f.count === undefined && JSON.stringify(f.pages) === '["/"]', "unknown fields, malformed measures, non-numbers and non-string pages are left out");
+}
 if (fails) { console.log(`\n✗ site: ${fails} failed`); process.exit(1); }
 console.log("\n✓ site");

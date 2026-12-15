@@ -51,16 +51,17 @@ const csv = (v: unknown) => { const s0 = String(v ?? ""); const s = /^[=+\-@\t\r
 const T = words("batch", lang);
 
 const { checkPage, discoverPages, launch } = await import("../src/check/page/node");
-const { mergeSite, compareReports } = await import("../src/check/report");
+const { mergeSite, compareReports, earlierReport } = await import("../src/check/report");
 // the earlier run's reports, by the URL each one kept (two entries on one host are two sites); a report from before
 // the URL was kept falls back to its file name's host
 const earlier = new Map<string, { r: Report; date: string }>();
 if (sinceDir) for (const f of readdirSync(sinceDir).filter((x) => /^\d+-.+\.json$/.test(x))) {
-  try {
-    const j = JSON.parse(readFileSync(join(sinceDir, f), "utf8"));
-    const key = typeof j.url === "string" ? "url:" + normUrl(j.url) : "host:" + f.replace(/^\d+-/, "").replace(/\.json$/, "");
-    earlier.set(key, { r: j.report ?? j, date: j.date });
-  } catch { /* skip */ }
+  // a broken, hand-edited or old file is skipped with a warning; it never stops the run or decides "fixed"
+  let j: { url?: unknown; date?: unknown } | null = null, r: Report | null = null;
+  try { j = JSON.parse(readFileSync(join(sinceDir, f), "utf8")); r = earlierReport(j); } catch { /* reported below */ }
+  if (!j || !r) { console.error(`--since: skipped ${f} (not a KumiUI report)`); continue; }
+  const key = typeof j.url === "string" && /^https?:\/\//i.test(j.url) ? "url:" + normUrl(j.url) : "host:" + f.replace(/^\d+-/, "").replace(/\.json$/, "");
+  earlier.set(key, { r, date: typeof j.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(j.date) ? j.date : "" });
 }
 await import("../src/packs").catch(() => {});
 let browser;

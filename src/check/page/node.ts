@@ -16,6 +16,7 @@ import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
 import * as A from "./assets";
 import { egressArgs, startEgress } from "./egress";
 import { privateAddress, loopbackAddress } from "./addr";
+import { isolate } from "./isolate";
 
 const require = createRequire(import.meta.url);
 
@@ -134,6 +135,8 @@ export async function checkPage(target: string, o: NodeCheckOpts = {}): Promise<
       const resp = await pg.goto(o.sandbox ? SANDBOX_URL : url, { waitUntil: "load", timeout: 60_000 });
       // an error page (404, 500…) is not the page that was asked for: checking it would report the error page's problems
       if (resp && resp.status() >= 400) { await ctx.close().catch(() => {}); throw new CheckError("http", `HTTP ${resp.status()}: ${url}`, resp.status()); }
+      // our scripts run in their own JavaScript world: the page cannot patch the functions they call (isolate.ts)
+      await isolate(pg as never);
       const quiet = await settle(pg, first ? 2500 : 900);
       first = false;
       const close = pg.close.bind(pg);
@@ -165,6 +168,7 @@ export async function scanPage(target: string, width: number, height: number, pr
       return (await isPublic(u)) ? r.continue() : r.abort();
     });
     await pg.goto(o.sandbox ? SANDBOX_URL : pathToFileURL(resolve(target)).href, { waitUntil: "load", timeout: 60_000 });
+    await isolate(pg as never);
     await settle(pg, 800);   // the fixer scans the page many times: a shorter floor, same quiet window
     const r = await pg.evaluate(`(${probe})()`);
     await ctx.close();
@@ -231,6 +235,7 @@ export async function discoverPages(url: string, n: number, o: { browser?: Brows
     await pg.goto(url, { waitUntil: "load", timeout: 60_000 });
     // a redirect to another site: its pages are not this site's pages
     if (hostOf(pg.url()) !== home) return [url];
+    await isolate(pg as never);
     await settle(pg, 1200);
     const links = (await pg.evaluate(`(${A.LINKS})()`)) as { href: string; path: string; text: string; area: number }[];
     const best = new Map<string, number>();
