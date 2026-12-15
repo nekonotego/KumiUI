@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "Przy szerokości tabletu (820px) strona przewija się w bok (treść ma {w}px)",
       "Sprawdź punkty przełamania między 768 a 1024px i daj szerokim elementom max-width: 100%"
+    ],
+    "motion-slow": [
+      "Zmiana stanu {n} przycisków lub linków trwa {ms} ms, więc kliknięcie wygląda na zignorowane",
+      "Przejścia po najechaniu i naciśnięciu utrzymuj w zakresie 100–250 ms; otwieranie paneli najwyżej około 400 ms"
+    ],
+    "motion-linear": [
+      "{n} przejść ma stałą prędkość (linear) i wygląda mechanicznie",
+      "Użyj ease-out dla elementów pojawiających się, ease-in dla znikających i ease-in-out dla przesunięć"
+    ],
+    "motion-layout": [
+      "{n} przejść animuje rozmiar, odstępy lub położenie; strona jest przeliczana w każdej klatce i zacina się na wolnych telefonach",
+      "Animuj tylko transform i opacity; dla rozwijanych obszarów użyj wierszy siatki albo transform"
+    ],
+    "hover-zoom": [
+      "Po najechaniu element jest powiększany do {x}× (miejsc: {n}); powiększenie nie informuje o żadnym stanie",
+      "Utrzymuj skalę w zakresie 0,96–1,05 albo zmieniaj obramowanie, cień lub tło"
     ]
   }
 }

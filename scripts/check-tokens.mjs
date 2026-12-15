@@ -40,7 +40,12 @@ for (const f of FILES) {
       if (/^(transition|animation)(-duration|-timing-function)?$/.test(prop) && !/infinite/.test(val)) {
         const lit = [...val.matchAll(/(?<![\w.(-])(\d*\.?\d+)(ms|s)\b/g)].filter((t) => Number(t[1]) !== 0);
         if (lit.length) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（时长用 var(--dur-1/2/3)）`);
-        if (/cubic-bezier|\bease(-in|-out|-in-out)?\b|\blinear\b/.test(val.replace(/var\(--ease\)/g, ""))) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（曲线用 var(--ease)）`);
+        if (/cubic-bezier|\bease(-in|-out|-in-out)?\b|\blinear\b/.test(val.replace(/var\(--ease(-exit|-move)?\)/g, ""))) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（曲线用 var(--ease) / var(--ease-exit) / var(--ease-move)）`);
+      }
+      // motion bounds: a control never grows or shrinks by more than a few percent (0.96–1.05), and nothing travels
+      // further than 24px on its way in. Bigger moves read as decoration, not as a state change.
+      if (f.endsWith("kumi.css") && /^(transform|scale|translate)$/.test(prop)) {
+        for (const m of val.matchAll(/scale\((\d*\.?\d+)\)/g)) { const n = Number(m[1]); if (n !== 0 && n !== 1 && (n < 0.96 || n > 1.05)) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（缩放只在 0.96–1.05 之间）`); }
       }
       if (SPACE_PROPS.test(prop)) for (const px of val.matchAll(/(-?\d+(?:\.\d+)?)px/g)) {
         const n = Math.abs(Number(px[1]));
@@ -61,4 +66,4 @@ if (bad.length) {
   console.log(`设计规范检查：${bad.length} 处不在阶梯上\n  ` + bad.slice(0, 60).join("\n  ") + (bad.length > 60 ? `\n  … 还有 ${bad.length - 60} 处` : ""));
   process.exit(1);
 }
-console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距、动效时长都在阶梯上；应用自己的界面对比度合格。`);
+console.log(`设计规范检查通过（${FILES.length} 个文件）：字号、文字颜色、间距、动效时长和缩放都在阶梯上；应用自己的界面对比度合格。`);

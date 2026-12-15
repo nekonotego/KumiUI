@@ -14,6 +14,8 @@
 | [Zod](https://zod.dev) | 组件参数：校验、提示词、编辑器表单、A2UI 目录 | MIT |
 | [Tailwind CSS v4](https://tailwindcss.com) | shadcn 组件需要；颜色/圆角/阴影全部接到 token | MIT |
 | [Fontsource](https://fontsource.org)：IBM Plex、Public Sans、Figtree、Source Serif 4、Atkinson Hyperlegible Next | 字体 | OFL |
+| [Fontsource](https://fontsource.org)：Hanken Grotesk、Schibsted Grotesk、Manrope、Archivo、Bricolage Grotesque、Fraunces、Newsreader、Zilla Slab | 配色库的字体搭配，用到才加载（`src/theme/type.ts`） | OFL |
+| [taste-skill](https://github.com/Leonxlnx/taste-skill) 的 `library/palettes.json` | 配色库的色值来源（`src/theme/library.json`，只取色值和行业标签，角色和状态色由我们重排，见 `library.ts`） | MIT |
 | [Playwright](https://playwright.dev) | 渲染审计 | Apache-2.0 |
 
 ## 协议
@@ -33,6 +35,10 @@
 | [Magic UI](https://magicui.design) · [React Bits](https://reactbits.dev) · Animate UI · [Kokonut UI](https://kokonutui.com) · [SmoothUI](https://github.com/educlopez/smoothui) · uselayouts | 微交互组件的形态（上传进度、cover flow、tilt card、tab 指示条）。没有直接复制代码：它们很多是营销向、动效偏多，和我们的动效规则冲突 |
 | [Impeccable](https://impeccable.style)（Paul Bakaus） | slop 清单（侧边彩条、眉标、超大圆角、回弹缓动、动画 layout 属性等）+ 确定性检测思路 |
 | [taste-skill](https://github.com/Leonxlnx/taste-skill) · Uncodixfy | 去 AI 化规则 |
+| [Glisse](https://github.com/0kzh/glisse)（Kelvin Zhang） | 液态玻璃的两种材质（regular / clear）、着色、23 个组件的清单 → 玻璃材质的着色和边缘高光，组件对照（没有用它的代码） |
+| [Lucian UX/UI Prompt](https://lucianlabs.dev/uxui-prompt/)（lucianLabs） | 480 个元素、27 个类别的目录 → 组件覆盖对照（`docs/组件覆盖对照.md`，没有用它的代码） |
+| 两份公开的设计术语表（约 85 条视觉和交互术语；约 141 条前端交互术语，含时长、位移、缩放的数值范围） | 术语 → 组件的对照（`src/engine/vocab.ts`，说明是我们自己写的）；动效令牌的范围（`docs/设计规范.md` 第五节） |
+| Yanis Lebzar 的动效演示合集 | 动效评审的那一句话；`BulkList` 的“做完说明发生了什么，并可撤销” |
 | Adrian Krebs《Show HN 设计同质化》 | 渲染审计的方法：Playwright + 计算样式，不用 LLM 打分 |
 | The Fountain Institute《7 Signs a UI Has Been Vibe Coded》 | 霓虹多色、发光、emoji 图标、卡片套卡片、彩色侧标签、无意义状态点 |
 | Utsubo《The "Built with AI" Tell: 12 Signals》 | 文案类特征（破折号、套话开头、空洞形容词） |

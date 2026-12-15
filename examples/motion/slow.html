@@ -1,0 +1,10 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Studio — motion sample</title><meta name="description" content="A sample page with motion problems.">
+<style>body{font:16px/1.5 system-ui;margin:24px;color:#111;background:#fff}
+.slow{transition:background-color 900ms ease-out;padding:12px 20px;background:#0f5f58;color:#fff;border:0}
+.lin{transition:transform 400ms linear;padding:12px 20px;background:#222;color:#fff;border:0;margin-left:8px}
+.box{transition:height 300ms ease,margin 300ms ease;height:40px;background:#eee;margin:8px 0}
+.card{width:200px;padding:16px;border:1px solid #999}.card:hover{transform:scale(1.2)}
+</style></head><body><main><h1>Motion sample</h1>
+<p><button class="slow">Slow</button><button class="lin">Linear</button></p>
+<div class="box">a</div><div class="box">b</div><div class="box">c</div>
+<div class="card">Card that zooms</div></main></body></html>

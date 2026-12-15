@@ -64,10 +64,13 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
       "--sticky": "sticky", "--sticky-on": "1",
     },
     glass: {
-      "--float-bg": "color-mix(in oklab, var(--c-surface) 66%, transparent)",
+      // liquid-glass look, within our rules: the pane takes a trace of the accent (a tint, as in Apple's material),
+      // a light rim on top and a faint shade underneath give it thickness. It still frosts what is behind it
+      // ("regular" glass): a clear pane that lets the page through cannot keep text at 4.5:1, so there is none.
+      "--float-bg": "color-mix(in oklab, color-mix(in oklab, var(--c-surface) 95%, var(--c-acc)) 68%, transparent)",
       "--float-blur": "blur(22px) saturate(1.7)",
       "--float-border": "1px solid color-mix(in oklab, white 38%, transparent)",
-      "--float-shine": "inset 0 1px 0 color-mix(in oklab, white 45%, transparent)",
+      "--float-shine": "inset 0 1px 0 color-mix(in oklab, white 45%, transparent), inset 0 -1px 0 color-mix(in oklab, black 8%, transparent)",
       "--nav-bg": "color-mix(in oklab, var(--c-sec) 82%, transparent)",
       "--nav-link": "var(--on-sec-1)",
       "--scrim-blur": "blur(6px)",
@@ -75,8 +78,8 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
     },
   };
   const mo: Record<MotionLevel, Record<string, string>> = {
-    quiet: { "--k-motion": "quiet", "--dur-1": "80ms", "--dur-2": "120ms", "--dur-3": "160ms", "--k-enter": "none", "--k-stagger": "0ms", "--k-hover-dur": "0ms" },
-    standard: { "--k-motion": "standard", "--dur-1": "120ms", "--dur-2": "200ms", "--dur-3": "320ms", "--k-enter": "k-rise", "--k-stagger": "35ms", "--k-hover-dur": "160ms", "--k-enter-dur": "360ms" },
+    quiet: { "--k-motion": "quiet", "--dur-1": "80ms", "--dur-2": "120ms", "--dur-3": "160ms", "--k-enter": "none", "--k-stagger": "0ms", "--k-hover-dur": "0ms", "--k-press": "none", "--dist-1": "0px", "--dist-2": "0px", "--dist-3": "0px" },
+    standard: { "--k-motion": "standard", "--dur-1": "120ms", "--dur-2": "200ms", "--dur-3": "320ms", "--k-enter": "k-rise", "--k-stagger": "40ms", "--k-hover-dur": "160ms", "--k-enter-dur": "360ms" },
     expressive: { "--k-motion": "expressive", "--dur-1": "160ms", "--dur-2": "260ms", "--dur-3": "420ms", "--k-enter": "k-rise", "--k-lift-t": "translateY(-3px)", "--k-lift-shadow": "0 14px 30px -18px rgb(0 0 0 / .35)", "--k-stagger": "70ms", "--k-hover-dur": "220ms", "--k-enter-dur": "520ms", "--k-rise-y": "14px" },
   };
   return { ...surfaceCardVars(surface), ...mat[m], ...mo[motion] };

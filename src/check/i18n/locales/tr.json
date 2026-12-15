@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "Tablet genişliğinde (820px) sayfa yana kayıyor (içerik {w}px genişliğinde)",
       "768 ile 1024px arasındaki kırılma noktalarını kontrol edin ve geniş öğelere max-width: 100% verin"
+    ],
+    "motion-slow": [
+      "{n} düğme veya bağlantının durum değişimi {ms} ms sürüyor; tıklama yok sayılmış gibi görünüyor",
+      "Üzerine gelme ve basma geçişlerini 100–250 ms arasında tutun; açılan paneller en fazla yaklaşık 400 ms olsun"
+    ],
+    "motion-linear": [
+      "{n} geçiş sabit hızla (linear) ilerliyor ve mekanik görünüyor",
+      "Görünen öğeler için ease-out, kaybolanlar için ease-in, yer değiştirmeler için ease-in-out kullanın"
+    ],
+    "motion-layout": [
+      "{n} geçiş boyutu, boşluğu veya konumu canlandırıyor; sayfa her karede yeniden düzenleniyor ve yavaş telefonlarda takılıyor",
+      "Yalnızca transform ve opacity değerlerini canlandırın; açılıp kapanan alanlar için grid satırlarını veya transform kullanın"
+    ],
+    "hover-zoom": [
+      "Üzerine gelindiğinde bir öğe {x} katına büyütülüyor ({n} yerde); büyütme herhangi bir durum bildirmiyor",
+      "Ölçeği 0,96–1,05 arasında tutun veya bunun yerine kenarlığı, gölgeyi ya da arka planı değiştirin"
     ]
   }
 }

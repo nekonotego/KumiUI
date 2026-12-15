@@ -14,6 +14,7 @@ import { CompareSlider, Dock, ExpandGrid, GoalRing, Inbox, LiveFeed, SettingsLis
 import { AgentRun, AppSidebar, ChatThread, Checklist, FeatureTabs, NotificationCenter, PromptBox, Screen, Screens, SlideOver, StickyStory, WeekCalendar } from "./components/motion3";
 import { Band, CommandSnippet, EvidenceStrip, FeatureList, Footer, Hero, Quote, Section, Site } from "./components/marketing";
 import { AxDateRange, AxEmptyState, AxMetadata, AxSegmented } from "./components/astryx";
+import { BulkList, ChoiceGroup, CodeInput, ConfirmAction, Menu, Pagination, ProgressBar, Quantity, RangeSlider, Rating, SearchBox, Sheet, TagInput } from "./components/controls";
 import { EditFrame } from "./editor/EditFrame";
 import { SourceGate } from "./components/shared";
 import { defs } from "./catalog/defs";
@@ -25,6 +26,7 @@ export const components: Record<string, ComponentType<any>> = {
   // ours
   Shell, Page, Row, Panel,
   Form, Breadcrumb, CompareTable, BookingSlots, RecordHeader, FileList, PeopleList,
+  BulkList, ConfirmAction, Sheet, Menu, ChoiceGroup, RangeSlider, Quantity, SearchBox, Pagination, ProgressBar, CodeInput, TagInput, Rating,
   FilterBar, StatGroup, LineChart, BarList, MonthGrid, Heatmap, ProgressList, DataTable, Kanban, Timeline, KeyValue,
   Upload, TabBar, CoverFlow, TiltCard, PlanPicker, Accordion, Stepper, CommandMenu,
   SortableList, SwipeDeck, CompareSlider, Dock, Ticker, GoalRing, LiveFeed, Inbox, ExpandGrid, SettingsList,

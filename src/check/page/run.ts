@@ -243,7 +243,7 @@ export async function collectPage(open: Opener, o: {
   const L: Lang = o.lang ?? "zh", width = o.width ?? 1440;
   const year = new Date().getFullYear();
   const main = await open(width, 900);
-  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [], language: RawFinding[] = [], clip: RawFinding[] = [];
+  let axr: any, probe: RawFinding[], typ: any, shot: string | undefined, biz: RawFinding[] = [], law: RawFinding[] = [], launch: RawFinding[] = [], language: RawFinding[] = [], clip: RawFinding[] = [], motion: RawFinding[] = [];
   // false when the page was still changing when the opener stopped waiting (assets.ts SETTLE): anything that
   // appeared after that is not in this report, and the report says so rather than looking repeatable
   const settled = main.kumiSettled;
@@ -261,6 +261,7 @@ export async function collectPage(open: Opener, o: {
     launch = await ev(main, A.LAUNCH);
     language = await ev(main, A.LANGUAGE);
     clip = await ev(main, A.CLIP);
+    motion = await ev(main, A.MOTION);
     if (o.shot) shot = "data:image/jpeg;base64," + toBase64(await main.screenshot({ fullPage: true, type: "jpeg", quality: 60 }));
   } finally { await main.close().catch(() => {}); }
   let mob: RawFinding[] = [];
@@ -303,7 +304,7 @@ export async function collectPage(open: Opener, o: {
     const [safe, safeFix] = fmt(L, f.id, ourArgs(a));
     findings.push({ id: f.id, group, level: f.level, where: str(f.where) || "page", what, fix, safe, safeFix, standards: standards(A.OWN_SC[f.id] ?? []), ...(A.OWN_REL[f.id] ? { related: standards(A.OWN_REL[f.id]) } : {}), ...(f.fx ? { fx: f.fx } : {}) });
   };
-  probe = arr(probe); mob = arr(mob); biz = arr(biz); law = arr(law); launch = arr(launch); language = arr(language); clip = arr(clip);
+  probe = arr(probe); mob = arr(mob); biz = arr(biz); law = arr(law); launch = arr(launch); language = arr(language); clip = arr(clip); motion = arr(motion);
   typ = typ && typeof typ === "object" ? typ : {};
   for (const f of probe) push(f, LOOK.has(f?.id) ? "look" : "page");
   for (const f of arr(typ.findings)) push(f, "type");
@@ -325,6 +326,8 @@ export async function collectPage(open: Opener, o: {
     push({ ...f, a: { ...f?.a, actual: sc ? (codeOk(sc) ? scriptName(sc) : "…") : codeOk(ac) ? langName(ac) : "…" } }, "a11y");
   }
   for (const f of clip) push(f, "mobile");
+  // how things move: style advice (hover zoom is a look, the rest are about response and smoothness)
+  for (const f of motion) push(f, f?.id === "hover-zoom" ? "aiTell" : "design");
   const review = int(axr?.reviewContrast, 0, 100_000);
   if (review) push({ id: "contrast-review", level: "note", where: str(axr.reviewWhere), a: { n: review } }, "a11y");
 

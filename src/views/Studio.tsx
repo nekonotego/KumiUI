@@ -19,6 +19,9 @@ import { consequences, paletteEffects, type Effect } from "../engine/consequence
 import { profileAll, suggestComponents, type Row } from "../engine/infer";
 import { walk, type Spec } from "../engine/spec";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
+import { libraryFor, LIBRARY, TRADES, tradesOf, type Trade } from "../theme/library";
+import { ensureFonts, typeById } from "../theme/type";
+import { componentsFor } from "../engine/vocab";
 import { MATERIALS, MOTIONS, SURFACES, recommendStyles, surfaceVars, type Material, type MotionLevel, type Surface } from "../theme/surface";
 import { defs } from "../catalog/defs";
 import { ZH } from "./galleryCopy";
@@ -30,6 +33,11 @@ import { encodeShare, shareUrl } from "../lib/share";
 import { lean } from "../lib/api";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
+const TRADE_NAME: Record<Trade, string> = {
+  saas: tr("SaaS 和后台"), devtool: tr("开发者工具"), ai: tr("AI 产品"), fintech: tr("金融和支付"), hardware: tr("硬件"), game: tr("游戏"),
+  retail: tr("零售门店"), "consumer-product": tr("消费品牌"), cafe: tr("咖啡馆"), bakery: tr("面包甜品"), restaurant: tr("餐厅"), hotel: tr("酒店民宿"),
+  clinic: tr("诊所"), wellness: tr("美容健身"), law: tr("律所和事务所"), agency: tr("代理公司"), studio: tr("工作室"), workshop: tr("手作工坊"), wedding: tr("婚礼"),
+};
 
 const STEPS = [tr("方向"), tr("模板"), tr("配色"), tr("功能"), tr("质检与发布")];
 const EXTRA = ["ChatThread", "AgentRun", "PromptBox", "Checklist", "NotificationCenter", "SlideOver", "WeekCalendar", "FeatureTabs", "Heatmap", "ProgressList", "GoalRing", "LiveFeed", "Ticker", "SortableList", "Inbox", "TabBar", "CommandMenu", "Upload", "ExpandGrid", "PeriodCompare", "Forecast", "Pivot", "Anomalies", "Waterfall", "SlaBoard"];
@@ -125,12 +133,22 @@ export function Studio(p: {
     return list.map((x) => ({ pal: x, fx: paletteEffects(x, p.kind, p.palette) }));
   }, [p.kind, p.intent, p.palette]);
 
+  // 2b 按行业的更多配色: the library (theme/library.ts), narrowed to the trade the request sounds like
+  const guessed = useMemo(() => tradesOf(p.intent), [p.intent]);
+  const [trade, setTrade] = useState<Trade | "auto" | "all">("auto");
+  const more = useMemo(() => {
+    const ts = trade === "auto" ? guessed : trade === "all" ? [] : [trade];
+    const list = libraryFor(ts, p.kind as never, 8, p.intent);
+    return list.length ? list : libraryFor([], "marketing", 8, p.intent);
+  }, [trade, guessed, p.kind, p.intent]);
+
   // 3 功能
   const present = useMemo(() => new Map([...walk(p.spec)].map(([k, e]) => [e.type, k])), [p.spec]);
   const candidates = useMemo(() => {
     const fromData = profileAll(p.datasets).flatMap((d) => suggestComponents(d).map((s) => s.component));
-    return [...new Set([...fromData, ...EXTRA])].filter((t) => defs[t] && !["Page", "Row", "Shell"].includes(t)).slice(0, 26);
-  }, [p.datasets]);
+    // a request that names a pattern ("bottom sheet", "撤销", "分页") puts the component that does it first
+    return [...new Set([...componentsFor(p.intent), ...fromData, ...EXTRA])].filter((t) => defs[t] && !["Page", "Row", "Shell"].includes(t)).slice(0, 26);
+  }, [p.datasets, p.intent]);
   const toggle = (type: string) => {
     const k = present.get(type);
     const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, defaultProps(type, p.datasets), null).spec, state: p.spec.state };
@@ -324,6 +342,30 @@ export function Studio(p: {
                   </article>
                 ))}
               </div>
+              <header className="st-h st-h2">
+                <h2>{tr("按行业的更多配色")}</h2>
+                <p>{tr("{n} 套配色，每套带一组字体，都过了和上面一样的对比度检查。饱和的整页底色只适合官网首屏，不适合天天用的后台。", { n: LIBRARY.length })}</p>
+              </header>
+              <label className="st-trade">
+                <span>{tr("行业")}</span>
+                <select value={trade} onChange={(e) => setTrade(e.target.value as Trade | "auto" | "all")}>
+                  <option value="auto">{guessed.length ? tr("按需求猜的：{list}", { list: guessed.map((t) => TRADE_NAME[t]).join("、") }) : tr("没猜出行业，先给通用的")}</option>
+                  <option value="all">{tr("全部行业")}</option>
+                  {TRADES.map((t) => <option key={t} value={t}>{TRADE_NAME[t]}</option>)}
+                </select>
+              </label>
+              <ul className="st-lib">
+                {more.map((pal) => (
+                  <li key={pal.id}>
+                    <button className="st-lib-b" aria-pressed={pal.id === p.palette.id}
+                      onClick={() => { ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: pal.name }), items: fx } : null); }}>
+                      <span className="st-sw wide"><i style={{ background: pal.dominant.bg, flex: 6 }} /><i style={{ background: pal.secondary.bg, flex: 3 }} /><i style={{ background: pal.accent.bg, flex: 1 }} /></span>
+                      <b>{pal.name}</b>
+                      <span className="st-lib-t">{typeById(pal.type).name}</span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
               <header className="st-h st-h2">
                 <h2>{tr("质感和动效")}</h2>
                 <p>{tr("按页面类型和你以前的选择推荐三种组合，点一下整套换上。想细调可以展开“自己逐项选”。")}</p>

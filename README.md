@@ -19,6 +19,7 @@ Same site, same result every time, so it fits into your handover checklist and y
 | **Phones and layout** | Sideways scrolling at 390 px and 820 px, text too small, cramped tap targets, lines too long to read, too many font sizes |
 | **Launch readiness** | Broken images, default page titles (“Vite + React”), placeholder contacts (`example.com`, `(555) 555-5555`), `#` links, “Lorem ipsum”; notes for missing search description, share image and favicon |
 | **Interaction** | Controls that show no hover or focus state, menus and dialogs that can't be opened or closed from the keyboard |
+| **Motion** | Buttons that take more than half a second to react, constant-speed (linear) transitions, transitions on size or position that stutter on slow phones, hover zoom, animations that never stop |
 | **Local businesses** | Opening hours missing or only in an image, address only inside a map, phone number you can't tap, menu without prices, no structured data for search and maps |
 | **Looks generic** | Patterns that make AI-built pages look alike: gradient heroes, glass cards, identical three-column feature rows, default fonts |
 

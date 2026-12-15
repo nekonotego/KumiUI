@@ -1,0 +1,232 @@
+/**
+ * The words people use when they ask for UI ("bento grid", "bottom sheet", "磁性按钮", "撤销"), and what each one
+ * is in KumiUI: a component, a style setting, something every component already does, something the page check
+ * flags, or something we leave out on purpose (with the reason).
+ *
+ * The list merges two public vocabularies of design terms for prompting (about 85 visual and UX terms, and about
+ * 140 interaction terms); the wording and the mapping here are ours. docs/术语对照.md is generated from this file.
+ *
+ * Used by: the Studio feature step (a request that names a term offers its component), the MCP tool explain_term,
+ * and the design brief (terms we leave out are answered honestly instead of silently ignored).
+ */
+export type TermHow =
+  | { kind: "use"; components: string[] }              // a catalog component does this
+  | { kind: "style"; setting: string }                 // a material / surface / motion-level setting
+  | { kind: "builtin" }                                // every component already behaves this way
+  | { kind: "check"; rule: string }                    // the page check reports it on any page
+  | { kind: "avoid"; rule?: string }                   // left out on purpose; `rule` when the check also flags it
+  | { kind: "later" };                                 // not there yet
+export interface Term { id: string; en: string; zh: string; area: Area; how: TermHow; note: string }
+export type Area = "look" | "light" | "motion" | "pointer" | "scroll" | "type" | "layout" | "pattern" | "state" | "nav" | "form" | "layer" | "feedback" | "table";
+
+const use = (...components: string[]): TermHow => ({ kind: "use", components });
+const style = (setting: string): TermHow => ({ kind: "style", setting });
+const builtin: TermHow = { kind: "builtin" }, later: TermHow = { kind: "later" };
+const avoid = (rule?: string): TermHow => ({ kind: "avoid", rule });
+const T: Term[] = [];
+const t = (area: Area, en: string, zh: string, how: TermHow, note = "") => T.push({ id: en.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""), en, zh, area, how, note });
+
+// i18n-skip-start
+// ── look ──
+t("look", "Bento Grid", "便当网格", use("Row", "Panel"), "Rows on the 12-column grid with panels of different spans; the linter keeps each component above its minimum width.");
+t("look", "Glassmorphism", "玻璃拟态", style("material: frosted"), "Only on floating layers (nav, menus, dialogs, sheets). Glass on content cards is flagged as glass-card.");
+t("look", "Liquid Glass", "液态玻璃", style("material: glass"), "Tinted pane with a light rim, on floating layers only; it always frosts what is behind it so text keeps 4.5:1. Falls back to solid without backdrop-filter.");
+t("look", "Neumorphism", "新拟物化", avoid(), "Controls shaped only by soft shadows fall under 3:1 against the page, so their edges are not visible to everyone.");
+t("look", "Claymorphism", "黏土拟态", avoid(), "Puffy 3D shapes say nothing about state and age quickly.");
+t("look", "Neubrutalism", "新粗野主义", style("surface: outline"), "Thick lines and a hard offset shadow (the 结构感 preset).");
+t("look", "Mesh Gradient", "网格渐变", avoid("gradient-hero"), "A gradient used as decoration is the most recognised AI-made look.");
+t("look", "Aurora Gradient", "极光渐变", avoid("glow"), "Dark page with coloured glow: an AI default.");
+t("look", "Film Grain", "胶片颗粒", style("surface: paper"), "A 3% grain on a warm paper tone; too faint to affect contrast.");
+t("look", "Halftone", "半调", later, "An image treatment; components do not generate images.");
+t("look", "Duotone", "双色调", later, "An image treatment. Two-tone palettes are in the palette library.");
+// ── light and texture ──
+t("light", "Glow", "发光效果", avoid("glow"), "Coloured glow around cards and buttons is flagged on any page.");
+t("light", "Border Glow", "边框发光", avoid("glow"), "Same as Glow.");
+t("light", "Inner Shadow", "内阴影", later, "Inputs use a border, which stays visible in forced-colours mode.");
+t("light", "Layered Shadows", "多层阴影", style("surface: raised"), "");
+t("light", "Ambient Shadow", "环境阴影", style("surface: soft"), "");
+t("light", "Backdrop Blur", "背景模糊", style("material: frosted"), "Floating layers only.");
+t("light", "Spotlight", "聚光灯效果", avoid(), "A light that follows the cursor decorates; it does not exist on touch screens or for keyboard users.");
+t("light", "Gradient Border", "渐变边框", avoid(), "Decoration; selected and focused states use a solid accent border.");
+t("light", "Specular Highlight", "高光", style("material: glass"), "The light rim on glass layers.");
+t("light", "Chromatic Aberration", "色差", avoid(), "Colour fringing lowers text legibility.");
+// ── motion ──
+t("motion", "Stagger", "交错动画", builtin, "Blocks enter one after another: 40ms apart (standard), 70ms (expressive), off (quiet).");
+t("motion", "Spring Animation", "弹簧动画", builtin, "Springs are critically damped: they settle without bouncing back and forth.");
+t("motion", "Easing", "缓动", builtin, "Three curves: --ease (arriving), --ease-exit (leaving), --ease-move (travelling).");
+t("motion", "Duration", "动画时间", builtin, "Three steps: 120 / 200 / 320ms at the standard level.");
+t("motion", "Fade In", "淡入", builtin, "");
+t("motion", "Fade Out", "淡出", builtin, "");
+t("motion", "Slide In", "滑入", builtin, "At most 16px of travel (--dist-3).");
+t("motion", "Scale Animation", "缩放动画", builtin, "Only between 0.96 and 1.05; test:tokens enforces it.");
+t("motion", "Press Feedback", "按压反馈", builtin, "Buttons shrink to 0.97 while pressed, plus a state layer.");
+t("motion", "Morph", "变形", later, "");
+t("motion", "Shared Element Transition", "共享元素转场", use("ExpandGrid"), "A card grows into its detail in place.");
+t("motion", "FLIP Animation", "FLIP 动画", use("SortableList", "Kanban"), "Items glide to their new place when the order changes.");
+t("motion", "Overshoot", "过冲", avoid(), "Bouncy easing reads as a template; springs here do not overshoot.");
+t("motion", "Hit Stop", "顿帧", avoid(), "A game technique; in a tool it only delays the response.");
+t("motion", "Impact Frame", "冲击帧", avoid(), "Same as Hit Stop.");
+// ── pointer ──
+t("pointer", "Magnetic Button", "磁性按钮", avoid(), "A button that moves away from where it was is harder to hit, and the effect does not exist on touch.");
+t("pointer", "3D Tilt", "3D 倾斜", use("TiltCard"), "Showcase tier: for landing pages, not offered to the composer by default.");
+t("pointer", "Hover Reveal", "悬停显现", avoid(), "Content that only appears on hover is unreachable on touch; show it, or put it behind a button.");
+t("pointer", "Hover Lift", "悬停浮起", style("motion: expressive"), "Cards rise 3px on hover at the expressive level.");
+t("pointer", "Image Zoom", "图片放大", avoid("hover-zoom"), "Hover zoom of 1.1× or more is flagged; growing says nothing about state.");
+t("pointer", "Cursor Trail", "光标轨迹", avoid(), "");
+t("pointer", "Custom Cursor", "自定义光标", avoid(), "Replaces a pointer people rely on, and ignores their size and colour settings.");
+t("pointer", "Image Magnifier", "图像放大镜", later, "");
+t("pointer", "Ripple", "涟漪效果", builtin, "Press is shown with a state layer (14% of the text colour) instead of a ripple.");
+t("pointer", "Particle Trail", "粒子拖尾", avoid(), "");
+t("pointer", "Cursor-following Gradient", "跟随光标的渐变", avoid(), "");
+t("pointer", "Icon Shift", "图标位移", avoid(), "An arrow on every button is itself flagged in generated pages.");
+t("pointer", "Hover Preview", "悬停预览", later, "");
+// ── scroll ──
+t("scroll", "Parallax Scroll", "视差滚动", avoid(), "Layers moving at different speeds trigger motion sickness for some people; it has to be removed under reduced motion anyway.");
+t("scroll", "Scroll Reveal", "滚动显现", avoid(), "Everything fading in on scroll is the most common template motion. Blocks enter once, when the page opens.");
+t("scroll", "Scroll Snap", "滚动吸附", use("CoverFlow", "Screens"), "");
+t("scroll", "Scroll-driven Animation", "滚动驱动动画", use("StickyStory"), "");
+t("scroll", "Sticky Scroll", "粘性滚动", use("StickyStory"), "One side stays while the other scrolls.");
+t("scroll", "Scrollytelling", "滚动叙事", use("StickyStory"), "");
+t("scroll", "Horizontal Scroll", "横向滚动", use("CoverFlow", "Ticker"), "A labelled scroll region reachable from the keyboard.");
+t("scroll", "Scroll Progress", "滚动进度", later, "");
+t("scroll", "Scrubbing", "滚动逐帧控制", later, "");
+t("scroll", "Infinite Scroll", "无限滚动", use("Pagination", "LiveFeed"), "Pages by default, so the footer stays reachable and a position can be linked.");
+t("scroll", "Smooth Scroll", "平滑滚动", builtin, "Off under reduced motion.");
+t("scroll", "Hide on Scroll", "向下隐藏导航", later, "");
+// ── type ──
+t("type", "Kinetic Typography", "动态字体", avoid(), "Moving text cannot be read at the reader's own pace (WCAG 2.2.2).");
+t("type", "Typewriter Effect", "打字机效果", use("AgentRun", "ChatThread"), "Only where text really arrives over time (a model answering).");
+t("type", "Text Scramble", "文字乱码", avoid(), "");
+t("type", "Gradient Text", "渐变文字", avoid("gradient-text"), "Flagged on any page; contrast cannot be guaranteed across the gradient.");
+t("type", "Text Reveal", "文字显现", avoid(), "");
+t("type", "Marquee", "文字跑马灯", use("Ticker"), "Pauses on hover and focus, and stops under reduced motion.");
+t("type", "Number Counter", "数字递增动画", use("StatGroup", "GoalRing"), "The numbers come from data; a count-up on invented figures is flagged.");
+t("type", "Variable Font Animation", "可变字体动画", avoid(), "");
+t("type", "Text Stroke", "文字描边", avoid(), "");
+t("type", "Glitch Effect", "故障效果", avoid(), "Flashing can trigger seizures (WCAG 2.3.1).");
+// ── layout ──
+t("layout", "Masonry Layout", "瀑布流布局", later, "");
+t("layout", "Split Screen", "分屏", use("Hero", "Row"), "");
+t("layout", "Asymmetric Layout", "非对称布局", use("FeatureList"), "Three identical icon cards in a row are flagged; FeatureList is asymmetric by design.");
+t("layout", "Hero Section", "首屏区域", use("Hero"), "Left-aligned by default, no eyebrow pill.");
+t("layout", "Sticky Nav", "粘性导航", use("Site"), "");
+t("layout", "Responsive Grid", "响应式网格", builtin, "Rows reflow with container queries.");
+t("layout", "Floating Action Button", "悬浮操作按钮", later, "");
+t("layout", "Bottom Sheet", "底部面板", use("Sheet"), "");
+t("layout", "Drawer", "抽屉", use("SlideOver"), "");
+t("layout", "Lightbox", "灯箱", later, "");
+t("layout", "Sidebar", "侧栏", use("AppSidebar", "Shell"), "Collapses to a 64px rail.");
+t("layout", "Bottom Navigation", "底部导航", use("TabBar", "Dock"), "");
+// ── patterns ──
+t("pattern", "Command Palette", "命令面板", use("CommandMenu"), "");
+t("pattern", "Drag and Drop", "拖放", use("Kanban", "SortableList", "Upload"), "Every drag also works from the keyboard.");
+t("pattern", "Autocomplete", "自动补全", use("SearchBox"), "");
+t("pattern", "Debounce", "防抖", builtin, "");
+t("pattern", "Inline Edit", "内联编辑", later, "");
+t("pattern", "Progressive Disclosure", "渐进式披露", use("Accordion", "Stepper"), "");
+t("pattern", "Undo Pattern", "撤销模式", use("BulkList", "ConfirmAction"), "The action happens at once; a bar says what was done and offers Undo.");
+t("pattern", "Optimistic UI", "乐观 UI", use("BulkList"), "");
+t("pattern", "Long Press", "长按", use("ConfirmAction"), "Hold mode; the keyboard gets the same action through a dialog.");
+t("pattern", "Hold to Confirm", "长按确认", use("ConfirmAction"), "");
+t("pattern", "Swipe Actions", "滑动操作", use("Inbox", "SwipeDeck"), "With visible buttons as the other way in.");
+t("pattern", "Rubber Band Effect", "橡皮筋效果", later, "");
+t("pattern", "Coyote Time", "土狼时间", later, "");
+t("pattern", "Perceived Latency", "感知延迟", builtin, "A block that is loading shows a skeleton of its own shape; after 8 seconds it says it is still loading.");
+t("pattern", "Selectable Card", "可选卡片", use("ChoiceGroup", "PlanPicker"), "");
+t("pattern", "Card Expand", "卡片展开", use("ExpandGrid"), "");
+t("pattern", "Flip Card", "卡片翻转", avoid(), "Hides half the content behind a gesture nobody expects.");
+t("pattern", "Reorder", "重新排序", use("SortableList"), "");
+t("pattern", "Bulk Select", "批量选择", use("BulkList"), "");
+t("pattern", "Copy Feedback", "复制反馈", use("CommandSnippet", "RecordHeader"), "");
+t("pattern", "Split Button", "分裂按钮", use("Menu"), "");
+// ── states ──
+t("state", "Hover State", "悬停态", builtin, "A state layer, 8% of the control's own text colour.");
+t("state", "Pressed State", "按压态", builtin, "");
+t("state", "Focus Ring", "聚焦环", builtin, "2px accent outline on every control; test:states fails without it.");
+t("state", "Selected State", "选中态", builtin, "");
+t("state", "Disabled State", "禁用态", builtin, "");
+t("state", "Loading State", "加载态", builtin, "");
+t("state", "Success State", "成功态", use("Form", "ProgressBar"), "");
+t("state", "Error State", "错误状态", use("Form", "ProgressBar"), "Says what went wrong and what to do next; the failed path gets feedback like the successful one.");
+t("state", "Empty State", "空状态", use("AxEmptyState"), "Every component names what is empty and the next step.");
+// ── navigation ──
+t("nav", "Tabs", "标签页", use("Tabs", "TabBar"), "The indicator slides to the current tab.");
+t("nav", "Accordion", "折叠面板", use("Accordion"), "");
+t("nav", "Breadcrumb", "面包屑", use("Breadcrumb"), "");
+t("nav", "Dropdown", "下拉菜单", use("Menu", "Select"), "");
+t("nav", "Mega Menu", "大型菜单", later, "");
+t("nav", "Stepper", "步骤条", use("Stepper"), "");
+t("nav", "Pagination", "分页", use("Pagination"), "");
+// ── forms ──
+t("form", "Inline Validation", "实时校验", use("Form"), "On blur, under the field, in words.");
+t("form", "Floating Label", "浮动标签", avoid(), "A label that starts inside the field is mistaken for a value; labels stay above the field.");
+t("form", "Character Counter", "字数统计", later, "");
+t("form", "Password Strength", "密码强度", later, "");
+t("form", "Tag Input", "标签输入", use("TagInput"), "");
+t("form", "OTP Input", "验证码输入", use("CodeInput"), "");
+t("form", "Slider", "滑块", use("RangeSlider"), "");
+t("form", "Stepper Input", "数量步进", use("Quantity"), "");
+t("form", "Checkbox", "复选框", use("ChoiceGroup", "Form"), "");
+t("form", "Radio Group", "单选组", use("ChoiceGroup", "Form"), "");
+t("form", "Switch", "开关", use("Switch", "SettingsList"), "");
+t("form", "Segmented Control", "分段控件", use("AxSegmented"), "");
+t("form", "Date Picker", "日期选择", use("AxDateRange", "BookingSlots"), "");
+t("form", "File Upload", "文件上传", use("Upload"), "");
+t("form", "Rating", "评分", use("Rating"), "");
+// ── layers ──
+t("layer", "Modal", "居中弹窗", use("ConfirmAction"), "Focus goes in, stays in, and returns.");
+t("layer", "Confirm Dialog", "确认弹窗", use("ConfirmAction"), "");
+t("layer", "Popover", "锚点浮层", use("NotificationCenter", "Menu"), "");
+t("layer", "Tooltip", "提示气泡", builtin, "");
+t("layer", "Context Menu", "右键菜单", use("Menu"), "As a visible menu button: a right-click-only menu cannot be found on touch.");
+t("layer", "Nested Dialog", "多级弹窗", avoid(), "A dialog on a dialog loses people; use steps inside one.");
+// ── feedback ──
+t("feedback", "Toast", "短提示", use("BulkList"), "Shown next to what changed. A page-wide toast is not there yet.");
+t("feedback", "Snackbar", "带操作提示", use("BulkList"), "");
+t("feedback", "Alert", "警告提示", use("Alert"), "");
+t("feedback", "Banner", "顶部通知", use("Alert", "Band"), "");
+t("feedback", "Progress Bar", "进度条", use("ProgressBar"), "");
+t("feedback", "Skeleton", "骨架屏", builtin, "");
+t("feedback", "Spinner", "转圈加载", use("ProgressBar"), "Unknown-length bar; a bare spinner says nothing about what is happening.");
+// ── tables ──
+t("table", "Sort", "排序", use("DataTable"), "");
+t("table", "Row Selection", "行选择", use("BulkList"), "");
+t("table", "Bulk Action Bar", "批量操作条", use("BulkList"), "");
+t("table", "Sticky Header", "固定表头", later, "");
+t("table", "Sticky Column", "固定列", later, "");
+t("table", "Column Resize", "调整列宽", later, "");
+t("table", "Expandable Row", "行展开", later, "");
+t("table", "Inline Cell Edit", "单元格编辑", later, "");
+t("table", "Virtual List", "虚拟列表", later, "DataTable pages its rows instead.");
+// i18n-skip-end
+
+// i18n-skip-start
+/** other ways people say it (short forms, synonyms) */
+const ALSO: Record<string, string[]> = {
+  "undo-pattern": ["undo", "撤销", "撤回"], "bento-grid": ["bento", "便当布局"], glassmorphism: ["毛玻璃", "磨砂玻璃", "frosted glass"], "bottom-sheet": ["底部弹层", "底部弹窗", "底部抽屉"],
+  modal: ["弹窗", "对话框", "dialog"], "confirm-dialog": ["二次确认", "确认框"], "otp-input": ["验证码", "one-time code", "verification code"], rating: ["星级", "打分", "star rating"],
+  "stepper-input": ["步进器", "数量选择", "quantity"], autocomplete: ["搜索补全", "搜索建议", "combobox", "typeahead"], "command-palette": ["command k", "cmd k", "⌘k"], drawer: ["侧滑面板", "侧边抽屉", "slide over"],
+  snackbar: ["撤销提示"], "tag-input": ["chips input", "标签框"], "progress-bar": ["进度"], pagination: ["翻页"], "context-menu": ["右键"], "hold-to-confirm": ["按住确认"], "liquid-glass": ["苹果玻璃"],
+  "drag-and-drop": ["拖拽", "拖动排序"], "segmented-control": ["分段选择"], "file-upload": ["上传"], accordion: ["手风琴", "faq"], "hero-section": ["hero", "首屏"], "bulk-select": ["批量操作", "多选删除"],
+};
+// i18n-skip-end
+export const TERMS: readonly Term[] = T;
+const norm = (s: string) => s.toLowerCase().replace(/[\s_-]+/g, " ").trim();
+const esc = (s: string) => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+/** a Latin name must stand as a word ("morph" is not in "glassmorphism"); Chinese has no word breaks, so it is a substring */
+const said = (x: string, name: string) => (/^[\x00-\x7f]+$/.test(name) ? new RegExp(`(^|[^a-z0-9])${esc(norm(name))}([^a-z0-9]|$)`).test(x) : x.includes(name.toLowerCase()));
+/** the terms a request mentions (English or Chinese name; case, spaces and hyphens do not matter) */
+export function findTerms(text: string): Term[] {
+  const x = norm(text);
+  return T.filter((term) => [term.en, term.zh, ...(ALSO[term.id] ?? [])].some((n) => said(x, n))).sort((a, b) => b.en.length - a.en.length);
+}
+export const termById = (id: string): Term | undefined => T.find((x) => x.id === norm(id).replace(/ /g, "-")) ?? findTerms(id)[0];
+/** components a request asks for by name */
+export const componentsFor = (text: string): string[] => [...new Set(findTerms(text).flatMap((x) => (x.how.kind === "use" ? x.how.components : [])))];
+/** one plain sentence an agent can act on */
+export function explain(term: Term): string {
+  const h = term.how;
+  const lead = h.kind === "use" ? `Use ${h.components.join(" or ")}.` : h.kind === "style" ? `A style setting (${h.setting}), not a component.` : h.kind === "builtin" ? "Every component already does this; nothing to add."
+    : h.kind === "check" ? `The page check reports it (${h.rule}).` : h.kind === "avoid" ? `Left out on purpose${h.rule ? ` (the page check flags it as ${h.rule})` : ""}.` : "Not available yet.";
+  return `${term.en} (${term.zh}): ${lead}${term.note ? " " + term.note : ""}`;
+}

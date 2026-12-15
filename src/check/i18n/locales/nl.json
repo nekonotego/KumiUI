@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "Op tabletbreedte (820px) scrolt de pagina zijwaarts (inhoud {w}px breed)",
       "Controleer de breekpunten tussen 768 en 1024px en geef brede elementen max-width: 100%"
+    ],
+    "motion-slow": [
+      "Bij {n} knoppen of links duurt de toestandswissel {ms} ms; een klik lijkt genegeerd",
+      "Houd overgangen bij hover en indrukken tussen 100 en 250 ms; uitklappende panelen hooguit ongeveer 400 ms"
+    ],
+    "motion-linear": [
+      "{n} overgangen lopen met constante snelheid (linear) en ogen mechanisch",
+      "Gebruik ease-out voor wat verschijnt, ease-in voor wat verdwijnt en ease-in-out voor verplaatsingen"
+    ],
+    "motion-layout": [
+      "{n} overgangen animeren grootte, ruimte of positie; de pagina wordt elk beeld opnieuw opgemaakt en hapert op trage telefoons",
+      "Animeer alleen transform en opacity; gebruik grid-rijen of transform voor delen die open- en dichtgaan"
+    ],
+    "hover-zoom": [
+      "Bij hover wordt een element vergroot tot {x}× ({n} plekken); vergroten zegt niets over een toestand",
+      "Houd de schaal tussen 0,96 en 1,05, of verander de rand, schaduw of achtergrond"
     ]
   }
 }

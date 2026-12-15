@@ -45,6 +45,7 @@ const text = (v: unknown) => ({ content: [{ type: "text" as const, text: typeof 
 const dataArg = z.record(z.string(), z.array(z.record(z.string(), z.unknown()))).optional().describe("datasets: { name: [ {row}, … ] }. Omit to use the built-in samples.");
 
 import { loopbackHostname } from "../src/check/page/addr";
+import { explain, findTerms, TERMS } from "../src/engine/vocab";
 
 const server = new McpServer({ name: "kumiui", version: "0.4.0" });
 
@@ -74,6 +75,16 @@ server.registerTool(
         .filter(([, d]) => (!group || d.meta.group === group) && (include_showcase || d.meta.tier !== "showcase"))
         .map(([name, d]) => ({ name, group: d.meta.group, title: ZH[name]?.title, useWhen: ZH[name]?.use ?? d.meta.useWhen, avoidWhen: ZH[name]?.avoid ?? d.meta.avoidWhen, minSpan: d.meta.span?.min, needsData: !!d.meta.needsData, ...(d.meta.tier === "showcase" ? { tier: "showcase" } : {}) })),
     ),
+);
+
+server.registerTool(
+  "explain_term",
+  { description: "What a design term means in KumiUI (\"bento grid\", \"bottom sheet\", \"magnetic button\", \"undo\"): the component to use, the style setting, or why it is left out. Pass a term, or a sentence that mentions terms. With no term, lists every known term by area.", inputSchema: { term: z.string().optional() } },
+  async ({ term }) => {
+    if (!term?.trim()) return text(Object.entries(TERMS.reduce<Record<string, string[]>>((o, x) => ((o[x.area] ??= []).push(x.en), o), {})).map(([area, names]) => ({ area, terms: names })));
+    const hits = findTerms(term);
+    return text(hits.length ? hits.slice(0, 12).map((x) => ({ term: x.en, zh: x.zh, kind: x.how.kind, ...(x.how.kind === "use" ? { components: x.how.components } : {}), answer: explain(x) })) : { unknown: true, hint: "No known term in that text. Call explain_term with no argument for the list, or list_components to browse." });
+  },
 );
 
 server.registerTool(

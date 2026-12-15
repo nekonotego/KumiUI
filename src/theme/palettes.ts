@@ -147,7 +147,9 @@ export const palettes: Palette[] = [
   },
 ];
 
-export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? palettes[0];
+/** the wider library (theme/library.ts) registers its palettes here, so a saved or shared page finds its palette by id */
+export const libraryRegistry: Palette[] = [];
+export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? libraryRegistry.find((p) => p.id === id) ?? palettes[0];
 
 /**
  * Anti-monoculture: when nobody picks a palette, choose one that fits the page kind,

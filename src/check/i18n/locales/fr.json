@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "En largeur tablette (820px), la page défile horizontalement (contenu de {w}px)",
       "Vérifiez les points de rupture entre 768 et 1024px et donnez max-width: 100% aux éléments larges"
+    ],
+    "motion-slow": [
+      "{n} boutons ou liens mettent {ms} ms à changer d’état : le clic semble ignoré",
+      "Gardez les transitions au survol et à l’appui entre 100 et 250 ms ; l’ouverture d’un panneau, 400 ms au plus"
+    ],
+    "motion-linear": [
+      "{n} transitions se font à vitesse constante (linear) et paraissent mécaniques",
+      "Utilisez ease-out pour ce qui apparaît, ease-in pour ce qui disparaît et ease-in-out pour les déplacements"
+    ],
+    "motion-layout": [
+      "{n} transitions animent la taille, les marges ou la position : la page est recalculée à chaque image et saccade sur les téléphones lents",
+      "N’animez que transform et opacity ; pour les zones qui s’ouvrent et se ferment, utilisez les rangées de grille ou transform"
+    ],
+    "hover-zoom": [
+      "Au survol, un élément est agrandi à {x}× ({n} endroits) ; l’agrandissement n’indique aucun état",
+      "Gardez l’échelle entre 0,96 et 1,05, ou changez plutôt la bordure, l’ombre ou le fond"
     ]
   }
 }

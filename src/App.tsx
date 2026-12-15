@@ -19,6 +19,8 @@ import { samples as sampleData } from "./data/samples";
 import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
+import { LIBRARY } from "./theme/library";
+import { ensureFonts } from "./theme/type";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
 import { judgeLocal } from "./engine/judge";
 import { MotionRoot } from "./components/motion";
@@ -237,8 +239,12 @@ export function App() {
   const eff = effective(taste);
   const brand = brandPalette(taste);
   const allPalettes = brand ? [brand, ...palettes] : palettes;
+  // a palette from the wider library (picked in Studio, or carried by a shared page) is found by id as well
+  const fromLibrary = paletteId ? LIBRARY.find((p) => p.id === paletteId) : undefined;
+  useEffect(() => { if (fromLibrary) ensureFonts(fromLibrary.type); }, [fromLibrary]);
   const palette =
     (paletteId && allPalettes.find((p) => p.id === paletteId)) ||
+    fromLibrary ||
     brand ||
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   const density = densityOverride ?? eff.density;
@@ -363,7 +369,7 @@ export function App() {
         <div className="tb-right">
           <select className="tb-pal" value={paletteId ?? ""} onChange={(e) => setPaletteId(e.target.value || null)} aria-label={tr("配色")}>
             <option value="">{tr("配色：自动（{name}）", { name: palette.name })}</option>
-            {allPalettes.map((p) => (
+            {(fromLibrary ? [fromLibrary, ...allPalettes] : allPalettes).map((p) => (
               <option key={p.id} value={p.id}>
                 {p.name}
               </option>

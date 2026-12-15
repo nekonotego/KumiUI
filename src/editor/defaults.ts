@@ -52,6 +52,32 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       return { title: tr("附件"), files: [{ name: tr("报价单-2026-12.pdf"), size: 284000, updated: "2026-12-10", owner: tr("佐藤") }, { name: tr("门店照片.jpg"), size: 3420000, updated: "2026-12-08", owner: tr("铃木") }, { name: tr("库存导出.csv"), size: 51200, updated: "2026-12-11", owner: tr("系统") }] };
     case "PeopleList":
       return { title: tr("医生"), people: [{ name: tr("田中 健"), role: tr("内科"), note: tr("周一、三、五上午"), available: true }, { name: tr("李 静"), role: tr("小儿科"), note: tr("可以用中文"), available: true }, { name: tr("佐藤 由美"), role: tr("皮肤科"), available: false }] };
+    case "BulkList":
+      return { title: tr("共享文件"), noun: tr("个文件"), items: [{ id: "f1", label: tr("报价单-2026-12.pdf"), detail: tr("佐藤 · 昨天更新"), meta: "284 KB" }, { id: "f2", label: tr("门店照片.jpg"), detail: tr("铃木 · 3 天前"), meta: "3.4 MB" }, { id: "f3", label: tr("库存导出.csv"), detail: tr("系统 · 今天"), meta: "51 KB" }, { id: "f4", label: tr("合同草稿.docx"), detail: tr("田中 · 上周"), meta: "96 KB" }] };
+    case "ConfirmAction":
+      return { label: tr("删除这个项目"), title: tr("删除“春季菜单”？"), message: tr("项目里的 12 个页面和所有评论会一起删除。30 天内可以在回收站恢复。"), mode: "dialog", confirm: tr("删除项目"), done: tr("已删除“春季菜单”") };
+    case "Sheet":
+      return { trigger: tr("选择配送方式"), title: tr("配送方式"), description: tr("下午 3 点前下单，当天发货。"), items: [{ label: tr("普通快递"), detail: tr("2–3 天 · 免运费"), icon: "shipping" }, { label: tr("次日达"), detail: tr("明天送到 · {price}", { price: money(600) }), icon: "clock" }, { label: tr("到店自取"), detail: tr("今天 17:00 后可取"), icon: "location" }] };
+    case "Menu":
+      return { label: tr("更多操作"), items: [{ label: tr("重命名"), icon: "edit", shortcut: "F2" }, { label: tr("复制链接"), icon: "link" }, { label: tr("移动到…"), icon: "folder" }, { label: tr("导出"), icon: "download", disabled: true }, { label: tr("删除"), icon: "delete", danger: true }] };
+    case "ChoiceGroup":
+      return { title: tr("想收到哪些通知"), mode: "multiple", layout: "cards", max: 2, selected: ["order"], options: [{ label: tr("订单状态"), detail: tr("发货、签收、退款"), value: "order" }, { label: tr("预约提醒"), detail: tr("前一天和当天早上"), value: "booking" }, { label: tr("优惠活动"), detail: tr("每月最多两次"), value: "promo" }] };
+    case "RangeSlider":
+      return { label: tr("配送距离"), min: 0, max: 40, step: 1, range: [5, 18], unit: " km", bins: [2, 5, 9, 14, 18, 22, 17, 12, 8, 6, 4, 3, 2, 1, 1, 1] };
+    case "Quantity":
+      return { label: tr("人数"), value: 2, min: 1, max: 8, unit: tr("位") };
+    case "SearchBox":
+      return { label: tr("找客户"), placeholder: tr("输入姓名或公司"), recent: [tr("山田美咲")], options: [{ label: tr("山田美咲"), detail: tr("青叶设计") }, { label: tr("山本健一"), detail: tr("北海商事") }, { label: tr("李静"), detail: tr("和光贸易") }, { label: tr("佐藤由美"), detail: tr("青叶设计") }, { label: tr("田中健"), detail: tr("东和物流") }] };
+    case "Pagination":
+      return { total: 1284, pageSize: 20, page: 3, sizes: [10, 20, 50], noun: tr("条") };
+    case "ProgressBar":
+      return { label: tr("导入客户名单"), value: 64, detail: tr("已处理 812 行，共 1,268 行") };
+    case "CodeInput":
+      return { label: tr("输入短信里的 6 位验证码"), length: 6, expect: "246810", hint: tr("示例里的正确验证码是 246810；可以直接粘贴"), resend: 30 };
+    case "TagInput":
+      return { label: tr("擅长的服务"), tags: [tr("剪发"), tr("染发")], suggestions: [tr("烫发"), tr("头皮护理"), tr("儿童剪发")], max: 5 };
+    case "Rating":
+      return { title: tr("顾客评价"), counts: [3, 5, 14, 62, 128], input: true };
     case "Breadcrumb":
       return { items: [tr("首页"), tr("订单"), tr("订单详情")] };
     case "CompareTable":

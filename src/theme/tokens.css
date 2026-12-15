@@ -33,7 +33,17 @@
   --dur-1: 120ms; /* colour, border, small state changes */
   --dur-2: 200ms; /* toggles, chips, tooltips */
   --dur-3: 320ms; /* panels opening, bars growing */
-  --ease: cubic-bezier(.2, 0, 0, 1);
+  --ease: cubic-bezier(.2, 0, 0, 1);       /* things arriving, and the default: fast start, soft landing */
+  --ease-exit: cubic-bezier(.4, 0, 1, 1);  /* things leaving: start slow, go quickly */
+  --ease-move: cubic-bezier(.4, 0, .2, 1); /* something already on screen travelling to a new place */
+  /* how far things travel: a hover nudge, a menu or tooltip, a panel or page block arriving */
+  --dist-1: 4px;
+  --dist-2: 8px;
+  --dist-3: 16px;
+  /* pressing a button: it gives a little (surface.ts turns it off at the quiet level) */
+  --k-press: scale(.97);
+  /* press-and-hold to confirm: long enough to be deliberate, the same at every motion level */
+  --dur-hold: 1000ms;
   --k-motion: standard;
   /* ---- neutral ramp: warm paper + ink, no pure white/black ---- */
   --n-0: #fdfcfa;

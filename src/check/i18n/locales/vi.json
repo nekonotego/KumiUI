@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "Ở chiều rộng máy tính bảng (820px) trang cuộn ngang (nội dung rộng {w}px)",
       "Kiểm tra các điểm ngắt từ 768 đến 1024px và cho phần tử rộng max-width: 100%"
+    ],
+    "motion-slow": [
+      "{n} nút hoặc liên kết mất {ms} ms để đổi xong trạng thái, bấm vào có cảm giác không phản hồi",
+      "Giữ hiệu ứng khi rê chuột và khi nhấn trong khoảng 100–250 ms; bảng mở ra tối đa khoảng 400 ms"
+    ],
+    "motion-linear": [
+      "{n} hiệu ứng chuyển chạy với tốc độ đều (linear), trông cứng",
+      "Dùng ease-out cho phần xuất hiện, ease-in cho phần biến mất và ease-in-out cho phần di chuyển"
+    ],
+    "motion-layout": [
+      "{n} hiệu ứng chuyển làm thay đổi kích thước, khoảng cách hoặc vị trí; trang phải dàn lại ở mỗi khung hình và giật trên điện thoại yếu",
+      "Chỉ tạo hiệu ứng cho transform và opacity; với vùng mở/đóng hãy dùng hàng của grid hoặc transform"
+    ],
+    "hover-zoom": [
+      "Khi rê chuột, phần tử được phóng to {x} lần ({n} chỗ); việc phóng to không cho biết trạng thái nào",
+      "Giữ tỉ lệ trong khoảng 0,96–1,05, hoặc đổi viền, bóng hay nền"
     ]
   }
 }

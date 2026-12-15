@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "In Tablet-Breite (820px) scrollt die Seite seitwärts (Inhalt {w}px breit)",
       "Breakpoints zwischen 768 und 1024px prüfen und breiten Elementen max-width: 100% geben"
+    ],
+    "motion-slow": [
+      "Bei {n} Schaltflächen oder Links dauert der Zustandswechsel {ms} ms; ein Klick wirkt, als sei nichts passiert",
+      "Übergänge für Hover und Drücken bei 100–250 ms halten; aufklappende Bereiche höchstens etwa 400 ms"
+    ],
+    "motion-linear": [
+      "{n} Übergänge laufen mit gleichbleibender Geschwindigkeit (linear) und wirken mechanisch",
+      "ease-out für Erscheinen, ease-in für Verschwinden und ease-in-out für Bewegungen über eine Strecke verwenden"
+    ],
+    "motion-layout": [
+      "{n} Übergänge animieren Größe, Abstände oder Position; die Seite wird in jedem Bild neu umbrochen und ruckelt auf langsamen Geräten",
+      "Nur transform und opacity animieren; für auf- und zuklappende Bereiche Grid-Zeilenhöhen oder transform nutzen"
+    ],
+    "hover-zoom": [
+      "Beim Überfahren wird ein Element auf das {x}-Fache vergrößert ({n} Stellen); die Vergrößerung sagt nichts über einen Zustand aus",
+      "Skalierung zwischen 0,96 und 1,05 halten oder stattdessen Rahmen, Schatten oder Hintergrund ändern"
     ]
   }
 }

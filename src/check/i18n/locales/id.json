@@ -596,6 +596,22 @@
     "h-overflow-tablet": [
       "Pada lebar tablet (820px) halaman bergulir ke samping (lebar konten {w}px)",
       "Periksa breakpoint antara 768 dan 1024px dan beri elemen lebar max-width: 100%"
+    ],
+    "motion-slow": [
+      "{n} tombol atau tautan butuh {ms} md untuk selesai berubah keadaan, sehingga klik terasa diabaikan",
+      "Jaga transisi saat kursor di atas dan saat ditekan di kisaran 100–250 md; panel yang terbuka paling lama sekitar 400 md"
+    ],
+    "motion-linear": [
+      "{n} transisi berjalan dengan kecepatan tetap (linear) dan terlihat kaku",
+      "Gunakan ease-out untuk yang muncul, ease-in untuk yang menghilang, dan ease-in-out untuk perpindahan"
+    ],
+    "motion-layout": [
+      "{n} transisi menganimasikan ukuran, jarak, atau posisi; halaman ditata ulang di setiap bingkai dan tersendat di ponsel lambat",
+      "Animasikan hanya transform dan opacity; untuk area buka-tutup gunakan baris grid atau transform"
+    ],
+    "hover-zoom": [
+      "Saat kursor di atasnya, elemen diperbesar menjadi {x}× ({n} tempat); pembesaran tidak menyampaikan keadaan apa pun",
+      "Jaga skala di antara 0,96 dan 1,05, atau ubah garis tepi, bayangan, atau latar"
     ]
   }
 }

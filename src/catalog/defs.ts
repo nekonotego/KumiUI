@@ -275,6 +275,73 @@ const own = {
     meta: { group: "detail", useWhen: "doctors, staff, team members, contacts", avoidWhen: "user accounts with permissions (use DataTable)", span: { min: 4, ideal: 4 } },
   },
 
+  // ───────── controls people ask for by name (docs/组件覆盖对照.md) ─────────
+  BulkList: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ id: z.string().nullish(), label: z.string(), detail: z.string().nullish(), meta: z.string().nullish() })).max(200), noun: z.string().nullish().describe("what one row is, e.g. 'files'") }),
+    description: "A list you tick rows in, then archive or delete them together; a bar at the bottom says what was done and offers Undo.",
+    meta: { group: "control", useWhen: "acting on several items at once (files, messages, tasks)", avoidWhen: "tabular data with many columns (use DataTable); one-at-a-time lists", span: { min: 4, ideal: 6 } },
+  },
+  ConfirmAction: {
+    props: z.object({ label: z.string(), title: z.string(), message: z.string().nullish(), mode: z.enum(["dialog", "hold", "type"]).nullish().describe("dialog: ask in a dialog. hold: press and hold one second. type: type `word` to enable the button"), word: z.string().nullish(), confirm: z.string().nullish(), done: z.string().nullish() }),
+    description: "A risky action that asks first: a confirm dialog, press-and-hold, or typing a word. Says what will happen and can be undone right after.",
+    meta: { group: "control", useWhen: "delete, cancel a plan, reset, anything hard to take back", avoidWhen: "ordinary save or submit (ask only when the action is risky)", span: { min: 2, ideal: 3 } },
+  },
+  Sheet: {
+    props: z.object({ trigger: z.string(), title: z.string(), description: z.string().nullish(), items: z.array(z.object({ label: z.string(), detail: z.string().nullish(), icon: icon.nullish() })).max(40) }),
+    description: "Button that opens a bottom sheet of choices; drag or use the handle to expand, Esc or a downward drag closes.",
+    meta: { group: "control", useWhen: "picking an option or an action on a phone", avoidWhen: "desktop tools (use Menu or SlideOver); long forms", span: { min: 2, ideal: 3 } },
+  },
+  Menu: {
+    props: z.object({ label: z.string(), icon: icon.nullish(), items: z.array(z.object({ label: z.string(), icon: icon.nullish(), shortcut: z.string().nullish(), danger: z.boolean().nullish(), disabled: z.boolean().nullish() })).min(1).max(30) }),
+    description: "Button that opens a menu of actions; arrow keys, Home/End, type-ahead, Esc.",
+    meta: { group: "control", useWhen: "3-12 secondary actions on one thing", avoidWhen: "the main action (use a Button); choosing a value (use Select)", span: { min: 2, ideal: 2 } },
+  },
+  ChoiceGroup: {
+    props: z.object({ title: z.string(), mode: z.enum(["single", "multiple"]).nullish(), layout: z.enum(["list", "cards", "chips"]).nullish(), options: z.array(z.object({ label: z.string(), detail: z.string().nullish(), value: z.string().nullish() })).min(2).max(40), max: z.number().int().nullish().describe("multiple only: how many may be picked"), selected: z.array(z.string()).nullish() }),
+    description: "Pick one or several: rows, cards with a line of detail, or chips. With a limit it says how many are left.",
+    meta: { group: "control", useWhen: "2-12 options that should all be visible", avoidWhen: "more than 12 options (use Select or SearchBox); on/off (use Switch); pricing plans (use PlanPicker)", span: { min: 3, ideal: 4 } },
+  },
+  RangeSlider: {
+    props: z.object({ label: z.string(), min: z.number().nullish(), max: z.number().nullish(), step: z.number().nullish(), value: z.number().nullish(), range: z.array(z.number()).length(2).nullish().describe("two thumbs: [from, to]"), unit: z.string().nullish(), bins: z.array(z.number()).max(60).nullish().describe("optional counts drawn as a histogram behind the track") }),
+    description: "Slider for one value or a range; shows the value as text, optionally over a histogram of the data.",
+    meta: { group: "control", useWhen: "a number where the rough position matters (price range, volume)", avoidWhen: "exact numbers (use Quantity or Input)", span: { min: 3, ideal: 4 } },
+  },
+  Quantity: {
+    props: z.object({ label: z.string(), value: z.number().nullish(), min: z.number().nullish(), max: z.number().nullish(), step: z.number().nullish(), unit: z.string().nullish() }),
+    description: "Minus / number / plus, with limits; arrow keys and typing both work.",
+    meta: { group: "control", useWhen: "small counts (items in a cart, seats, guests)", avoidWhen: "large or free numbers (use Input)", span: { min: 2, ideal: 2 } },
+  },
+  SearchBox: {
+    props: z.object({ label: z.string(), placeholder: z.string().nullish(), options: z.array(z.object({ label: z.string(), detail: z.string().nullish(), group: z.string().nullish() })).max(500), recent: z.array(z.string()).max(5).nullish() }),
+    description: "Search field with suggestions as you type; the match is marked, and an empty result says what to try.",
+    meta: { group: "control", useWhen: "finding one of many known items (customers, products, cities)", avoidWhen: "fewer than 12 options (use Select or ChoiceGroup); app-wide commands (use CommandMenu)", span: { min: 3, ideal: 4 } },
+  },
+  Pagination: {
+    props: z.object({ total: z.number().int(), pageSize: z.number().int().nullish(), page: z.number().int().nullish(), sizes: z.array(z.number().int()).max(5).nullish(), noun: z.string().nullish() }),
+    description: "Pages with previous/next, which rows are shown out of how many, optional page size and jump to page.",
+    meta: { group: "control", useWhen: "a long list or card grid split into pages", avoidWhen: "DataTable (it pages itself); feeds that load more as you scroll", span: { min: 4, ideal: 12 } },
+  },
+  ProgressBar: {
+    props: z.object({ label: z.string(), value: z.number().nullish().describe("0-100; omit when the length is unknown"), status: z.enum(["running", "done", "failed"]).nullish(), detail: z.string().nullish(), retry: z.string().nullish() }),
+    description: "How far a job is: a percentage or an unknown-length bar, then done, or failed with the reason and a retry.",
+    meta: { group: "feedback", useWhen: "an upload, import, export or sync that takes more than a second", avoidWhen: "progress toward a goal (use GoalRing or ProgressList); loading a block (handled by the page)", span: { min: 3, ideal: 4 } },
+  },
+  CodeInput: {
+    props: z.object({ label: z.string(), length: z.number().int().min(4).max(8).nullish(), hint: z.string().nullish(), expect: z.string().nullish().describe("demo only: the code that counts as right"), resend: z.number().int().nullish().describe("seconds before the code can be sent again") }),
+    description: "One-time code, one box per digit: moves on by itself, Backspace goes back, pasting the whole code works.",
+    meta: { group: "control", useWhen: "sign-in or payment verification codes", avoidWhen: "passwords or any other text (use Input)", span: { min: 3, ideal: 4 } },
+  },
+  TagInput: {
+    props: z.object({ label: z.string(), tags: z.array(z.string()).max(50).nullish(), suggestions: z.array(z.string()).max(20).nullish(), max: z.number().int().nullish(), placeholder: z.string().nullish() }),
+    description: "Type a tag and press Enter; Backspace removes the last one; suggestions can be added with one click.",
+    meta: { group: "control", useWhen: "free labels (skills, topics, e-mail recipients)", avoidWhen: "a fixed set of options (use ChoiceGroup chips)", span: { min: 3, ideal: 4 } },
+  },
+  Rating: {
+    props: z.object({ title: z.string(), counts: z.array(z.number()).length(5).nullish().describe("how many 1, 2, 3, 4 and 5 star ratings, in that order"), input: z.boolean().nullish().describe("let the visitor rate"), noun: z.string().nullish() }),
+    description: "Average rating, how the ratings are spread, and optionally the visitor's own rating.",
+    meta: { group: "feedback", useWhen: "reviews of a product, place or service with real counts", avoidWhen: "made-up numbers; a single satisfaction figure (use StatGroup)", span: { min: 4, ideal: 5 } },
+  },
+
   // ───────── interaction (motion) ─────────
   Upload: {
     props: z.object({ title: z.string(), label: z.string().nullish(), accept: z.string().nullish(), maxSizeMB: z.number().nullish(), multiple: z.boolean().nullish(), hint: z.string().nullish() }),
