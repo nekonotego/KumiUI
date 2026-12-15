@@ -33,3 +33,8 @@ jobs:
           git add -A
           git commit -q -m "kumiui CLI from ${GITHUB_SHA::7}"
           git push -f "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" cli
+          # a fixed name for this exact bookmark build (content hash): pinned bookmarks load it with integrity="…".
+          # The same content keeps its existing tag; a tag is never moved.
+          TAG="$(node -p "require('./pin.json').tag")"
+          git tag "$TAG"
+          git push "https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}.git" "refs/tags/$TAG" || echo "tag $TAG already exists (same content)"

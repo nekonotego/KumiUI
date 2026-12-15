@@ -124,7 +124,8 @@
     "fail": "Korrekturen nötig",
     "privacy": "Die Prüfung läuft in deinem Browser; die Seite wird nicht hochgeladen.",
     "show": "Auf der Seite zeigen",
-    "notFound": "Gerade nicht auf der Seite zu finden (vielleicht in einem Menü oder Pop-up)"
+    "notFound": "Gerade nicht auf der Seite zu finden (vielleicht in einem Menü oder Pop-up)",
+    "newer": "Eine neuere Version der Prüfung ist da: Ziehen Sie die Schaltfläche erneut von der KumiUI-Seite."
   },
   "batch": {
     "prepared": "Erstellt von",

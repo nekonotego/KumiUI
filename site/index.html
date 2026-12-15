@@ -213,5 +213,18 @@ this request.</code></pre>
     <p>KumiUI is open source under the MIT license. <a href="https://github.com/nekonotego/KumiUI">Source on GitHub</a>.</p>
   </div>
 </footer>
+<script>
+// offer the pinned build of the bookmark when it can be read: the browser checks the file against its hash, and it never
+// changes under the user (the plain link above follows the cli branch and stays as the fallback)
+fetch("https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/pin.json", { credentials: "omit" }).then(function (r) { return r.json(); }).then(function (j) {
+  if (!j || !/^bm-[0-9a-f]{12}$/.test(j.tag) || !/^sha384-[A-Za-z0-9+\/]{64}$/.test(j.integrity)) return;
+  var src = "https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@" + j.tag + "/kumi-check.js";
+  document.querySelectorAll("a.bm").forEach(function (a) {
+    var h = a.getAttribute("href") || "";
+    var at = "s.src='https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/kumi-check.js';";
+    if (h.indexOf(at) >= 0) a.setAttribute("href", h.replace(at, "s.src='" + src + "';s.integrity='" + j.integrity + "';s.crossOrigin='anonymous';"));
+  });
+}).catch(function () {});
+</script>
 </body>
 </html>

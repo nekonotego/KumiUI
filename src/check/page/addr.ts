@@ -82,6 +82,21 @@ export function privateAddress(a: string): boolean {
 }
 
 /**
+ * This machine only (127.0.0.0/8, ::1, ::ffff:127.x): what a person's own dev server listens on. Used for one
+ * narrow exception, the local MCP server checking a page on the same machine; every other private range stays refused.
+ */
+export function loopbackAddress(a: string): boolean {
+  const s = (a ?? "").replace(/^\[|\]$/g, "").replace(/\.+$/, "");
+  if (V4.test(s)) { const o = s.split(".").map(Number); return o.length === 4 && o[0] === 127 && o.every((x) => x >= 0 && x <= 255); }
+  const g = groups(s);
+  if (!g) return false;
+  if (g.slice(0, 7).every((x) => x === 0) && g[7] === 1) return true;                            // ::1
+  if (g.slice(0, 5).every((x) => x === 0) && g[5] === 0xffff) return (g[6] >> 8) === 127;        // ::ffff:127.x.y.z
+  return false;
+}
+export const loopbackHostname = (h: string) => /^(localhost|127(\.\d{1,3}){3}|\[?::1\]?)\.?$/i.test(h ?? "");
+
+/**
  * Names that point at this machine or a private service, for the Worker runner, which cannot resolve DNS.
  * An IP literal is answered by privateAddress(); `[` is every IPv6 literal written in a URL.
  */

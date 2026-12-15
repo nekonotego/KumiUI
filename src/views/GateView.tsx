@@ -78,13 +78,28 @@ function download(name: string, text: string, type: string) {
  * served from the cli branch through jsDelivr) into whatever page is open. For people who use no command line.
  */
 export const BOOKMARKLET_SRC = "https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/kumi-check.js";
-export const BOOKMARKLET = `javascript:(()=>{if(window.__kumiCheck)return window.__kumiCheck();var l=(navigator.language||'').slice(0,2),m={zh:'KumiUI：这个网站的安全设置不允许加载检查工具。请把网址贴到 KumiUI 的检查页面里检查。',ja:'KumiUI：このサイトのセキュリティ設定により、チェックを読み込めません。KumiUI のチェックページに URL を貼り付けてください。'},s=document.createElement('script');s.src='${BOOKMARKLET_SRC}';s.onerror=function(){alert(m[l]||'KumiUI: this site does not allow the check to load (its security settings). Paste its address into the KumiUI check page instead.')};document.documentElement.appendChild(s)})()`;
+/** the bookmark: loads the check from src; with an integrity hash the browser refuses any other file */
+export const makeBookmarklet = (src: string, integrity?: string) => `javascript:(()=>{if(window.__kumiCheck)return window.__kumiCheck();var l=(navigator.language||'').slice(0,2),m={zh:'KumiUI：这个网站的安全设置不允许加载检查工具。请把网址贴到 KumiUI 的检查页面里检查。',ja:'KumiUI：このサイトのセキュリティ設定により、チェックを読み込めません。KumiUI のチェックページに URL を貼り付けてください。'},s=document.createElement('script');s.src='${src}';${integrity ? `s.integrity='${integrity}';s.crossOrigin='anonymous';` : ""}s.onerror=function(){alert(m[l]||'KumiUI: this site does not allow the check to load (its security settings). Paste its address into the KumiUI check page instead.')};document.documentElement.appendChild(s)})()`;
+/** the bookmark that follows the cli branch (updates itself; kept working for everyone who installed it) */
+export const BOOKMARKLET = makeBookmarklet(BOOKMARKLET_SRC);
+/** the newest pinned build, read from the cli branch; null when it can't be read (then the branch bookmark is offered) */
+export async function pinnedBookmarklet(): Promise<string | null> {
+  try {
+    const r = await fetch("https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/pin.json", { credentials: "omit" });
+    const j = await r.json();
+    if (typeof j?.tag !== "string" || !/^bm-[0-9a-f]{12}$/.test(j.tag) || typeof j?.integrity !== "string" || !/^sha384-[A-Za-z0-9+/]{64}$/.test(j.integrity)) return null;
+    return makeBookmarklet(`https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@${j.tag}/kumi-check.js`, j.integrity);
+  } catch { return null; }
+}
 
 function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   const ref = useRef<HTMLAnchorElement>(null);
   const [copied, setCopied] = useState(false);
   // React refuses javascript: URLs in JSX; a bookmarklet is exactly that, set it on the element directly
-  useEffect(() => { ref.current?.setAttribute("href", BOOKMARKLET); }, []);
+  const [code, setCode] = useState(BOOKMARKLET);
+  // offer the pinned build when it can be read: it is checked by the browser and never changes under the user
+  useEffect(() => { let on = true; void pinnedBookmarklet().then((b) => { if (on && b) setCode(b); }); return () => { on = false; }; }, []);
+  useEffect(() => { ref.current?.setAttribute("href", code); }, [code]);
   return (
     <section className="gt-bm" aria-labelledby="gt-bm-h">
       <h2 id="gt-bm-h">{t.bmH}</h2>
@@ -95,7 +110,7 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
       </ol>
       <p>
         <a ref={ref} className="gt-bm-btn" draggable onClick={(e) => e.preventDefault()} title={t.bmDrag}>{t.bmBtn}</a>
-        <button type="button" className="gt-bm-copy" onClick={async () => { try { await navigator.clipboard.writeText(BOOKMARKLET); setCopied(true); } catch { setCopied(false); } }}>{t.bmCopy}</button>
+        <button type="button" className="gt-bm-copy" onClick={async () => { try { await navigator.clipboard.writeText(code); setCopied(true); } catch { setCopied(false); } }}>{t.bmCopy}</button>
         <span role="status" className="gt-bm-note">{copied ? t.bmCopied : ""}</span>
       </p>
       <p className="pg-note">{t.bmNote}</p>

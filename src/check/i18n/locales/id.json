@@ -124,7 +124,8 @@
     "fail": "Perlu diperbaiki",
     "privacy": "Pemeriksaan berjalan di browser Anda; halaman tidak dikirim ke mana pun.",
     "show": "Tunjukkan di halaman",
-    "notFound": "Saat ini tidak ditemukan di halaman (mungkin di dalam menu atau pop-up)"
+    "notFound": "Saat ini tidak ditemukan di halaman (mungkin di dalam menu atau pop-up)",
+    "newer": "Ada versi pemeriksaan yang lebih baru: seret lagi tombolnya dari halaman KumiUI."
   },
   "batch": {
     "prepared": "Disusun oleh",

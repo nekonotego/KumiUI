@@ -15,7 +15,7 @@ import { collectPage, type Lang, type PageLike, type PageReport } from "./run";
 import { SANDBOX_CSP, SANDBOX_URL } from "./assets";
 import * as A from "./assets";
 import { egressArgs, startEgress } from "./egress";
-import { privateAddress } from "./addr";
+import { privateAddress, loopbackAddress } from "./addr";
 
 const require = createRequire(import.meta.url);
 
@@ -51,9 +51,10 @@ export function findChrome(): string | undefined {
  * egress: send every connection of the browser through the outbound gate (public addresses only). Use it whenever
  * the page is not your own: uploads, URLs typed by other people (server, MCP over the network, Docker).
  */
-export async function launch(o: { egress?: boolean } = {}): Promise<Browser> {
+export async function launch(o: { egress?: boolean; loopback?: boolean } = {}): Promise<Browser> {
   const exe = findChrome();
-  const gate = o.egress ? await startEgress() : null;
+  // loopback: the gate also lets connections reach this machine (127.x, ::1), never the LAN or cloud metadata
+  const gate = o.egress ? await startEgress(o.loopback ? { allow: (ip) => !privateAddress(ip) || loopbackAddress(ip) } : {}) : null;
   try {
     const b = await chromium.launch({ ...(exe ? { executablePath: exe } : { channel: "chrome" }), args: gate ? egressArgs(gate.proxy) : [] });
     if (gate) b.on("disconnected", () => { void gate.close(); });

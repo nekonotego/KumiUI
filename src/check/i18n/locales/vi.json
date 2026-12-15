@@ -124,7 +124,8 @@
     "fail": "Cần sửa",
     "privacy": "Việc kiểm tra chạy trong trình duyệt của bạn; trang không được gửi đi đâu cả.",
     "show": "Chỉ trên trang",
-    "notFound": "Hiện không tìm thấy trên trang (có thể nằm trong menu hoặc cửa sổ bật lên)"
+    "notFound": "Hiện không tìm thấy trên trang (có thể nằm trong menu hoặc cửa sổ bật lên)",
+    "newer": "Đã có phiên bản kiểm tra mới hơn: hãy kéo lại nút từ trang KumiUI."
   },
   "batch": {
     "prepared": "Người lập",

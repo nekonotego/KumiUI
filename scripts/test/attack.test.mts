@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { egressArgs, startEgress } from "../../src/check/page/egress";
-import { privateAddress, privateHostname } from "../../src/check/page/addr";
+import { loopbackAddress, loopbackHostname, privateAddress, privateHostname } from "../../src/check/page/addr";
 import { checkPage, findChrome, fixFile } from "../../src/check/page/node";
 import { checkPage as checkShared, discoverPages, launch } from "../../src/check/page/node";
 import { fromRendered, toAgentText, toFixPrompt, toHTML } from "../../src/check/report";
@@ -41,6 +41,10 @@ for (const h of ["localhost", "db.internal", "printer.local", "metadata.google.i
 ok(!privateHostname("example.com"), "allowed by name: example.com");
 ok(!privateHostname("10.example.com") && !privateHostname("example.com."), "allowed by name: 10.example.com, example.com.");
 ok(!privateAddress("2001:4860::8888") && !privateAddress("2a00:1450::1"), "allowed: public IPv6 next to Teredo");
+// the one exception (local MCP checking a dev server on this machine): loopback only, never the LAN or metadata
+for (const a of ["127.0.0.1", "127.1.2.3", "::1", "[::1]", "::ffff:127.0.0.1", "127.0.0.1."]) ok(loopbackAddress(a), `this machine: ${a}`);
+for (const a of ["10.0.0.1", "192.168.1.1", "169.254.169.254", "0.0.0.0", "::", "fe80::1", "fc00::1", "8.8.8.8", "2002:7f00:1::", "::ffff:10.0.0.1"]) ok(!loopbackAddress(a), `not this machine: ${a}`);
+ok(loopbackHostname("localhost") && loopbackHostname("127.0.0.1") && loopbackHostname("[::1]") && !loopbackHostname("127.0.0.1.nip.io") && !loopbackHostname("localhost.evil.com") && !loopbackHostname("10.0.0.1"), "this machine by name: localhost, 127.x, ::1 only");
 
 const hits: string[] = [];
 const internal = http.createServer((q, s) => { hits.push("http " + q.url); s.end("secret"); });

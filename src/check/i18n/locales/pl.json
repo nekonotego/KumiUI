@@ -124,7 +124,8 @@
     "fail": "Do poprawy",
     "privacy": "Kontrola działa w Twojej przeglądarce; strona nigdzie nie jest wysyłana.",
     "show": "Pokaż na stronie",
-    "notFound": "Nie można teraz znaleźć tego na stronie (może jest w menu lub wyskakującym oknie)"
+    "notFound": "Nie można teraz znaleźć tego na stronie (może jest w menu lub wyskakującym oknie)",
+    "newer": "Jest nowsza wersja sprawdzania: przeciągnij przycisk ponownie ze strony KumiUI."
   },
   "batch": {
     "prepared": "Przygotowane przez",

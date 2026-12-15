@@ -124,7 +124,8 @@
     "fail": "Da correggere",
     "privacy": "Il controllo avviene nel tuo browser; la pagina non viene caricata da nessuna parte.",
     "show": "Mostra nella pagina",
-    "notFound": "Ora non si trova nella pagina (forse è dentro un menu o un pop-up)"
+    "notFound": "Ora non si trova nella pagina (forse è dentro un menu o un pop-up)",
+    "newer": "È disponibile una versione più recente del controllo: trascina di nuovo il pulsante dalla pagina di KumiUI."
   },
   "batch": {
     "prepared": "Preparato da",

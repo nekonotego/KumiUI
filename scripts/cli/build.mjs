@@ -1,6 +1,7 @@
 // Bundles scripts/cli/kumiui.ts into cli/kumiui.mjs with a minimal package.json (deps: playwright-core, axe-core only).
 import { build } from "esbuild";
 import { mkdirSync, readFileSync, readdirSync, writeFileSync, copyFileSync, rmSync } from "node:fs";
+import { createHash } from "node:crypto";
 const root = JSON.parse(readFileSync("package.json", "utf8"));
 const version = process.env.KUMI_CLI_VERSION ?? root.version ?? "0.0.0";
 rmSync("cli", { recursive: true, force: true });
@@ -21,6 +22,18 @@ await build({
     b.onLoad({ filter: /.*/, namespace: "no-pro" }, () => ({ contents: "export {};", loader: "js" }));
   } }],
 });
+// language files first, so the main file can carry their hashes (a pinned bookmark loads them with integrity checks)
+const sri = (buf) => "sha384-" + createHash("sha384").update(buf).digest("base64");
+mkdirSync("cli/lang", { recursive: true });
+const LANG_SRI = {};
+for (const f of readdirSync("src/check/i18n/locales").filter((x) => x.endsWith(".json")).sort()) {
+  const code = f.replace(/\.json$/, "");
+  const data = JSON.stringify(JSON.parse(readFileSync(`src/check/i18n/locales/${f}`, "utf8")));
+  const js = `(self.__kumiLocales=self.__kumiLocales||{})[${JSON.stringify(code)}]=${data};\n`;
+  writeFileSync(`cli/lang/${code}.js`, js);
+  LANG_SRI[code] = sri(js);
+}
+
 // ── the in-page check (bookmarklet): one browser file, axe bundled, probes precompiled (no eval on the page) ──
 await build({ entryPoints: ["src/check/page/assets.ts"], outfile: "cli/.assets.tmp.mjs", bundle: true, platform: "node", format: "esm", logLevel: "warning" });
 const A = await import(new URL("../../cli/.assets.tmp.mjs", import.meta.url).href);
@@ -32,7 +45,7 @@ await build({
   outfile: "cli/kumi-check.js",
   bundle: true, platform: "browser", format: "iife", target: ["chrome110", "safari16", "firefox115"],
   minify: true, legalComments: "none", logLevel: "warning",
-  define: { "process.env.NODE_ENV": '"production"' },
+  define: { "process.env.NODE_ENV": '"production"', __KUMI_LANG_SRI__: JSON.stringify(LANG_SRI) },
   plugins: [{ name: "kumi-probes", setup(b) {
     b.onResolve({ filter: /^kumi-probes$/ }, () => ({ path: "kumi-probes", namespace: "kumi-probes" }));
     b.onLoad({ filter: /.*/, namespace: "kumi-probes" }, () => ({ contents: probeModule, loader: "js" }));
@@ -48,17 +61,18 @@ await build({
   } }],
 });
 
-mkdirSync("cli/lang", { recursive: true });
-for (const f of readdirSync("src/check/i18n/locales").filter((x) => x.endsWith(".json"))) {
-  const code = f.replace(/\.json$/, "");
-  const data = JSON.stringify(JSON.parse(readFileSync(`src/check/i18n/locales/${f}`, "utf8")));
-  writeFileSync(`cli/lang/${code}.js`, `(self.__kumiLocales=self.__kumiLocales||{})[${JSON.stringify(code)}]=${data};\n`);
-}
 
 // last line of defence: refuse to finish if anything from the paid pack slipped in
 const out = readFileSync("cli/kumiui.mjs", "utf8") + readFileSync("cli/kumi-check.js", "utf8");
 for (const mark of ["packs/pro", "registerPack({\n  id: \"pro\"", "KUMI_PRO_KEY", "ProMark"]) {
   if (out.includes(mark)) { rmSync("cli", { recursive: true, force: true }); throw new Error(`CLI bundle contains private code (${mark}); not built`); }
+}
+// a content-addressed name for this build: CI tags the cli commit "bm-<hash>", so a bookmark can point at exactly
+// this file (jsDelivr serves tags unchanged) and check it with integrity="…"; old bookmarks keep following the branch
+{
+  const main = readFileSync("cli/kumi-check.js");
+  const tag = "bm-" + createHash("sha256").update(main).update(JSON.stringify(LANG_SRI)).digest("hex").slice(0, 12);
+  writeFileSync("cli/pin.json", JSON.stringify({ tag, src: `https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@${tag}/kumi-check.js`, integrity: sri(main), lang: LANG_SRI }, null, 1) + "\n");
 }
 const dep = (n) => root.dependencies?.[n] ?? root.devDependencies?.[n];
 writeFileSync("cli/package.json", JSON.stringify({

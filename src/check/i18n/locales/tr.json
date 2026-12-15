@@ -124,7 +124,8 @@
     "fail": "Düzeltme gerekiyor",
     "privacy": "Denetim tarayıcınızda çalışır; sayfa hiçbir yere gönderilmez.",
     "show": "Sayfada göster",
-    "notFound": "Şu anda sayfada bulunamıyor (bir menünün veya açılır pencerenin içinde olabilir)"
+    "notFound": "Şu anda sayfada bulunamıyor (bir menünün veya açılır pencerenin içinde olabilir)",
+    "newer": "Kontrolün daha yeni bir sürümü var: düğmeyi KumiUI sayfasından yeniden sürükleyin."
   },
   "batch": {
     "prepared": "Hazırlayan",

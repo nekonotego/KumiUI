@@ -13,12 +13,26 @@ const L = pageLang();
 let T = words("panel", L);
 // languages other than zh / en / ja sit next to this file (lang/<code>.js) and load only when the reader needs one
 const BASE = (document.currentScript as HTMLScriptElement | null)?.src ?? "";
+declare const __KUMI_LANG_SRI__: Record<string, string> | undefined;
+const LANG_SRI: Record<string, string> = typeof __KUMI_LANG_SRI__ === "undefined" ? {} : __KUMI_LANG_SRI__;
+/** loaded from a pinned build (…@bm-<hash>/kumi-check.js): it never changes, so it says when a newer one exists */
+const PINNED = /@bm-[0-9a-f]{12}\//.exec(BASE)?.[0].slice(1, -1) ?? "";
+async function newerBuild(): Promise<boolean> {
+  if (!PINNED) return false;
+  try {
+    const r = await fetch("https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@cli/pin.json", { credentials: "omit", referrerPolicy: "no-referrer" });
+    const j = await r.json();
+    return typeof j?.tag === "string" && /^bm-[0-9a-f]{12}$/.test(j.tag) && j.tag !== PINNED;
+  } catch { return false; }
+}
 async function ensureLang(l: Lang) {
   if (BUNDLES[l] || !(EXTRA_LANGS as readonly string[]).includes(l) || !BASE) return;
   const g = globalThis as any;
   if (!g.__kumiLocales?.[l]) await new Promise<void>((done) => {
     const s = document.createElement("script");
     s.src = new URL(`lang/${l}.js`, BASE).href;
+    // a pinned bookmark (…@bm-<hash>/) loads exactly the language file built with this one
+    if (PINNED && LANG_SRI[l]) { s.integrity = LANG_SRI[l]; s.crossOrigin = "anonymous"; }
     s.onload = s.onerror = () => { s.remove(); done(); };
     document.head.appendChild(s);
   });
@@ -129,7 +143,10 @@ function render(ui: ReturnType<typeof mount>, r: Report) {
     ${rest.length ? `<details><summary class="small">${esc(fill(R.rest ?? "{n}", { n: rest.length }))}</summary>${rest.map(card).join("")}</details>` : ""}
     ${style.length ? `<details><summary class="small">${esc(R.styleH ?? "")} (${style.length})</summary>${style.map(card).join("")}</details>` : ""}
     ${r.skipped?.length ? `<details class="small"><summary>${esc(T.skipped)} ${r.skipped.length}</summary><ul>${r.skipped.map((x) => `<li>${esc(x)}</li>`).join("")}</ul></details>` : ""}
+    <p class="small upd" hidden></p>
     <p class="small">${esc(T.privacy)}</p>`;
+  // a pinned bookmark never updates itself: say so when a newer build is out
+  void newerBuild().then((yes) => { const u = ui.$(".body").querySelector(".upd") as HTMLElement | null; if (yes && u) { u.textContent = T.newer ?? "A newer version of the check is out: drag the button again from the KumiUI page."; u.hidden = false; } });
   // "Show on page": scroll to the element and draw a box around it for a few seconds, without touching the page's own styles
   // the panel is in a closed shadow root; tests reach "Show on page" through this hook
   if (TEST) (window as any).__kumiShow = (i = 0) => { const b = ui.$(".body").querySelectorAll("[data-show]")[i] as HTMLElement | undefined; b?.click(); return ui.$(".body").querySelectorAll("[data-show]").length; };

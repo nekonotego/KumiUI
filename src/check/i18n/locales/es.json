@@ -124,7 +124,8 @@
     "fail": "Hay que corregir",
     "privacy": "La revisión se hace en tu navegador; la página no se sube a ningún sitio.",
     "show": "Mostrar en la página",
-    "notFound": "Ahora no se encuentra en la página (puede estar dentro de un menú o una ventana emergente)"
+    "notFound": "Ahora no se encuentra en la página (puede estar dentro de un menú o una ventana emergente)",
+    "newer": "Hay una versión nueva de la revisión: vuelve a arrastrar el botón desde la página de KumiUI."
   },
   "batch": {
     "prepared": "Preparado por",

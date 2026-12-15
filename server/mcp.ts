@@ -44,19 +44,24 @@ const taste: Taste | undefined = process.env.KUMI_TASTE && existsSync(process.en
 const text = (v: unknown) => ({ content: [{ type: "text" as const, text: typeof v === "string" ? v : JSON.stringify(v, null, 2) }] });
 const dataArg = z.record(z.string(), z.array(z.record(z.string(), z.unknown()))).optional().describe("datasets: { name: [ {row}, … ] }. Omit to use the built-in samples.");
 
+import { loopbackHostname } from "../src/check/page/addr";
+
 const server = new McpServer({ name: "kumiui", version: "0.4.0" });
 
 /**
  * A URL is somebody else's page, as in the CLI: the browser goes through the outbound gate and private addresses
- * are refused. KUMI_ALLOW_LOCAL=1 in the MCP server's environment (set by the person, not the agent) lifts that for
- * a dev server on this machine. Local HTML files are checked as files.
+ * are refused, except this machine itself (localhost, 127.x, ::1: a dev server). KUMI_ALLOW_LOCAL=1 in the MCP server's environment (set by the person, not the agent) lifts that for
+ * a machine on the LAN. Local HTML files are checked as files.
  */
 async function checkRendered(url: string, lang: "zh" | "en" | "ja") {
   const { checkPage, launch } = await import("../src/check/page/node");
   const target = url.replace(/^file:\/\//i, "");
   const isUrl = /^https?:\/\//i.test(target), guard = isUrl && process.env.KUMI_ALLOW_LOCAL !== "1";
-  const browser = await launch({ egress: guard });
-  try { return await checkPage(target, { browser, lang, publicOnly: guard }); }
+  // a dev server on this machine (localhost, 127.x, ::1) is the usual thing to check from an editor: allowed, through
+  // the same gate, which still refuses the LAN, cloud metadata and every other private range
+  const own = guard && (() => { try { return loopbackHostname(new URL(target).hostname); } catch { return false; } })();
+  const browser = await launch({ egress: guard, loopback: own });
+  try { return await checkPage(target, { browser, lang, publicOnly: guard && !own }); }
   finally { await browser.close().catch(() => {}); }
 }
 
@@ -136,7 +141,7 @@ server.registerTool(
 
 server.registerTool(
   "check_url",
-  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`). Private and local addresses are refused unless the server runs with KUMI_ALLOW_LOCAL=1.", inputSchema: { url: z.string(), lang: z.enum(["zh", "en", "ja"]).optional() } },
+  { description: "Check ANY rendered page (a live URL or a local HTML file, e.g. a site made with Lovable or v0) for WCAG 2.2 AA problems and common AI-made-look signals. Each finding has a selector and a fix. Needs Chrome on the machine running this server (or `npx playwright-core install chromium`). Pages on this machine (localhost, 127.0.0.1) are allowed; other private addresses are refused unless the server runs with KUMI_ALLOW_LOCAL=1.", inputSchema: { url: z.string(), lang: z.enum(["zh", "en", "ja"]).optional() } },
   async ({ url, lang = "en" }) => {
     if (/^-/.test(url) || (/^[a-z][a-z0-9+.-]*:/i.test(url) && !/^(https?|file):\/\//i.test(url) && !/^[a-z]:[\\/]/i.test(url))) return text({ error: "只检查 http(s) 网页或本机 HTML 文件" }); // i18n-skip: read by the calling model
     const { fromRendered, toAgentText } = await import("../src/check/report");

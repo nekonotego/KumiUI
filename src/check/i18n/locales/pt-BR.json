@@ -124,7 +124,8 @@
     "fail": "Precisa de correções",
     "privacy": "A verificação roda no seu navegador; a página não é enviada para lugar nenhum.",
     "show": "Mostrar na página",
-    "notFound": "Não foi possível encontrar na página agora (pode estar dentro de um menu ou pop-up)"
+    "notFound": "Não foi possível encontrar na página agora (pode estar dentro de um menu ou pop-up)",
+    "newer": "Há uma versão nova da verificação: arraste o botão de novo a partir da página do KumiUI."
   },
   "batch": {
     "prepared": "Preparado por",

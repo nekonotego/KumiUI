@@ -76,6 +76,18 @@ try {
   ok(!!dark.ui && dark.ui.contrast >= 4.5, `dark mode: primary button text ${dark.ui?.contrast.toFixed(2)}:1 (needs 4.5)`);
   ok(!!cafe.ui && cafe.ui.contrast >= 4.5, `light mode: primary button text ${cafe.ui?.contrast.toFixed(2)}:1 (needs 4.5)`);
   ok(!!cafe.ui && cafe.ui.landmarks === 0, "the panel adds no banner/contentinfo/main landmarks to the page");
+  // pinned bookmark: the browser loads the file only when it matches the hash in cli/pin.json
+  {
+    const pin = JSON.parse(readFileSync("cli/pin.json", "utf8"));
+    ok(/^bm-[0-9a-f]{12}$/.test(pin.tag) && /^sha384-/.test(pin.integrity) && Object.keys(pin.lang).length >= 14, `pin.json names this build (${pin.tag}) with its hash and every language file's hash`);
+    const ctx = await b.newContext({ locale: "en-US" });
+    const p = await ctx.newPage();
+    await p.goto("http://localhost:4191/business/cafe-good.html");
+    const load = (integrity: string) => p.evaluate((i) => new Promise<boolean>((done) => { const s = document.createElement("script"); s.src = "http://localhost:4191/cli/kumi-check.js"; s.integrity = i; s.crossOrigin = "anonymous"; s.onload = () => done(true); s.onerror = () => done(false); document.head.appendChild(s); }), integrity);
+    ok(!(await load("sha384-" + "A".repeat(64))) && !(await p.evaluate(() => "__kumiCheck" in window)), "a file that does not match the pinned hash is refused");
+    ok(await load(pin.integrity), "the built file matches its pinned hash and loads");
+    await ctx.close();
+  }
   // without __kumiTest the bookmark leaves no globals behind (except __kumiCheck, which the bookmark itself calls)
   {
     const ctx = await b.newContext({ locale: "en-US" });

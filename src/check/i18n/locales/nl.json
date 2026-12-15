@@ -124,7 +124,8 @@
     "fail": "Aanpassingen nodig",
     "privacy": "De controle draait in je browser; de pagina wordt nergens heen gestuurd.",
     "show": "Toon op de pagina",
-    "notFound": "Nu niet op de pagina te vinden (misschien in een menu of pop-up)"
+    "notFound": "Nu niet op de pagina te vinden (misschien in een menu of pop-up)",
+    "newer": "Er is een nieuwere versie van de controle: sleep de knop opnieuw vanaf de KumiUI-pagina."
   },
   "batch": {
     "prepared": "Opgesteld door",
