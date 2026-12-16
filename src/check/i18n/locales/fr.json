@@ -594,7 +594,7 @@
       "Retirez les éléments cachés de l’ordre de tabulation (display:none, inert ou tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "En largeur tablette (820px), la page défile horizontalement (contenu de {w}px)",
+      "En largeur tablette ({vw}px), la page défile horizontalement (contenu de {w}px)",
       "Vérifiez les points de rupture entre 768 et 1024px et donnez max-width: 100% aux éléments larges"
     ],
     "motion-slow": [

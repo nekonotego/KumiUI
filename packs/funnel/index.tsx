@@ -143,7 +143,7 @@ registerPack({
       dominant: { bg: "#f3f4f5", surface: "#fcfcfd", ink: "#191c1f" },
       secondary: { bg: "#2a3038", ink: "#eef0f2", tint: "#e5e8eb" },
       accent: { bg: "#4a6d0f", ink: "#ffffff" },
-      semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#8a6413" },
+      semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#825c0f" },
       fonts: { display: `"Public Sans", "Hiragino Sans", "PingFang SC", sans-serif`, ui: `"Public Sans", "Hiragino Sans", "PingFang SC", sans-serif`, num: `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Microsoft YaHei", sans-serif` },
       radius: 4,
     },

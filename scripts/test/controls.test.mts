@@ -116,6 +116,69 @@ try {
   await show("ChoiceGroup");
   const boxes = page.locator(".k-choice input"); await boxes.nth(1).check();
   ok(await boxes.nth(2).isDisabled(), "ChoiceGroup: at the limit the remaining options are off, and the hint says why");
+
+  // ── second batch ──
+  await show("Toast");
+  await page.locator(".k-toast-btn .k-btn").click(); await page.locator(".k-toast-btn .k-btn").click();
+  ok((await page.locator(".k-toast").count()) === 2 && (await page.locator(".k-toasts").getAttribute("role")) === "status", "Toast: two presses stack two messages in a status region");
+  await page.locator(".k-toast-undo").first().click();
+  ok((await page.locator(".k-toast").count()) === 1 && (await page.locator(".k-toast-count").innerText()) === "1", "Toast: Undo takes one back and its message leaves");
+
+  await show("EditableList");
+  await page.locator(".k-edit-v").nth(2).click();
+  await page.locator(".k-edit input").fill("abc"); await page.keyboard.press("Enter");
+  ok((await page.locator(".k-edit small[data-bad]").count()) === 1 && (await page.locator(".k-edit input").count()) === 1, "EditableList: a number field refuses letters and stays open");
+  await page.locator(".k-edit input").fill("30"); await page.keyboard.press("Enter"); await page.waitForTimeout(80);
+  ok((await page.locator(".k-edit-v").nth(2).innerText()).includes("30") && (await focusIs(".k-edit-v")) && (await page.locator(".k-toast").count()) >= 1, "EditableList: Enter saves, focus returns to the value, and a message offers Undo");
+  await page.locator(".k-toast-undo").last().click();
+  ok((await page.locator(".k-edit-v").nth(2).innerText()).includes("24"), "EditableList: Undo restores the old value");
+  await page.locator(".k-edit-v").nth(0).click(); await page.locator(".k-edit input").fill("zzz"); await page.keyboard.press("Escape");
+  ok(!(await page.locator(".k-edit-v").nth(0).innerText()).includes("zzz"), "EditableList: Esc cancels");
+
+  await show("Cart");
+  const totalText = () => page.locator(".k-cart-total dd").innerText();
+  const t0c = await totalText();
+  await page.locator(".k-cart-lines li").nth(1).locator(".k-iconbtn").nth(1).click();
+  ok((await totalText()) !== t0c, "Cart: one more of an item changes the total");
+  await page.locator(".k-cart-code input").fill("nope"); await page.locator(".k-cart-code .k-btn").click();
+  ok((await page.locator(".k-cart-code p[data-bad]").count()) === 1, "Cart: a wrong promo code says so");
+  await page.locator(".k-cart-code input").fill("spring10"); await page.locator(".k-cart-code .k-btn").click();
+  ok(/10/.test(await page.locator(".k-cart-code p").innerText()) && (await page.locator(".k-cart-sum .k-pos").count()) === 1, "Cart: the right code (any letter case) shows the discount line");
+  const n0 = await page.locator(".k-cart-lines li").count();
+  await page.locator(".k-cart-lines li").first().locator(".k-iconbtn").last().click();
+  ok((await page.locator(".k-cart-lines li").count()) === n0 - 1, "Cart: remove takes the line out");
+  await page.locator(".k-toast-undo").last().click();
+  ok((await page.locator(".k-cart-lines li").count()) === n0, "Cart: Undo puts it back in its place");
+  const a5 = await serious(); ok(a5.length === 0, `Cart: no serious axe finding${a5.length ? `: ${a5.join(", ")}` : ""}`);
+
+  await show("Checkout");
+  await page.locator(".k-pay input").nth(1).check(); await page.locator(".k-pay > .k-btn").click();
+  await page.waitForSelector(".k-pay-err", { timeout: 4000 });
+  ok(/1881/.test(await page.locator(".k-pay-err").innerText()) && (await page.locator(".k-pay-err").getAttribute("role")) === "alert", "Checkout: a declined card is announced, with the card named");
+  await page.locator(".k-pay input").nth(0).check(); await page.locator(".k-pay > .k-btn").click();
+  await page.waitForSelector(".k-pay-done", { timeout: 4000 });
+  ok(true, "Checkout: another method goes through and shows the receipt");
+
+  await show("Gallery");
+  await page.locator(".k-gal button").nth(1).click(); await page.waitForTimeout(100);
+  ok((await page.getByRole("dialog").count()) === 1 && /2 \/ 3/.test(await page.locator(".k-gal-bar").innerText()), "Gallery: a thumbnail opens the lightbox at that picture");
+  const a6 = await serious(); ok(a6.length === 0, `Gallery: open lightbox has no serious axe finding${a6.length ? `: ${a6.join(", ")}` : ""}`);
+  await page.keyboard.press("ArrowRight");
+  ok(/3 \/ 3/.test(await page.locator(".k-gal-bar").innerText()), "Gallery: the arrow key moves to the next picture");
+  await page.keyboard.press("Escape"); await page.waitForTimeout(80);
+  ok((await page.getByRole("dialog").count()) === 0 && (await focusIs(".k-gal button")), "Gallery: Esc closes it and focus returns to the thumbnail");
+
+  await show("DataTable", { sticky: true, detail: Object.keys((samples as any)[Object.keys(samples as any)[0]][0]).slice(0, 3) });
+  if (await page.locator(".k-table-x button").count()) {
+    await page.locator(".k-table-x button").first().click();
+    ok((await page.locator(".k-table-detail").count()) === 1 && (await page.locator(".k-table-x button").first().getAttribute("aria-expanded")) === "true", "DataTable: a row opens to show its other fields");
+    ok((await page.locator(".k-table-sticky thead th").first().evaluate((el) => getComputedStyle(el).position)) === "sticky", "DataTable: with sticky the header row stays in view");
+  } else ok(false, "DataTable: no expand button rendered");
+
+  await show("Hero", { layout: "editorial" });
+  ok((await page.locator('.k-hero[data-layout="editorial"]').count()) === 1, "Hero: takes a layout");
+  await show("Hero", { layout: "triptych" });
+  ok((await page.locator(".k-hero-pic").count()) === 3 && (await page.locator(".k-hero-pic img").count()) === 0, "Hero: a picture layout without pictures shows three labelled placeholders, not invented images");
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ controls: ${fails} failed`); process.exit(1); }
 console.log("\n✓ controls");

@@ -174,5 +174,6 @@
   "找不到区块 {key}": "Block {key} not found",
   "这个区块被锁定了，先解锁再让 AI 修改": "This block is locked. Unlock it before asking AI to change it.",
   "未知组件 {type}": "Unknown component {type}",
-  "模型两次都没有给出符合组件定义的参数": "The model failed twice to return props that match the component definition"
+  "模型两次都没有给出符合组件定义的参数": "The model failed twice to return props that match the component definition",
+  "需求里点名的组件：{list}": "Components the request names: {list}"
 }

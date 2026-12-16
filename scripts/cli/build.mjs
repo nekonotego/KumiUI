@@ -20,6 +20,8 @@ await build({
   plugins: [{ name: "no-pro", setup(b) {
     b.onResolve({ filter: /packs\/pro(\/|$)/ }, () => ({ path: "private-pack-stub", namespace: "no-pro" }));
     b.onLoad({ filter: /.*/, namespace: "no-pro" }, () => ({ contents: "export {};", loader: "js" }));
+    // web fonts are for the app in a browser; a command line draws nothing
+    b.onResolve({ filter: /^@fontsource(-variable)?\// }, () => ({ path: "font-stub", namespace: "no-pro" }));
   } }],
 });
 // language files first, so the main file can carry their hashes (a pinned bookmark loads them with integrity checks)

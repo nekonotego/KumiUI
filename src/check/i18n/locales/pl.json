@@ -594,7 +594,7 @@
       "Usuń ukryte elementy z kolejności tabulacji (display:none, inert lub tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Przy szerokości tabletu (820px) strona przewija się w bok (treść ma {w}px)",
+      "Przy szerokości tabletu ({vw}px) strona przewija się w bok (treść ma {w}px)",
       "Sprawdź punkty przełamania między 768 a 1024px i daj szerokim elementom max-width: 100%"
     ],
     "motion-slow": [

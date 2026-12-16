@@ -9,6 +9,8 @@ import { has, orderStages, pick, pickNamed, type DatasetProfile } from "./infer"
 import type { SpecBuilder } from "./spec";
 import { metricById } from "./metrics";
 import { trIn, UI_LANG } from "../i18n/ui";
+import { tradesOf } from "../theme/trades";
+import { defaultProps } from "../editor/defaults";
 const tr = trIn("recipes");
 
 // data values the pages filter on (the sample data is Chinese), and language names that are always written in their own language
@@ -28,6 +30,14 @@ export interface Recipe<S = any> {
   select(ps: DatasetProfile[]): S | null;
   /** intent: the user's own words, so a recipe can lean the page toward what was asked (a list vs. a dashboard) */
   build(b: SpecBuilder, s: S, intent?: string): string;
+}
+
+/** hero layout a trade calls for when there are no pictures to show (picture layouts are a person's choice) */
+export function heroLayoutFor(intent: string): "editorial" | "statement" | null {
+  const t = tradesOf(intent);
+  if (t.some((x) => x === "agency" || x === "studio" || x === "law" || x === "wedding" || x === "hotel")) return "editorial";
+  if (t.some((x) => x === "game" || x === "consumer-product" || x === "hardware")) return "statement";
+  return null;
 }
 
 const LABELS: Record<string, string> = { symbol: tr("代码"), name: tr("名称"), qty: tr("数量"), cost: tr("成本"), last: tr("现价"), weight: tr("权重"), pnl: tr("浮动盈亏"), price: tr("价格"), side: tr("方向") };
@@ -225,10 +235,13 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
     const proof = ps.find((p) => has(p, "date") && p.fields.some((f) => f.kind === "currency" && f.signed));
     return proof ? { proof, date: pick(proof, "date"), amt: proof.fields.find((f) => f.kind === "currency" && f.signed)?.name, cat: pickNamed(proof, "category", /categ|类/) } : {};
   },
-  build(b, s) {
+  build(b, s, intent) {
     const kids: string[] = [];
     kids.push(
       b.el("Hero", {
+        // the trade decides how the page opens: firms and studios lead with type in an editorial layout, consumer
+        // brands with one statement; product pages keep the split layout with the carousel
+        ...(heroLayoutFor(intent ?? "") ? { layout: heroLayoutFor(intent ?? "") } : {}),
         title: tr("AI 出的页面，先过检查再上线"),
         lead: tr("不管页面是 json-render、A2UI 出的，还是 Lovable、v0 做的网址，组UI 都检查数据口径、排版、无障碍和文案，给出带改法的报告，能直接放进 CI。也自带一套过了检查的组件。"),
         actions: [{ label: tr("连上数据试试"), primary: true, icon: "upload" }, { label: tr("看示例"), icon: "forward" }],
@@ -827,6 +840,8 @@ export const booking: Recipe<Record<string, never>> = {
       ? [{ q: tr("第一次来要准备什么？"), a: tr("不用准备。可以带想要的发型照片。") }, { q: tr("迟到了怎么办？"), a: tr("超过 15 分钟可能要改时间，请提前打电话。") }, { q: tr("可以指定发型师吗？"), a: tr("可以，告诉前台就行。没有指定的话由店里安排。") }]
       : [{ q: tr("第一次来要带什么？"), a: tr("保险证、正在吃的药或药袋。有以前的检查结果也带上。") }, { q: tr("可以只做健康咨询吗？"), a: tr("可以，选内科的时间就行。") }, { q: tr("预约了还要排队吗？"), a: tr("按预约时间叫号，一般等 10 分钟以内。") }];
     const rows = [b.row([8, pick], [4, info])];
+    // a table booking needs the party size; the stepper keeps it within what can be booked online (the FAQ says 1–8)
+    if (table) rows.unshift(b.row([12, b.el("Quantity", { label: tr("人数"), value: 2, min: 1, max: 8, unit: tr("位") })]));
     if (who) {
       const people = salon
         ? [{ name: tr("高桥 翔"), role: tr("店长"), note: tr("擅长短发、男士理发"), available: true }, { name: tr("林 美玲"), role: tr("发型师"), note: tr("可以用中文"), available: true }, { name: tr("伊藤 葵"), role: tr("发型师"), note: tr("烫染"), available: false }]
@@ -931,4 +946,54 @@ export const customerDetail: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage];
+// ───────────────────────── 文件管理 ─────────────────────────
+export const files: Recipe<Record<string, never>> = {
+  id: "files", label: tr("文件"), icon: "folder", kind: "tool", needsIntent: true,
+  keywords: /(文件管理|文件库|网盘|共享文件|附件库|资料库|file manager|shared files|documents library|ファイル管理|共有ファイル)/i,
+  select() { return {}; },
+  build(b) {
+    const d = (t: string) => defaultProps(t, {} as never);
+    return b.el("Page", { title: tr("文件") }, [
+      b.row([7, b.el("SearchBox", { label: tr("找文件"), placeholder: tr("输入文件名"), options: (d("BulkList").items as { label: string; detail?: string }[]).map((x) => ({ label: x.label, detail: x.detail })) })], [5, b.el("Upload", d("Upload"))]),
+      b.row([12, b.el("BulkList", d("BulkList"))]),
+      b.row([12, b.el("Pagination", { total: 128, pageSize: 20, page: 1, sizes: [20, 50, 100], noun: tr("个文件") })]),
+    ]);
+  },
+};
+
+// ───────────────────────── 验证码 ─────────────────────────
+export const verify: Recipe<Record<string, never>> = {
+  id: "verify", label: tr("验证"), icon: "security", kind: "tool", needsIntent: true,
+  keywords: /(验证码|两步验证|二次验证|短信验证|登录验证|verification code|one-time code|two-factor|2fa|otp|認証コード|二段階認証)/i,
+  select() { return {}; },
+  build(b) {
+    return b.el("Page", { title: tr("验证身份"), subtitle: tr("我们给你的手机发了一条短信") }, [
+      b.row([6, b.el("CodeInput", defaultProps("CodeInput", {} as never))], [6, b.el("Accordion", { title: tr("收不到验证码？"), items: [{ q: tr("等了一分钟还没收到"), a: tr("点“重新发送验证码”。短信有时会晚一两分钟。") }, { q: tr("换了手机号"), a: tr("用注册邮箱登录，在“设置”里改手机号。") }] })]),
+    ]);
+  },
+};
+
+// ───────────────────────── 评价 ─────────────────────────
+export const reviews: Recipe<Record<string, never>> = {
+  id: "reviews", label: tr("评价"), icon: "star", kind: "commerce", needsIntent: true,
+  keywords: /(评价页|顾客评价|用户评价|口碑|评分页|星级|reviews page|customer reviews|ratings|レビュー|口コミ)/i,
+  select() { return {}; },
+  build(b) {
+    return b.el("Page", { title: tr("顾客评价") }, [
+      b.row([5, b.el("Rating", defaultProps("Rating", {} as never))], [7, b.el("ChoiceGroup", { title: tr("只看"), mode: "multiple", layout: "chips", options: [{ label: tr("带照片") }, { label: tr("最近一个月") }, { label: tr("5 星") }, { label: tr("3 星以下") }] })]),
+      b.row([12, b.el("Pagination", { total: 212, pageSize: 10, page: 1, noun: tr("条评价") })]),
+    ]);
+  },
+};
+
+// ───────────────────────── 购物车和付款 ─────────────────────────
+export const cart: Recipe<Record<string, never>> = {
+  id: "cart", label: tr("购物车"), icon: "cart", kind: "commerce", needsIntent: true,
+  keywords: /(购物车|结账|结算页|付款页|下单页|收银台|shopping cart|\bcart\b|checkout|カート|購入手続き|レジ)/i,
+  select() { return {}; },
+  build(b) {
+    return b.el("Page", { title: tr("购物车") }, [b.row([7, b.el("Cart", defaultProps("Cart", {} as never))], [5, b.el("Checkout", defaultProps("Checkout", {} as never))])]);
+  },
+};
+
+export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];

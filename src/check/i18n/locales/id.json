@@ -594,7 +594,7 @@
       "Keluarkan elemen tersembunyi dari urutan tab (display:none, inert, atau tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Pada lebar tablet (820px) halaman bergulir ke samping (lebar konten {w}px)",
+      "Pada lebar tablet ({vw}px) halaman bergulir ke samping (lebar konten {w}px)",
       "Periksa breakpoint antara 768 dan 1024px dan beri elemen lebar max-width: 100%"
     ],
     "motion-slow": [

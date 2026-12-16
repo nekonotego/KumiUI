@@ -50,7 +50,7 @@ export const palettes: Palette[] = [
     dominant: { bg: "#f3f4f2", surface: "#fbfbfa", ink: "#1b1d1c" },
     secondary: { bg: "#dde3df", ink: "#1b1d1c", tint: "#e8ece9" },
     accent: { bg: "#1f5f5b", ink: "#ffffff" },
-    semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#8a6413" },
+    semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#866111" },
     fonts: { display: PLEX, ui: PLEX, num: PLEX },
     radius: 5,
   },
@@ -141,12 +141,15 @@ export const palettes: Palette[] = [
     dominant: { bg: "#f3f3ee", surface: "#fbfbf8", ink: "#1c1f19" },
     secondary: { bg: "#30372a", ink: "#eef0e8", tint: "#e6e8de" },
     accent: { bg: "#8a6212", ink: "#ffffff" },
-    semantic: { pos: "#3b6b2e", neg: "#a3392b", warn: "#8a6212" },
+    semantic: { pos: "#3b6b2e", neg: "#a3392b", warn: "#825c0f" },
     fonts: { display: ATK, ui: ATK, num: ATK },
     radius: 4,
   },
 ];
 
+/** set by theme/library.ts: picks a library palette when the request names a trade, else nothing */
+let tradePicker: ((kind: PageKind, seed: string, allow?: (p: Palette) => boolean) => Palette | undefined) | null = null;
+export const setTradePicker = (f: typeof tradePicker) => { tradePicker = f; };
 /** the wider library (theme/library.ts) registers its palettes here, so a saved or shared page finds its palette by id */
 export const libraryRegistry: Palette[] = [];
 export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? libraryRegistry.find((p) => p.id === id) ?? palettes[0];
@@ -156,6 +159,9 @@ export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? 
  * varied by a seed (e.g. product name) so two products don't come out identical.
  */
 export function choosePalette(kind: PageKind, seed = "", allow?: (p: Palette) => boolean): Palette {
+  // a request that names a trade ("café site", "诊所官网") gets a palette made for that trade from the library
+  const byTrade = tradePicker?.(kind, seed, allow);
+  if (byTrade) return byTrade;
   const pool = allow ? palettes.filter(allow) : palettes;
   const cands = (pool.length ? pool : palettes).filter((p) => p.fits[0] === kind || p.fits.includes(kind));
   let h = 0;
@@ -164,6 +170,16 @@ export function choosePalette(kind: PageKind, seed = "", allow?: (p: Palette) =>
 }
 
 /** CSS custom properties for a palette: our roles + the shadcn contract + the Astryx contract. */
+const srgbMix = (a: string, b: string, pct: number) => {
+  const h = (x: string) => [1, 3, 5].map((i) => parseInt(x.slice(i, i + 2), 16));
+  return "#" + h(a).map((x, i) => Math.round((x * pct + h(b)[i] * (100 - pct)) / 100).toString(16).padStart(2, "0")).join("");
+};
+/** how far a cell may be tinted with a status colour before the ink on it drops under 4.5:1 (plus the 4% every cell starts at) */
+export function heatMax(p: Palette): number {
+  const ok = (pct: number) => [p.semantic.pos, p.semantic.neg].every((c) => [p.dominant.surface, p.dominant.bg].every((b) => contrast(p.dominant.ink, srgbMix(c, b, pct + 4)) >= 4.6));
+  for (let pct = 28; pct > 0; pct -= 4) if (ok(pct)) return pct;
+  return 0;
+}
 export function paletteVars(p: Palette): Record<string, string> {
   const d = p.dominant, s = p.secondary, a = p.accent, m = p.semantic;
   const mix = (pct: number) => `color-mix(in oklab, ${d.ink} ${pct}%, ${d.bg})`;
@@ -182,6 +198,9 @@ export function paletteVars(p: Palette): Record<string, string> {
     ...(() => { const t = textRoles(p); return { "--text-1": t.t1, "--text-2": t.t2, "--text-3": t.t3, "--text-accent": t.accent, "--on-sec-1": t.onSec1, "--on-sec-2": t.onSec2, "--inv-1": t.inv1, "--inv-2": t.inv2 }; })(),
     "--pos": m.pos,
     "--neg": m.neg,
+    // the strongest heat-map cell: as much status colour as the page's ink still reads on (28% on most palettes;
+    // less where the ink is itself a colour on a dark field)
+    "--heat-max": `${heatMax(p)}%`,
     "--warn": m.warn,
     // neutral ramp derived from dominant + ink (keeps every gray in the same family)
     "--n-0": d.surface,
@@ -336,6 +355,6 @@ export function checkPalette(p: Palette): string[] {
   need(tr("强调色/底色（非文字）"), p.accent.bg, p.dominant.bg, 3);
   const t = textRoles(p);
   for (const [label, fg, bg] of [[tr("次要文字"), t.t2, p.dominant.surface], [tr("弱文字"), t.t3, p.dominant.surface], [tr("弱文字/底色"), t.t3, p.dominant.bg], [tr("强调文字"), t.accent, p.dominant.surface], [tr("结构区次要文字"), t.onSec2, p.secondary.bg], [tr("深色浮层次要文字"), t.inv2, p.dominant.ink]] as const) need(label, fg, bg, 4.5);
-  for (const [label, c] of [[tr("正向文字"), p.semantic.pos], [tr("负向文字"), p.semantic.neg], [tr("提醒文字"), p.semantic.warn]] as const) need(label, c, p.dominant.surface, 4.5);
+  for (const [label, c] of [[tr("正向文字"), p.semantic.pos], [tr("负向文字"), p.semantic.neg], [tr("提醒文字"), p.semantic.warn]] as const) { need(label, c, p.dominant.surface, 4.5); need(`${label} / tint`, c, p.secondary.tint, 4.5); }
   return out;
 }

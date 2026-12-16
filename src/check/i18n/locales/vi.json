@@ -594,7 +594,7 @@
       "Đưa phần tử ẩn ra khỏi thứ tự Tab (display:none, inert hoặc tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Ở chiều rộng máy tính bảng (820px) trang cuộn ngang (nội dung rộng {w}px)",
+      "Ở chiều rộng máy tính bảng ({vw}px) trang cuộn ngang (nội dung rộng {w}px)",
       "Kiểm tra các điểm ngắt từ 768 đến 1024px và cho phần tử rộng max-width: 100%"
     ],
     "motion-slow": [

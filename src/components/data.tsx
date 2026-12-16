@@ -178,8 +178,8 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
   }, [rows, props]);
   const tint = (v: number) => {
     if (!maxAbs || !Number.isFinite(v)) return undefined;
-    const pct = Math.round((Math.abs(v) / maxAbs) * 28) + 4;
-    return { background: `color-mix(in srgb, var(${v >= 0 ? "--pos" : "--neg"}) ${pct}%, transparent)` };
+    // --heat-max comes from the palette: the most status colour the ink still reads on
+    return { background: `color-mix(in srgb, var(${v >= 0 ? "--pos" : "--neg"}) calc(var(--heat-max, 28%) * ${(Math.abs(v) / maxAbs).toFixed(3)} + 4%), transparent)` };
   };
   const f = (v: number | undefined) => (v === undefined ? "" : props.format === "percent" ? `${(v * 100).toFixed(1)}` : fmt(v, "integer"));
   return (

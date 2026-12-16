@@ -1,7 +1,7 @@
 /**
  * Test bench for the component attack (scripts/adv/attack-components.ts): renders one spec from the URL hash
  * (#s=… share format) exactly as given — no sample data rebinding — inside the same theme wrapper the app uses.
- * Hash extras: &pal=<palette id>&sur=<style preset id>&den=compact. Re-renders on every hash change, so the
+ * Hash extras: &pal=<palette id, built-in or library>&sur=<style preset id>&den=compact. Re-renders on every hash change, so the
  * attack can walk hundreds of pages without reloading.
  * Dev only: served by `vite scripts/adv`, never part of the build.
  */
@@ -14,7 +14,8 @@ import "../../src/components/kumi.css";
 import "../../src/playground.css";
 import "../../src/packs";
 import { getRegistries } from "../../src/registry";
-import { palettes, paletteVars } from "../../src/theme/palettes";
+import { paletteById, paletteVars } from "../../src/theme/palettes";
+import "../../src/theme/library";
 import { PRESETS, surfaceVars } from "../../src/theme/surface";
 import { MotionRoot } from "../../src/components/motion";
 import { decodeShare } from "../../src/lib/share";
@@ -30,7 +31,7 @@ async function show() {
   host.replaceChildren();
   root = createRoot(host);
   if (!sh) { root.render(<p>没有页面</p>); document.body.dataset.ready = "1"; return; }
-  const pal = palettes.find((p) => p.id === q.get("pal")) ?? palettes[0];
+  const pal = paletteById(q.get("pal") ?? "");
   const pre = PRESETS.find((p) => p.id === q.get("sur")) ?? PRESETS[0];
   const style = { ...paletteVars(pal), ...surfaceVars(pre.material, pre.motion, pre.surface) } as React.CSSProperties;
   const { registry } = getRegistries();

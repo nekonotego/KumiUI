@@ -31,6 +31,7 @@ const t = (area: Area, en: string, zh: string, how: TermHow, note = "") => T.pus
 t("look", "Bento Grid", "便当网格", use("Row", "Panel"), "Rows on the 12-column grid with panels of different spans; the linter keeps each component above its minimum width.");
 t("look", "Glassmorphism", "玻璃拟态", style("material: frosted"), "Only on floating layers (nav, menus, dialogs, sheets). Glass on content cards is flagged as glass-card.");
 t("look", "Liquid Glass", "液态玻璃", style("material: glass"), "Tinted pane with a light rim, on floating layers only; it always frosts what is behind it so text keeps 4.5:1. Falls back to solid without backdrop-filter.");
+t("look", "Clear Glass", "透明玻璃", style("material: clear"), "Showcase: the page shows through with little blur, for layers over photos or video; text gets a halo of the surface colour. Never recommended automatically.");
 t("look", "Neumorphism", "新拟物化", avoid(), "Controls shaped only by soft shadows fall under 3:1 against the page, so their edges are not visible to everyone.");
 t("look", "Claymorphism", "黏土拟态", avoid(), "Puffy 3D shapes say nothing about state and age quickly.");
 t("look", "Neubrutalism", "新粗野主义", style("surface: outline"), "Thick lines and a hard offset shadow (the 结构感 preset).");
@@ -40,8 +41,8 @@ t("look", "Film Grain", "胶片颗粒", style("surface: paper"), "A 3% grain on 
 t("look", "Halftone", "半调", later, "An image treatment; components do not generate images.");
 t("look", "Duotone", "双色调", later, "An image treatment. Two-tone palettes are in the palette library.");
 // ── light and texture ──
-t("light", "Glow", "发光效果", avoid("glow"), "Coloured glow around cards and buttons is flagged on any page.");
-t("light", "Border Glow", "边框发光", avoid("glow"), "Same as Glow.");
+t("light", "Glow", "发光效果", use("GlowCard"), "Showcase tier: a person can add it, the composer does not, and the page check still reports glow.");
+t("light", "Border Glow", "边框发光", use("GlowCard"), "Showcase tier: a person can add it, the composer does not, and the page check still reports glow.");
 t("light", "Inner Shadow", "内阴影", later, "Inputs use a border, which stays visible in forced-colours mode.");
 t("light", "Layered Shadows", "多层阴影", style("surface: raised"), "");
 t("light", "Ambient Shadow", "环境阴影", style("surface: soft"), "");
@@ -67,13 +68,13 @@ t("motion", "Overshoot", "过冲", avoid(), "Bouncy easing reads as a template; 
 t("motion", "Hit Stop", "顿帧", avoid(), "A game technique; in a tool it only delays the response.");
 t("motion", "Impact Frame", "冲击帧", avoid(), "Same as Hit Stop.");
 // ── pointer ──
-t("pointer", "Magnetic Button", "磁性按钮", avoid(), "A button that moves away from where it was is harder to hit, and the effect does not exist on touch.");
+t("pointer", "Magnetic Button", "磁性按钮", use("MagneticButton"), "Showcase tier: a person can add it, the composer does not, and the page check still reports nothing for it. Leans 8px at most; still on touch, at the quiet level and under reduced motion.");
 t("pointer", "3D Tilt", "3D 倾斜", use("TiltCard"), "Showcase tier: for landing pages, not offered to the composer by default.");
 t("pointer", "Hover Reveal", "悬停显现", avoid(), "Content that only appears on hover is unreachable on touch; show it, or put it behind a button.");
 t("pointer", "Hover Lift", "悬停浮起", style("motion: expressive"), "Cards rise 3px on hover at the expressive level.");
 t("pointer", "Image Zoom", "图片放大", avoid("hover-zoom"), "Hover zoom of 1.1× or more is flagged; growing says nothing about state.");
 t("pointer", "Cursor Trail", "光标轨迹", avoid(), "");
-t("pointer", "Custom Cursor", "自定义光标", avoid(), "Replaces a pointer people rely on, and ignores their size and colour settings.");
+t("pointer", "Custom Cursor", "自定义光标", use("CursorArea"), "Showcase tier: a person can add it, the composer does not, and the page check still reports nothing for it. A ring follows the pointer; the system pointer stays.");
 t("pointer", "Image Magnifier", "图像放大镜", later, "");
 t("pointer", "Ripple", "涟漪效果", builtin, "Press is shown with a state layer (14% of the text colour) instead of a ripple.");
 t("pointer", "Particle Trail", "粒子拖尾", avoid(), "");
@@ -81,8 +82,8 @@ t("pointer", "Cursor-following Gradient", "跟随光标的渐变", avoid(), "");
 t("pointer", "Icon Shift", "图标位移", avoid(), "An arrow on every button is itself flagged in generated pages.");
 t("pointer", "Hover Preview", "悬停预览", later, "");
 // ── scroll ──
-t("scroll", "Parallax Scroll", "视差滚动", avoid(), "Layers moving at different speeds trigger motion sickness for some people; it has to be removed under reduced motion anyway.");
-t("scroll", "Scroll Reveal", "滚动显现", avoid(), "Everything fading in on scroll is the most common template motion. Blocks enter once, when the page opens.");
+t("scroll", "Parallax Scroll", "视差滚动", use("ParallaxBand"), "Showcase tier: a person can add it, the composer does not, and the page check still reports nothing for it. Three layers, 24px at most, off under reduced motion.");
+t("scroll", "Scroll Reveal", "滚动显现", use("RevealList"), "Showcase tier: a person can add it, the composer does not, and the page check still reports nothing for it. Blocks appear once; with motion off they are simply there.");
 t("scroll", "Scroll Snap", "滚动吸附", use("CoverFlow", "Screens"), "");
 t("scroll", "Scroll-driven Animation", "滚动驱动动画", use("StickyStory"), "");
 t("scroll", "Sticky Scroll", "粘性滚动", use("StickyStory"), "One side stays while the other scrolls.");
@@ -97,7 +98,7 @@ t("scroll", "Hide on Scroll", "向下隐藏导航", later, "");
 t("type", "Kinetic Typography", "动态字体", avoid(), "Moving text cannot be read at the reader's own pace (WCAG 2.2.2).");
 t("type", "Typewriter Effect", "打字机效果", use("AgentRun", "ChatThread"), "Only where text really arrives over time (a model answering).");
 t("type", "Text Scramble", "文字乱码", avoid(), "");
-t("type", "Gradient Text", "渐变文字", avoid("gradient-text"), "Flagged on any page; contrast cannot be guaranteed across the gradient.");
+t("type", "Gradient Text", "渐变文字", use("GradientHeadline"), "Showcase tier: a person can add it, the composer does not, and the page check still reports it as gradient-text. Both ends of the gradient are readable text colours.");
 t("type", "Text Reveal", "文字显现", avoid(), "");
 t("type", "Marquee", "文字跑马灯", use("Ticker"), "Pauses on hover and focus, and stops under reduced motion.");
 t("type", "Number Counter", "数字递增动画", use("StatGroup", "GoalRing"), "The numbers come from data; a count-up on invented figures is flagged.");
@@ -108,21 +109,23 @@ t("type", "Glitch Effect", "故障效果", avoid(), "Flashing can trigger seizur
 t("layout", "Masonry Layout", "瀑布流布局", later, "");
 t("layout", "Split Screen", "分屏", use("Hero", "Row"), "");
 t("layout", "Asymmetric Layout", "非对称布局", use("FeatureList"), "Three identical icon cards in a row are flagged; FeatureList is asymmetric by design.");
-t("layout", "Hero Section", "首屏区域", use("Hero"), "Left-aligned by default, no eyebrow pill.");
+t("layout", "Hero Section", "首屏区域", use("Hero"), "Eleven layouts (split, centred, product, photo, place, collage, editorial, word, film, statement, triptych). Left-aligned by default, no eyebrow pill.");
 t("layout", "Sticky Nav", "粘性导航", use("Site"), "");
 t("layout", "Responsive Grid", "响应式网格", builtin, "Rows reflow with container queries.");
 t("layout", "Floating Action Button", "悬浮操作按钮", later, "");
 t("layout", "Bottom Sheet", "底部面板", use("Sheet"), "");
 t("layout", "Drawer", "抽屉", use("SlideOver"), "");
-t("layout", "Lightbox", "灯箱", later, "");
+t("layout", "Lightbox", "灯箱", use("Gallery"), "");
 t("layout", "Sidebar", "侧栏", use("AppSidebar", "Shell"), "Collapses to a 64px rail.");
 t("layout", "Bottom Navigation", "底部导航", use("TabBar", "Dock"), "");
 // ── patterns ──
+t("pattern", "Shopping Cart", "购物车", use("Cart"), "Quantities, remove with Undo, promo code, free-shipping progress, totals.");
+t("pattern", "Checkout", "结账", use("Checkout"), "Shows loading, then a receipt or a decline that says nothing was charged.");
 t("pattern", "Command Palette", "命令面板", use("CommandMenu"), "");
 t("pattern", "Drag and Drop", "拖放", use("Kanban", "SortableList", "Upload"), "Every drag also works from the keyboard.");
 t("pattern", "Autocomplete", "自动补全", use("SearchBox"), "");
 t("pattern", "Debounce", "防抖", builtin, "");
-t("pattern", "Inline Edit", "内联编辑", later, "");
+t("pattern", "Inline Edit", "内联编辑", use("EditableList"), "Click a value, Enter saves, Esc cancels, Undo in the toast.");
 t("pattern", "Progressive Disclosure", "渐进式披露", use("Accordion", "Stepper"), "");
 t("pattern", "Undo Pattern", "撤销模式", use("BulkList", "ConfirmAction"), "The action happens at once; a bar says what was done and offers Undo.");
 t("pattern", "Optimistic UI", "乐观 UI", use("BulkList"), "");
@@ -181,8 +184,8 @@ t("layer", "Tooltip", "提示气泡", builtin, "");
 t("layer", "Context Menu", "右键菜单", use("Menu"), "As a visible menu button: a right-click-only menu cannot be found on touch.");
 t("layer", "Nested Dialog", "多级弹窗", avoid(), "A dialog on a dialog loses people; use steps inside one.");
 // ── feedback ──
-t("feedback", "Toast", "短提示", use("BulkList"), "Shown next to what changed. A page-wide toast is not there yet.");
-t("feedback", "Snackbar", "带操作提示", use("BulkList"), "");
+t("feedback", "Toast", "短提示", use("Toast"), "Stacks in the corner, pauses while pointed at, can offer Undo.");
+t("feedback", "Snackbar", "带操作提示", use("BulkList", "Toast"), "");
 t("feedback", "Alert", "警告提示", use("Alert"), "");
 t("feedback", "Banner", "顶部通知", use("Alert", "Band"), "");
 t("feedback", "Progress Bar", "进度条", use("ProgressBar"), "");
@@ -192,10 +195,10 @@ t("feedback", "Spinner", "转圈加载", use("ProgressBar"), "Unknown-length bar
 t("table", "Sort", "排序", use("DataTable"), "");
 t("table", "Row Selection", "行选择", use("BulkList"), "");
 t("table", "Bulk Action Bar", "批量操作条", use("BulkList"), "");
-t("table", "Sticky Header", "固定表头", later, "");
-t("table", "Sticky Column", "固定列", later, "");
+t("table", "Sticky Header", "固定表头", use("DataTable"), "sticky: true keeps the header row and the first column in view.");
+t("table", "Sticky Column", "固定列", use("DataTable"), "sticky: true.");
 t("table", "Column Resize", "调整列宽", later, "");
-t("table", "Expandable Row", "行展开", later, "");
+t("table", "Expandable Row", "行展开", use("DataTable"), "detail: the fields shown when a row is opened.");
 t("table", "Inline Cell Edit", "单元格编辑", later, "");
 t("table", "Virtual List", "虚拟列表", later, "DataTable pages its rows instead.");
 // i18n-skip-end

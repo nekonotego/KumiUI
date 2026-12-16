@@ -594,7 +594,7 @@
       "Gizli öğeleri sekme sırasından çıkarın (display:none, inert ya da tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Tablet genişliğinde (820px) sayfa yana kayıyor (içerik {w}px genişliğinde)",
+      "Tablet genişliğinde ({vw}px) sayfa yana kayıyor (içerik {w}px genişliğinde)",
       "768 ile 1024px arasındaki kırılma noktalarını kontrol edin ve geniş öğelere max-width: 100% verin"
     ],
     "motion-slow": [

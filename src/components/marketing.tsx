@@ -35,12 +35,32 @@ export function Site({ props, children }: Ctx<{ product: string; nav?: { label: 
   );
 }
 
+/**
+ * Eleven ways to open a page (the names follow a public list of hero layouts; the layouts are ours).
+ * Text-led: split (default), centred, editorial, word, statement. With pictures: product, photo, place, collage, film, triptych.
+ * A picture layout without pictures shows labelled placeholders, never an invented image.
+ */
+export const HERO_LAYOUTS = ["split", "centred", "product", "photo", "place", "collage", "editorial", "word", "film", "statement", "triptych"] as const;
+type HeroLayout = (typeof HERO_LAYOUTS)[number];
+const HERO_PICS: Record<HeroLayout, number> = { split: 0, centred: 0, editorial: 0, word: 0, statement: 0, product: 1, photo: 1, place: 1, film: 1, collage: 3, triptych: 3 };
+const heroSrc = (s: unknown): string | null => (typeof s === "string" && /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(s.trim()) ? s.trim() : null);
 export function Hero({
   props,
-}: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null }>) {
-  const media = props.covers?.length;
+}: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null;
+  layout?: HeroLayout | null; images?: { src?: string | null; alt: string }[] | null; facts?: { label: string; value: string }[] | null }>) {
+  const layout: HeroLayout = HERO_LAYOUTS.includes(props.layout as HeroLayout) ? (props.layout as HeroLayout) : "split";
+  const media = layout === "split" && props.covers?.length;
+  const want = HERO_PICS[layout];
+  const given = (props.images ?? []).filter((x) => x && x.alt != null).slice(0, want);
+  const pics = want ? Array.from({ length: want }, (_, i) => given[i] ?? null) : [];
+  const facts = layout === "place" ? (props.facts ?? []).filter((f) => f && f.label != null).slice(0, 4) : [];
+  const pic = (im: { src?: string | null; alt: string } | null, i: number) => {
+    const src = im ? heroSrc(im.src) : null;
+    return <div className="k-hero-pic" key={i}>{src ? <img src={src} alt={im!.alt} /> : <span>{im?.alt ?? tr("这里放一张图片")}</span>}</div>;
+  };
   return (
-    <section className={`k-hero ${media ? "with-media" : ""}`}>
+    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout}>
+      {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
         <h1>{props.title}</h1>
         {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}
@@ -55,12 +75,14 @@ export function Hero({
           </div>
         ) : null}
         {props.proof ? <p className="k-hero-proof">{props.proof}</p> : null}
+        {facts.length ? <dl className="k-hero-facts">{facts.map((f, i) => <div key={`${f.label}-${i}`}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl> : null}
       </div>
       {media ? (
         <div className="k-hero-media">
           <CoverFlow props={{ items: props.covers! }} />
         </div>
       ) : null}
+      {want && layout !== "photo" && layout !== "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
     </section>
   );
 }

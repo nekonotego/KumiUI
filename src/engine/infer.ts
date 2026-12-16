@@ -139,6 +139,10 @@ export function suggestComponents(p: DatasetProfile): { component: string; why: 
  * phrase ("customer support") wins over a shorter one ("customer"). Matching lists, never shown: i18n-skip. */
 // i18n-skip-start
 const EN_WORDS: [RegExp, string][] = [
+  [/\b(shopping )?carts?\b|\bcheck ?out( page)?\b/gi, "购物车"],
+  [/\bfile manager\b|\bshared files\b|\bdocuments? library\b/gi, "文件管理"],
+  [/\b(verification|one-time|sms) code\b|\btwo-factor\b|\b2fa\b|\botp\b/gi, "验证码"],
+  [/\b(customer )?reviews( page)?\b|\bratings( page)?\b/gi, "顾客评价"],
   // detail pages and booking first: the recipes for lists and dashboards step aside when these words are present
   [/\b(customer|client) (detail|profile|page|record)s?\b|\bsingle (customer|client)\b/gi, "客户详情"],
   [/\border (detail|page)s?\b|\bsingle order\b|\bshipment details?\b/gi, "订单详情"],
@@ -237,6 +241,7 @@ const EN_WORDS: [RegExp, string][] = [
   [/\bapps?\b/gi, "应用"],
 ];
 const JA_WORDS: [RegExp, string][] = [
+  [/カート|購入手続き|レジ画面/g, "购物车"], [/ファイル管理|共有ファイル/g, "文件管理"], [/認証コード|二段階認証|確認コード/g, "验证码"], [/レビュー|口コミ/g, "顾客评价"],
   [/(顧客|取引先|お客様)(詳細|ページ|カルテ)/g, "客户详情"],
   [/注文(詳細|ページ)|発送詳細/g, "订单详情"],
   [/ショップ(トップ|ページ)|店舗ページ|ストアフロント/g, "店铺主页"],

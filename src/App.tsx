@@ -241,12 +241,12 @@ export function App() {
   const allPalettes = brand ? [brand, ...palettes] : palettes;
   // a palette from the wider library (picked in Studio, or carried by a shared page) is found by id as well
   const fromLibrary = paletteId ? LIBRARY.find((p) => p.id === paletteId) : undefined;
-  useEffect(() => { if (fromLibrary) ensureFonts(fromLibrary.type); }, [fromLibrary]);
   const palette =
     (paletteId && allPalettes.find((p) => p.id === paletteId)) ||
     fromLibrary ||
     brand ||
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
+  useEffect(() => { const t = (palette as { type?: string }).type; if (t) ensureFonts(t); }, [palette]);
   const density = densityOverride ?? eff.density;
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
   useEffect(() => {

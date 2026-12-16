@@ -594,7 +594,7 @@
       "Saca los elementos ocultos del orden de tabulación (display:none, inert o tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "En ancho de tableta (820px) la página se desplaza hacia los lados (contenido de {w}px)",
+      "En ancho de tableta ({vw}px) la página se desplaza hacia los lados (contenido de {w}px)",
       "Revisa los puntos de corte entre 768 y 1024px y da max-width: 100% a los elementos anchos"
     ],
     "motion-slow": [

@@ -179,6 +179,8 @@ const own = {
       sort: z.object({ field: z.string(), desc: z.boolean() }).nullish(),
       pageSize: z.number().int().nullish(),
       currency: z.string().nullish(),
+      sticky: z.boolean().nullish().describe("keep the header row and the first column in view while scrolling a long or wide table"),
+      detail: z.array(z.string()).max(12).nullish().describe("fields shown when a row is opened; use for columns that do not fit"),
     }),
     description: "Sortable, paginated record table. Numbers right-aligned in tabular figures. Max 8 columns — pick the ones that decide something.",
     meta: { group: "table", useWhen: "the user needs the actual records", avoidWhen: "only showing totals", span: { min: 6, ideal: 12 }, needsData: true },
@@ -340,6 +342,64 @@ const own = {
     props: z.object({ title: z.string(), counts: z.array(z.number()).length(5).nullish().describe("how many 1, 2, 3, 4 and 5 star ratings, in that order"), input: z.boolean().nullish().describe("let the visitor rate"), noun: z.string().nullish() }),
     description: "Average rating, how the ratings are spread, and optionally the visitor's own rating.",
     meta: { group: "feedback", useWhen: "reviews of a product, place or service with real counts", avoidWhen: "made-up numbers; a single satisfaction figure (use StatGroup)", span: { min: 4, ideal: 5 } },
+  },
+
+  Toast: {
+    props: z.object({ label: z.string(), message: z.string(), tone: z.enum(["pos", "neg"]).nullish(), undo: z.boolean().nullish(), icon: icon.nullish() }),
+    description: "Button that confirms what it did with a short message in the corner of the page; messages stack, pause while pointed at, and can offer Undo.",
+    meta: { group: "feedback", useWhen: "a quick action whose result is not otherwise visible (saved, copied, sent)", avoidWhen: "errors the person must act on (use Alert next to the problem); anything that needs a decision (use ConfirmAction)", span: { min: 2, ideal: 3 } },
+  },
+  EditableList: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ label: z.string(), value: z.union([z.string(), z.number()]).nullish(), kind: z.enum(["text", "number"]).nullish() })).max(30) }),
+    description: "Label / value rows edited in place: click a value, Enter saves, Esc cancels, and a message offers Undo.",
+    meta: { group: "detail", useWhen: "a few fields of one record that are changed one at a time", avoidWhen: "many fields changed together (use Form); read-only facts (use KeyValue)", span: { min: 4, ideal: 5 } },
+  },
+  Cart: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ name: z.string(), detail: z.string().nullish(), price: z.number(), qty: z.number().int().nullish() })).max(50), currency: z.string().nullish(), shipping: z.number().nullish(), freeShippingAt: z.number().nullish(), codes: z.array(z.object({ code: z.string(), percent: z.number() })).max(10).nullish(), checkout: z.string().nullish() }),
+    description: "Shopping cart: quantities, remove with Undo, a promo code that says why it failed, progress to free shipping, and totals that add up.",
+    meta: { group: "workflow", useWhen: "a shop's cart page or drawer", avoidWhen: "order history (use DataTable); a single product (use Quantity)", span: { min: 4, ideal: 6 } },
+  },
+  Checkout: {
+    props: z.object({ title: z.string(), total: z.number(), currency: z.string().nullish(), methods: z.array(z.object({ label: z.string(), detail: z.string().nullish() })).min(1).max(8), decline: z.string().nullish().describe("demo only: the method that gets declined"), pay: z.string().nullish() }),
+    description: "Payment step: choose a method, pay, and see either a receipt or a decline that says nothing was charged and what to do next.",
+    meta: { group: "workflow", useWhen: "the last step of buying or subscribing", avoidWhen: "choosing a plan (use PlanPicker)", span: { min: 4, ideal: 5 } },
+  },
+  Gallery: {
+    props: z.object({ title: z.string(), images: z.array(z.object({ src: z.string().nullish(), alt: z.string(), caption: z.string().nullish() })).max(60) }),
+    description: "Thumbnails that open large in a lightbox: arrow keys, Esc, and focus goes back to the thumbnail.",
+    meta: { group: "detail", useWhen: "real photos of a place, product or project", avoidWhen: "no real pictures (do not invent them); one before/after pair (use CompareSlider)", span: { min: 4, ideal: 6 } },
+  },
+
+  // ───────── showcase effects: a person may add them; the composer does not, and the page check still reports them ─────────
+  GradientHeadline: {
+    props: z.object({ text: z.string(), sub: z.string().nullish() }),
+    description: "Headline filled with a two-colour gradient (both ends are readable text colours).",
+    meta: { group: "motion", tier: "showcase", useWhen: "one headline on a landing page, when the brand asks for it", avoidWhen: "tools, body text, more than one per page: gradient text is the best-known sign of a generated page", span: { min: 4, ideal: 8 } },
+  },
+  GlowCard: {
+    props: z.object({ title: z.string(), body: z.string().nullish(), action: z.string().nullish() }),
+    description: "Call-to-action card with an accent glow.",
+    meta: { group: "motion", tier: "showcase", useWhen: "the single closing call to action on a landing page", avoidWhen: "more than once per page; data pages", span: { min: 3, ideal: 5 } },
+  },
+  MagneticButton: {
+    props: z.object({ label: z.string(), icon: icon.nullish() }),
+    description: "Button that leans up to 8px toward the pointer; still when touched, at the quiet level and under reduced motion.",
+    meta: { group: "motion", tier: "showcase", useWhen: "one main action on a portfolio or campaign page", avoidWhen: "tools; anything pressed often", span: { min: 2, ideal: 3 } },
+  },
+  CursorArea: {
+    props: z.object({ title: z.string(), text: z.string().nullish(), label: z.string().nullish() }),
+    description: "Panel where a labelled ring follows the pointer; the system pointer stays visible.",
+    meta: { group: "motion", tier: "showcase", useWhen: "a portfolio tile that invites a look", avoidWhen: "anything a person must read or operate; touch-first pages", span: { min: 4, ideal: 6 } },
+  },
+  RevealList: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ title: z.string(), body: z.string().nullish() })).min(1).max(24) }),
+    description: "Blocks that fade up as they scroll into view, once; all visible at once when motion is off.",
+    meta: { group: "motion", tier: "showcase", useWhen: "a short story told in order on a landing page", avoidWhen: "every section of a page; tools", span: { min: 4, ideal: 8 } },
+  },
+  ParallaxBand: {
+    props: z.object({ title: z.string(), text: z.string().nullish() }),
+    description: "Band whose three background shapes drift at different speeds while scrolling (24px at most).",
+    meta: { group: "motion", tier: "showcase", useWhen: "one divider band on a long landing page", avoidWhen: "behind text people must read closely; more than one per page", span: { min: 12, ideal: 12 } },
   },
 
   // ───────── interaction (motion) ─────────
@@ -516,8 +576,11 @@ const own = {
       actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish() })).max(2).nullish(),
       proof: z.string().nullish().describe("one concrete, checkable fact; omit if you don't have one"),
       covers: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).nullish(),
+      layout: z.enum(["split", "centred", "product", "photo", "place", "collage", "editorial", "word", "film", "statement", "triptych"]).nullish().describe("split (default): text left, carousel right. editorial: headline across, lead in a side column. statement / word: type only, for a short strong line. product, photo, place, film need 1 real image; collage, triptych need 3. centred: avoid with a row of three cards under it"),
+      images: z.array(z.object({ src: z.string().nullish(), alt: z.string() })).max(3).nullish().describe("real pictures only (a product screen, the place itself); omit rather than invent"),
+      facts: z.array(z.object({ label: z.string(), value: z.string() })).max(4).nullish().describe("place layout: address, hours, phone. Real ones only"),
     }),
-    description: "Left-aligned opening: headline, one-sentence lead, up to two actions, optional image carousel on the right. No eyebrow, no badge, no gradient.",
+    description: "Page opening in one of eleven layouts: headline, one-sentence lead, up to two actions, optional pictures. Left-aligned by default. No eyebrow, no badge, no gradient.",
     meta: { group: "site", useWhen: "top of a Site", avoidWhen: "inside app pages", span: { min: 12, ideal: 12 } },
   },
   Section: {

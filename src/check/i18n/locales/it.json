@@ -594,7 +594,7 @@
       "Togli gli elementi nascosti dall’ordine di tabulazione (display:none, inert o tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "A larghezza tablet (820px) la pagina scorre in orizzontale (contenuto largo {w}px)",
+      "A larghezza tablet ({vw}px) la pagina scorre in orizzontale (contenuto largo {w}px)",
       "Controlla i breakpoint tra 768 e 1024px e dai max-width: 100% agli elementi larghi"
     ],
     "motion-slow": [

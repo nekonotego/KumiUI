@@ -16,6 +16,8 @@
  */
 import { metricById } from "../src/engine/metrics";
 import "../src/packs";
+// the app loads the palette library, so a request that names a trade gets a trade palette: judge the same pages
+import "../src/theme/library";
 import { loadCustomFromEnv } from "../src/custom/node";
 if (typeof process !== "undefined" && process.loadEnvFile && (await import("node:fs")).existsSync(".env")) process.loadEnvFile(".env");
 loadCustomFromEnv();

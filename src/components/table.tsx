@@ -7,13 +7,17 @@ import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
 type Col = { field: string; label: string; format?: Format | null };
-type Props = { title: string; source: string; columns: Col[]; sort?: { field: string; desc: boolean } | null; pageSize?: number | null; currency?: string | null };
+type Props = { title: string; source: string; columns: Col[]; sort?: { field: string; desc: boolean } | null; pageSize?: number | null; currency?: string | null; sticky?: boolean | null; detail?: string[] | null };
 
 const NUMERIC: Format[] = ["currency", "number", "integer", "percent"];
 
 export function DataTable({ props }: { props: Props }) {
   const { rows } = useRows(props.source);
   const [sorting, setSorting] = useState<SortingState>(props.sort ? [{ id: props.sort.field, desc: props.sort.desc }] : []);
+  // rows that are opened to show more fields (props.detail), by row id
+  const [open, setOpen] = useState<Set<string>>(new Set());
+  const detail = (props.detail ?? []).filter((f) => typeof f === "string" && f).slice(0, 12);
+  const flip = (id: string) => setOpen((o) => { const n = new Set(o); if (n.has(id)) n.delete(id); else n.add(id); return n; });
 
   const columns = useMemo<ColumnDef<Row>[]>(
     () =>
@@ -57,11 +61,12 @@ export function DataTable({ props }: { props: Props }) {
     <Frame title={props.title} meta={tr("{n} 条", { n: rows.length })} flush>
       {rows.length ? (
         <>
-          <div className="k-scroll" tabIndex={0} role="region" aria-label={tr("{title}（可横向滚动）", { title: props.title || tr("明细表") })}>
-            <table className="k-table">
+          <div className={`k-scroll${props.sticky ? " k-scroll-sticky" : ""}`} tabIndex={0} role="region" aria-label={tr("{title}（可横向滚动）", { title: props.title || tr("明细表") })}>
+            <table className={`k-table${props.sticky ? " k-table-sticky" : ""}`}>
               <thead>
                 {table.getHeaderGroups().map((hg) => (
                   <tr key={hg.id}>
+                    {detail.length ? <th className="k-table-x"><span className="k-sr">{tr("详情")}</span></th> : null}
                     {hg.headers.map((h) => {
                       const numeric = (h.column.columnDef.meta as any)?.numeric;
                       const dir = h.column.getIsSorted();
@@ -76,15 +81,27 @@ export function DataTable({ props }: { props: Props }) {
                 ))}
               </thead>
               <tbody>
-                {table.getRowModel().rows.map((r) => (
-                  <tr key={r.id}>
-                    {r.getVisibleCells().map((c) => (
-                      <td key={c.id} className={(c.column.columnDef.meta as any)?.numeric ? "r" : undefined}>
-                        {flexRender(c.column.columnDef.cell, c.getContext())}
+                {table.getRowModel().rows.flatMap((r) => {
+                  const on = open.has(r.id);
+                  const main = (
+                    <tr key={r.id} data-open={on || undefined}>
+                      {detail.length ? <td className="k-table-x"><button className="k-iconbtn" aria-expanded={on} aria-label={on ? tr("收起这一行的详情") : tr("展开这一行的详情")} onClick={() => flip(r.id)}><span className="k-table-chev" aria-hidden>›</span></button></td> : null}
+                      {r.getVisibleCells().map((c) => (
+                        <td key={c.id} className={(c.column.columnDef.meta as any)?.numeric ? "r" : undefined}>
+                          {flexRender(c.column.columnDef.cell, c.getContext())}
+                        </td>
+                      ))}
+                    </tr>
+                  );
+                  if (!on || !detail.length) return [main];
+                  return [main, (
+                    <tr key={`${r.id}-d`} className="k-table-detail">
+                      <td colSpan={r.getVisibleCells().length + 1}>
+                        <dl>{detail.map((f) => <div key={f}><dt>{f}</dt><dd>{txt(r.original[f])}</dd></div>)}</dl>
                       </td>
-                    ))}
-                  </tr>
-                ))}
+                    </tr>
+                  )];
+                })}
               </tbody>
             </table>
           </div>

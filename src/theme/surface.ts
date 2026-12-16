@@ -8,7 +8,7 @@
 import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
-export type Material = "solid" | "frosted" | "glass";
+export type Material = "solid" | "frosted" | "glass" | "clear";
 export type MotionLevel = "quiet" | "standard" | "expressive";
 /** Card-level surface: how content blocks sit on the page. Separate from the floating-layer material. */
 export type Surface = "flat" | "paper" | "outline" | "soft" | "raised";
@@ -17,6 +17,7 @@ export const MATERIALS: { id: Material; name: string; effects: string[] }[] = [
   { id: "solid", name: tr("实色"), effects: [tr("最清楚，渲染最快"), tr("打印、投屏、低端手机最稳"), tr("层次只靠阴影和边线")] },
   { id: "frosted", name: tr("磨砂"), effects: [tr("导航、侧滑面板、弹层半透明并模糊背后的内容，看得出“浮在上面”"), tr("只用在浮层上，内容卡片保持实色"), tr("旧浏览器或系统开了“减少透明度”时自动退回实色")] },
   { id: "glass", name: tr("玻璃"), effects: [tr("更通透，适合官网首屏、作品展示"), tr("天天用的后台会觉得花，读数字会慢一点"), tr("背后内容复杂时字的对比度会下降：已加深底色，但建议发布前跑一次无障碍检查")] },
+  { id: "clear", name: tr("透明玻璃"), effects: [tr("几乎不模糊，背后的内容透过来；只适合压在照片、视频这类大块画面上"), tr("背后是文字或细线时，浮层上的字会难读：后台和内容页不要用"), tr("展示级：不会被自动推荐，检查关卡仍会提示")] },
 ];
 
 export const SURFACES: { id: Surface; name: string; effects: string[] }[] = [
@@ -76,6 +77,19 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
       "--scrim-blur": "blur(6px)",
       "--sticky": "sticky", "--sticky-on": "1",
     },
+    // clear glass (showcase): the page shows through with only a light blur, as over a photo or video. Text on the
+    // layer gets a halo of the surface colour, which is what keeps it readable when what is behind it is busy.
+    clear: {
+      "--float-bg": "color-mix(in oklab, var(--c-surface) 46%, transparent)",
+      "--float-blur": "blur(6px) saturate(1.5)",
+      "--float-border": "1px solid color-mix(in oklab, white 45%, transparent)",
+      "--float-shine": "inset 0 1px 0 color-mix(in oklab, white 55%, transparent), inset 0 -1px 0 color-mix(in oklab, black 10%, transparent)",
+      "--float-halo": "0 0 2px var(--c-surface), 0 0 8px var(--c-surface)",
+      "--nav-bg": "color-mix(in oklab, var(--c-sec) 70%, transparent)",
+      "--nav-link": "var(--on-sec-1)",
+      "--scrim-blur": "blur(2px)",
+      "--sticky": "sticky", "--sticky-on": "1",
+    },
   };
   const mo: Record<MotionLevel, Record<string, string>> = {
     quiet: { "--k-motion": "quiet", "--dur-1": "80ms", "--dur-2": "120ms", "--dur-3": "160ms", "--k-enter": "none", "--k-stagger": "0ms", "--k-hover-dur": "0ms", "--k-press": "none", "--dist-1": "0px", "--dist-2": "0px", "--dist-3": "0px" },
@@ -109,7 +123,7 @@ export function recommendStyles(kind: string, intent: string, rejectedAiLook = 0
     if (/(财务|记账|收支|报表|周报|报告|账|finance|report)/i.test(intent)) s += p.id === "report" ? 3 : 0;
     if (/(开发|api|developer|代码|工具链|cli)/i.test(intent)) s += p.id === "bold" ? 2 : 0;
     if (/(官网|展示|发布|品牌|landing|作品)/i.test(intent)) s += p.id === "showcase" ? 1 : 0;
-    if (rejectedAiLook) s -= (p.material === "glass" ? 2 : 0) + (p.motion === "expressive" ? 1 : 0);
+    if (rejectedAiLook) s -= (p.material === "glass" || p.material === "clear" ? 2 : 0) + (p.motion === "expressive" ? 1 : 0);
     return s;
   };
   const ranked = PRESETS.map((p) => ({ ...p, score: score(p) })).sort((a, b) => b.score - a.score);

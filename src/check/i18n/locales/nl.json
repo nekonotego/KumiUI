@@ -594,7 +594,7 @@
       "Haal verborgen elementen uit de tabvolgorde (display:none, inert of tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Op tabletbreedte (820px) scrolt de pagina zijwaarts (inhoud {w}px breed)",
+      "Op tabletbreedte ({vw}px) scrolt de pagina zijwaarts (inhoud {w}px breed)",
       "Controleer de breekpunten tussen 768 en 1024px en geef brede elementen max-width: 100%"
     ],
     "motion-slow": [

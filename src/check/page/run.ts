@@ -268,8 +268,13 @@ export async function collectPage(open: Opener, o: {
   if (!o.noMobile) {
     const m = await open(390, 844, true);
     try { mob = await ev(m, A.MOBILE); if (!clip.length) clip = await ev(m, A.CLIP); } finally { await m.close().catch(() => {}); }
-    const t = await open(820, 1180);
-    try { const tab: RawFinding[] = await ev(t, TABLET); if (!mob.some((f) => f.id === "h-overflow")) mob.push(...tab); } finally { await t.close().catch(() => {}); }
+    // the two widths between phone and desktop where layouts most often break: a portrait tablet (768) and a small
+    // laptop or landscape tablet (1024). The first that scrolls sideways is reported, with its width.
+    for (const [w, h] of [[768, 1024], [1024, 768]] as const) {
+      if (mob.some((f) => f.id === "h-overflow" || f.id === "h-overflow-tablet")) break;
+      const t = await open(w, h);
+      try { const tab: RawFinding[] = await ev(t, TABLET); mob.push(...tab); } finally { await t.close().catch(() => {}); }
+    }
     // WCAG 1.4.10 reflow is measured at 320 CSS px: a page can pass at 390 and still scroll sideways there
     if (!mob.some((f) => f.id === "h-overflow")) {
       const n = await open(320, 640, true);

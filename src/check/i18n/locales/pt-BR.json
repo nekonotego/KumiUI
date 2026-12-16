@@ -594,7 +594,7 @@
       "Tire os elementos ocultos da ordem de tabulação (display:none, inert ou tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "Na largura de tablet (820px) a página rola para os lados (conteúdo de {w}px)",
+      "Na largura de tablet ({vw}px) a página rola para os lados (conteúdo de {w}px)",
       "Confira os pontos de quebra entre 768 e 1024px e dê max-width: 100% aos elementos largos"
     ],
     "motion-slow": [

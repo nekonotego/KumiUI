@@ -52,6 +52,28 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       return { title: tr("附件"), files: [{ name: tr("报价单-2026-12.pdf"), size: 284000, updated: "2026-12-10", owner: tr("佐藤") }, { name: tr("门店照片.jpg"), size: 3420000, updated: "2026-12-08", owner: tr("铃木") }, { name: tr("库存导出.csv"), size: 51200, updated: "2026-12-11", owner: tr("系统") }] };
     case "PeopleList":
       return { title: tr("医生"), people: [{ name: tr("田中 健"), role: tr("内科"), note: tr("周一、三、五上午"), available: true }, { name: tr("李 静"), role: tr("小儿科"), note: tr("可以用中文"), available: true }, { name: tr("佐藤 由美"), role: tr("皮肤科"), available: false }] };
+    case "Toast":
+      return { label: tr("保存草稿"), message: tr("草稿已保存"), tone: "pos", undo: true, icon: "check" };
+    case "EditableList":
+      return { title: tr("门店信息"), items: [{ label: tr("店名"), value: tr("青叶咖啡 三轩茶屋店") }, { label: tr("电话"), value: "03-1234-5678" }, { label: tr("座位数"), value: 24, kind: "number" }, { label: tr("营业时间"), value: tr("8:00–20:00，周二休息") }] };
+    case "Cart":
+      return { title: tr("购物车"), shipping: 600, freeShippingAt: 5000, codes: [{ code: "SPRING10", percent: 10 }], items: [{ name: tr("手冲咖啡豆 200g"), detail: tr("中度烘焙 · 研磨：滤纸"), price: 1600, qty: 2 }, { name: tr("滤纸 100 张"), price: 480, qty: 1 }, { name: tr("陶瓷滤杯"), detail: tr("白色"), price: 2400, qty: 1 }] };
+    case "Checkout":
+      return { title: tr("付款"), total: 6080, methods: [{ label: tr("信用卡 ···· 4242"), detail: tr("Visa，2028 年 9 月到期") }, { label: tr("信用卡 ···· 1881"), detail: tr("这张卡在示例里会被拒绝") }, { label: tr("便利店付款"), detail: tr("下单后 3 天内付款") }], decline: tr("信用卡 ···· 1881") };
+    case "Gallery":
+      return { title: tr("修改前后"), images: [{ src: "./compare/before.webp", alt: tr("修改前的页面"), caption: tr("修改前：三张一样的卡片、渐变标题") }, { src: "./compare/after.webp", alt: tr("修改后的页面"), caption: tr("修改后：主次分明，数字来自数据") }, { alt: tr("店内照片（还没有上传）") }] };
+    case "GradientHeadline":
+      return { text: tr("今年春天的新菜单"), sub: tr("展示级效果：只在品牌要求时用一处") };
+    case "GlowCard":
+      return { title: tr("准备好上线了吗"), body: tr("先过一遍检查，再把链接发给客户。"), action: tr("检查一个网页") };
+    case "MagneticButton":
+      return { label: tr("预约参观"), icon: "calendar" };
+    case "CursorArea":
+      return { title: tr("作品：青叶咖啡的新官网"), text: tr("2026 年春 · 品牌、网站、菜单"), label: tr("查看") };
+    case "RevealList":
+      return { title: tr("我们怎么做一个网站"), items: [{ title: tr("先聊清楚"), body: tr("一小时，弄明白谁来看、来做什么。") }, { title: tr("出三个方向"), body: tr("同一份内容，三种差别很大的排法。") }, { title: tr("上线前检查"), body: tr("无障碍、手机排版、联系方式，逐项过。") }] };
+    case "ParallaxBand":
+      return { title: tr("每一页上线前都检查过"), text: tr("展示级效果：一页最多一条。") };
     case "BulkList":
       return { title: tr("共享文件"), noun: tr("个文件"), items: [{ id: "f1", label: tr("报价单-2026-12.pdf"), detail: tr("佐藤 · 昨天更新"), meta: "284 KB" }, { id: "f2", label: tr("门店照片.jpg"), detail: tr("铃木 · 3 天前"), meta: "3.4 MB" }, { id: "f3", label: tr("库存导出.csv"), detail: tr("系统 · 今天"), meta: "51 KB" }, { id: "f4", label: tr("合同草稿.docx"), detail: tr("田中 · 上周"), meta: "96 KB" }] };
     case "ConfirmAction":

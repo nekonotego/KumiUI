@@ -557,5 +557,22 @@
   "合同和报价": "Contract and quote",
   "报价单-青木设计.pdf": "quote-bluewood-design.pdf",
   "合同草案-v2.docx": "contract-draft-v2.docx",
-  "赵一": "Chris Lee"
+  "赵一": "Chris Lee",
+  "找文件": "Find a file",
+  "输入文件名": "File name",
+  "验证": "Verify",
+  "验证身份": "Verify it's you",
+  "我们给你的手机发了一条短信": "We sent a text message to your phone",
+  "收不到验证码？": "Didn't get the code?",
+  "等了一分钟还没收到": "It's been a minute and nothing arrived",
+  "点“重新发送验证码”。短信有时会晚一两分钟。": "Press “Send the code again”. Texts can take a minute or two.",
+  "换了手机号": "I changed my phone number",
+  "用注册邮箱登录，在“设置”里改手机号。": "Sign in with your e-mail address and change the number in Settings.",
+  "评价": "Reviews",
+  "只看": "Show only",
+  "带照片": "With photos",
+  "最近一个月": "Last month",
+  "5 星": "5 stars",
+  "3 星以下": "3 stars or fewer",
+  "购物车": "Cart"
 }

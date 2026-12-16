@@ -498,7 +498,7 @@
       "把看不見的元素移出鍵盤順序（display:none、inert 或 tabindex=\"-1\"）"
     ],
     "h-overflow-tablet": [
-      "平板寬度（820px）下頁面橫向溢位（內容寬 {w}px）",
+      "平板寬度（{vw}px）下頁面橫向溢位（內容寬 {w}px）",
       "檢查 768–1024px 之間的斷點，給寬元素設 max-width: 100%"
     ],
     "motion-slow": [

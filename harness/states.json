@@ -107,6 +107,150 @@
   "noHover": [],
   "noPress": 0
  },
+ "BulkList": {
+  "controls": 5,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 5
+ },
+ "ConfirmAction": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Sheet": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Menu": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ChoiceGroup": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 3
+ },
+ "RangeSlider": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 2
+ },
+ "Quantity": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "SearchBox": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Pagination": {
+  "controls": 8,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "ProgressBar": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CodeInput": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 6
+ },
+ "TagInput": {
+  "controls": 6,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Rating": {
+  "controls": 5,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 5
+ },
+ "Toast": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "EditableList": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Cart": {
+  "controls": 8,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Checkout": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 3
+ },
+ "Gallery": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "GradientHeadline": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "GlowCard": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "MagneticButton": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CursorArea": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "RevealList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ParallaxBand": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "Upload": {
   "controls": 1,
   "noFocus": [],

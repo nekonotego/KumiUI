@@ -59,7 +59,7 @@ function boundFields(el: UIElement): string[] {
     case "MonthGrid": f.push(p.date, p.value); break;
     case "Heatmap": f.push(p.time, p.value); break;
     case "ProgressList": f.push(p.label, p.value, p.target, p.status); break;
-    case "DataTable": p.columns?.forEach((c: any) => f.push(c.field)); f.push(p.sort?.field); break;
+    case "DataTable": p.columns?.forEach((c: any) => f.push(c.field)); f.push(p.sort?.field); p.detail?.forEach((x: any) => f.push(x)); break;
     case "Kanban": f.push(p.stage, p.cardTitle, p.value, ...(p.cardMeta ?? [])); break;
     case "Timeline": f.push(p.date, p.label, p.detail, p.actor); break;
   }

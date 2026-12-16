@@ -5,6 +5,9 @@
  */
 import { profileAll, readIntent, type Row } from "./infer";
 import { recipes, type Recipe } from "./recipes";
+import { componentsFor } from "./vocab";
+import { defs } from "../catalog/defs";
+import { defaultProps } from "../editor/defaults";
 import { SpecBuilder, withData, type Spec } from "./spec";
 import { trIn } from "../i18n/ui";
 const tr = trIn("engine");
@@ -33,8 +36,36 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
       skipped.push({ recipe: r.id, why: asked.length ? tr("提到了这个场景，但没有匹配形状的数据") : tr("数据不匹配") });
       continue;
     }
-    pages.push({ r, key: r.build(b, sel, words) });
+    // the request as read (Chinese keywords) plus the person's own words, so a recipe can also see names that are not
+    // keywords: a trade, a place
+    pages.push({ r, key: r.build(b, sel, words === intent ? words : `${words} ${intent}`) });
     used.push({ recipe: r.id, why: asked.includes(r) ? tr("意图关键词 + 数据形状匹配") : tr("未识别到意图，按数据形状推断") });
+  }
+
+  // components the request names ("带分页和搜索", "with a bottom sheet") that the scene did not bring: add them, so
+  // asking for a thing by name is enough to get it. At most four, each at its ideal width.
+  const have = new Set(Object.values(b.elements).map((e) => (e as { type: string }).type));
+  const named = opts.only ? [] : componentsFor(`${intent} ${words}`).filter((t) => defs[t] && !["Page", "Row", "Shell", "Site"].includes(t) && !have.has(t) && defs[t].meta.tier !== "showcase").slice(0, 4);
+  const namedRows = (): string[] => {
+    const out: string[] = []; let cells: [number, string][] = [], sum = 0;
+    for (const t of named) {
+      const span = Math.min(12, Math.max(defs[t].meta.span?.ideal ?? 6, defs[t].meta.span?.min ?? 3));
+      if (sum + span > 12 && cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); cells = []; sum = 0; }
+      cells.push([span, b.el(t, defaultProps(t, datasets as never))]); sum += span;
+    }
+    // a row always adds up to 12: the last block takes what is left
+    if (cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); }
+    return out;
+  };
+  if (named.length && pages.length) {
+    const first = b.elements[pages[0].key] as { children?: string[] };
+    first.children = [...(first.children ?? []), ...namedRows()];
+    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join("、") }) });
+  }
+  if (!pages.length && named.length) {
+    const key = b.el("Page", { title: intent.trim().slice(0, 28) || tr("页面") }, namedRows());
+    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join("、") }) });
+    return { spec: withData({ root: key, elements: b.elements }, datasets), used, skipped };
   }
 
   if (!pages.length) {

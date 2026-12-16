@@ -2,7 +2,7 @@
  * Component attack: every catalog component under hostile data, then random combinations under every style preset.
  *
  *   npx vite scripts/adv --config vite.config.ts --port 5180 &      # the test bench (dev only)
- *   npx tsx scripts/adv/attack-components.ts [--only Kanban,DataTable] [--combos 40] [--out harness/adv.json]
+ *   npx tsx scripts/adv/attack-components.ts [--only Kanban,DataTable] [--combos 40] [--out harness/adv.json] [--palettes]
  *
  * Per (component × data variant), in a real browser:
  *   crash (page error / nothing rendered), junk text (NaN, undefined, [object Object], Invalid Date, Infinity),
@@ -22,6 +22,7 @@ import { samples } from "../../src/data/samples";
 import { compose } from "../../src/engine/compose";
 import { lint } from "../../src/engine/lint";
 import { palettes } from "../../src/theme/palettes";
+import { LIBRARY } from "../../src/theme/library";
 import { PRESETS } from "../../src/theme/surface";
 import { encodeShare } from "../../src/lib/share";
 import { findChrome, axeSource } from "../../src/check/page/node";
@@ -154,6 +155,24 @@ async function main() {
     if (width > 400 && !(await page.evaluate("typeof axe !== 'undefined'"))) await page.addScriptTag({ content: axe });
     const ax: any[] = width > 400 ? await page.evaluate(AXE) : [];
     return { ...p, ax, errs: [...errs] };
+  }
+
+  /* ── --palettes: every built-in and library palette under pages that put status text, chips, tables and a hero on
+     every background a palette has. checkPalette covers the pairs it knows; this finds the ones it does not. ── */
+  if (process.argv.includes("--palettes")) {
+    const pages = ["SaaS 订阅指标", "管客户和销售管道", "做一个产品官网，带价格和常见问题", "购物车页面", "文件管理", "客服工单"].map((it) => ({ it, spec: compose(it, samples as any, { product: "我的工作台" }).spec }));
+    const rows: string[] = [];
+    for (const pal of [...palettes, ...LIBRARY]) {
+      for (const pg of pages) {
+        const r = await probe(pg.spec, pg.it, `&pal=${pal.id}`);
+        for (const a of r.ax.filter((x: any) => ["critical", "serious"].includes(x.impact))) rows.push(`${pal.id} · ${pg.it}: axe ${a.id}×${a.n} ${JSON.stringify(a.at ?? "").slice(0, 220)}`);
+        if (r.errs.length) rows.push(`${pal.id} · ${pg.it}: ${r.errs[0]}`);
+      }
+      process.stdout.write(".");
+    }
+    await browser.close();
+    console.log(`\n── 配色：${palettes.length + LIBRARY.length} 套 × ${pages.length} 页，${rows.length} 个问题\n` + rows.join("\n"));
+    process.exit(rows.length ? 1 : 0);
   }
 
   const types = Object.keys(defs).filter((t) => !SKIP.has(t) && (!ONLY || ONLY.includes(t)));

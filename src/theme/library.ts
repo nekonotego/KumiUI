@@ -11,11 +11,12 @@
  * choosing a look for a trade.
  */
 import data from "./library.json";
-import { checkPalette, contrast, libraryRegistry, mixOk, type PageKind, type Palette } from "./palettes";
-import { TYPE_PAIRS, pairFor, type TypePair } from "./type";
+import { checkPalette, contrast, libraryRegistry, mixOk, setTradePicker, type PageKind, type Palette } from "./palettes";
+import { TYPE_PAIRS, ensureFonts, pairFor, type TypePair } from "./type";
+import { TRADES, tradesOf, type Trade } from "./trades";
+export { TRADES, tradesOf, type Trade };
 
 export type Look = "light-neutral" | "dark-neutral" | "mono-accent" | "two-tone" | "single-field" | "flat-loud" | "pastel-fields" | "photographic-neutral" | "earth";
-export type Trade = "agency" | "game" | "consumer-product" | "studio" | "retail" | "hardware" | "restaurant" | "bakery" | "fintech" | "cafe" | "ai" | "saas" | "devtool" | "wellness" | "hotel" | "workshop" | "law" | "wedding" | "clinic";
 export interface LibraryPalette extends Palette { looks: Look[]; trades: Trade[]; type: TypePair["id"]; library: true }
 
 type Src = { id: string; name: string; tags: string[]; trades: string[]; bg: string; surface?: string; ink: string; accent: string; accentInk?: string; field?: { bg: string; ink: string } };
@@ -52,7 +53,8 @@ function build(s: Src): { pal?: LibraryPalette; why?: string } {
   // an accent a shade too close to the page is nudged toward the ink (at most 12%); further than that it is another palette
   for (const pct of [4, 8, 12]) { if (contrast(s.accent, s.bg) >= 3 && contrast(s.accent, surface) >= 3) break; const x = mixOk(s.ink, s.accent, pct); if (contrast(x, s.bg) >= 3 && contrast(x, surface) >= 3) { s = { ...s, accent: x, accentInk: undefined }; break; } }
   const accInk = s.accentInk && contrast(s.accentInk, s.accent) >= 4.5 ? s.accentInk : contrast("#ffffff", s.accent) >= contrast("#111111", s.accent) ? "#ffffff" : "#111111";
-  const on = [s.bg, surface];
+  // the stat strip and table heads sit on the tint, and status text sits on them
+  const on = [s.bg, surface, tint];
   const base = dark ? { pos: "#7fc79a", neg: "#f0907c", warn: "#e0b860" } : { pos: "#2e6b45", neg: "#a63d2c", warn: "#8a6413" };
   const looks = s.tags as Look[], trades = s.trades as Trade[];
   const kinds = [...new Set(trades.flatMap((t) => KINDS[t] ?? ["marketing"]))] as PageKind[];
@@ -80,21 +82,8 @@ export const LIBRARY_DROPPED: { id: string; why: string }[] = [];
 for (const s of (data as { palettes: Src[] }).palettes) { const r = build(s); if (r.pal) LIBRARY.push(r.pal); else LIBRARY_DROPPED.push({ id: s.id, why: r.why ?? "" }); }
 libraryRegistry.push(...LIBRARY);
 
-export const TRADES: Trade[] = ["saas", "devtool", "ai", "fintech", "hardware", "game", "retail", "consumer-product", "cafe", "bakery", "restaurant", "hotel", "clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"];
 export const LOOKS: Look[] = ["light-neutral", "earth", "mono-accent", "dark-neutral", "two-tone", "photographic-neutral", "pastel-fields", "single-field", "flat-loud"];
 
-/** what a person typed → the trades it sounds like (Chinese, English, Japanese); empty when nothing matches */
-const TRADE_WORDS: [Trade, RegExp][] = [
-  ["cafe", /咖啡|茶饮|奶茶|カフェ|喫茶|coffee|cafe|café|tea ?shop/i], ["bakery", /面包|烘焙|蛋糕|甜品|パン|ケーキ|bakery|pastry|patisserie/i],
-  ["restaurant", /餐厅|餐馆|饭店|料理|居酒屋|レストラン|食堂|restaurant|bistro|diner|menu/i], ["hotel", /酒店|民宿|旅馆|ホテル|旅館|hotel|inn\b|lodg|bnb/i],
-  ["clinic", /诊所|医院|牙科|门诊|クリニック|病院|歯科|clinic|dental|dentist|medical|doctor/i], ["wellness", /瑜伽|健身|美容|按摩|养生|spa|サロン|ヨガ|ジム|wellness|yoga|salon|fitness|gym/i],
-  ["law", /律师|法律|会计|税务|事务所|弁護士|税理士|law|legal|attorney|accounting/i], ["wedding", /婚礼|婚纱|ウェディング|結婚|wedding|bridal/i],
-  ["retail", /门店|商店|零售|店铺|ショップ|小売|shop|store|retail|boutique/i], ["consumer-product", /产品|品牌|电商|商品|ブランド|product|brand|ecommerce|e-commerce|dtc/i],
-  ["agency", /代理|营销公司|广告|agency|marketing firm|代理店/i], ["studio", /工作室|设计室|摄影|作品集|スタジオ|studio|portfolio|photograph/i], ["workshop", /工坊|手作|木工|陶艺|工房|workshop|craft|pottery|woodwork/i],
-  ["devtool", /开发者|\bapi\b|\bsdk\b|\bcli\b|開発者|developer|devtool/i], ["ai", /\bai\b|人工智能|智能体|大模型|agent|llm|copilot/i], ["fintech", /金融|支付|理财|记账|银行|決済|fintech|payment|bank|finance|invoice/i],
-  ["saas", /saas|后台|管理系统|仪表盘|看板|crm|ダッシュボード|dashboard|b2b|workspace/i], ["hardware", /硬件|设备|耳机|手表|ハードウェア|hardware|device|gadget/i], ["game", /游戏|电竞|ゲーム|game|gaming|esports/i],
-];
-export const tradesOf = (intent: string): Trade[] => TRADE_WORDS.filter(([, re]) => re.test(intent)).map(([t]) => t);
 
 /**
  * Palettes for a trade and a page kind, calm ones first: at most `n`, never two with the same look in a row, varied
@@ -110,4 +99,20 @@ export function libraryFor(trades: Trade[], kind: PageKind, n = 8, seed = ""): L
   for (const p of sorted) { if (out.length >= n) break; if (!out.includes(p)) out.push(p); }
   return out;
 }
+
+/**
+ * What the composer picks when nobody chose a palette and the request names a trade: the calmest library palette
+ * for that trade and page kind, varied by the request so two cafés differ. No trade in the request → undefined, and
+ * the built-in eight decide as before. Saturated full-page backgrounds are never picked automatically.
+ */
+setTradePicker((kind, seed, allow) => {
+  const trades = tradesOf(seed);
+  if (!trades.length) return undefined;
+  const pool = libraryFor(trades, kind, 6, seed).filter((p) => !p.looks.some((l) => l === "single-field" || l === "flat-loud") && (!allow || allow(p)));
+  if (!pool.length) return undefined;
+  let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  const pick = pool[h % pool.length];
+  if (typeof document !== "undefined") ensureFonts(pick.type);
+  return pick;
+});
 export { TYPE_PAIRS };

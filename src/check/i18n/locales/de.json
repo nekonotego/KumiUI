@@ -594,7 +594,7 @@
       "Versteckte Elemente aus der Tab-Reihenfolge nehmen (display:none, inert oder tabindex=\"-1\")"
     ],
     "h-overflow-tablet": [
-      "In Tablet-Breite (820px) scrollt die Seite seitwärts (Inhalt {w}px breit)",
+      "In Tablet-Breite ({vw}px) scrollt die Seite seitwärts (Inhalt {w}px breit)",
       "Breakpoints zwischen 768 und 1024px prüfen und breiten Elementen max-width: 100% geben"
     ],
     "motion-slow": [
