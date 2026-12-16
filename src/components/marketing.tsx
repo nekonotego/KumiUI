@@ -40,9 +40,8 @@ export function Site({ props, children }: Ctx<{ product: string; nav?: { label: 
  * Text-led: split (default), centred, editorial, word, statement. With pictures: product, photo, place, collage, film, triptych.
  * A picture layout without pictures shows labelled placeholders, never an invented image.
  */
-export const HERO_LAYOUTS = ["split", "centred", "product", "photo", "place", "collage", "editorial", "word", "film", "statement", "triptych"] as const;
-type HeroLayout = (typeof HERO_LAYOUTS)[number];
-const HERO_PICS: Record<HeroLayout, number> = { split: 0, centred: 0, editorial: 0, word: 0, statement: 0, product: 1, photo: 1, place: 1, film: 1, collage: 3, triptych: 3 };
+import { HERO_LAYOUTS, HERO_PICS, type HeroLayout } from "../catalog/heroLayouts";
+export { HERO_LAYOUTS };
 const heroSrc = (s: unknown): string | null => (typeof s === "string" && /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(s.trim()) ? s.trim() : null);
 export function Hero({
   props,

@@ -14,7 +14,8 @@
  * premium packs / rule sets / audit could sit behind a license key.
  */
 import { metricById } from "../src/engine/metrics";
-import { briefFor, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { briefFor, listPalettes, BRIEF_HEROES, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { HERO_LAYOUTS } from "../src/catalog/heroLayouts";
 import { existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
@@ -97,11 +98,15 @@ server.registerTool(
   "compose_page",
   {
     description: "Build a page from a plain-language intent with fixed rules (no LLM). Returns a json-render spec (without data), its score, and remaining issues. Score < 80 means the agent should improve it and re-check with check_page.",
-    inputSchema: { intent: z.string(), data: dataArg, product: z.string().optional() },
+    inputSchema: {
+      intent: z.string(), data: dataArg, product: z.string().optional(),
+      hero: z.enum(HERO_LAYOUTS).optional().describe("first-screen layout for a marketing page; omit to let the trade (and the pictures, when given) decide"),
+      images: z.array(z.object({ src: z.string().max(2000), alt: z.string().min(1).max(200) })).max(3).optional().describe("the person's own pictures for the first screen: an address and a description each. A picture layout is only chosen when these are given; never pass stock or generated images."),
+    },
   },
-  async ({ intent, data, product }) => {
+  async ({ intent, data, product, hero, images }) => {
     const ds = (data as any) ?? samples;
-    const r = compose(intent, ds, { product });
+    const r = compose(intent, ds, { product, hero, images });
     const spec = applyTaste(r.spec, taste);
     const issues = lint(spec, ds, taste);
     return text({ spec: { ...spec, state: { ...spec.state, data: undefined } }, used: r.used, score: score(spec, intent, issues), issues });
@@ -192,14 +197,27 @@ server.registerTool(
 server.registerTool(
   "design_brief",
   {
-    description: `A DESIGN.md for this project (exact colors with checked contrast, typefaces, the six font sizes, spacing, radius, style, interaction rules, AI-look tells to avoid, how it is checked). Save it at the repo root and build from it. Palettes: ${BRIEF_PALETTES()}. Styles: ${BRIEF_STYLES()}.`,
+    description: `A DESIGN.md for this project (exact colors with checked contrast, typefaces and their npm packages, the six font sizes, spacing, radius, style, motion numbers, the first-screen layout, components the request names, interaction rules, AI-look tells to avoid, how it is checked, and other palettes, styles and layouts the person can swap in). A request that names a trade (café, clinic, law firm, SaaS…) gets a palette for that trade. Save it at the repo root and build from it. Palettes: ${BRIEF_PALETTES()}. Styles: ${BRIEF_STYLES()}. First-screen layouts: ${BRIEF_HEROES()}.`,
     inputSchema: {
       intent: z.string().max(200).optional(), kind: z.enum(["tool", "marketing", "content", "commerce"]).optional(),
       palette: z.string().max(40).optional(), style: z.string().max(40).optional(), density: z.enum(["compact", "comfortable"]).optional(),
-      product: z.string().max(80).optional(), lang: z.enum(["zh", "en"]).optional(),
+      product: z.string().max(80).optional(), lang: z.enum(["zh", "en"]).optional(), hero: z.enum(HERO_LAYOUTS).optional(),
     },
   },
   async (a) => text(briefFor(a)),
+);
+
+server.registerTool(
+  "list_palettes",
+  {
+    description: "Palettes to choose from before asking for a design brief: the ones for a trade or a request first, then the built-in ones. One line each: id, name, light or dark, the three main colors, trades. Every palette has passed the contrast checks.",
+    inputSchema: {
+      intent: z.string().max(200).optional().describe("what the page or business is; the trade is read from it"),
+      trade: z.string().max(40).optional().describe("a trade id such as cafe, clinic, law, saas, studio"),
+      kind: z.enum(["tool", "marketing", "content", "commerce"]).optional(), limit: z.number().int().min(1).max(30).optional(),
+    },
+  },
+  async (a) => text(listPalettes(a)),
 );
 
 await server.connect(new StdioServerTransport());

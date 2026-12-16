@@ -4,7 +4,8 @@
  * this is the fast, always-on-brand path, and the fallback when the agent fails lint.
  */
 import { profileAll, readIntent, type Row } from "./infer";
-import { recipes, type Recipe } from "./recipes";
+import { heroLayoutForImages, recipes, type Recipe } from "./recipes";
+import { HERO_LAYOUTS } from "../catalog/heroLayouts";
 import { componentsFor } from "./vocab";
 import { defs } from "../catalog/defs";
 import { defaultProps } from "../editor/defaults";
@@ -18,7 +19,27 @@ export interface ComposeResult {
   skipped: { recipe: string; why: string }[];
 }
 
-export function compose(intent: string, datasets: Record<string, Row[]>, opts: { product?: string; only?: string } = {}): ComposeResult {
+/** A component that shows measurements is added empty when the request only named it: its demo figures are for the
+ *  gallery, and on a person's page they would read as their own numbers. The empty state says what data it needs. */
+const NO_INVENTED_FIGURES: Record<string, Record<string, unknown>> = { CohortGrid: { cohorts: [] }, Rating: { counts: [0, 0, 0, 0, 0] } };
+
+export interface ComposeOptions {
+  product?: string; only?: string;
+  /** the person's own pictures for the first screen (at most 3). Each needs an address and a description; ones without are dropped. */
+  images?: { src: string; alt: string }[];
+  /** a hero layout picked by a person; wins over the one chosen from the trade or the pictures */
+  hero?: string;
+}
+const picSrc = (s: unknown): s is string => typeof s === "string" && s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/)/i.test(s.trim());
+/** the first screen takes the person's layout and pictures: a picture layout is only ever chosen when pictures came with the request */
+function dressHero(elements: Spec["elements"], intent: string, opts: ComposeOptions): void {
+  const pics = (opts.images ?? []).filter((x) => x && picSrc(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 3).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) }));
+  const layout = (HERO_LAYOUTS as readonly string[]).includes(opts.hero ?? "") ? opts.hero : heroLayoutForImages(intent, pics.length);
+  if (!layout && !pics.length) return;
+  for (const el of Object.values(elements)) if (el.type === "Hero") { el.props = { ...el.props, ...(layout ? { layout } : {}), ...(pics.length ? { images: pics } : {}) }; break; }
+}
+
+export function compose(intent: string, datasets: Record<string, Row[]>, opts: ComposeOptions = {}): ComposeResult {
   const profiles = profileAll(datasets);
   // English / Japanese requests are read with the same Chinese keywords (unchanged for a Chinese request)
   const words = readIntent(intent);
@@ -51,15 +72,21 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
     for (const t of named) {
       const span = Math.min(12, Math.max(defs[t].meta.span?.ideal ?? 6, defs[t].meta.span?.min ?? 3));
       if (sum + span > 12 && cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); cells = []; sum = 0; }
-      cells.push([span, b.el(t, defaultProps(t, datasets as never))]); sum += span;
+      cells.push([span, b.el(t, { ...defaultProps(t, datasets as never), ...NO_INVENTED_FIGURES[t] })]); sum += span;
     }
     // a row always adds up to 12: the last block takes what is left
     if (cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); }
     return out;
   };
   if (named.length && pages.length) {
-    const first = b.elements[pages[0].key] as { children?: string[] };
-    first.children = [...(first.children ?? []), ...namedRows()];
+    const first = b.elements[pages[0].key] as { type: string; children?: string[] };
+    // a marketing site takes only sections: the named components go in one, ahead of the closing band and the footer
+    if (first.type === "Site") {
+      const kids = first.children ?? [];
+      let at = kids.length;
+      while (at > 0 && ["Footer", "Band"].includes((b.elements[kids[at - 1]] as { type: string }).type)) at--;
+      first.children = [...kids.slice(0, at), b.el("Section", {}, namedRows()), ...kids.slice(at)];
+    } else first.children = [...(first.children ?? []), ...namedRows()];
     used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join("、") }) });
   }
   if (!pages.length && named.length) {
@@ -76,6 +103,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: {
   }
 
   stampFreshness(b.elements, datasets);
+  dressHero(b.elements, `${words} ${intent}`, opts);
   if (pages.length === 1) return { spec: withData({ root: pages[0].key, elements: b.elements }, datasets), used, skipped };
 
   // several scenarios → one product with left navigation

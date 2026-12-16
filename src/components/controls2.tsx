@@ -206,6 +206,7 @@ export function Checkout({ props }: Ctx<{ title: string; total: number; currency
   if (state === "paid") return (
     <Frame title={props.title}>
       <div className="k-pay-done" role="status"><Icon name="done" size={20} /><div><b>{tr("已支付 {total}", { total })}</b><span>{tr("付款方式：{method}。收据已发到你的邮箱。", { method: sel ?? "" })}</span></div></div>
+      <p className="k-hint">{tr("这是演示：这里还没有接支付服务，没有真的扣款。")}</p>
     </Frame>
   );
   return (

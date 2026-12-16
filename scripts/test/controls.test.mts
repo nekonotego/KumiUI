@@ -179,6 +179,42 @@ try {
   ok((await page.locator('.k-hero[data-layout="editorial"]').count()) === 1, "Hero: takes a layout");
   await show("Hero", { layout: "triptych" });
   ok((await page.locator(".k-hero-pic").count()) === 3 && (await page.locator(".k-hero-pic img").count()) === 0, "Hero: a picture layout without pictures shows three labelled placeholders, not invented images");
+
+  // third batch (controls3.tsx)
+  await show("MentionInput", { people: [{ name: "Ann Lee" }, { name: "Bo Chen" }], max: 30 });
+  const mbox = page.locator(".k-mention textarea"); await mbox.click(); await page.keyboard.type("hi @b");
+  ok((await page.getByRole("option").count()) === 1 && (await mbox.getAttribute("aria-expanded")) === "true", "MentionInput: @ and a letter lists the people that match");
+  const a7 = await serious(); ok(a7.length === 0, `MentionInput: open list has no serious axe finding${a7.length ? `: ${a7.join(", ")}` : ""}`);
+  await page.keyboard.press("Enter");
+  ok((await mbox.inputValue()) === "hi @Bo Chen " && (await focusIs(".k-mention textarea")), "MentionInput: Enter puts the name in and typing can go on");
+  await page.keyboard.type("x".repeat(25));
+  ok((await page.locator(".k-mention-count[data-over]").count()) === 1 && (await page.locator(".k-mention .k-btn.primary").getAttribute("aria-disabled")) === "true", "MentionInput: past the limit it says by how much and will not send");
+
+  await show("PasswordField");
+  const pw = page.locator(".k-pw input"); await pw.fill("aaaa");
+  ok((await page.locator(".k-pw-rules li[data-ok]").count()) === 0 && (await pw.getAttribute("type")) === "password", "PasswordField: a short repeated password meets no rule and stays hidden");
+  await pw.fill("Tall-Orange-Kettle-42"); await page.locator(".k-pw-row .k-btn").click();
+  ok((await page.locator(".k-pw-rules li[data-ok]").count()) === 4 && (await pw.getAttribute("type")) === "text" && (await page.locator(".k-pw-row .k-btn").getAttribute("aria-pressed")) === "true", "PasswordField: a long mixed one meets all four, and Show reveals it");
+
+  await show("Tour");
+  ok((await page.locator(".k-tour-card").count()) === 0, "Tour: it does not open by itself");
+  await page.locator(".k-tour > .k-btn").click(); await page.waitForTimeout(80);
+  ok(/1 \/ 3/.test(await page.locator(".k-tour-card").innerText()) && (await focusIs(".k-tour-card .k-btn.primary")), "Tour: starting it shows step 1 with focus on Next");
+  await page.keyboard.press("Enter"); await page.keyboard.press("Escape"); await page.waitForTimeout(80);
+  ok((await page.locator(".k-tour-card").count()) === 0 && (await focusIs(".k-tour > .k-btn")), "Tour: Esc closes it and focus goes back to the button that opened it");
+
+  await show("UnsavedBar");
+  ok((await page.locator(".k-unsaved-bar[data-on]").count()) === 0, "UnsavedBar: nothing changed, no warning");
+  const f0 = page.locator(".k-unsaved input").first(); const was = await f0.inputValue(); await f0.fill("new@example.com");
+  ok((await page.locator(".k-unsaved-bar[data-on]").count()) === 1 && /1/.test(await page.locator(".k-unsaved-bar").innerText()), "UnsavedBar: one changed field shows the bar with the count");
+  await page.locator(".k-unsaved-bar .k-btn.primary").click(); await page.waitForTimeout(80);
+  ok((await page.locator(".k-unsaved-bar[data-on]").count()) === 0 && (await page.locator(".k-toast").count()) > 0, "UnsavedBar: Save clears the bar and confirms");
+  await page.locator(".k-toast-undo").last().click(); await page.waitForTimeout(80);
+  ok((await f0.inputValue()) === was, "UnsavedBar: Undo on the confirmation puts the old value back");
+
+  await show("CohortGrid", { cohorts: [{ label: "A", size: 10, values: [1, 0.5, 7, -1, null] }] });
+  const cg = (await page.locator(".k-grid tbody td.cell").allInnerTexts()).map((x) => x.trim()).join("|");
+  ok(cg === "10|100|50||", `CohortGrid${cg === "10|100|50||" ? "" : ` (got ${cg})`}`+": shares outside 0–1 are left blank, not shown as wrong percentages");
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ controls: ${fails} failed`); process.exit(1); }
 console.log("\n✓ controls");

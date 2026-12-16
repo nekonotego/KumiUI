@@ -18,10 +18,10 @@ const OVERRIDES = {
   "024": C("RangeSlider"), "026": C("CodeInput"), "029": C("TagInput"), "033": C("EditableList"), "039": C("Tabs", "AxSegmented"), "042": C("Stepper"), "046": C("CommandMenu"), "047": C("AxSegmented"),
   "053": C("SwipeDeck"), "056": C("PlanPicker"), "060": C("CompareSlider"), "061": C("Gallery"), "070": C("Toast"), "071": C("BulkList"), "079": B("加载中的区块显示和自己形状一样的骨架"), "086": C("AgentRun", "ChatThread"),
   "098": C("StatGroup"), "099": C("GoalRing"), "124": B("检查关卡和配色检查（checkPalette）就是对比度检查"), "143": O("电子表格"), "151": C("Heatmap"), "178": C("BulkList"), "197": L("新手引导的高亮遮罩"),
-  "214": C("Row", "Panel"), "217": C("CompareTable"), "221": C("Sheet"), "230": C("Cart"), "240": C("Cart"), "250": L("未保存更改的提示条"), "255": C("Kanban"), "269": C("ConfirmAction"), "273": C("SlideOver"),
+  "214": C("Row", "Panel"), "217": C("CompareTable"), "221": C("Sheet"), "230": C("Cart"), "240": C("Cart"), "250": C("UnsavedBar"), "161": C("CohortGrid"), "197": { k: "有", v: "`Tour`（一步一步的引导卡片，不盖住页面；没有高亮遮罩）" }, "255": C("Kanban"), "269": C("ConfirmAction"), "273": C("SlideOver"),
   "308": C("SortableList"), "317": C("SortableList", "DataTable"), "328": C("ExpandGrid"), "336": C("Sheet"), "339": C("CoverFlow"), "423": C("PlanPicker"), "424": C("Accordion"), "426": C("StatGroup"), "433": C("ChoiceGroup", "Switch"),
   "435": C("Toast"), "436": C("ConfirmAction"), "442": L("加入购物车的飞入动画（购物车本身有 `Cart`）"), "443": C("Checkout"), "444": C("Stepper", "Checkout"), "445": C("Cart"), "446": C("Rating"), "449": C("Pagination"),
-  "462": C("ConfirmAction"), "467": L("字数统计"), "470": C("BulkList", "Toast"), "472": C("ProgressList"), "473": C("TagInput"), "474": N("玻璃用在内容卡片上，检查会报 glass-card"), "103": C("Breadcrumb"), "239": C("CommandSnippet"), "272": C("CommandSnippet"), "216": C("Hero"), "419": C("Hero"), "233": C("PromptBox"), "252": C("Alert"),
+  "462": C("ConfirmAction"), "467": C("MentionInput"), "470": C("BulkList", "Toast"), "472": C("ProgressList"), "473": C("TagInput"), "474": N("玻璃用在内容卡片上，检查会报 glass-card"), "103": C("Breadcrumb"), "239": C("CommandSnippet"), "272": C("CommandSnippet"), "216": C("Hero"), "419": C("Hero"), "233": C("PromptBox"), "252": C("Alert"),
   "265": L("送达时间和截单倒计时"), "278": L("按席位算价格的计算器"), "305": C("Sheet", "ChoiceGroup"), "356": L("图片放大镜"), "452": C("PromptBox"), "453": C("AgentRun"), "454": C("AgentRun"), "455": C("AgentRun", "ConfirmAction"),
 };
 
@@ -43,7 +43,9 @@ function verdict([id, name, cat, tags]) {
   if (cat === "Text Motion") return has(t, "streaming") ? C("AgentRun") : has(t, "tooltip") ? B("提示气泡") : has(t, "read-aloud", "reading") ? L("朗读和阅读辅助") : N("会动的文字不能按读者自己的速度读（WCAG 2.2.2）");
   if (cat === "Scroll Motion") return has(t, "sticky", "horizontal", "pin") ? C("StickyStory") : has(t, "infinite", "feed") ? C("Pagination", "LiveFeed") : has(t, "picker") ? L("滚轮选择器") : N("滚动触发的装饰动画；区块只在页面打开时进场一次");
   if (cat === "Hero & Backgrounds" && has(t, "scroll", "video", "preloader", "text-mask", "beams", "perspective")) return N("滚动或视频驱动的首屏效果：减少动态效果时要整个去掉，首屏还得成立");
-  if (has(t, "password") && has(t, "strength", "strength-meter")) return L("密码强度");
+  if (has(t, "password") && has(t, "strength", "strength-meter")) return C("PasswordField");
+  if (has(t, "masonry")) return C("Masonry");
+  if (has(t, "mention", "mentions")) return C("MentionInput");
   if (has(t, "permission", "priming", "focus-mode", "do-not-disturb", "passkey", "webauthn", "biometric")) return L("系统权限和登录方式的引导");
   if ((cat === "Site Builder Tools" || cat === "Document & Data Editing" || cat === "Layout, Schedule & Design") && !has(t, "install", "code-sample", "contrast", "breadcrumb", "markdown-preview")) return O("编辑器或设计工具里的专用控件");
   if (cat === "Cursor & Hover") return N("只在鼠标悬停时出现的效果，触屏和键盘用户看不到");

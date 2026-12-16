@@ -364,6 +364,36 @@ const own = {
     description: "Payment step: choose a method, pay, and see either a receipt or a decline that says nothing was charged and what to do next.",
     meta: { group: "workflow", useWhen: "the last step of buying or subscribing", avoidWhen: "choosing a plan (use PlanPicker)", span: { min: 4, ideal: 5 } },
   },
+  CohortGrid: {
+    props: z.object({ title: z.string(), cohorts: z.array(z.object({ label: z.string(), size: z.number().nullish(), values: z.array(z.number().nullable()).max(24) })).max(60), period: z.string().nullish().describe("the unit of a column: week, month"), note: z.string().nullish() }),
+    description: "Retention by cohort: one row per starting group, one column per period after, each cell the share (0–1) still active. Darker means more stayed.",
+    meta: { group: "chart", useWhen: "how many of each sign-up group came back in later weeks or months", avoidWhen: "one number over time (use LineChart); values by calendar month (use Heatmap)", span: { min: 6, ideal: 12 } },
+  },
+  Masonry: {
+    props: z.object({ title: z.string().nullish(), items: z.array(z.object({ title: z.string(), text: z.string().nullish(), image: z.string().nullish(), alt: z.string().nullish(), meta: z.string().nullish() })).max(60), columns: z.number().int().min(2).max(4).nullish() }),
+    description: "Cards of uneven height packed into columns (notes, testimonials, clippings). One column on a phone; read top to bottom in each column.",
+    meta: { group: "list", useWhen: "many short pieces of uneven length where order matters little", avoidWhen: "items to compare side by side (use a table or equal cards); a ranked or dated list (use Timeline)", span: { min: 6, ideal: 12 } },
+  },
+  MentionInput: {
+    props: z.object({ label: z.string(), placeholder: z.string().nullish(), people: z.array(z.object({ name: z.string(), detail: z.string().nullish() })).max(200), max: z.number().int().min(20).max(5000).nullish(), send: z.string().nullish() }),
+    description: "A message box: typing @ suggests people (arrow keys, Enter), and a counter says how many characters are left before it stops you.",
+    meta: { group: "input", useWhen: "comments, notes or messages where people name each other", avoidWhen: "a chat with an AI (use PromptBox); a single line (use Input)", span: { min: 4, ideal: 6 } },
+  },
+  PasswordField: {
+    props: z.object({ label: z.string(), minLength: z.number().int().min(8).max(64).nullish(), hint: z.string().nullish() }),
+    description: "A new-password field with show / hide and the rules it must meet, ticked off as they are met. No strength score: a score would be a guess.",
+    meta: { group: "input", useWhen: "setting or changing a password", avoidWhen: "signing in (a plain password input, no rules); one-time codes (use CodeInput)", span: { min: 4, ideal: 5 } },
+  },
+  Tour: {
+    props: z.object({ title: z.string(), steps: z.array(z.object({ title: z.string(), text: z.string() })).min(1).max(8), start: z.string().nullish() }),
+    description: "A short walkthrough a person starts themselves: one step at a time, Back / Next / Skip, Esc closes. It never opens by itself and never blocks the page.",
+    meta: { group: "workflow", useWhen: "a first visit to a tool with 3–6 things worth pointing out", avoidWhen: "tasks to complete (use Checklist); a multi-page setup (use Stepper)", span: { min: 4, ideal: 5 } },
+  },
+  UnsavedBar: {
+    props: z.object({ title: z.string(), fields: z.array(z.object({ label: z.string(), value: z.string() })).min(1).max(12), save: z.string().nullish() }),
+    description: "Settings fields with a bar that says how many changes are not saved yet, with Discard and Save. Saving can be undone.",
+    meta: { group: "detail", useWhen: "a settings page where several fields are changed and saved together", avoidWhen: "fields saved one at a time (use EditableList); a form that is submitted once (use Form)", span: { min: 4, ideal: 6 } },
+  },
   Gallery: {
     props: z.object({ title: z.string(), images: z.array(z.object({ src: z.string().nullish(), alt: z.string(), caption: z.string().nullish() })).max(60) }),
     description: "Thumbnails that open large in a lightbox: arrow keys, Esc, and focus goes back to the thumbnail.",

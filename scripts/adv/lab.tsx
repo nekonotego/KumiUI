@@ -16,6 +16,7 @@ import "../../src/packs";
 import { getRegistries } from "../../src/registry";
 import { paletteById, paletteVars } from "../../src/theme/palettes";
 import "../../src/theme/library";
+import "../../src/theme/fonts";
 import { PRESETS, surfaceVars } from "../../src/theme/surface";
 import { MotionRoot } from "../../src/components/motion";
 import { decodeShare } from "../../src/lib/share";

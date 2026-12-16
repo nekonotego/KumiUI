@@ -103,7 +103,9 @@ export function Studio(p: {
   const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
   const briefOf = (d: Direction) => {
     const kind = (["tool", "marketing", "content", "commerce"].includes(p.kind) ? p.kind : "tool") as "tool";
-    const text = designBrief({ intent: p.intent, kind, palette: d.palette, preset: d.preset, density: d.density, direction: d.name });
+    // the first screen the page really has, so the brief describes this page and not the default
+    const hero = Object.values((d.layout.id !== "current" ? d.layout.spec : p.spec).elements).find((e) => e.type === "Hero")?.props as { layout?: string } | undefined;
+    const text = designBrief({ intent: p.intent, kind, palette: d.palette, preset: d.preset, density: d.density, direction: d.name, hero: hero?.layout ?? (hero ? "split" : undefined) });
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a");
     a.href = url; a.download = "DESIGN.md"; a.click();

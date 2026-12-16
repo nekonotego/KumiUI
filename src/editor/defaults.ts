@@ -58,6 +58,18 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       return { title: tr("门店信息"), items: [{ label: tr("店名"), value: tr("青叶咖啡 三轩茶屋店") }, { label: tr("电话"), value: "03-1234-5678" }, { label: tr("座位数"), value: 24, kind: "number" }, { label: tr("营业时间"), value: tr("8:00–20:00，周二休息") }] };
     case "Cart":
       return { title: tr("购物车"), shipping: 600, freeShippingAt: 5000, codes: [{ code: "SPRING10", percent: 10 }], items: [{ name: tr("手冲咖啡豆 200g"), detail: tr("中度烘焙 · 研磨：滤纸"), price: 1600, qty: 2 }, { name: tr("滤纸 100 张"), price: 480, qty: 1 }, { name: tr("陶瓷滤杯"), detail: tr("白色"), price: 2400, qty: 1 }] };
+    case "CohortGrid":
+      return { title: tr("每周新用户的留存"), period: tr("周"), cohorts: [{ label: tr("3 月 3 日"), size: 420, values: [1, 0.46, 0.38, 0.33, 0.31] }, { label: tr("3 月 10 日"), size: 388, values: [1, 0.49, 0.4, 0.36] }, { label: tr("3 月 17 日"), size: 451, values: [1, 0.52, 0.43] }, { label: tr("3 月 24 日"), size: 407, values: [1, 0.5] }] };
+    case "Masonry":
+      return { title: tr("客人的留言"), columns: 3, items: [{ title: tr("手冲很稳"), text: tr("连着来了三周，每次的味道都一样，这点很难得。"), meta: tr("3 月 · 常客") }, { title: tr("座位有点少"), text: tr("周末下午基本要等。"), meta: tr("3 月") }, { title: tr("可以带电脑"), text: tr("靠窗有插座，店员不会催。坐了一下午，续了两杯。网速也够开视频会议。"), meta: tr("2 月") }, { title: tr("豆子新鲜"), text: tr("袋子上写着烘焙日期。"), meta: tr("2 月") }, { title: tr("甜点一般"), text: tr("蛋糕偏甜，咖啡更值得点。"), meta: tr("1 月") }] };
+    case "MentionInput":
+      return { label: tr("给这张工单加备注"), placeholder: tr("写下进展，输入 @ 提到同事"), max: 280, people: [{ name: tr("林晓"), detail: tr("客服") }, { name: tr("陈默"), detail: tr("后端") }, { name: tr("周宁"), detail: tr("设计") }, { name: tr("佐藤健"), detail: tr("运营") }] };
+    case "PasswordField":
+      return { label: tr("新密码"), minLength: 12, hint: tr("用密码管理器生成的长密码最省事") };
+    case "Tour":
+      return { title: tr("第一次用这个看板"), steps: [{ title: tr("先选时间范围"), text: tr("右上角的日期决定下面所有数字的范围。") }, { title: tr("点数字看明细"), text: tr("每个大数字都能点开，看它是由哪些记录算出来的。") }, { title: tr("导出给同事"), text: tr("表格右上角可以导出当前筛选后的结果。") }] };
+    case "UnsavedBar":
+      return { title: tr("通知设置"), fields: [{ label: tr("接收邮件的地址"), value: "ops@example.com" }, { label: tr("每日摘要发送时间"), value: "09:00" }, { label: tr("超过多少分钟没回复就提醒"), value: "30" }] };
     case "Checkout":
       return { title: tr("付款"), total: 6080, methods: [{ label: tr("信用卡 ···· 4242"), detail: tr("Visa，2028 年 9 月到期") }, { label: tr("信用卡 ···· 1881"), detail: tr("这张卡在示例里会被拒绝") }, { label: tr("便利店付款"), detail: tr("下单后 3 天内付款") }], decline: tr("信用卡 ···· 1881") };
     case "Gallery":

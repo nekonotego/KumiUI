@@ -6,7 +6,8 @@
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
-import { briefFor, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { briefFor, listPalettes, BRIEF_HEROES, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { HERO_LAYOUTS } from "../src/catalog/heroLayouts";
 import { toAgentText } from "../src/check/report";
 
 type Gate = (body: any) => Promise<{ status: number; body: any }>;
@@ -60,8 +61,19 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
       density: z.enum(["compact", "comfortable"]).optional(),
       product: z.string().max(80).optional(),
       lang: z.enum(["zh", "en"]).optional(),
+      hero: z.enum(HERO_LAYOUTS).optional().describe(`first-screen layout for marketing pages (${BRIEF_HEROES()}); omit to let the trade decide`),
     },
   }, async (a) => text(briefFor(a)));
+
+  // free as well: it only reads the palette list
+  server.registerTool("list_palettes", {
+    description: "Palettes to choose from before asking for a design brief: the ones for a trade or a request first, then the built-in ones. One line each: id, name, light or dark, the three main colors, trades. Every palette has passed the contrast checks.",
+    inputSchema: {
+      intent: z.string().max(200).optional().describe("what the page or business is; the trade is read from it"),
+      trade: z.string().max(40).optional().describe("a trade id such as cafe, clinic, law, saas, studio"),
+      kind: z.enum(["tool", "marketing", "content", "commerce"]).optional(), limit: z.number().int().min(1).max(30).optional(),
+    },
+  }, async (a) => text(listPalettes(a)));
 
   const transport = new WebStandardStreamableHTTPServerTransport({ sessionIdGenerator: undefined, enableJsonResponse: true });
   await server.connect(transport);

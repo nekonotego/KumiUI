@@ -209,6 +209,42 @@
   "noHover": [],
   "noPress": 3
  },
+ "CohortGrid": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "Masonry": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "MentionInput": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "PasswordField": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "Tour": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "UnsavedBar": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 3
+ },
  "Gallery": {
   "controls": 3,
   "noFocus": [],

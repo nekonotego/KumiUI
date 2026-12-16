@@ -106,7 +106,7 @@ t("type", "Variable Font Animation", "可变字体动画", avoid(), "");
 t("type", "Text Stroke", "文字描边", avoid(), "");
 t("type", "Glitch Effect", "故障效果", avoid(), "Flashing can trigger seizures (WCAG 2.3.1).");
 // ── layout ──
-t("layout", "Masonry Layout", "瀑布流布局", later, "");
+t("layout", "Masonry Layout", "瀑布流布局", use("Masonry"), "Columns of uneven cards; one column on a phone, source order kept.");
 t("layout", "Split Screen", "分屏", use("Hero", "Row"), "");
 t("layout", "Asymmetric Layout", "非对称布局", use("FeatureList"), "Three identical icon cards in a row are flagged; FeatureList is asymmetric by design.");
 t("layout", "Hero Section", "首屏区域", use("Hero"), "Eleven layouts (split, centred, product, photo, place, collage, editorial, word, film, statement, triptych). Left-aligned by default, no eyebrow pill.");
@@ -163,8 +163,12 @@ t("nav", "Pagination", "分页", use("Pagination"), "");
 // ── forms ──
 t("form", "Inline Validation", "实时校验", use("Form"), "On blur, under the field, in words.");
 t("form", "Floating Label", "浮动标签", avoid(), "A label that starts inside the field is mistaken for a value; labels stay above the field.");
-t("form", "Character Counter", "字数统计", later, "");
-t("form", "Password Strength", "密码强度", later, "");
+t("form", "Character Counter", "字数统计", use("MentionInput"), "Says how many characters are left, and stops the send past the limit.");
+t("form", "Mention", "提及", use("MentionInput"), "Typing @ suggests people; arrow keys and Enter pick one.");
+t("form", "Password Strength", "密码强度", use("PasswordField"), "The rules a password must meet, ticked off as they are met. No strength score: a score would be a guess.");
+t("table", "Cohort Table", "留存表", use("CohortGrid"), "Retention by starting group; cells are shares between 0 and 1.");
+t("pattern", "Product Tour", "新手引导", use("Tour"), "Started by the person, one step at a time, skippable; it never opens by itself or covers the page.");
+t("feedback", "Unsaved Changes", "未保存更改", use("UnsavedBar"), "A bar that says how many changes are not saved, with Discard and Save.");
 t("form", "Tag Input", "标签输入", use("TagInput"), "");
 t("form", "OTP Input", "验证码输入", use("CodeInput"), "");
 t("form", "Slider", "滑块", use("RangeSlider"), "");
@@ -206,6 +210,8 @@ t("table", "Virtual List", "虚拟列表", later, "DataTable pages its rows inst
 // i18n-skip-start
 /** other ways people say it (short forms, synonyms) */
 const ALSO: Record<string, string[]> = {
+  "masonry-layout": ["masonry", "瀑布流"], mention: ["@提及", "@mention", "mentions", "メンション"], "character-counter": ["字数", "character count", "char count"], "password-strength": ["密码要求", "password rules", "new password", "新密码"],
+  "cohort-table": ["留存", "retention", "cohort", "リテンション"], "product-tour": ["新手引导", "引导", "onboarding tour", "walkthrough", "coach marks", "オンボーディング"], "unsaved-changes": ["未保存", "unsaved", "dirty state"],
   "undo-pattern": ["undo", "撤销", "撤回"], "bento-grid": ["bento", "便当布局"], glassmorphism: ["毛玻璃", "磨砂玻璃", "frosted glass"], "bottom-sheet": ["底部弹层", "底部弹窗", "底部抽屉"],
   modal: ["弹窗", "对话框", "dialog"], "confirm-dialog": ["二次确认", "确认框"], "otp-input": ["验证码", "one-time code", "verification code"], rating: ["星级", "打分", "star rating"],
   "stepper-input": ["步进器", "数量选择", "quantity"], autocomplete: ["搜索补全", "搜索建议", "combobox", "typeahead"], "command-palette": ["command k", "cmd k", "⌘k"], drawer: ["侧滑面板", "侧边抽屉", "slide over"],
@@ -224,8 +230,13 @@ export function findTerms(text: string): Term[] {
   return T.filter((term) => [term.en, term.zh, ...(ALSO[term.id] ?? [])].some((n) => said(x, n))).sort((a, b) => b.en.length - a.en.length);
 }
 export const termById = (id: string): Term | undefined => T.find((x) => x.id === norm(id).replace(/ /g, "-")) ?? findTerms(id)[0];
-/** components a request asks for by name */
-export const componentsFor = (text: string): string[] => [...new Set(findTerms(text).flatMap((x) => (x.how.kind === "use" ? x.how.components : [])))];
+// "不要分页", "without pagination", "ページネーションなし": what a person rules out is not what they ask for
+const NEG_BEFORE = /(?:不要|不用|不需要|无需|去掉|别加|别用|不带|不含|without|\bno (?!code)|don'?t (?:want|need|use|add|include)|\bexcept\b|\bminus\b)[^，,。.;；！!\n]*/gi;
+const NEG_AFTER = /[^\s，,。.;；、]+(?:は|も)?(?:なし|不要|いらない|抜き)/g;
+/** the request with the parts a person ruled out removed */
+export const affirmed = (text: string): string => text.replace(NEG_BEFORE, " ").replace(NEG_AFTER, " ");
+/** components a request asks for by name (what it rules out is left out) */
+export const componentsFor = (text: string): string[] => [...new Set(findTerms(affirmed(text)).flatMap((x) => (x.how.kind === "use" ? x.how.components : [])))];
 /** one plain sentence an agent can act on */
 export function explain(term: Term): string {
   const h = term.how;

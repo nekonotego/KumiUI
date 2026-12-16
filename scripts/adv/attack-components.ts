@@ -2,7 +2,7 @@
  * Component attack: every catalog component under hostile data, then random combinations under every style preset.
  *
  *   npx vite scripts/adv --config vite.config.ts --port 5180 &      # the test bench (dev only)
- *   npx tsx scripts/adv/attack-components.ts [--only Kanban,DataTable] [--combos 40] [--out harness/adv.json] [--palettes]
+ *   npx tsx scripts/adv/attack-components.ts [--only Kanban,DataTable] [--combos 40] [--out harness/adv.json] [--palettes] [--props]
  *
  * Per (component × data variant), in a real browser:
  *   crash (page error / nothing rendered), junk text (NaN, undefined, [object Object], Invalid Date, Infinity),
@@ -23,6 +23,7 @@ import { compose } from "../../src/engine/compose";
 import { lint } from "../../src/engine/lint";
 import { palettes } from "../../src/theme/palettes";
 import { LIBRARY } from "../../src/theme/library";
+import { HERO_LAYOUTS } from "../../src/catalog/heroLayouts";
 import { PRESETS } from "../../src/theme/surface";
 import { encodeShare } from "../../src/lib/share";
 import { findChrome, axeSource } from "../../src/check/page/node";
@@ -155,6 +156,42 @@ async function main() {
     if (width > 400 && !(await page.evaluate("typeof axe !== 'undefined'"))) await page.addScriptTag({ content: axe });
     const ax: any[] = width > 400 ? await page.evaluate(AXE) : [];
     return { ...p, ax, errs: [...errs] };
+  }
+
+  /* ── --props: settings the single-component run does not reach, because it only draws each component's default
+     demo: every first-screen layout (with and without pictures), a table with a fixed header and rows that open, a
+     four-column masonry. Each under every kind of hostile data at 1440, 768 and 390. ── */
+  if (process.argv.includes("--props")) {
+    const pics = [0, 1, 2].map((i) => ({ src: "./compare/after.webp", alt: `示例图片 ${i + 1}` }));
+    const table = demo("DataTable"), src = (table.elements.demo.props as any).source as string;
+    const fields = Object.keys(((table.state as any).data?.[src] ?? [{}])[0] ?? {}).slice(0, 4);
+    const cases: [string, Record<string, unknown>, string][] = [
+      ...HERO_LAYOUTS.map((l): [string, Record<string, unknown>, string] => ["Hero", { layout: l }, `Hero · ${l}`]),
+      ...(["product", "photo", "place", "film", "collage", "triptych"] as const).map((l): [string, Record<string, unknown>, string] => ["Hero", { layout: l, images: pics, facts: [{ label: "营业时间", value: "周一至周日 8:00–20:00，周二休息" }, { label: "地址", value: "东京都世田谷区三轩茶屋 1-2-3 青叶大楼 1 层" }] }, `Hero · ${l} + 图片`]),
+      ["DataTable", { sticky: true, detail: fields }, "DataTable · sticky + detail"], ["Masonry", { columns: 4 }, "Masonry · 4 列"], ["Masonry", { columns: 2 }, "Masonry · 2 列"],
+    ];
+    const rows: string[] = []; let n = 0;
+    for (const [type, over, name] of cases) {
+      const base = demo(type); base.elements.demo.props = { ...base.elements.demo.props, ...over };
+      for (const [v, f] of Object.entries(VARIANTS)) {
+        const spec = hostileProps({ ...base, state: { ...base.state, data: f(clone((base.state as any).data)) } }, v);
+        // hostileProps rewrites list props; the setting under test stays
+        spec.elements.demo.props = { ...spec.elements.demo.props, ...(type === "Hero" ? { layout: over.layout } : type === "DataTable" ? { sticky: true, detail: fields } : { columns: over.columns }) };
+        for (const w of [1440, 768, 390]) {
+          n++;
+          try {
+            const r = await probe(spec, `${name} · ${v}`, "", w);
+            const why = [r.errs?.length && `报错 ${r.errs[0]}`, r.h < 8 && "什么都没显示", r.junk?.length && `乱码 ${r.junk.join("/")}`, r.overflowX && `横向溢出 ${JSON.stringify(r.wide ?? "").slice(0, 120)}`, r.clippedN && `文字被截断 ${r.clippedN} 处 ${(r.clipped ?? []).slice(0, 2).join(" ")}`,
+              ...(r.ax ?? []).filter((a: any) => ["critical", "serious"].includes(a.impact)).map((a: any) => `axe ${a.id}×${a.n} ${JSON.stringify(a.at ?? "").slice(0, 140)}`)].filter(Boolean);
+            if (why.length) rows.push(`${name} · ${v} @${w}: ${why.join("；")}`);
+          } catch (e) { rows.push(`${name} · ${v} @${w}: 打不开 ${String(e).slice(0, 100)}`); }
+        }
+      }
+      process.stdout.write(".");
+    }
+    await browser.close();
+    console.log(`\n── 设置组合：${cases.length} 种 × ${Object.keys(VARIANTS).length} 种数据 × 3 个宽度 = ${n} 次，${rows.length} 个问题\n` + rows.join("\n"));
+    process.exit(rows.length ? 1 : 0);
   }
 
   /* ── --palettes: every built-in and library palette under pages that put status text, chips, tables and a hero on

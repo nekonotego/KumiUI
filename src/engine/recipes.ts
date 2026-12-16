@@ -40,6 +40,18 @@ export function heroLayoutFor(intent: string): "editorial" | "statement" | null 
   return null;
 }
 
+/**
+ * The hero layout when the person has real pictures: one or two → a full picture behind the words for places people
+ * visit, the product shot for things people use; three → a collage, or three in a row for work that is shown.
+ * Never chosen without pictures: a layout built around a photograph with no photograph is an empty frame.
+ */
+export function heroLayoutForImages(intent: string, n: number): "photo" | "product" | "collage" | "triptych" | null {
+  if (n < 1) return null;
+  const t = tradesOf(intent);
+  if (n >= 3) return t.some((x) => x === "studio" || x === "wedding" || x === "agency" || x === "workshop") ? "triptych" : "collage";
+  return t.some((x) => ["hotel", "restaurant", "cafe", "bakery", "wedding", "wellness"].includes(x)) ? "photo" : "product";
+}
+
 const LABELS: Record<string, string> = { symbol: tr("代码"), name: tr("名称"), qty: tr("数量"), cost: tr("成本"), last: tr("现价"), weight: tr("权重"), pnl: tr("浮动盈亏"), price: tr("价格"), side: tr("方向") };
 const label = (f: string) => LABELS[f] ?? f;
 
@@ -956,7 +968,8 @@ export const files: Recipe<Record<string, never>> = {
     return b.el("Page", { title: tr("文件") }, [
       b.row([7, b.el("SearchBox", { label: tr("找文件"), placeholder: tr("输入文件名"), options: (d("BulkList").items as { label: string; detail?: string }[]).map((x) => ({ label: x.label, detail: x.detail })) })], [5, b.el("Upload", d("Upload"))]),
       b.row([12, b.el("BulkList", d("BulkList"))]),
-      b.row([12, b.el("Pagination", { total: 128, pageSize: 20, page: 1, sizes: [20, 50, 100], noun: tr("个文件") })]),
+      // the count is the list's own: a page that lists six files does not say there are 128
+      b.row([12, b.el("Pagination", { total: (d("BulkList").items as unknown[]).length, pageSize: 20, page: 1, sizes: [20, 50, 100], noun: tr("个文件") })]),
     ]);
   },
 };
@@ -980,8 +993,9 @@ export const reviews: Recipe<Record<string, never>> = {
   select() { return {}; },
   build(b) {
     return b.el("Page", { title: tr("顾客评价") }, [
-      b.row([5, b.el("Rating", defaultProps("Rating", {} as never))], [7, b.el("ChoiceGroup", { title: tr("只看"), mode: "multiple", layout: "chips", options: [{ label: tr("带照片") }, { label: tr("最近一个月") }, { label: tr("5 星") }, { label: tr("3 星以下") }] })]),
-      b.row([12, b.el("Pagination", { total: 212, pageSize: 10, page: 1, noun: tr("条评价") })]),
+      // no review data came with the request: the page starts at zero reviews rather than showing counts nobody gave
+      b.row([5, b.el("Rating", { ...defaultProps("Rating", {} as never), counts: [0, 0, 0, 0, 0] })], [7, b.el("ChoiceGroup", { title: tr("只看"), mode: "multiple", layout: "chips", options: [{ label: tr("带照片") }, { label: tr("最近一个月") }, { label: tr("5 星") }, { label: tr("3 星以下") }] })]),
+      b.row([12, b.el("Pagination", { total: 0, pageSize: 10, page: 1, noun: tr("条评价") })]),
     ]);
   },
 };
@@ -992,7 +1006,11 @@ export const cart: Recipe<Record<string, never>> = {
   keywords: /(购物车|结账|结算页|付款页|下单页|收银台|shopping cart|\bcart\b|checkout|カート|購入手続き|レジ)/i,
   select() { return {}; },
   build(b) {
-    return b.el("Page", { title: tr("购物车") }, [b.row([7, b.el("Cart", defaultProps("Cart", {} as never))], [5, b.el("Checkout", defaultProps("Checkout", {} as never))])]);
+    const cartProps = defaultProps("Cart", {} as never) as { items: { price: number; qty?: number }[]; shipping?: number; freeShippingAt?: number };
+    // the amount to pay is worked out from the cart beside it, so the two always agree
+    const goods = cartProps.items.reduce((a, x) => a + x.price * (x.qty ?? 1), 0);
+    const total = goods + (cartProps.freeShippingAt != null && goods >= cartProps.freeShippingAt ? 0 : cartProps.shipping ?? 0);
+    return b.el("Page", { title: tr("购物车") }, [b.row([7, b.el("Cart", cartProps)], [5, b.el("Checkout", { ...defaultProps("Checkout", {} as never), total })])]);
   },
 };
 

@@ -7,8 +7,9 @@ import { compose } from "../../src/engine/compose";
 import { lint } from "../../src/engine/lint";
 import { samples } from "../../src/data/samples";
 import { choosePalette, palettes } from "../../src/theme/palettes";
-import { LIBRARY } from "../../src/theme/library";
+import { LIBRARY, tradesOf } from "../../src/theme/library";
 import { defs } from "../../src/catalog/defs";
+import { briefFor, listPalettes } from "../../src/engine/brief";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
@@ -36,5 +37,67 @@ ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) 
 { const law = types("律师事务所官网"), plain = types("产品官网");
   const hero = (s: any) => Object.values(s.elements).find((e: any) => e.type === "Hero") as any;
   ok(hero(law.spec)?.props.layout === "editorial" && !hero(plain.spec)?.props.layout, "a law firm's site opens with the editorial hero; a product site keeps the split one"); }
+// pictures: a picture layout only when pictures came with the request, and only real addresses with a description
+{ const hero = (r: any) => Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any;
+  const pic = (n: number) => Array.from({ length: n }, (_, i) => ({ src: `https://example.com/${i}.jpg`, alt: `店内 ${i + 1}` }));
+  ok(hero(compose("一家酒店的官网", samples as never, { images: pic(1) })).props.layout === "photo", "a hotel with one picture opens on the photograph");
+  ok(hero(compose("SaaS 产品官网", samples as never, { images: pic(1) })).props.layout === "product", "a product site with one picture shows the product shot");
+  ok(hero(compose("摄影工作室官网", samples as never, { images: pic(3) })).props.layout === "triptych" && hero(compose("一家咖啡店的官网", samples as never, { images: pic(3) })).props.layout === "collage", "three pictures: a triptych for work that is shown, a collage otherwise");
+  ok(!["photo", "product", "collage", "triptych", "film", "place"].includes(hero(compose("一家酒店的官网", samples as never)).props.layout ?? "split"), "no pictures, no picture layout");
+  const bad = hero(compose("一家酒店的官网", samples as never, { images: [{ src: "javascript:alert(1)", alt: "x" }, { src: "https://example.com/a.jpg", alt: "" }] as never }));
+  ok(!bad.props.images && bad.props.layout !== "photo", "a picture with a script address or no description is dropped, and no picture layout follows");
+  ok(hero(compose("一家酒店的官网", samples as never, { hero: "word" })).props.layout === "word" && hero(compose("一家酒店的官网", samples as never, { hero: "nope" })).props.layout !== "nope", "a layout a person picks wins; an unknown one is ignored"); }
+// the design brief follows the same choices and offers others
+{ const z = briefFor({ intent: "一家咖啡店的官网，要图片灯箱", kind: "marketing" }), e = briefFor({ intent: "law firm website", kind: "marketing", lang: "en" });
+  ok(/lib-/.test(z.split("## 可以换的选项")[1] ?? "") && /`Gallery`/.test(z) && /### 首屏/.test(z), "a café brief: first screen, the component it names, and other café palettes to swap in");
+  ok(/“editorial” layout/.test(e) && !/[\u4e00-\u9fff]/.test(e), "an English brief names the editorial first screen and has no Chinese in it");
+  ok(briefFor({ palette: "lib-oxblood-grey" }).includes("#7d0c14") && briefFor({ palette: "no-such" }).length > 500, "a library palette can be asked for by id; an unknown id falls back to the rules");
+  ok(/120 \/ 200 \/ 320ms/.test(z) && /1440、1024、768、390/.test(z), "the brief gives the motion numbers and the four widths it is checked at");
+  // the brief is a DESIGN.md in the open format (github.com/google-labs-code/design.md): token front matter, then the
+  // sections it names, in its order
+  { const fm = /^---\n([\s\S]*?)\n---\n/.exec(e)?.[1] ?? "", heads = e.split("\n").filter((l) => /^## /.test(l)).map((l) => l.slice(3));
+    const known = ["Overview", "Colors", "Typography", "Layout", "Elevation & Depth", "Shapes", "Motion", "Voice & Content Strategy", "Components", "Do's and Don'ts"];
+    const seen = heads.filter((h) => known.includes(h));
+    ok(/^version: alpha\nname: /.test(fm) && /\ncolors:\n  primary: "#[0-9a-f]{6}"/.test(fm) && ["typography:", "spacing:", "rounded:", "motion:", "components:"].every((k) => fm.includes("\n" + k)), "the brief opens with DESIGN.md front matter: name, colors with a primary, type, spacing, radius, motion, components");
+    ok(seen.join("|") === known.filter((k) => seen.includes(k)).join("|") && new Set(heads).size === heads.length && seen.length >= 8, `its sections use the format's names, in the format's order, none twice (${seen.length} of them)`);
+    const refs = [...fm.matchAll(/\{([a-z]+)\.([a-z0-9-]+)\}/g)];
+    ok(refs.length > 3 && refs.every(([, g, k]) => new RegExp(`\\n${g}:\\n(?:  .*\\n)*?  "?${k}"?:`).test("\n" + fm + "\n")), "every token a component refers to is defined");
+    ok(!/\t/.test(fm) && fm.split("\n").every((l) => !/^\s*[^"\s][^:]*: #/.test(l)), "hex colors are quoted, so YAML does not read them as comments"); }
+  ok(!/### 首屏/.test(briefFor({ intent: "客服工单", kind: "tool" })), "a tool page has no first-screen section");
+  ok(listPalettes({ trade: "clinic" }).split("\n").filter((l) => /^lib-/.test(l)).every((l) => /clinic/.test(l)) && /^ledger|\nledger/.test(listPalettes({})), "list_palettes: a trade's palettes first, the built-in ones without one"); }
+// figures nobody gave are not shown as the person's own
+{ const el = (intent: string, type: string) => Object.values(compose(intent, samples as never).spec.elements).find((e: any) => e.type === type) as any;
+  ok(el("顾客评价页", "Rating").props.counts.every((n: number) => n === 0) && el("顾客评价页", "Pagination").props.total === 0, "a reviews page with no review data starts at zero reviews");
+  ok(el("SaaS 订阅指标，要留存表", "CohortGrid")?.props.cohorts.length === 0, "a retention table named in a request is added empty, not with the gallery's demo figures"); }
+// trade words: whole words only, and no interface or page words
+for (const [text, want] of [["workspace settings", ""], ["flawless dashboard", ""], ["app store metrics", ""], ["restore a backup", ""], ["dropdown menu component", ""], ["investment portfolio tracker", ""],
+  ["Visual Studio extension", ""], ["travel agent bookings", ""], ["a SPA dashboard", ""], ["device management", ""], ["gamification settings", ""], ["项目任务看板", ""], ["后台管理", ""], ["代理服务器设置", ""], ["パンくずリスト", ""],
+  ["day spa website", "wellness"], ["law firm website", "law"], ["photography portfolio", "studio"], ["online store for candles", "retail"], ["SaaS 订阅指标", "saas"], ["牙科诊所官网", "clinic"], ["カフェのサイト", "cafe"], ["coffee shop site", "cafe,retail"]] as const)
+  ok(tradesOf(text).join(",") === want, `trade of “${text}” → ${want || "none"}${tradesOf(text).join(",") === want ? "" : ` (got ${tradesOf(text).join(",")})`}`);
+// what a request rules out is not added
+for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a customer list without pagination", "Pagination"], ["顧客一覧、ページネーションなし", "Pagination"]] as const) { const r = types(text); ok(!r.t.has(no), `“${text}” does not add ${no}`); }
+// hostile and odd requests: whatever is typed, the composer returns a page that passes its own lint
+{ const scenes = ["电商订单后台", "客服工单", "SaaS 订阅指标", "产品官网", "购物车页面", "文件管理", "顾客评价页", "餐厅订位页", "律师事务所官网", "dashboard for sales", "予約ページ", "CRM", "设置页", ""];
+  const asks = ["要分页", "带搜索补全", "底部面板", "要撤销", "不要分页", "渐变字和磁性按钮", "with a bottom sheet and undo", "留存表", "新手引导", "@提及", "瀑布流", "验证码", "タグ入力", "", "要" + "分页、".repeat(40)];
+  const noise = ["", " 🙂🙂", " <script>alert(1)</script>", " ${7*7} {{x}} %s \\n", " (.*)+$^[a-z]{99}", " مرحبا بالعالم", " " + "很长".repeat(1500), " \u0000\u202e", " ' OR 1=1 --", " null undefined NaN"];
+  let seed = 11; const rnd = (n: number) => ((seed = (seed * 1103515245 + 12345) % 2 ** 31), seed % n);
+  let n = 0; const bad: string[] = []; const t0 = Date.now();
+  for (let i = 0; i < 400; i++) {
+    const intent = `${scenes[rnd(scenes.length)]}${rnd(2) ? "，" : " "}${asks[rnd(asks.length)]} ${asks[rnd(asks.length)]}${noise[rnd(noise.length)]}`; n++;
+    try {
+      const r = compose(intent, samples as never, rnd(3) ? {} : { hero: ["word", "photo", "nope"][rnd(3)], images: [{ src: rnd(2) ? "https://example.com/a.jpg" : "javascript:1", alt: rnd(2) ? "a" : "" }] });
+      const els = Object.entries(r.spec.elements) as [string, any][];
+      const errs = lint(r.spec).filter((x) => x.severity === "error");
+      const rows = els.filter(([, e]) => e.type === "Row" && (e.props.spans as number[]).reduce((a, x) => a + x, 0) !== 12);
+      const dangling = els.flatMap(([, e]) => (e.children ?? []).filter((c: string) => !r.spec.elements[c]));
+      if (errs.length) bad.push(`lint ${errs[0].rule}: ${intent.slice(0, 50)}`);
+      else if (rows.length || dangling.length) bad.push(`layout: ${intent.slice(0, 50)}`);
+      else if (els.some(([, e]) => defs[e.type]?.meta.tier === "showcase")) bad.push(`showcase added: ${intent.slice(0, 50)}`);
+      else if (els.some(([, e]) => !defs[e.type])) bad.push(`unknown component: ${intent.slice(0, 50)}`);
+      else if (els.length > 220) bad.push(`${els.length} elements: ${intent.slice(0, 50)}`);
+      else if (els.some(([, e]) => e.type === "Hero" && (e.props.images ?? []).some((im: any) => !/^https:/.test(im.src) || !im.alt))) bad.push(`bad picture kept: ${intent.slice(0, 50)}`);
+    } catch (e) { bad.push(`threw ${String(e).slice(0, 80)}: ${intent.slice(0, 50)}`); }
+  }
+  ok(bad.length === 0 && Date.now() - t0 < 60000, `${n} odd and hostile requests each give a page that passes lint (${Date.now() - t0} ms)${bad.length ? `: ${bad.length} failed, e.g. ${bad.slice(0, 3).join(" | ")}` : ""}`); }
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

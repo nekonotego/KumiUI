@@ -21,6 +21,7 @@ import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
 import { ensureFonts } from "./theme/type";
+import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
 import { judgeLocal } from "./engine/judge";
 import { MotionRoot } from "./components/motion";

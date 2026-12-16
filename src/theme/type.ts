@@ -55,18 +55,12 @@ export function pairFor(trades: string[], looks: string[]): TypePair {
   return pick;
 }
 
-const LOADERS: Record<string, () => Promise<unknown>> = {
-  "hanken-grotesk": () => import("@fontsource-variable/hanken-grotesk/wght.css"),
-  "schibsted-grotesk": () => import("@fontsource-variable/schibsted-grotesk/wght.css"),
-  manrope: () => import("@fontsource-variable/manrope/wght.css"),
-  archivo: () => import("@fontsource-variable/archivo/wght.css"),
-  "bricolage-grotesque": () => import("@fontsource-variable/bricolage-grotesque/wght.css"),
-  fraunces: () => import("@fontsource-variable/fraunces/wght.css"),
-  newsreader: () => import("@fontsource-variable/newsreader/wght.css"),
-  "zilla-slab": () => Promise.all([import("@fontsource/zilla-slab/400.css"), import("@fontsource/zilla-slab/600.css")]),
-};
+/** the browser app registers how a face is fetched (src/theme/fonts.ts). Servers, the command line and the in-page
+ *  check never do, so they carry no font files. */
+let loader: ((face: string) => Promise<unknown> | undefined) | undefined;
+export const setFontLoader = (f: typeof loader) => { loader = f; };
 const asked = new Set<string>();
 /** load the faces a pairing needs (once); until they arrive the text shows in the fallback face, nothing is hidden */
 export function ensureFonts(id: string): void {
-  for (const f of typeById(id).load) { if (asked.has(f)) continue; asked.add(f); void LOADERS[f]?.().catch(() => asked.delete(f)); }
+  for (const f of typeById(id).load) { if (asked.has(f)) continue; asked.add(f); if (!loader) { asked.delete(f); continue; } void loader(f)?.catch(() => asked.delete(f)); }
 }
