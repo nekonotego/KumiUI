@@ -64,8 +64,31 @@ function Stage({ datasets }: { datasets: Record<string, Row[]> }) {
           onKeyDown={(e) => { const n = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (n) { const j = (at + n + TASKS.length) % TASKS.length; setAt(j); (e.currentTarget.parentElement?.children[j] as HTMLElement | undefined)?.focus(); } }}>{d.label}</button>)}
         <span>{tr("示例 · 由 KumiUI 生成")}</span>
       </div>
-      <div role="tabpanel" aria-label={TASKS[at].label} className="start-stage-body" tabIndex={0}><Live spec={pages[at].spec} style={pages[at].style} /></div>
+      <div role="tabpanel" aria-label={TASKS[at].label} className="start-stage-body" tabIndex={0} key={at}><Live spec={pages[at].spec} style={pages[at].style} /></div>
     </div>
+  );
+}
+
+/** the four steps, each shown with the real thing it produces for one example request (not a drawing of it) */
+function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
+  const eg = tr("一家咖啡店的官网，叫「青叶咖啡」，不要分页");
+  const u = useMemo(() => understand(eg), [eg]);
+  const page = useMemo(() => { const d = DEMOS[0]; const r = compose(d.intent, datasets, { facts: d.facts }); return { n: Object.keys(r.spec.elements).length, errors: lint(r.spec).filter((x) => x.severity === "error").length, warns: lint(r.spec).filter((x) => x.severity === "warn").length }; }, [datasets]);
+  return (
+    <section className="start-steps" aria-labelledby="start-s">
+      <h2 id="start-s" className="k-site">{tr("一句话是怎么变成页面的")}</h2>
+      <p className="start-steps-eg">{tr("例子：")}<q>{eg}</q></p>
+      <ol>
+        <li><b>{tr("听")}</b><span>{tr("先把听到的列出来，听错了在动手之前就能改。")}</span>
+          <dl className="start-heard">{u.heard.slice(0, 4).map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>)}</dl></li>
+        <li><b>{tr("问")}</b><span>{tr("只问会改变页面的问题；请求里说过的不再问。")}</span>
+          <ul className="start-steps-q">{u.questions.slice(0, 4).map((q) => <li key={q.key}>{q.ask}</li>)}</ul></li>
+        <li><b>{tr("拼")}</b><span>{tr("用目录里的组件拼出来，内容只来自你。")}</span>
+          <p className="start-steps-n"><b className="num">{page.n}</b>{tr("个元素组成了上面那个咖啡店页面")}</p></li>
+        <li><b>{tr("查")}</b><span>{tr("页面定义先过规则检查；浏览器里的检查另外跑。")}</span>
+          <p className="start-steps-n"><b className="num">{page.errors}</b>{tr("个错误，{n} 条提醒", { n: page.warns })}</p></li>
+      </ol>
+    </section>
   );
 }
 
@@ -103,7 +126,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
-  const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(choosePalette("marketing", "design studio")) }) as CSSProperties, [p.themeStyle]);
+  const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(choosePalette("marketing", "design studio")), "--font-display": "var(--font-ui)" }) as CSSProperties, [p.themeStyle]);
   const [text, setText] = useState("");
   const [asked, setAsked] = useState("");
   const [facts, setFacts] = useState<Facts>({});
@@ -111,7 +134,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
 
   const heardRef = useRef<HTMLHeadingElement>(null);
   // after "Start", reading continues at what was heard (keyboard and screen-reader users land there too)
-  useEffect(() => { if (asked) heardRef.current?.focus({ preventScroll: false }); }, [asked]);
+  useEffect(() => { if (!asked) return; heardRef.current?.focus({ preventScroll: true }); heardRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [asked]);
   const request = useMemo(() => {
     if (!asked) return "";
     const site = understand(asked, facts).site;
@@ -215,6 +238,8 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
           </div>
         </section>
       ) : null}
+
+      <Steps datasets={p.datasets} />
 
       <Freedom datasets={p.datasets} />
 

@@ -753,3 +753,22 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-stage-bar { flex-wrap: wrap; }
 @media (max-width: 560px) { .start-stage-bar > span { margin-left: 0; flex-basis: 100%; padding: 0 12px; } }
 .start .k-site { background: transparent; min-height: 0; }
+.start > .start-steps { padding-block: 72px 24px; }
+.start-steps h2 { font-size: var(--fs-xl); }
+.start-steps-eg { margin: 0 0 24px; font-size: var(--fs-sm); color: var(--text-2); }
+.start-steps-eg q { color: var(--text-1); font-weight: 600; }
+.start-steps > ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 16px; counter-reset: st; }
+.start-steps > ol > li { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: var(--hairline); border-radius: 8px; background: var(--c-surface); counter-increment: st; min-width: 0; }
+.start-steps > ol > li > b { font-size: var(--fs-lg); } .start-steps > ol > li > b::before { content: counter(st) "  "; color: var(--text-3); font-weight: 400; }
+.start-steps > ol > li > span { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; }
+.start-steps .start-heard { margin: 0; } .start-steps .start-heard > div { grid-template-columns: 6em 1fr; font-size: var(--fs-xs); }
+.start-steps-q { margin: 0; padding: 0; list-style: none; display: grid; gap: 8px; }
+.start-steps-q li { padding: 8px 12px; border: 1px solid var(--n-300); border-radius: 999px; font-size: var(--fs-xs); color: var(--text-1); }
+.start-steps-n { margin: 0; font-size: var(--fs-sm); color: var(--text-2); display: flex; align-items: baseline; gap: 8px; flex-wrap: wrap; }
+.start-steps-n b { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; color: var(--text-1); }
+@keyframes start-in { from { opacity: 0; transform: translateY(var(--dist-2, 8px)); } to { opacity: 1; transform: none; } }
+.start-stage-body, .start > .start-work { animation: start-in var(--dur-2) var(--ease); }
+@media (max-width: 1000px) { .start-steps > ol { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 560px) { .start-steps > ol { grid-template-columns: minmax(0, 1fr); } }
+@media (prefers-reduced-motion: reduce) { .start-stage-body, .start > .start-work { animation: none; } }
+.lp-note { margin: 8px 0 0; max-width: 40em; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.7; }

@@ -1302,3 +1302,6 @@
 .k-unsaved-actions { display: flex; gap: 8px; }
 .k-btn[aria-disabled=true] { opacity: .45; cursor: default; }
 @media (prefers-reduced-motion: reduce) { .k-tour-card { animation: none; } .k-unsaved-bar { transition: none; } }
+/* four facts never leave one alone on a second row: two by two at middle widths, one column on a phone */
+@container kumi (max-width: 900px) { .k-evid ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@container kumi (max-width: 420px) { .k-evid ul { grid-template-columns: minmax(0, 1fr); } }

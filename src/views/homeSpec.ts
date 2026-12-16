@@ -16,14 +16,6 @@ export function homeSpec(): Spec {
   const img = (n: string) => "./compare/" + n + (UI_LANG === "zh" ? "" : "." + UI_LANG) + ".webp";
   const src = tr("KumiUI 仓库，2026 年 12 月");
   const kids = [
-    b.el("Section", { title: tr("一句话是怎么变成页面的") }, [
-      b.el("FeatureTabs", { title: tr("四步，每一步你都看得见"), items: [
-        { label: tr("听"), title: tr("先把听到的列出来"), body: tr("页面类型、行业、名字、你点名要的、你说不要的，逐条列给你看。听错了，在动手之前就能改。"), points: [tr("中文、英文、日文都认"), tr("“不要分页”就真的不加"), tr("同一句话，每次结果一样")] },
-        { label: tr("问"), title: tr("只问会改变页面的问题"), body: tr("叫什么、做什么、访客最该做哪件事、卖什么、几点开门、在哪。每个回答对应页面上的一块，都可以先不填。"), points: [tr("最多八个问题"), tr("请求里已经说了的不再问"), tr("不填的那一块就不出现")] },
-        { label: tr("拼"), title: tr("用测过的组件和配色拼出来"), body: tr("{n} 个组件、{p} 套按行业分的配色、{h} 种首屏排法。内容是你的，样子随你换。", { n: Object.keys(defs).length, p: palettes.length + LIBRARY.length, h: HERO_LAYOUTS.length }), points: [tr("配色按行业挑，也可以自己换"), tr("首屏、疏密、风格都能改"), tr("导出设计说明给 Claude、Cursor 接着做")] },
-        { label: tr("查"), title: tr("先过规则，再进浏览器查"), body: tr("页面定义生成后先过规则检查，结果写在页面旁边。对比度、键盘、四个屏幕宽度要在真实浏览器里查，用“检查网页”来跑，已有的网页也能查。"), points: [tr("四个屏幕宽度"), tr("按 WCAG 2.2 实测"), tr("已有的网页也可以拿来查")] },
-      ] }),
-    ]),
     b.el("Band", { title: tr("同一份数据，两种做法"), intro: tr("左边是让 AI 直接生成的样子，右边是 KumiUI 按规则组装的。拖动中间的线对比。") }, [
       b.el("CompareSlider", { title: tr("AI 默认生成 和 KumiUI"), before: { label: tr("AI 默认生成"), image: img("before") }, after: { label: tr("KumiUI 组装"), image: img("after") } }),
     ]),

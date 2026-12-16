@@ -65,7 +65,8 @@ const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("更
  *  view is a full-bleed canvas) */
 const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible" };
 /** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
-const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage"];
+// (the catalog and the saved pages are for browsing: no generator box or score above them either)
+const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects"];
 const NAV: View[] = ["home", "projects", "gallery", "gate", "pricing"];
 const MORE: View[] = ["make", "usage", "page", "studio", "edit", "import", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"];
 const viewFromUrl = (): View => {

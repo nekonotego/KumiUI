@@ -653,5 +653,14 @@
   "个屏幕宽度，“检查网页”时逐个查": "screen widths, each one checked by “Check a page”",
   "数量来自当前代码": "Counts come from the current code",
   "能。配色、字号、间距都在一套规范里，配色的文字对比度事先算过。": "Yes. Colors, type sizes and spacing live in one set of rules, and text contrast for every palette is computed in advance.",
-  "同一份内容，换配色、换首屏的排法、换疏密，页面立刻跟着变。配色的文字对比度事先都算过；整页在浏览器里的检查用“检查网页”来跑。": "The same content: change the palette, the first screen, the density, and the page follows at once. Text contrast for every palette is computed in advance; the whole-page browser check runs from “Check a page”."
+  "同一份内容，换配色、换首屏的排法、换疏密，页面立刻跟着变。配色的文字对比度事先都算过；整页在浏览器里的检查用“检查网页”来跑。": "The same content: change the palette, the first screen, the density, and the page follows at once. Text contrast for every palette is computed in advance; the whole-page browser check runs from “Check a page”.",
+  "一家咖啡店的官网，叫「青叶咖啡」，不要分页": "A website for a coffee shop called “Aoba Coffee”, no pagination",
+  "例子：": "Example: ",
+  "先把听到的列出来，听错了在动手之前就能改。": "It lists what it heard first, so a mistake is fixed before anything is built.",
+  "只问会改变页面的问题；请求里说过的不再问。": "It asks only what changes the page, and never what the request already says.",
+  "用目录里的组件拼出来，内容只来自你。": "Built from catalog components; the content comes only from you.",
+  "个元素组成了上面那个咖啡店页面": " elements make up the coffee shop page above",
+  "页面定义先过规则检查；浏览器里的检查另外跑。": "The page definition goes through the rule check; the browser check is run separately.",
+  "个错误，{n} 条提醒": " errors, {n} reminders",
+  "下面的额度是“检查网页”每天能查多少次。说需求、出页面现在不限次数，价格还没有定。": "The limits below are how many checks “Check a page” runs per day. Describing a page and getting it built is not limited for now, and its price is not set yet."
 }

@@ -21,6 +21,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
     <div className="lp">
       <section className="lp-hero lp-hero-s">
         <h1 tabIndex={-1}>{tr("价格")}</h1>
+        <p className="lp-note">{tr("下面的额度是“检查网页”每天能查多少次。说需求、出页面现在不限次数，价格还没有定。")}</p>
         <p>{tr("付费方案还没有开始卖。试点期间可以免费使用。")}</p>
         <p>{tr("一次检查就是开一个真浏览器跑一遍页面，大约一分钟。次数按自然日（UTC）重置，网页、MCP 和 HTTP 接口共用。")}</p>
       </section>
