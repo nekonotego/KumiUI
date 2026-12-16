@@ -275,7 +275,7 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
   for (const s of arr(rep.aiLook)) if (s && isOwnId(s.id)) findings.push({ id: `look:${s.id}`, category: catOf(ID_CAT[s.id], "aiTell"), level: s.level === "warn" ? "warn" : "note", where: str(s.where), loc: pageLoc(str(s.where)), what: str(s.what), fix: str(s.fix) });
   for (const x of arr(rep.type?.findings)) if (x && isOwnId(x.id) && isLevel(x.level)) findings.push({ id: `type:${x.id}`, category: "design", level: x.level, where: str(x.where) || t.page, loc: pageLoc(str(x.where)), what: str(x.what), fix: str(x.fix) });
   const skipped = [t.skip.renderedData, ...(rep.mobileChecked ? [] : [t.skip.noMobile]), ...(rep.interactChecked === false ? [t.skip.noInteract] : []),
-    ...(rep.unsettled ? [t.skip.unsettled] : []), t.skip.manual];
+    ...(rep.unsettled ? [t.skip.unsettled] : []), ...(rep.unisolated ? [t.skip.unisolated] : []), t.skip.manual];
   return finish({ input: { kind: "rendered", name: name ?? str(rep.url) }, lang, findings, good: [], skipped, shot });
 }
 
@@ -347,14 +347,16 @@ export function compareReports(prev: Report, cur: Report, checked?: string[]): {
   const now = checked ? new Set(checked.map(pathOf)) : null;
   const seenNow = (f: Finding) => !now || !f.pages?.length || f.pages.some((p) => now.has(p));
   const before = prev.findings.filter(seenNow);
-  const keys = (r: Finding[], lang: Lang) => new Set(r.map((f) => findingKey(f, lang)));
-  const kBefore = keys(before, prev.lang), kNow = keys(cur.findings, cur.lang);
-  // the same rule in an overlapping place (3 places became 1, or 1 became 3) is the same problem
-  const overlaps = (a: Finding, la: Lang, b: Finding, lb: Lang) => { if (a.id !== b.id) return false; const x = spots(b, lb); for (const s of spots(a, la)) if (x.has(s)) return true; return false; };
-  const had = (f: Finding) => kBefore.has(findingKey(f, cur.lang)) || before.some((p) => overlaps(f, cur.lang, p, prev.lang));
-  const has = (p: Finding) => kNow.has(findingKey(p, prev.lang)) || cur.findings.some((f) => overlaps(p, prev.lang, f, cur.lang));
+  // "The same problem" = the same rule, in a place both runs name, on a page both runs name. A finding merged from
+  // several places is matched by its places like any other (it used to match every other merged finding of its rule),
+  // and a problem that left /a and turned up on /b is one fixed and one new, not one that is "still there".
+  const onSamePage = (a: Finding, b: Finding) => !a.pages?.length || !b.pages?.length || a.pages.some((p) => b.pages!.includes(p));
+  const same = (a: Finding, la: Lang, b: Finding, lb: Lang) => { if (a.id !== b.id || !onSamePage(a, b)) return false; const x = spots(b, lb); for (const s of spots(a, la)) if (x.has(s)) return true; return false; };
+  const had = (f: Finding) => before.some((p) => same(f, cur.lang, p, prev.lang));
+  const has = (p: Finding) => cur.findings.some((f) => same(p, prev.lang, f, cur.lang));
   let added = 0;
-  for (const f of cur.findings) if (!had(f)) { f.isNew = true; if (f.level !== "note") added++; }
+  // set both ways: a report compared a second time must not keep the "new" marks of the first comparison
+  for (const f of cur.findings) { if (had(f)) delete f.isNew; else { f.isNew = true; if (f.level !== "note") added++; } }
   const fixed = before.filter((f) => !has(f) && f.level !== "note");
   const still = cur.findings.filter((f) => !f.isNew && f.level !== "note").length;
   return { fixed, added, still };
@@ -372,7 +374,9 @@ export function actionable(r: Report): { errors: number; warns: number; notes: n
 
 /** a URL in one spelling, so a later run finds the earlier report of the same page (not of the same file name) */
 export function normUrl(u: string): string {
-  try { const x = new URL(u); x.hash = ""; const path = x.pathname.replace(/\/+$/, "") || "/"; return `${x.protocol}//${x.host.toLowerCase().replace(/^www\./, "")}${path}${x.search}`; }
+  // only what cannot change which page is served: the fragment, and the case of the host. "www." and a trailing slash
+  // stay, because a server may answer them with different pages
+  try { const x = new URL(u); x.hash = ""; return `${x.protocol}//${x.host.toLowerCase()}${x.pathname || "/"}${x.search}`; }
   catch { return String(u).trim(); }
 }
 

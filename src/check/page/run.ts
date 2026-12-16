@@ -43,6 +43,8 @@ export type PageReport = {
   mobileChecked: boolean; interactChecked: boolean; shot?: string;
   /** the page was still changing when the check started measuring (see assets.ts SETTLE) */
   unsettled?: boolean;
+  /** the probes could not be given a world of their own (no CDP): the page under test could have interfered with them */
+  unisolated?: boolean;
 };
 
 /** call a probe (a function's source) inside the page with a JSON argument */
@@ -344,5 +346,5 @@ export async function collectPage(open: Opener, o: {
   const score = Math.max(0, 100 - Math.min(50, nodes * 4) - Math.min(40, errs * 8) - Math.min(30, warns * 3));
   const num = (x: unknown) => (typeof x === "number" && Number.isFinite(x) ? x : 0);
   return { url: o.url, lang: L, score, a11y: ax, findings, type: { sizes: arr(typ.sizes).filter((x) => typeof x === "number").slice(0, 40), body: num(typ.body), textColors: num(typ.textColors), maxLine: num(typ.maxLine) },
-    mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(settled === false ? { unsettled: true } : {}), ...(shot ? { shot } : {}) };
+    mobileChecked: !o.noMobile, interactChecked: !o.noInteract, ...(settled === false ? { unsettled: true } : {}), ...((main as { kumiIsolated?: boolean }).kumiIsolated === false ? { unisolated: true } : {}), ...(shot ? { shot } : {}) };
 }

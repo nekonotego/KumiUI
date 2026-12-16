@@ -10,6 +10,7 @@ import { choosePalette, palettes } from "../../src/theme/palettes";
 import { LIBRARY, tradesOf } from "../../src/theme/library";
 import { defs } from "../../src/catalog/defs";
 import { briefFor, listPalettes } from "../../src/engine/brief";
+import { parseOffers, understand } from "../../src/engine/intake";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
@@ -36,7 +37,7 @@ ok(palettes.includes(choosePalette("tool", "记账和预算")) && palettes.inclu
 ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) => palettes.includes(p))), "a person's own palette filter still applies");
 { const law = types("律师事务所官网"), plain = types("产品官网");
   const hero = (s: any) => Object.values(s.elements).find((e: any) => e.type === "Hero") as any;
-  ok(hero(law.spec)?.props.layout === "editorial" && !hero(plain.spec)?.props.layout, "a law firm's site opens with the editorial hero; a product site keeps the split one"); }
+  ok(hero(law.spec)?.props.layout === "editorial" && (hero(plain.spec)?.props.layout ?? "split") === "split", "a law firm's site opens with the editorial hero; a product site keeps the split one"); }
 // pictures: a picture layout only when pictures came with the request, and only real addresses with a description
 { const hero = (r: any) => Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any;
   const pic = (n: number) => Array.from({ length: n }, (_, i) => ({ src: `https://example.com/${i}.jpg`, alt: `店内 ${i + 1}` }));
@@ -65,6 +66,17 @@ ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) 
     ok(!/\t/.test(fm) && fm.split("\n").every((l) => !/^\s*[^"\s][^:]*: #/.test(l)), "hex colors are quoted, so YAML does not read them as comments"); }
   ok(!/### 首屏/.test(briefFor({ intent: "客服工单", kind: "tool" })), "a tool page has no first-screen section");
   ok(listPalettes({ trade: "clinic" }).split("\n").filter((l) => /^lib-/.test(l)).every((l) => /clinic/.test(l)) && /^ledger|\nledger/.test(listPalettes({})), "list_palettes: a trade's palettes first, the built-in ones without one"); }
+// a website for a business is made of the person's own facts and nothing else
+{ const page = (intent: string, facts?: any) => { const r = compose(intent, samples as never, facts ? { facts } : {}); return { r, text: JSON.stringify(r.spec.elements), types: Object.values(r.spec.elements).map((e: any) => e.type) }; };
+  const bare = page("一家咖啡店的官网");
+  ok(bare.r.used[0].recipe === "business" && !/KumiUI|组UI|json-render|MIT/.test(bare.text) && !/KumiUI|json-render/.test(page("产品官网").text) && !bare.types.includes("PlanPicker") && bare.r.spec.elements[bare.r.spec.root].type === "Site", "a café asking for a website gets its own site, not this product's marketing page");
+  ok(!bare.types.includes("PriceMenu") && !bare.types.includes("OpeningHours") && ["offers", "hours", "address"].every((k) => bare.r.missing?.includes(k as never)), "with no facts given there is no menu and no hours on the page, and it says they are missing");
+  const full = page("一家咖啡店的官网", { name: "青叶咖啡", about: "三轩茶屋的自家烘焙咖啡店", offers: parseOffers("手冲咖啡 650 円\n拿铁 580 円"), hours: "周三至周一 8:00–20:00", address: "东京都世田谷区三轩茶屋 2-14-3", phone: "03-1234-5678", goal: "visit" });
+  ok(["青叶咖啡", "三轩茶屋的自家烘焙咖啡店", "650 円", "周三至周一 8:00–20:00", "03-1234-5678"].every((x) => full.text.includes(x)) && full.r.missing?.length === 0 && lint(full.r.spec).every((x) => x.severity !== "error"), "every fact given is on the page word for word, nothing is missing, and it passes lint");
+  ok(!page("牙科诊所的网站，可以在线预约").types.includes("BookingSlots") && page("牙科诊所的网站，可以在线预约").types.includes("Form"), "booking is a request form: no time slots are shown that nobody gave");
+  ok(page("电商订单后台").r.used[0].recipe !== "business" && understand("电商订单后台").site === false, "a tool page still goes to the scenes");
+  ok(understand("一家咖啡店的官网，叫「青叶咖啡」，电话 03-1234-5678").questions.every((q) => q.key !== "name" && q.key !== "phone" && q.key !== "trade"), "it does not ask for what the request already says");
+  ok(JSON.stringify(parseOffers("手冲咖啡 650 円\n肉桂卷")) === JSON.stringify([{ name: "手冲咖啡", price: "650 円" }, { name: "肉桂卷" }]), "offers: a name with a price, or a name alone"); }
 // figures nobody gave are not shown as the person's own
 { const el = (intent: string, type: string) => Object.values(compose(intent, samples as never).spec.elements).find((e: any) => e.type === type) as any;
   ok(el("顾客评价页", "Rating").props.counts.every((n: number) => n === 0) && el("顾客评价页", "Pagination").props.total === 0, "a reviews page with no review data starts at zero reviews");

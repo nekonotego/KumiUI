@@ -50,6 +50,7 @@
       "noMobile": "Smartphone-Breite: diesmal nicht geprüft",
       "lintZh": "Regeln speziell für KumiUI-Komponenten erscheinen vorerst auf Chinesisch",
       "unsettled": "Die Seite veränderte sich weiter (Animationen, verzögertes Laden, Werbung): Die Wartezeit bis zur Ruhe lief ab, daher fehlt in diesem Bericht alles, was danach erschien, und ein weiterer Lauf kann abweichen",
+      "unisolated": "Die Prüfung konnte nicht von den eigenen Skripten der Seite getrennt werden (der Browser ließ es nicht zu): Skripte der Seite können dieses Ergebnis beeinflusst haben",
       "manual": "Echte Screenreader-Ausgabe: Die Prüfung hat Tab gedrückt, Menüs und Dialoge geöffnet und Esc gedrückt; ob sich alles gut vorlesen lässt, muss aber ein Mensch testen",
       "noInteract": "Tatsächliche Bedienung mit Tastatur und Dialogen: diesmal nicht durchgeführt"
     },

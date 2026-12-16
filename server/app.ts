@@ -440,7 +440,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.post("/judgments", async (c) => {
     const tr = trReq(c);
     const j = await c.req.json<any>();
-    if (!j?.intent || !j?.decision) return c.json({ error: tr("缺少 intent 或 decision") }, 400);
+    // a verdict is the ground truth the judge is fitted to: one that cannot be stored is refused here with a reason,
+    // not by the database
+    if (typeof j?.intent !== "string" || !j.intent.trim() || typeof j?.decision !== "string" || !j.decision.trim() || typeof j?.candidate !== "string" || !j.candidate.trim())
+      return c.json({ error: tr("缺少 intent、decision 或 candidate") }, 400);
     const id = await store.addJudgment({ ...j, at: new Date().toISOString(), reasons: Array.isArray(j.reasons) ? j.reasons.slice(0, 8) : [] });
     return c.json({ id });
   });

@@ -51,6 +51,7 @@
       "noMobile": "Lebar ponsel: kali ini tidak diperiksa",
       "lintZh": "Aturan khusus komponen KumiUI untuk sementara masih berbahasa Tionghoa",
       "unsettled": "Halaman terus berubah (animasi, pemuatan tertunda, iklan): waktu tunggu sampai tenang sudah habis, jadi apa pun yang muncul setelah itu tidak ada di laporan ini dan proses ulang bisa berbeda",
+      "unisolated": "Pemeriksaan tidak dapat dipisahkan dari skrip halaman itu sendiri (browser tidak mengizinkannya): skrip di halaman mungkin memengaruhi hasil ini",
       "manual": "Hasil baca pembaca layar yang sebenarnya: pemeriksaan sudah menekan Tab, membuka menu dan dialog, dan menekan Esc, tetapi apakah enak didengar tetap perlu dicoba manusia",
       "noInteract": "Pemakaian nyata dengan keyboard dan dialog: kali ini tidak dilakukan"
     },

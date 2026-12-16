@@ -1,0 +1,181 @@
+/**
+ * Intake: hear what a person wants before anything is built.
+ *
+ *   readFacts(text)        what the request already says about the business (name, phone, address, trade, goal)
+ *   understand(text, f)    "this is what I heard" + the few questions whose answers change the page
+ *   businessSite(b, …)     one website made only of what the person gave. A fact nobody gave is not on the page:
+ *                          no sample menu, no made-up hours, no stock slogan. What is still missing is returned as a
+ *                          list, so the person sees exactly what to add.
+ *
+ * No model is called here. The same words always give the same questions and the same page.
+ */
+import type { SpecBuilder } from "./spec";
+import { tradesOf, type Trade } from "../theme/trades";
+import { affirmed, findTerms } from "./vocab";
+import { heroLayoutFor, heroLayoutForImages } from "./recipes";
+import { trIn } from "../i18n/ui";
+const tr = trIn("engine");
+
+export type Goal = "visit" | "book" | "contact" | "buy";
+export interface Offer { name: string; price?: string; note?: string }
+export interface Facts {
+  name?: string;
+  /** what the business is, in the person's own words: becomes the line under the name */
+  about?: string;
+  trade?: Trade;
+  goal?: Goal;
+  offers?: Offer[];
+  /** opening hours as the person wrote them; shown word for word */
+  hours?: string;
+  address?: string;
+  phone?: string;
+  email?: string;
+  images?: { src: string; alt: string }[];
+}
+export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone";
+
+const clean = (s: unknown, max: number): string | undefined => { const v = typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : ""; return v || undefined; };
+/** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
+export function tidyFacts(f: Facts | null | undefined): Facts {
+  if (!f || typeof f !== "object") return {};
+  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80) })).filter((o) => o.name).slice(0, 24);
+  return {
+    name: clean(f.name, 40), about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
+    phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
+    trade: f.trade, goal: (["visit", "book", "contact", "buy"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
+    images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && x.src.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/)/i.test(x.src.trim()) && typeof x.alt === "string" && x.alt.trim()).slice(0, 3).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) })),
+  };
+}
+
+/** "名称 价格" per line → offers. A line with no price is an offer without one. */
+export function parseOffers(text: string): Offer[] {
+  return text.split(/\n|；|;/).map((l) => l.trim()).filter(Boolean).slice(0, 24).map((l) => {
+    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|USD|JPY|起|~|〜)*)\s*$/i.exec(l);
+    return m && m[1].trim() ? { name: m[1].trim().slice(0, 60), price: m[2].trim().slice(0, 24) } : { name: l.slice(0, 60) };
+  });
+}
+
+// i18n-skip-start
+const GOAL_WORDS: [Goal, RegExp][] = [
+  ["book", /预约|预定|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment)s?\b/i],
+  ["buy", /购买|下单|网店|购物车|買う|購入|\b(?:buy|shop online|order online|checkout|cart)\b/i],
+  ["contact", /联系|咨询|询价|留言|问い合わせ|相談|\b(?:contact|enquir\w+|inquir\w+|quote|get in touch)\b/i],
+  ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in)\b/i],
+];
+const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page)\b/i;
+// i18n-skip-end
+/** a page for the public about a business, as opposed to a tool someone works in */
+export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
+
+/** what the request itself already says. Only things that can be read without guessing. */
+export function readFacts(text: string): Facts {
+  const t = text ?? "";
+  const quoted = /[「『“"《]([^」』”"》]{2,30})[」』”"》]/.exec(t)?.[1] ?? /(?:叫做?|名叫|店名是?|called|named)\s*([^\s，,。.；;]{2,30})/i.exec(t)?.[1];
+  const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
+  const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
+  return tidyFacts({ name: quoted, phone, email, trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+}
+
+export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string }
+export interface Understanding {
+  /** a public website, or a tool page (the composer's scenes handle those) */
+  site: boolean;
+  heard: { label: string; value: string }[];
+  /** asked in this order; each one changes what is on the page */
+  questions: Question[];
+  /** facts a visitor would look for that are still not given */
+  missing: FactKey[];
+}
+
+const TRADE_LABEL: Record<Trade, string> = {
+  cafe: tr("咖啡店、茶饮店"), bakery: tr("面包店、甜品店"), restaurant: tr("餐厅"), hotel: tr("酒店、民宿"), clinic: tr("诊所、牙科"), wellness: tr("瑜伽、健身、美容"), law: tr("律所、会计、税务"), wedding: tr("婚礼"),
+  retail: tr("零售门店"), "consumer-product": tr("消费品牌、网店"), agency: tr("营销或广告公司"), studio: tr("设计、摄影工作室"), workshop: tr("手作工坊"), devtool: tr("开发者工具"), ai: tr("AI 产品"), fintech: tr("金融、支付"),
+  saas: tr("SaaS 产品"), hardware: tr("硬件产品"), game: tr("游戏"),
+};
+const GOAL_LABEL: Record<Goal, string> = { visit: tr("到店里来"), book: tr("预约"), contact: tr("留下联系方式或来问价"), buy: tr("直接买") };
+/** places people go to: hours and an address matter there, and not for a product */
+const LOCAL: Trade[] = ["cafe", "bakery", "restaurant", "hotel", "clinic", "wellness", "law", "wedding", "retail", "studio", "workshop"];
+export const tradeLabel = (t: Trade): string => TRADE_LABEL[t];
+export const goalLabel = (g: Goal): string => GOAL_LABEL[g];
+export const isLocal = (t?: Trade): boolean => !!t && LOCAL.includes(t);
+
+/** facts from the request merged under the ones the person typed in the form (the form wins) */
+export const mergeFacts = (text: string, given?: Facts): Facts => { const a = readFacts(text), b = tidyFacts(given); return tidyFacts({ ...a, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v != null && (!Array.isArray(v) || v.length))) }); };
+
+export function understand(text: string, given?: Facts): Understanding {
+  const f = mergeFacts(text, given);
+  const site = wantsSite(text) || !!given?.name || (!!f.trade && isLocal(f.trade));
+  const named = findTerms(affirmed(text)).filter((x) => x.how.kind === "use").map((x) => x.zh);
+  const ruled = text.replace(affirmed(text), "").trim();
+  const heard: Understanding["heard"] = [];
+  heard.push({ label: tr("页面类型"), value: site ? tr("对外的网站") : tr("工作用的页面") });
+  if (f.trade) heard.push({ label: tr("行业"), value: TRADE_LABEL[f.trade] });
+  if (f.name) heard.push({ label: tr("名字"), value: f.name });
+  if (f.goal) heard.push({ label: tr("访客最该做的事"), value: GOAL_LABEL[f.goal] });
+  if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join("、") });
+  if (ruled && ruled !== text.trim()) heard.push({ label: tr("不要的"), value: tr("已排除你说不要的部分") });
+  if (f.phone) heard.push({ label: tr("电话"), value: f.phone });
+  if (!site) return { site, heard, questions: [], missing: [] };
+
+  const local = isLocal(f.trade);
+  const q: Question[] = [];
+  if (!f.name) q.push({ key: "name", kind: "text", ask: tr("叫什么名字？"), why: tr("会出现在页面最上面和页脚"), placeholder: tr("例如：青叶咖啡") });
+  if (!f.trade) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
+  if (!f.about) q.push({ key: "about", kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("会原样放在名字下面；不填就不放，不会替你编一句"), placeholder: tr("例如：三轩茶屋的自家烘焙咖啡店，每天现烤") });
+  if (!f.goal) q.push({ key: "goal", kind: "choice", ask: tr("访客看完最该做哪一件事？"), why: tr("决定最显眼的那个按钮，以及页面有没有预约或联系表单"), options: (Object.keys(GOAL_LABEL) as Goal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] })) });
+  if (!f.offers?.length) q.push({ key: "offers", kind: "lines", ask: tr("卖什么、做什么？一行一项，后面可以写价格"), why: tr("会排成价目表；不填就没有这一块"), placeholder: tr("手冲咖啡 650 円\n拿铁 580 円") });
+  if (local && !f.hours) q.push({ key: "hours", kind: "text", ask: tr("营业时间？"), why: tr("照你写的原样显示"), placeholder: tr("例如：周三至周一 8:00–20:00，周二休息") });
+  if (local && !f.address) q.push({ key: "address", kind: "text", ask: tr("地址？"), why: tr("会带一个打开地图的链接"), placeholder: tr("例如：东京都世田谷区三轩茶屋 2-14-3") });
+  if (!f.phone && (local || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
+  return { site, heard, questions: q, missing: q.map((x) => x.key) };
+}
+
+const MISSING_NOTE: Record<FactKey, string> = {
+  name: tr("名字"), about: tr("一句话介绍"), trade: tr("行业"), goal: tr("访客最该做的事"), offers: tr("卖什么、多少钱"), hours: tr("营业时间"), address: tr("地址"), phone: tr("电话"),
+};
+export const missingLabel = (k: FactKey): string => MISSING_NOTE[k];
+
+/**
+ * One public website from the person's facts. Sections exist only for facts that were given.
+ * Returns the root key and what is still missing.
+ */
+export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key: string; missing: FactKey[] } {
+  const f = mergeFacts(text, given);
+  const u = understand(text, given);
+  const local = isLocal(f.trade);
+  const name = f.name ?? (text.trim().slice(0, 28) || tr("我的网站"));
+  const goal: Goal = f.goal ?? (local ? "visit" : "contact");
+  const nav: { label: string }[] = [];
+  const kids: string[] = [];
+
+  const primary = goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const actions: { label: string; primary?: boolean; icon?: string }[] = [{ label: primary, primary: true }];
+  if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone" });
+  const pics = f.images ?? [];
+  const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
+  // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
+  const layout = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
+  kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics } : {}), ...(layout === "place" ? { facts: facts.slice(0, 4) } : {}) }));
+
+  if (f.offers?.length) {
+    nav.push({ label: goal === "buy" ? tr("商品") : tr("价目") });
+    kids.push(b.el("Section", { title: goal === "buy" ? tr("商品") : tr("我们提供什么") }, [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [{ name: tr("项目"), items: f.offers.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) }] })])]));
+  }
+  if (facts.length && layout !== "place") {
+    nav.push({ label: tr("营业时间和地址") });
+    const loc = f.address || f.phone ? b.el("StoreLocation", { title: tr("怎么来"), ...(f.address ? { address: f.address } : {}), ...(f.phone ? { phone: f.phone } : {}) }) : null;
+    const hrs = f.hours ? b.el("KeyValue", { title: tr("营业时间"), items: [{ label: tr("营业时间"), value: f.hours }] }) : null;
+    kids.push(b.el("Section", { title: tr("来之前") }, [hrs && loc ? b.row([5, hrs], [7, loc]) : b.row([12, (hrs ?? loc) as string])]));
+  }
+  if (goal === "book" || goal === "contact") {
+    nav.push({ label: primary });
+    const fields = goal === "book"
+      ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, { label: tr("希望的日期"), kind: "date", required: true }, { label: tr("想说明的事"), kind: "textarea" }]
+      : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想问什么"), kind: "textarea", required: true }];
+    // no time slots are shown: nobody gave any, and made-up availability would be a promise the shop did not make
+    kids.push(b.el("Section", {}, [b.row([12, b.el("Form", { title: primary, description: goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。"), fields, submit: tr("发送"), success: tr("收到了。") })])]));
+  }
+  kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
+  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), cta: primary }, kids);
+  return { key, missing: u.missing };
+}

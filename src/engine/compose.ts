@@ -6,6 +6,8 @@
 import { profileAll, readIntent, type Row } from "./infer";
 import { heroLayoutForImages, recipes, type Recipe } from "./recipes";
 import { HERO_LAYOUTS } from "../catalog/heroLayouts";
+import { businessSite, wantsSite, type FactKey, type Facts } from "./intake";
+import { tradesOf } from "../theme/trades";
 import { componentsFor } from "./vocab";
 import { defs } from "../catalog/defs";
 import { defaultProps } from "../editor/defaults";
@@ -17,6 +19,8 @@ export interface ComposeResult {
   spec: Spec;
   used: { recipe: string; why: string }[];
   skipped: { recipe: string; why: string }[];
+  /** for a business website: facts a visitor would look for that the person has not given yet */
+  missing?: FactKey[];
 }
 
 /** A component that shows measurements is added empty when the request only named it: its demo figures are for the
@@ -29,6 +33,8 @@ export interface ComposeOptions {
   images?: { src: string; alt: string }[];
   /** a hero layout picked by a person; wins over the one chosen from the trade or the pictures */
   hero?: string;
+  /** what the person told the intake about their business; with these the page is a website made only of them */
+  facts?: Facts;
 }
 const picSrc = (s: unknown): s is string => typeof s === "string" && s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/)/i.test(s.trim());
 /** the first screen takes the person's layout and pictures: a picture layout is only ever chosen when pictures came with the request */
@@ -51,7 +57,18 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
 
   const b = new SpecBuilder();
   const pages: { r: Recipe; key: string }[] = [];
-  for (const r of candidates) {
+  // A website for a business is built from the person's own facts and nothing else. It used to fall to the "官网"
+  // scene, whose copy is this product's own, so a café asking for a site got a page about checking AI pages.
+  // (asking for this product's own demo page by name still reaches the old scene)
+  const business = !opts.only && !/kumi|组\s?ui/i.test(intent) && (opts.facts != null || wantsSite(intent) || (wantsSite(words) && tradesOf(intent).length > 0));
+  let missing: FactKey[] | undefined;
+  if (business) {
+    const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images });
+    missing = site.missing;
+    pages.push({ r: { id: "business", label: tr("网站"), icon: "globe" } as Recipe, key: site.key });
+    used.push({ recipe: "business", why: tr("对外的网站：只用你给的内容，没给的不放") });
+  }
+  for (const r of business ? [] : candidates) {
     const sel = r.select(profiles);
     if (!sel) {
       skipped.push({ recipe: r.id, why: asked.length ? tr("提到了这个场景，但没有匹配形状的数据") : tr("数据不匹配") });
@@ -103,8 +120,8 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   }
 
   stampFreshness(b.elements, datasets);
-  dressHero(b.elements, `${words} ${intent}`, opts);
-  if (pages.length === 1) return { spec: withData({ root: pages[0].key, elements: b.elements }, datasets), used, skipped };
+  dressHero(b.elements, `${words} ${intent}`, business ? { hero: opts.hero } : opts);
+  if (pages.length === 1) return { spec: withData({ root: pages[0].key, elements: b.elements }, datasets), used, skipped, ...(missing ? { missing } : {}) };
 
   // several scenarios → one product with left navigation
   pages.forEach(({ r, key }) => (b.elements[key].visible = { $state: "/ui/page", eq: r.id }));

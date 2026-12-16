@@ -53,7 +53,7 @@ function opener(b: Browser, src: Source, blockedAll: string[] = []) {
     await pg.waitForLoadState("networkidle", { timeout: 8_000 }).catch(() => {});
     // our scripts in their own JavaScript world, as in the Node runner (src/check/page/isolate.ts); a runtime without
     // CDP sessions keeps the old behaviour
-    await isolate(pg as never).catch(() => false);
+    (pg as { kumiIsolated?: boolean }).kumiIsolated = await isolate(pg as never).catch(() => false);
     const r = await pg.evaluate(`(${SETTLE})(${JSON.stringify({ floor: 2500, quiet: 600, cap: 10_000 })})`).catch(() => undefined);
     guard.check();
     // hops seen later (while probing) are collected for the caller, which refuses the whole report

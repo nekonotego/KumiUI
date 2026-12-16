@@ -51,6 +51,7 @@
       "noMobile": "Szerokość telefonu: tym razem niesprawdzona",
       "lintZh": "Reguły właściwe dla komponentów KumiUI są na razie po chińsku",
       "unsettled": "Strona wciąż się zmieniała (animacje, leniwe ładowanie, reklamy): czas oczekiwania na ustabilizowanie minął, więc to, co pojawiło się później, nie jest w tym raporcie, a kolejne uruchomienie może dać inny wynik",
+      "unisolated": "Sprawdzenia nie udało się odizolować od własnych skryptów strony (przeglądarka na to nie pozwoliła): skrypty na stronie mogły wpłynąć na ten wynik",
       "manual": "Rzeczywiste odczytanie przez czytnik ekranu: kontrola naciskała Tab, otwierała menu i okna dialogowe i naciskała Esc, ale czy całość dobrze się czyta, musi sprawdzić człowiek",
       "noInteract": "Rzeczywista obsługa klawiaturą i okien dialogowych: tym razem niesprawdzona"
     },

@@ -51,6 +51,7 @@
       "noMobile": "Chiều rộng điện thoại: lần này chưa kiểm tra",
       "lintZh": "Các quy tắc riêng cho thành phần KumiUI hiện chỉ có tiếng Trung",
       "unsettled": "Trang vẫn thay đổi (hoạt ảnh, tải trễ, quảng cáo): đã hết thời gian chờ trang ổn định, nên những gì xuất hiện sau đó không có trong báo cáo này và lần chạy khác có thể cho kết quả khác",
+      "unisolated": "Không thể tách phần kiểm tra khỏi các script của chính trang (trình duyệt không cho phép): script trên trang có thể đã ảnh hưởng đến kết quả này",
       "manual": "Kết quả đọc thật của trình đọc màn hình: bài kiểm tra đã nhấn Tab, mở menu và hộp thoại, nhấn Esc, nhưng việc đọc có trôi chảy hay không vẫn cần người thử",
       "noInteract": "Thao tác thật bằng bàn phím và hộp thoại: lần này chưa làm"
     },

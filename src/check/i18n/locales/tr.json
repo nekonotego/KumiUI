@@ -51,6 +51,7 @@
       "noMobile": "Telefon genişliği: bu kez denetlenmedi",
       "lintZh": "KumiUI bileşenlerine özgü kurallar şimdilik Çince gösteriliyor",
       "unsettled": "Sayfa değişmeye devam etti (animasyon, geç yükleme, reklamlar): durulmasını bekleme süresi doldu, bu yüzden sonrasında görünenler bu raporda yok ve yeni bir çalıştırma farklı sonuç verebilir",
+      "unisolated": "Denetim, sayfanın kendi betiklerinden ayrılamadı (tarayıcı izin vermedi): sayfadaki betikler bu sonucu etkilemiş olabilir",
       "manual": "Gerçek ekran okuyucu çıktısı: denetim Tab’a bastı, menüleri ve iletişim kutularını açtı, Esc’e bastı; ama metnin düzgün okunup okunmadığını bir insanın denemesi gerekir",
       "noInteract": "Klavye ve iletişim kutularıyla gerçek kullanım: bu kez yapılmadı"
     },

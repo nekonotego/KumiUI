@@ -34,6 +34,7 @@
   "没有这个项目": "Project not found",
   "没有这个版本": "Version not found",
   "缺少 spec": "Missing spec",
+  "缺少 intent、decision 或 candidate": "Missing intent, decision or candidate",
   "缺少 intent 或 decision": "Missing intent or decision",
   "电商：订单、商品、库存": "E-commerce: orders, products, inventory",
   "任何业务数据库：只读读取指定的表": "Any business database: reads the tables you name, read-only",

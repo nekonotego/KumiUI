@@ -29,7 +29,8 @@ import { Editor } from "./editor/Editor";
 import { Review } from "./views/Review";
 import { TasteView } from "./views/TasteView";
 import { GateView } from "./views/GateView";
-import { Landing } from "./views/Landing";
+import { Start } from "./views/Start";
+import type { Facts } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
 import { PacksView } from "./views/PacksView";
@@ -55,18 +56,18 @@ const EXAMPLES = [tr("AI 助手应用"), tr("排班日程"), tr("团队工作台
 const PRODUCT = tr("我的工作台");
 type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
 // every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
-const VIEW_LABEL: Record<View, string> = { gate: tr("检查页面"), home: tr("首页"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("项目"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词") };
+const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词") };
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
-const HOME_TITLE = tr("上线前的页面检查");
+const HOME_TITLE = tr("说需求，出页面");
 const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("更多"), brand: BRAND };
 /** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the
  *  view is a full-bleed canvas) */
 const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible" };
 /** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
 const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage"];
-const NAV: View[] = ["home", "gate", "pricing", "usage", "make", "gallery"];
-const MORE: View[] = ["page", "studio", "edit", "import", "projects", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"];
+const NAV: View[] = ["home", "projects", "gallery", "gate", "pricing"];
+const MORE: View[] = ["make", "usage", "page", "studio", "edit", "import", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"];
 const viewFromUrl = (): View => {
   const v = new URLSearchParams(location.search).get("view");
   return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
@@ -191,7 +192,7 @@ export function App() {
       .catch(() => setModel(null));
   }, []);
 
-  const run = async (text: string, aiDemo = false) => {
+  const run = async (text: string, aiDemo = false, facts?: Facts) => {
     setIntent(text);
     setNonce((n) => n + 1);
     if (aiDemo) {
@@ -200,7 +201,7 @@ export function App() {
       setPath(tr("对照样例"));
       return;
     }
-    const r = compose(text, samples, { product: PRODUCT });
+    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}) });
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
     h.reset(s);
@@ -402,7 +403,15 @@ export function App() {
         </div>
       ) : null}
 
-      {view === "home" && <Landing onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
+      {view === "home" && (
+        <Start
+          datasets={samples}
+          themeStyle={themeStyle}
+          density={density}
+          onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
+          onRun={(x, f) => { run(x, false, f); setView("page"); window.scrollTo({ top: 0 }); }}
+        />
+      )}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
       {view === "usage" && <UsageView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
       {view === "make" && (

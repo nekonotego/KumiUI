@@ -51,6 +51,7 @@
       "noMobile": "Telefoonbreedte: deze keer niet gecontroleerd",
       "lintZh": "Regels die specifiek zijn voor KumiUI-componenten verschijnen voorlopig in het Chinees",
       "unsettled": "De pagina bleef veranderen (animaties, lazy loading, advertenties): de wachttijd tot rust is verstreken, dus wat daarna verscheen staat niet in dit rapport en een volgende run kan afwijken",
+      "unisolated": "De controle kon niet worden gescheiden van de eigen scripts van de pagina (de browser stond het niet toe): scripts op de pagina kunnen dit resultaat hebben beïnvloed",
       "manual": "Echte schermlezeruitvoer: de controle drukte op Tab, opende menu’s en dialoogvensters en drukte op Esc, maar of het goed voorleest moet een mens nog testen",
       "noInteract": "Echte bediening met toetsenbord en dialoogvensters: deze keer niet gedaan"
     },

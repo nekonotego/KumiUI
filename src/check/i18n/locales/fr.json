@@ -50,6 +50,7 @@
       "noMobile": "Largeur mobile : non vérifiée cette fois",
       "lintZh": "Les règles propres aux composants KumiUI s’affichent encore en chinois",
       "unsettled": "La page changeait encore (animations, chargement différé, publicités) : le délai d'attente de stabilisation est écoulé, donc ce qui est apparu ensuite n'est pas dans ce rapport et un autre passage peut différer",
+      "unisolated": "La vérification n'a pas pu être isolée des scripts de la page (le navigateur ne l'a pas permis) : les scripts de la page ont pu influencer ce résultat",
       "manual": "Lecture réelle par un lecteur d’écran : la vérification a appuyé sur Tab, ouvert les menus et les boîtes de dialogue et appuyé sur Échap, mais la clarté de la lecture doit encore être testée par une personne",
       "noInteract": "Utilisation réelle au clavier et des boîtes de dialogue : non faite cette fois"
     },

@@ -51,6 +51,7 @@
       "noMobile": "Larghezza smartphone: non controllata questa volta",
       "lintZh": "Le regole specifiche dei componenti KumiUI sono per ora in cinese",
       "unsettled": "La pagina continuava a cambiare (animazioni, caricamento differito, pubblicità): l'attesa perché si fermasse è scaduta, quindi ciò che è comparso dopo non è in questo rapporto e un'altra esecuzione può dare esiti diversi",
+      "unisolated": "Il controllo non ha potuto essere isolato dagli script della pagina (il browser non lo ha consentito): gli script della pagina possono aver influenzato questo risultato",
       "manual": "Lettura reale con screen reader: il controllo ha premuto Tab, aperto menu e finestre di dialogo e premuto Esc, ma se la lettura risulta chiara deve verificarlo una persona",
       "noInteract": "Uso reale con tastiera e finestre di dialogo: non eseguito questa volta"
     },

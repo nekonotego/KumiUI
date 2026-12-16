@@ -28,7 +28,7 @@ const UI = {
     busy: (fixing: boolean) => `Checking${fixing ? " and fixing" : ""}: about ${fixing ? "40–90" : "20–60"} seconds`, tooBig: "File too large (2 MB limit)", signIn: "Please sign in first", failed: (n: number) => `Something went wrong (${n})`,
     result: "Result",
     counts: (e: number, w: number, n: number) => `${e} must-fix · ${w} should-fix · ${n} notes`, after: (e: number, w: number) => `After the automatic fixes: ${e} must-fix · ${w} should-fix`,
-    top: "Fix these first", promptH: "Fix request for your AI", promptNote: "For sites made with Lovable, v0, Bolt or similar: paste this into its chat, let it fix the page, then check again.", copy: "Copy the fix request for your AI", copied: "Copied",
+    top: "Fix these first", promptH: "Fix request for your AI", promptNone: "Nothing here can be fixed by an AI on its own: the remaining items need facts only you have (hours, prices, contact details) or a person's look.", promptNote: "For sites made with Lovable, v0, Bolt or similar: paste this into its chat, let it fix the page, then check again.", copy: "Copy the fix request for your AI", copied: "Copied",
     dlReport: "Download the client report (HTML)", dlMd: "Markdown", dlFixed: "Download the fixed file", dlDiff: "Download the list of changes",
     fixedH: "Fixed automatically", nothingFixed: "Nothing could be fixed automatically.", personH: "Needs a person", noneLeft: "Nothing left.", seeBelow: "See the full report below.",
     full: "Full report", orig: "Report for the original file", afterTab: "Report after the fixes",
@@ -42,7 +42,7 @@ const UI = {
     busy: (fixing: boolean) => `正在检查${fixing ? "并修复" : ""}：大约要 ${fixing ? "40–90" : "20–60"} 秒`, tooBig: "文件太大（上限 2 MB）", signIn: "请先登录", failed: (n: number) => `出错了（${n}）`,
     result: "检查结果",
     counts: (e: number, w: number, n: number) => `${e} 条必须改 · ${w} 条应该改 · ${n} 条提示`, after: (e: number, w: number) => `自动修复之后：${e} 条必须改 · ${w} 条应该改`,
-    top: "先修这几条", promptH: "贴给 AI 的修改要求", promptNote: "用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。", copy: "复制给 AI 的修改要求", copied: "已复制",
+    top: "先修这几条", promptH: "贴给 AI 的修改要求", promptNone: "这里没有 AI 能独自改好的项目：剩下的都需要只有你知道的内容（营业时间、价格、联系方式），或者需要人来看一眼。", promptNote: "用 Lovable、v0、Bolt 这类工具做的网站，把这段复制到它的对话框里，让它照着改；改完再查一次。", copy: "复制给 AI 的修改要求", copied: "已复制",
     dlReport: "下载给客户的报告（HTML）", dlMd: "Markdown", dlFixed: "下载改好的文件", dlDiff: "下载改动清单",
     fixedH: "自动改好的", nothingFixed: "没有可以自动改的地方。", personH: "需要人来改", noneLeft: "没有了。", seeBelow: "看下面的完整报告。",
     full: "完整报告", orig: "原文件的报告", afterTab: "改好之后的报告",
@@ -56,7 +56,7 @@ const UI = {
     busy: (fixing: boolean) => `チェック${fixing ? "と修正" : ""}中：約 ${fixing ? "40〜90" : "20〜60"} 秒`, tooBig: "ファイルが大きすぎます（上限 2 MB）", signIn: "先にログインしてください", failed: (n: number) => `エラーが発生しました（${n}）`,
     result: "チェック結果",
     counts: (e: number, w: number, n: number) => `要修正 ${e} 件 · 修正推奨 ${w} 件 · ヒント ${n} 件`, after: (e: number, w: number) => `自動修正後：要修正 ${e} 件 · 修正推奨 ${w} 件`,
-    top: "まず直すもの", promptH: "AI への修正依頼", promptNote: "Lovable・v0・Bolt などで作ったサイトは、これをチャット欄に貼って修正させ、もう一度チェックしてください。", copy: "AI への修正依頼をコピー", copied: "コピーしました",
+    top: "まず直すもの", promptH: "AI への修正依頼", promptNone: "AI だけで直せる項目はありません。残りは、あなたしか知らない内容（営業時間、価格、連絡先）か、人の目での確認が必要です。", promptNote: "Lovable・v0・Bolt などで作ったサイトは、これをチャット欄に貼って修正させ、もう一度チェックしてください。", copy: "AI への修正依頼をコピー", copied: "コピーしました",
     dlReport: "お客様向けレポートをダウンロード（HTML）", dlMd: "Markdown", dlFixed: "修正版のファイルをダウンロード", dlDiff: "変更一覧をダウンロード",
     fixedH: "自動で直したもの", nothingFixed: "自動で直せる箇所はありませんでした。", personH: "人が直すもの", noneLeft: "ありません。", seeBelow: "下のレポートを見てください。",
     full: "レポート全体", orig: "元のファイルのレポート", afterTab: "修正後のレポート",
@@ -233,6 +233,7 @@ export function GateView() {
             </>
           ) : null}
 
+          {!res.prompt && s.errors + s.warns > 0 ? <p className="gt-muted" role="note">{t.promptNone}</p> : null}
           {res.prompt && s.errors + s.warns > 0 ? (
             <div className="gt-prompt">
               <h2 id={ids.prompt}>{t.promptH}</h2>

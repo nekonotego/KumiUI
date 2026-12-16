@@ -36,7 +36,20 @@ const own = (id: string, where: string, extra: any = {}) => ({ id, group: "launc
   ok(s.fixed.length === 0, `a linked page that failed this run: its findings are not "fixed" (fixed ${s.fixed.map((f) => f.id).join(", ") || 0})`);
   const merged = mergeSite([fromRendered(raw("en", [], [img(["img.a", "img.b", "img.c"])])), fromRendered(raw("en", [], [img(["img.a", "img.b", "img.c"])]))], ["https://x.test/", "https://x.test/b"]);
   ok(merged.findings[0].count === 6 && / ×6$/.test(merged.findings[0].what), `merged pages: the "×n" in the sentence follows the count (${merged.findings[0].what})`);
-  ok(normUrl("https://WWW.Example.com/a/#x") === normUrl("https://example.com/a") && normUrl("https://example.com/a") !== normUrl("https://example.com/b"), "earlier runs are matched by the page's URL");
+  ok(normUrl("https://Example.com/a#x") === normUrl("https://example.com/a") && normUrl("https://example.com/a") !== normUrl("https://example.com/b"), "earlier runs are matched by the page's URL (host case and fragment aside)");
+  ok(normUrl("https://www.example.com/a") !== normUrl("https://example.com/a") && normUrl("https://example.com/a/") !== normUrl("https://example.com/a"), "www. and a trailing slash are kept: a server may answer them with different pages");
+  // a merged finding is matched by its places, not by being merged
+  const moved = compareReports(fromRendered(raw("en", [], [img(["img.old1", "img.old2"])])), fromRendered(raw("en", [], [img(["img.new1", "img.new2"])])));
+  ok(moved.fixed.length === 1 && moved.added === 1 && moved.still === 0, `two places fixed and two other places broken: 1 fixed, 1 new (fixed ${moved.fixed.length}, new ${moved.added}, still ${moved.still})`);
+  // the same rule and place on another page is another problem
+  const pa = mergeSite([fromRendered(raw("en", [], [img(["button"])])), fromRendered(raw("en", []))], ["https://x.test/a", "https://x.test/b"]);
+  const pb = mergeSite([fromRendered(raw("en", [])), fromRendered(raw("en", [], [img(["button"])]))], ["https://x.test/a", "https://x.test/b"]);
+  const cross = compareReports(pa, pb, ["https://x.test/a", "https://x.test/b"]);
+  ok(cross.fixed.length === 1 && cross.added === 1 && cross.still === 0, `fixed on /a, appeared on /b: 1 fixed, 1 new (fixed ${cross.fixed.length}, new ${cross.added}, still ${cross.still})`);
+  // comparing the same report object again does not keep the first comparison's "new" marks
+  const curR = fromRendered(raw("en", [], [img(["img.a"])]));
+  compareReports(fromRendered(raw("en", [])), curR); const again = compareReports(fromRendered(raw("en", [], [img(["img.a"])])), curR);
+  ok(again.added === 0 && again.still === 1, `a report compared twice: the second comparison stands (new ${again.added}, still ${again.still})`);
 }
 let version = 1, servicesUp = false;
 const srv = createServer((req, res) => {

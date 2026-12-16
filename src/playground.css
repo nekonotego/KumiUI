@@ -675,3 +675,81 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 :is(.tv, .pj, .ed-left, .ed-right, .gt, .im, .rv, .st) :is(.k-search, select, textarea, input[type="text"], input:not([type])) { border-color: var(--input); }
 /* keyboard focus everywhere in the app: 2px accent outline, at zero specificity so any component's own focus style wins */
 :where(button, a[href], summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+
+/* ── Start (src/views/Start.tsx): the front door. It sits in .k-site, so it uses the site type scale (16–44px). ── */
+.start { color: var(--text-1); }
+.start > section, .start-top-in { max-width: 1240px; margin-inline: auto; padding-inline: 24px; }
+.start h2 { font-family: var(--font-display); font-size: var(--fs-xl); line-height: 1.2; font-weight: 600; letter-spacing: -0.01em; margin: 0 0 16px; }
+.start > .start-top { max-width: none; padding: 0; background: var(--n-900); }
+.start-top-in { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 48px; align-items: center; padding-block: 72px; }
+.start-eyebrow { font-size: var(--fs-xs); letter-spacing: .08em; color: var(--inv-2); margin: 0 0 16px; }
+.start-top-text h1 { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1.12; font-weight: 600; letter-spacing: -0.02em; color: var(--inv-1); }
+.start-top-text > p:not(.start-eyebrow) { margin-top: 20px; max-width: 30em; color: var(--inv-2); font-size: var(--fs-md); line-height: 1.7; }
+.start-ask { margin-top: 32px; }
+.start-ask > label { display: block; font-size: var(--fs-xs); font-weight: 600; margin-bottom: 8px; color: var(--inv-1); }
+.start-ask-row { display: flex; gap: 8px; align-items: stretch; }
+.start-ask textarea, .start-q input, .start-q textarea { flex: 1; min-width: 0; width: 100%; padding: 12px 16px; border: 1px solid var(--n-300); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; font-size: var(--fs-sm); line-height: 1.6; resize: vertical; }
+.start-ask textarea:focus, .start-q input:focus, .start-q textarea:focus { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-top .start-ask textarea:focus { outline-color: var(--inv-1); }
+.start-ask .k-btn { min-width: 96px; font-size: var(--fs-sm); }
+.start-eg { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.start-eg button { padding: 4px 12px; min-height: 32px; border: 1px solid var(--n-700, var(--n-800)); border-radius: 999px; background: transparent; color: var(--inv-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; transition: background var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+.start-eg button:hover { background: var(--n-800); color: var(--inv-1); }
+.start-eg button:focus-visible { outline: 2px solid var(--inv-1); outline-offset: 2px; }
+.start-chips label:focus-within, .start-swatches label:focus-within, .start-stage-bar button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-stage { border-radius: 12px; overflow: hidden; background: var(--c-surface); border: 1px solid var(--n-300); box-shadow: 0 24px 48px -24px rgb(0 0 0 / .45); min-width: 0; width: 100%; }
+.start-stage-bar { display: flex; align-items: center; gap: 4px; padding: 8px 12px; border-bottom: 1px solid var(--n-200); background: var(--n-100); }
+.start-stage-bar button { min-height: 32px; padding: 4px 12px; border: 0; border-radius: 999px; background: transparent; color: var(--text-2); font: inherit; font-size: var(--fs-xs); cursor: pointer; }
+.start-stage-bar button[aria-selected=true] { background: var(--n-900); color: var(--inv-1); }
+.start-stage-bar > span { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); }
+.start-live { width: 100%; } .start-live .thumb { border: 0; border-radius: 0; }
+.start > .start-work { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 48px; padding-block: 56px; border-bottom: var(--hairline); }
+.start-heard { margin: 0 0 32px; display: grid; }
+.start-heard > div { display: grid; grid-template-columns: 9em 1fr; gap: 12px; font-size: var(--fs-sm); padding: 8px 0; border-bottom: var(--hairline); }
+.start-heard dt { color: var(--text-3); } .start-heard dd { margin: 0; color: var(--text-1); }
+.start-qs { display: grid; gap: 20px; }
+.start-q { display: grid; gap: 4px; }
+.start-q label, .start-q legend, .start-free legend { font-size: var(--fs-sm); font-weight: 600; padding: 0; margin-bottom: 8px; }
+.start-q fieldset, .start-free fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+.start-q small { font-size: var(--fs-xs); color: var(--text-3); }
+.start-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.start-chips label { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 16px; border: 1px solid var(--n-300); border-radius: 999px; font-size: var(--fs-xs); font-weight: 400; margin: 0; cursor: pointer; color: var(--text-2); }
+.start-chips label[data-on] { background: var(--n-900); border-color: var(--n-900); color: var(--inv-1); }
+.start-chips input, .start-swatches input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.start-right { display: flex; flex-direction: column; gap: 16px; align-items: flex-start; position: sticky; top: 72px; align-self: start; min-width: 0; }
+.start-facts { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); }
+.start-facts li[data-warn] { color: var(--text-1); }
+.start > .start-free { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-block: 88px; }
+.start-free-ctl { display: grid; gap: 24px; }
+.start-free-ctl > p { margin: 0; color: var(--text-2); font-size: var(--fs-sm); line-height: 1.75; max-width: 30em; }
+.start-swatches { display: grid; gap: 8px; }
+.start-swatches label { display: flex; align-items: center; gap: 4px; min-height: 40px; padding: 4px 12px; border: 1px solid var(--n-300); border-radius: var(--radius); cursor: pointer; font-weight: 400; margin: 0; }
+.start-swatches label[data-on] { border-color: var(--n-900); box-shadow: inset 0 0 0 1px var(--n-900); }
+.start-swatches i { width: 20px; height: 20px; border-radius: 50%; border: 1px solid var(--n-300); }
+.start-swatches span { margin-left: 8px; font-size: var(--fs-xs); color: var(--text-1); }
+.start > .start-nums { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 32px; padding-block: 48px; border-block: var(--hairline); }
+.start-nums div { display: grid; gap: 8px; align-content: start; }
+.start-nums b { font-family: var(--font-display); font-size: var(--fs-2xl); line-height: 1; font-weight: 600; }
+.start-nums span { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.6; }
+.start > .start-why { padding-block: 88px; }
+.start-why ol { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; counter-reset: why; }
+.start-why li { display: grid; gap: 12px; align-content: start; padding-top: 16px; border-top: 2px solid var(--n-900); counter-increment: why; }
+.start-why b { font-size: var(--fs-md); } .start-why b::before { content: counter(why) ". "; color: var(--text-3); font-weight: 400; }
+.start-why span { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.75; }
+.start > .start-more { display: flex; flex-wrap: wrap; gap: 8px; padding-block: 32px 72px; }
+@media (max-width: 1000px) {
+  .start-top-in, .start > .start-work, .start > .start-free { grid-template-columns: minmax(0, 1fr); gap: 32px; }
+  .start-top-in { padding-block: 48px; } .start > .start-free, .start > .start-why { padding-block: 56px; }
+  .start-right { position: static; } .start-why ol { grid-template-columns: minmax(0, 1fr); } .start > .start-nums { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .start-ask-row { flex-direction: column; }
+}
+@media (prefers-reduced-motion: reduce) { .start-eg button { transition: none; } }
+/* the home page's own KumiUI page: full width, and no second site header under the app's */
+.start > .start-page { max-width: none; padding: 0; margin: 0; }
+.start-page > .k-site > .k-site-nav, .start-page .k-site-nav { display: none; }
+.start-live .thumb *, .start-live .thumb *::before, .start-live .thumb *::after { animation: none !important; transition: none !important; }
+.start-stage-body { max-height: 560px; overflow: auto; }
+.start-stage-body:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+.start-stage-bar { flex-wrap: wrap; }
+@media (max-width: 560px) { .start-stage-bar > span { margin-left: 0; flex-basis: 100%; padding: 0 12px; } }
+.start .k-site { background: transparent; min-height: 0; }

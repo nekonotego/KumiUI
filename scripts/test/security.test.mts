@@ -18,7 +18,7 @@ async function make(env: Record<string, string>) {
     return app.fetch(new Request(`http://${init.host ?? "localhost:8787"}${path}`, { ...init, headers }));
   };
 }
-const judgment = { method: "POST", body: JSON.stringify({ intent: "x", decision: "reject", reasons: ["x"], spec: { root: "a", elements: {} } }), headers: { "content-type": "application/json" } };
+const judgment = { method: "POST", body: JSON.stringify({ intent: "x", candidate: "a", decision: "reject", reasons: ["x"], spec: { root: "a", elements: {} } }), headers: { "content-type": "application/json" } };
 
 // 1. local mode (bound to loopback, no token): open to this machine only
 {
@@ -27,7 +27,11 @@ const judgment = { method: "POST", body: JSON.stringify({ intent: "x", decision:
   ok((await call("/api/projects", { host: "evil.example:8787" })).status === 403, "本机模式：域名被指到本机（DNS rebinding）时拒绝");
   ok((await call("/api/judgments", { ...judgment, headers: { ...judgment.headers, origin: "https://evil.example" } })).status === 403, "本机模式：别的网站跨站写人工判断时拒绝");
   ok((await call("/api/judgments", { ...judgment, headers: { ...judgment.headers, origin: "null" } })).status === 403, "本机模式：来源为 null（本地文件、沙盒）时拒绝");
-  ok((await call("/api/judgments", { ...judgment, headers: { ...judgment.headers, origin: "http://localhost:8787" } })).status !== 403, "本机模式：同源页面可以写人工判断");
+  const wrote = await call("/api/judgments", { ...judgment, headers: { ...judgment.headers, origin: "http://localhost:8787" } });
+  const saved = wrote.status === 200 ? ((await wrote.json()) as { id?: number }).id : undefined;
+  const listed = (await (await call("/api/judgments")).json()) as { id: number; intent: string }[];
+  ok(wrote.status === 200 && typeof saved === "number" && listed.some((r) => r.id === saved && r.intent === "x"), "本机模式：同源页面写人工判断成功，并且读得回来");
+  ok((await call("/api/judgments", { method: "POST", body: JSON.stringify({ intent: "x", decision: "reject" }), headers: { "content-type": "application/json", origin: "http://localhost:8787" } })).status === 400, "本机模式：缺字段的人工判断返回 400，不是数据库报错");
 }
 
 // 2. reachable from the network (LAN bind / Workers) with no token configured: refuse, except status

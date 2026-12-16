@@ -88,5 +88,9 @@
   "适合 {list}": "For {list}",
   "对比度检查通过（WCAG AA）": "Contrast check passed (WCAG AA)",
   "A2UI 消息": "A2UI messages",
-  "上线前的页面检查": "Pre-launch page checks"
+  "上线前的页面检查": "Pre-launch page checks",
+  "检查网页": "Check a page",
+  "我的页面": "My pages",
+  "说需求，出页面": "Say what you need, get the page",
+  "开始": "Start"
 }
