@@ -59,7 +59,7 @@
   "REST 表单需要 url": "Un formulario REST necesita una url",
   "表单需要合法的 table": "El formulario necesita una tabla válida",
   "{kind} 类型的数据源不支持写入": "Las fuentes de datos de tipo {kind} no admiten escritura",
-  "检查超时：页面一直没有响应（可能有死循环），已停止": "La revisión ha agotado el tiempo: la página dejó de responder (quizá un bucle sin fin) y se ha detenido",
+  "检查超时：页面一直没有响应（可能有死循环），已停止": "Se ha superado el tiempo de la revisión: la página no respondía (quizá un bucle sin fin), así que se ha detenido la revisión",
   "只检查公网上的网页": "Solo se pueden revisar páginas públicas",
   "缺少页面定义": "Falta la definición de la página",
   "页面定义太大，存不下": "La definición de la página es demasiado grande para guardarla",

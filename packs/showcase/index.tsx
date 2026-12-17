@@ -23,7 +23,8 @@ import type { Recipe } from "../../src/engine/recipes";
 import { trWith } from "../../src/i18n/ui";
 import en from "./i18n.en.json";
 import ja from "./i18n.ja.json";
-const tr = trWith({ en, ja });
+import es from "./i18n.es.json";
+const tr = trWith({ en, ja, es });
 
 const LICENSED = true; // MIT showcase: no mark
 const ProMark = () => (LICENSED ? null : <span className="pro-mark" title={tr("Pro 组件预览。商用需要 Pro 授权。")}>{tr("Pro 预览")}</span>);

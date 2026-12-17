@@ -15,7 +15,8 @@ import type { Recipe } from "../../src/engine/recipes";
 import { trWith } from "../../src/i18n/ui";
 import en from "./i18n.en.json";
 import ja from "./i18n.ja.json";
-const tr = trWith({ en, ja });
+import es from "./i18n.es.json";
+const tr = trWith({ en, ja, es });
 
 /* ───────────────────────── PriceMenu ───────────────────────── */
 type MenuItem = { name: string; price?: string | null; note?: string | null; tag?: string | null };

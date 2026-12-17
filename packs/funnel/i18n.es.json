@@ -1,0 +1,20 @@
+{
+  "{n} 条": "{n} filas",
+  "转化": "Conversión",
+  "按阶段的转化": "Conversión por etapa",
+  "按金额": "Por importe",
+  "搜索客户": "Buscar clientes",
+  "明细": "Detalle",
+  "名称": "Nombre",
+  "阶段": "Etapa",
+  "金额": "Importe",
+  "{n} 个阶段": "{n} etapas",
+  "Funnel pack（示例）": "Paquete Funnel (ejemplo)",
+  "外部模组的完整示例：一个组件、一个页面模式、两条检查规则、一套配色。付费模组用同样的接口。": "Un ejemplo completo de paquete externo: un componente, un patrón de página, dos reglas de revisión y una paleta. Los paquetes de pago usan la misma interfaz.",
+  "漏斗至少 3 层": "Un embudo necesita al menos 3 etapas",
+  "漏斗少于 3 层，用 BarList 就够了。": "Este embudo tiene menos de 3 etapas. Basta con un BarList.",
+  "丢单不是漏斗的一层": "Las oportunidades perdidas no son una etapa del embudo",
+  "漏斗里包含「丢单/失败」阶段，会把流失算成转化。去掉它。": "El embudo incluye una etapa «perdida» o «fallida», que cuenta el abandono como conversión. Quítala.",
+  "钢与青柠 Steel & Lime": "Acero y lima",
+  "（来自 Funnel 示例模组）钢灰结构 + 深青柠强调。": "(Del paquete de ejemplo Funnel) Estructura gris acero con un acento lima intenso."
+}

@@ -18,7 +18,7 @@ const files: string[] = [];
 const walk = (p: string) => { try { const s = statSync(p); if (s.isDirectory()) for (const f of readdirSync(p)) walk(join(p, f)); else if (/\.(ts|tsx)$/.test(p) && !OWN_I18N.has(p.replace(/\\/g, "/"))) files.push(p.replace(/\\/g, "/")); } catch {} };
 ROOTS.forEach(walk);
 
-let bare = 0, missing = 0, badVars = 0, esLeft = 0;
+let bare = 0, missing = 0, badVars = 0;
 const perFile: Record<string, number> = {};
 const used = new Set<string>(), report: string[] = [];
 const vars = (s: string) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(",");
@@ -40,9 +40,6 @@ for (const f of files) {
           const k: string = n.type === "StringLiteral" ? n.value : n.quasis[0].value.cooked; used.add(k);
           for (const l of ["en", "ja", "es"] as const) {
             const v = (packDict(f, l) ?? DICT[l])[k];
-            // Spanish is being filled in group by group: a string not written yet is shown in English (src/i18n/ui.ts `pick`),
-            // so it is counted here, not failed, until the count reaches 0. English and Japanese must be complete.
-            if (v === undefined && l === "es") { esLeft++; continue; }
             if (v === undefined) { missing++; if (missing <= 40) report.push(`missing ${l}: ${f}:${line + 1} ${k.slice(0, 50)}`); }
             else if (vars(v) !== vars(k)) { badVars++; report.push(`placeholders ${l}: ${f}:${line + 1} ${k.slice(0, 50)}`); }
           }
@@ -62,8 +59,7 @@ const stale = (["en", "ja", "es"] as const).map((l) => Object.keys(DICT[l]).filt
 if (process.env.UI_I18N_COUNTS) { for (const [f, n] of Object.entries(perFile).sort((a, b) => b[1] - a[1])) console.log(n, f); process.exit(0); }
 report.forEach((r) => console.log("  " + r));
 console.log(`${bare ? "✗" : "✓"} Chinese strings not wrapped in tr() and not marked i18n-skip: ${bare}`);
-console.log(`${missing ? "✗" : "✓"} tr() strings without English or Japanese: ${missing}`);
+console.log(`${missing ? "✗" : "✓"} tr() strings without English, Japanese or Spanish: ${missing}`);
 console.log(`${badVars ? "✗" : "✓"} placeholders that differ: ${badVars}`);
-console.log(`· Spanish strings still shown in English: ${esLeft}`);
 console.log(`· unused dictionary entries: en ${stale[0]}, ja ${stale[1]}, es ${stale[2]}`);
 process.exit(bare || missing || badVars ? 1 : 0);

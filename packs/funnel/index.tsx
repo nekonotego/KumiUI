@@ -16,7 +16,8 @@ import type { Recipe } from "../../src/engine/recipes";
 import { trWith } from "../../src/i18n/ui";
 import en from "./i18n.en.json";
 import ja from "./i18n.ja.json";
-const tr = trWith({ en, ja });
+import es from "./i18n.es.json";
+const tr = trWith({ en, ja, es });
 
 const LOST = /(lost|丢|输|失败|取消)/i; // i18n-skip  (data values: stage names)
 

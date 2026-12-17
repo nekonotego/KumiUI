@@ -149,7 +149,10 @@ function dataPass(spec: Spec, datasets: Record<string, any[]> | undefined, lang:
   for (const [src, rows] of Object.entries(datasets ?? {})) {
     if (!Array.isArray(rows) || rows.length < 2) continue;
     for (const f of Object.keys(rows[0] ?? {})) {
+      // codes are not quantities: a stock symbol, an order number, a postcode or a phone is text made of digits, and nobody sums it
+      if (ID_FIELD.test(f)) continue;
       const vals = rows.map((r) => r[f]).filter((x) => x !== null && x !== undefined && x !== "");
+      if (vals.some((x) => typeof x === "string" && /^0\d/.test(x.trim()))) continue; // a leading zero is kept on purpose
       const numStr = vals.filter((x) => typeof x === "string" && /^-?\d+(\.\d+)?$/.test(x.trim()));
       if (numStr.length && numStr.length / vals.length >= 0.8) push("numeric-string", "warn", `state.data.${src}`, { src, f, v: numStr[0] });
       const fmts = new Set(vals.map((x) => DATE_FMT.find(([re]) => re.test(String(x)))?.[1]).filter(Boolean));
@@ -211,7 +214,9 @@ export function checkSpec(spec: Spec, opts: { intent?: string; name?: string; da
   if (kind && !foreign) {
     const ex = checkExemplars(spec, opts.intent ?? "");
     good = ex.has.map((id) => EXEMPLARS.find((e) => e.id === id)!.says);
-    for (const id of ex.misses) {
+    // the good-page notes come from studies of product and developer-tool landing pages; a shop's or a clinic's page is not
+    // one, and "add testimonials" or "add numbers" there would ask for content nobody gave
+    for (const id of isBusinessSite(spec) ? [] : ex.misses) {
       const e = EXEMPLARS.find((x) => x.id === id)!;
       findings.push({ id, category: "pattern", level: "note", where: t.page, what: fill(t.patternMiss, { s: e.says }), fix: fill(t.patternRef, { s: e.source.name }) });
     }
@@ -282,6 +287,12 @@ export function fromRendered(rep: any, name?: string, shot?: string): Report {
 /* ── several pages of one site, and the change since the last check ──────────────────────────────────────────── */
 const pathOf = (u: string) => { try { const x = new URL(u); return x.pathname || "/"; } catch { return u; } };
 /** where a finding is, in words that do not depend on the report language (older JSON without loc: its where) */
+const ID_FIELD = /(^|[_\s-])(id|ids|code|symbol|ticker|sku|zip|postcode|postal|phone|tel|mobile|no|number|isbn|barcode)$|代码|编号|单号|电话|手机|邮编|コード|番号/i;
+/** a local business's own site (prices, hours, address, a booking or contact form), as built by the intake: no product-marketing blocks */
+function isBusinessSite(spec: Spec): boolean {
+  const types = new Set(Object.values(spec.elements ?? {}).map((e) => e.type));
+  return types.has("Site") && !["FeatureList", "FeatureTabs", "CommandSnippet", "EvidenceStrip", "PlanPicker", "CompareTable", "CompareSlider", "Quote"].some((x) => types.has(x));
+}
 const locOf = (f: Finding, lang?: Lang) => f.loc ?? (lang && f.where === T(lang).page ? "page" : f.where);
 /** the same problem in several places is one finding: fixing one of three places is not "fixed 1, new 1" */
 const isMulti = (f: Finding) => (f.places?.length ?? 0) > 1 || (f.count ?? 1) > 1;
