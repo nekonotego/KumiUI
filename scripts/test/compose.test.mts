@@ -31,8 +31,8 @@ has("カートのページ", "Cart", "Checkout");
 { const r = types("做一个渐变字和磁性按钮的页面"); ok(![...r.t].some((t) => defs[t]?.meta.tier === "showcase"), "showcase effects named in a request are not added by the composer (a person adds them)"); }
 
 const cafe = choosePalette("marketing", "一家咖啡店的官网");
-ok(LIBRARY.includes(cafe as never) && (cafe as any).trades.includes("cafe") && !(cafe as any).looks.some((l: string) => l === "single-field" || l === "flat-loud"), `a café site gets a café palette from the library, never a saturated full-page one (${cafe.id})`);
-ok(choosePalette("marketing", "一家咖啡店的官网").id === cafe.id, "the same request gets the same palette every time");
+ok(LIBRARY.some((p) => p.id === cafe.id) && (cafe as any).trades.includes("cafe") && !(cafe as any).looks.some((l: string) => l === "single-field" || l === "flat-loud"), `a café site gets a café palette from the library, never a saturated full-page one (${cafe.id})`);
+ok(choosePalette("marketing", "一家咖啡店的官网") === cafe, "the same request gets the very same palette object every time (a new object each time restarts everything that watches it)");
 ok(palettes.includes(choosePalette("tool", "记账和预算")) && palettes.includes(choosePalette("marketing", "产品介绍页")), "no trade in the request → one of the eight built-in palettes, as before");
 ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) => palettes.includes(p))), "a person's own palette filter still applies");
 { const law = types("律师事务所官网"), plain = types("产品官网");

@@ -1320,9 +1320,9 @@
 .k-site .k-btn { height: 44px; padding: 0 20px; }
 .k-site .k-btn.lg { height: 52px; padding: 0 28px; font-size: var(--fs-sm); font-weight: 600; }
 .k-site .k-hero { max-width: 1360px; padding: 88px 48px 72px; gap: 48px; }
-.k-site .k-hero h1 { font-family: var(--font-display, inherit); font-size: var(--fs-3xl); line-height: 1; letter-spacing: -0.03em; font-weight: 600; max-width: 12em; text-wrap: balance; overflow-wrap: anywhere; }
+.k-site .k-hero h1 { font-family: var(--font-display, inherit); font-size: var(--fs-3xl); line-height: var(--display-leading, 1); letter-spacing: var(--display-tracking, -0.03em); font-weight: var(--display-weight, 600); text-transform: var(--display-case, none); max-width: 12em; text-wrap: balance; overflow-wrap: anywhere; }
 .k-site .k-hero[data-long] h1 { font-size: var(--fs-2xl); line-height: 1.1; letter-spacing: -0.02em; }
-.k-site .k-hero-lead { font-size: var(--fs-lg); line-height: 1.4; color: var(--text-1); margin-top: 24px; max-width: 24em; text-wrap: pretty; }
+.k-site .k-hero-lead { font-family: var(--lead-font, inherit); font-style: var(--lead-style, normal); font-size: var(--fs-lg); line-height: 1.4; color: var(--text-1); margin-top: 24px; max-width: 24em; text-wrap: pretty; }
 .k-site .k-hero .k-actions { margin-top: 40px; gap: 12px; }
 /* the quick facts that close a first screen: when, where, the number. Three columns under a rule. */
 .k-site .k-hero-facts.strip { grid-column: 1 / -1; max-width: none; margin: 0; padding-top: 24px; border-top: 1px solid var(--n-300); display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 24px 48px; }
@@ -1358,7 +1358,7 @@
 /* sections: room above and below; on a wide screen the title stands in its own column beside the content */
 .k-site .k-section { max-width: 1360px; padding: 96px 48px; }
 .k-site .k-section-head { margin-bottom: 40px; max-width: 30em; }
-.k-site .k-section-title { font-family: var(--font-display, inherit); font-size: var(--fs-2xl); line-height: 1.05; letter-spacing: -0.02em; font-weight: 600; text-wrap: balance; }
+.k-site .k-section-title { font-family: var(--font-display, inherit); font-size: var(--fs-2xl); line-height: max(1.05, var(--display-leading, 1.05)); letter-spacing: var(--display-tracking, -0.02em); font-weight: var(--display-weight, 600); text-transform: var(--display-case, none); text-wrap: balance; }
 .k-site .k-section-intro { font-size: var(--fs-md); line-height: 1.5; color: var(--text-2); margin-top: 16px; max-width: 26em; }
 @container kumi (min-width: 961px) {
   .k-site .k-section:has(> .k-section-head) { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 8fr); column-gap: 64px; align-items: start; }
@@ -1468,7 +1468,7 @@
 /* the foot band: the name once more, large, and the one thing to do */
 .k-site .k-band-inner { max-width: 1360px; padding: 96px 48px; }
 .k-site .k-band .k-section-head { max-width: none; margin-bottom: 0; }
-.k-site .k-band .k-section-title { font-family: var(--font-display, inherit); font-size: var(--fs-3xl); line-height: 1; letter-spacing: -0.03em; font-weight: 600; text-wrap: balance; overflow-wrap: anywhere; }
+.k-site .k-band .k-section-title { font-family: var(--font-display, inherit); font-size: var(--fs-3xl); line-height: var(--display-leading, 1); letter-spacing: var(--display-tracking, -0.03em); font-weight: var(--display-weight, 600); text-transform: var(--display-case, none); text-wrap: balance; overflow-wrap: anywhere; }
 .k-site .k-band .k-section-intro { font-size: var(--fs-lg); line-height: 1.4; margin-top: 24px; max-width: 24em; }
 .k-site .k-band .k-actions { margin-top: 40px; gap: 12px; }
 .k-site .k-band .k-section-body:empty { display: none; }
@@ -1502,3 +1502,13 @@
 .k-site .k-hero[data-layout=place] .k-hero-facts { margin-top: 40px; gap: 0; max-width: 28em; }
 .k-site .k-hero[data-layout=place] .k-hero-facts > div { grid-template-columns: minmax(112px, auto) minmax(0, 1fr); gap: 24px; padding: 12px 0; border-top: 1px solid var(--n-300); font-size: var(--fs-sm); }
 .k-site .k-hero[data-layout=place] .k-hero-facts dt { color: var(--text-2); }
+
+/* ── type voices (src/theme/type.ts typeVars): the display line takes its weight, spacing, case and size from the pairing,
+   so a café in a light high-contrast serif, a burger shop in tall capitals and an inn in spaced roman capitals do not
+   read as the same page in three fonts. Small labels and the name in the header follow the same voice. ── */
+.k-site .k-site-nav .k-product, .k-site .k-footer .k-product { font-weight: var(--display-weight, 600); letter-spacing: var(--display-tracking, -0.01em); text-transform: var(--display-case, none); }
+.k-site .st-menu h3, .k-site .k-people-main b { font-weight: var(--display-weight, 600); letter-spacing: var(--display-tracking, -0.01em); text-transform: var(--display-case, none); }
+.k-site .k-hero-facts dt, .k-site .k-section[data-tone=band] .st-loc dt, .k-site .k-site-nav nav a { letter-spacing: var(--label-tracking, 0em); text-transform: var(--label-case, none); }
+.k-site .k-band .k-section-intro { font-family: var(--lead-font, inherit); font-style: var(--lead-style, normal); }
+/* a name in Chinese or Japanese breaks between phrases, never inside a word or before a long-vowel mark */
+.k-site .k-hero h1, .k-site .k-band .k-section-title, .k-site .k-section-title { word-break: auto-phrase; line-break: strict; overflow-wrap: break-word; }

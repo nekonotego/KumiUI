@@ -20,7 +20,7 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { ensureFonts } from "./theme/type";
+import { TYPE_PAIRS, ensureFonts, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
 import { judgeLocal } from "./engine/judge";
@@ -137,6 +137,8 @@ export function App() {
     return () => removeEventListener("popstate", onPop);
   }, []);
   const [paletteId, setPaletteId] = useState<string | null>(null);
+  const [voice, setVoice] = useState<string | null>(null);
+  const fromExample = useRef(false);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
   const stored = <T extends string>(k: string, d: T): T => {
     try {
@@ -197,7 +199,11 @@ export function App() {
       .catch(() => setModel(null));
   }, []);
 
-  const run = async (text: string, aiDemo = false, facts?: Facts) => {
+  // an example opened from the home page keeps the look it was shown in (palette, type voice, first screen);
+  // the next request the person writes goes back to the automatic choice
+  const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => {
+    if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true; }
+    else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
     setIntent(text);
     setNonce((n) => n + 1);
     if (aiDemo) {
@@ -206,7 +212,7 @@ export function App() {
       setPath(tr("对照样例"));
       return;
     }
-    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}) });
+    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}) });
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
     h.reset(s);
@@ -248,11 +254,12 @@ export function App() {
   const allPalettes = brand ? [brand, ...palettes] : palettes;
   // a palette from the wider library (picked in Studio, or carried by a shared page) is found by id as well
   const fromLibrary = paletteId ? LIBRARY.find((p) => p.id === paletteId) : undefined;
-  const palette =
+  const basePalette =
     (paletteId && allPalettes.find((p) => p.id === paletteId)) ||
     fromLibrary ||
     brand ||
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
+  const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...basePalette, type: voice, fonts: typeById(voice).fonts } : basePalette), [basePalette, voice]);
   useEffect(() => { const t = (palette as { type?: string }).type; if (t) ensureFonts(t); }, [palette]);
   const density = densityOverride ?? eff.density;
   // the finished website as one file (src/lib/exportHtml.ts)
@@ -479,7 +486,7 @@ export function App() {
           themeStyle={themeStyle}
           density={density}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
-          onRun={(x, f) => { run(x, false, f); setView("page"); window.scrollTo({ top: 0 }); }}
+          onRun={(x, f, look) => { run(x, false, f, look); setView("page"); window.scrollTo({ top: 0 }); }}
         />
       )}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}

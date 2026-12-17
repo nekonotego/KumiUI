@@ -26,10 +26,10 @@ async function exportFrom(page: Page, name: string, email?: string): Promise<str
 async function offline(file: string) {
   const c = await b.newContext({ viewport: { width: 390, height: 800 } }); const pg = await c.newPage(); const asked: string[] = [];
   await pg.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:") || u.startsWith("data:")) return r.continue(); asked.push(u); return r.abort(); });
-  await pg.goto("file://" + file); await pg.waitForTimeout(600);
+  await pg.goto("file://" + file); await pg.evaluate(() => scrollTo(0, document.body.scrollHeight)); await pg.waitForTimeout(600); // pictures further down load when they come near
   const facts = await pg.evaluate(() => ({
     h1: document.querySelector("h1")?.textContent?.trim() ?? "", sideways: document.documentElement.scrollWidth > innerWidth + 1,
-    brokenImgs: [...document.images].filter((i) => !i.naturalWidth).length, imgs: document.images.length,
+    brokenImgs: [...document.images].filter((i) => i.complete && !i.naturalWidth).length, imgs: document.images.length,
     deadLinks: [...document.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].filter((a) => !document.getElementById(decodeURIComponent(a.getAttribute("href")!.slice(1)))).length,
     buttons: document.querySelectorAll("button").length, tel: document.querySelectorAll('a[href^="tel:"]').length, forms: document.querySelectorAll("form").length,
     formAction: document.querySelector("form")?.getAttribute("action") ?? "", unnamed: [...document.querySelectorAll("form input, form textarea")].filter((f) => !f.getAttribute("name")).length,

@@ -13,6 +13,7 @@
  * no Inter / Geist / Space Grotesk / Instrument Serif.
  */
 import { trIn } from "../i18n/ui";
+import { typeVars } from "./type";
 const tr = trIn("kit");
 
 export type PaletteMode = "light" | "dark" | "mixed";
@@ -222,6 +223,7 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--font-display": p.fonts.display,
     "--font-ui": p.fonts.ui,
     "--font-num": p.fonts.num,
+    ...typeVars((p as { type?: string }).type, typeof document !== "undefined" ? document.documentElement.lang || "en" : "en"),
     "--radius": `${p.radius}px`,
     // shadcn contract
     "--background": d.bg,

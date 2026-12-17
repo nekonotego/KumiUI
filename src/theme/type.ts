@@ -13,6 +13,22 @@ export interface TypePair {
   fonts: { display: string; ui: string; num: string };
   /** families that are not in the page's base stylesheet */
   load: string[];
+  /** how the display line is set, beyond which face it is in: without this every page's name looks the same weight, case and spacing */
+  voice?: Voice;
+  /** the display face for Chinese and for Japanese text (a Latin face has no such letters, so without one every shop name
+   *  in those languages falls back to the same system face) */
+  cjk?: { zh: string; ja: string };
+}
+export interface Voice {
+  weight: number; tracking: string; leading: number;
+  /** set in capitals (Latin only) */
+  upper?: boolean;
+  /** the display size on a wide screen and on a phone, when the face wants another than the usual 88 / 44 */
+  size?: [number, number];
+  /** the line under the name in the display face's italic (Latin pages only: there is no italic in Chinese or Japanese) */
+  lead?: "italic";
+  /** small labels (the words above hours, address, phone) in spaced capitals */
+  labels?: "spaced";
 }
 
 const CJK = `"Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
@@ -36,17 +52,57 @@ export const TYPE_PAIRS: TypePair[] = [
   { id: "newsreader", name: "Newsreader + Hanken Grotesk", kind: "serif", moods: ["trusted", "refined", "calm"], fonts: { display: serif("Newsreader Variable"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["newsreader", "hanken-grotesk"] },
   { id: "zilla", name: "Zilla Slab + Public Sans", kind: "slab", moods: ["warm", "trusted", "bold"], fonts: { display: serif("Zilla Slab"), ui: PUBLIC, num: PUBLIC }, load: ["zilla-slab"] },
 ];
+TYPE_PAIRS.find((t) => t.id === "archivo")!.voice = { weight: 800, tracking: "-0.045em", leading: 0.95 };
+TYPE_PAIRS.find((t) => t.id === "fraunces")!.voice = { weight: 500, tracking: "-0.03em", leading: 1 };
+TYPE_PAIRS.find((t) => t.id === "zilla")!.voice = { weight: 600, tracking: "-0.02em", leading: 1.02 };
+TYPE_PAIRS.push(
+  // a high-contrast serif, light in weight, with its italic under it: cafés, small hotels, florists
+  { id: "playfair", name: "Playfair Display + Figtree", kind: "serif", moods: ["refined", "warm", "classic"], fonts: { display: serif("Playfair Display Variable"), ui: FIG, num: FIG }, load: ["playfair", "shippori-mincho", "noto-serif-sc"],
+    voice: { weight: 500, tracking: "-0.02em", leading: 1.02, size: [96, 44], lead: "italic" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
+  // a tall condensed face in capitals, as large as the screen allows: burgers, bars, street food
+  { id: "poster", name: "Anton + Public Sans", kind: "wide", moods: ["bold", "playful"], fonts: { display: sans("Anton"), ui: PUBLIC, num: PUBLIC }, load: ["anton", "dela-gothic-one", "zcool-qingke-huangyou"],
+    voice: { weight: 400, tracking: "0.005em", leading: 0.95, upper: true, size: [136, 60] }, cjk: { zh: "ZCOOL QingKe HuangYou", ja: "Dela Gothic One" } },
+  // roman capitals, widely spaced and not large: inns, restaurants with a history, law
+  { id: "marcellus", name: "Marcellus + Hanken Grotesk", kind: "serif", moods: ["classic", "refined", "trusted"], fonts: { display: serif("Marcellus"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["marcellus", "hanken-grotesk", "shippori-mincho", "noto-serif-sc"],
+    voice: { weight: 400, tracking: "0.1em", leading: 1.15, upper: true, size: [64, 36], labels: "spaced" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
+  // a soft grotesque, heavy and round: florists, bakeries, things for children
+  { id: "maru", name: "Bricolage Grotesque + Figtree (round)", kind: "grotesk-soft", moods: ["friendly", "playful", "warm"], fonts: { display: sans("Bricolage Grotesque Variable"), ui: FIG, num: FIG }, load: ["bricolage-grotesque", "zen-maru-gothic", "zcool-kuaile"],
+    voice: { weight: 700, tracking: "-0.035em", leading: 0.98 }, cjk: { zh: "ZCOOL KuaiLe", ja: "Zen Maru Gothic" } },
+);
+/**
+ * What a pairing puts on the page besides its three faces: the display stack with the Chinese or Japanese display face in
+ * the order the page's language needs (a Japanese face first on a Chinese page would draw half the characters in one
+ * face and half in another), and the variables the site styles read for weight, spacing, case and size.
+ */
+export function typeVars(id: string | undefined, lang: string): Record<string, string> {
+  const t = id ? TYPE_PAIRS.find((x) => x.id === id) : undefined; if (!t) return {};
+  const han = /^(zh|ja)/i.test(lang); const out: Record<string, string> = {};
+  if (t.cjk) { const [first, ...rest] = t.fonts.display.split(","); const order = /^ja/i.test(lang) ? [t.cjk.ja, t.cjk.zh] : [t.cjk.zh, t.cjk.ja]; out["--font-display"] = [first, ...order.map((f) => `"${f}"`), ...rest].join(","); }
+  const v = t.voice; if (!v) return out;
+  out["--display-weight"] = String(han && t.cjk ? Math.max(v.weight, 600) : v.weight); // the Chinese and Japanese display faces ship in one weight each (600 or heavier)
+  out["--display-tracking"] = han ? (v.upper && v.tracking !== "0.005em" ? "0.16em" : "0em") : v.tracking; // tight spacing is for Latin letters; characters set open or even
+  out["--display-leading"] = String(han ? Math.max(v.leading, 1.15) : v.leading);
+  if (v.upper && !han) out["--display-case"] = "uppercase";
+  // a character is as wide as it is tall: the same name takes far more room than in Latin letters, so it is set smaller
+  const [wide, phone] = v.size ?? [88, 44];
+  if (v.size || han) { out["--display-size"] = `${han ? Math.max(48, Math.round(wide * 0.7)) : wide}px`; out["--display-size-sm"] = `${han ? Math.max(32, Math.round(phone * 0.82)) : phone}px`; }
+  if (v.lead === "italic" && !han) { out["--lead-style"] = "italic"; out["--lead-font"] = "var(--font-display)"; }
+  if (v.labels === "spaced") { out["--label-tracking"] = "0.14em"; if (!han) out["--label-case"] = "uppercase"; }
+  return out;
+}
 export const typeById = (id: string) => TYPE_PAIRS.find((t) => t.id === id) ?? TYPE_PAIRS[0];
 
 /** which pairing a trade and a look call for; the same trade with a different look gets a different face */
 const BY_TRADE: Record<string, string[]> = {
   saas: ["hanken", "plex", "manrope"], devtool: ["plex", "archivo", "schibsted"], ai: ["manrope", "hanken", "plex"], fintech: ["schibsted", "public", "plex"],
-  hardware: ["archivo", "manrope", "schibsted"], game: ["archivo", "bricolage", "schibsted"],
-  retail: ["figtree", "schibsted", "fraunces"], "consumer-product": ["bricolage", "manrope", "figtree"],
-  cafe: ["fraunces", "bricolage", "zilla"], bakery: ["fraunces", "zilla", "bricolage"], restaurant: ["newsreader", "fraunces", "zilla"], hotel: ["newsreader", "source-serif", "hanken"],
-  clinic: ["atkinson", "public", "hanken"], wellness: ["fraunces", "figtree", "newsreader"], law: ["source-serif", "newsreader", "public"],
-  agency: ["schibsted", "archivo", "bricolage"], studio: ["newsreader", "hanken", "archivo"], workshop: ["zilla", "fraunces", "source-serif"], wedding: ["newsreader", "fraunces", "source-serif"],
+  hardware: ["archivo", "manrope", "schibsted"], game: ["poster", "archivo", "bricolage"],
+  retail: ["maru", "playfair", "figtree"], "consumer-product": ["maru", "manrope", "figtree"],
+  cafe: ["playfair", "maru", "fraunces"], bakery: ["maru", "playfair", "zilla"], restaurant: ["poster", "marcellus", "fraunces"], hotel: ["marcellus", "playfair", "newsreader"],
+  clinic: ["atkinson", "public", "hanken"], wellness: ["playfair", "maru", "newsreader"], law: ["marcellus", "source-serif", "public"],
+  agency: ["archivo", "poster", "schibsted"], studio: ["archivo", "marcellus", "playfair"], workshop: ["zilla", "fraunces", "marcellus"], wedding: ["playfair", "marcellus", "newsreader"],
 };
+/** the faces a trade is set in, most characteristic first */
+export const facesFor = (trade: string | undefined): TypePair[] => (BY_TRADE[trade ?? ""] ?? []).map(typeById);
 export function pairFor(trades: string[], looks: string[]): TypePair {
   const list = BY_TRADE[trades[0] ?? ""] ?? ["public", "hanken", "figtree"];
   // loud pages take the heavier face, earthy and photographic ones the serif when the trade offers one

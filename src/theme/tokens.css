@@ -159,11 +159,11 @@
 .k-site {
   --fs-xs: 14px; --fs-sm: 16px; --fs-md: 18px; --fs-lg: 24px; --fs-xl: 32px; --fs-2xl: 44px;
   /* the one display size: a shop's name on its first screen. Sites only; tools stop at 2xl. */
-  --fs-3xl: 88px;
+  --fs-3xl: var(--display-size, 88px); /* a type voice may ask for another size (typeVars) */
   font-size: var(--fs-sm);
 }
 @media (max-width: 720px) {
-  .k-site { --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: 44px; }
+  .k-site { --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: var(--display-size-sm, 44px); }
 }
 
 /* everything a component does not size itself follows the scale (small = meta, shadcn buttons = body) */

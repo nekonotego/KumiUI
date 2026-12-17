@@ -222,7 +222,7 @@ export const missingLabel = (k: FactKey): string => MISSING_NOTE[k];
  * One public website from the person's facts. Sections exist only for facts that were given.
  * Returns the root key and what is still missing.
  */
-export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key: string; missing: FactKey[] } {
+export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string): { key: string; missing: FactKey[] } {
   const f = mergeFacts(text, given);
   const u = understand(text, given);
   const local = isLocal(f.trade);
@@ -245,9 +245,12 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   const pics = (f.images ?? []).filter((x) => !cards.includes(x));
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
   // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
-  const layout = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
+  const auto = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
+  // a first screen asked for by name is used when the page has the pictures it shows; it is decided here, before the
+  // pictures are shared out, so the ones it has no room for still go to the photo section
+  const layout = hero && hero in HERO_PICS && HERO_PICS[hero as keyof typeof HERO_PICS] <= pics.length ? hero : auto;
   // the "place" first screen already shows hours and address, so there is no separate section to jump to
-  if (target === "visit" && layout === "place") { target = null; delete actions[0].href; }
+  if (target === "visit" && layout === "place") { target = null; actions.shift(); } // and no button that would lead nowhere
   // the first screen takes as many pictures as its layout shows; the rest are not dropped, they get a section of their own
   const inHero = Math.max(1, HERO_PICS[layout as keyof typeof HERO_PICS] ?? 3);
   kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics.slice(0, inHero) } : {}), ...(facts.length ? { facts: facts.slice(0, 3) } : {}) }));

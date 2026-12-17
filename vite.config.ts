@@ -9,6 +9,11 @@ import tailwindcss from "@tailwindcss/vite";
  * Same code as `npm run server` (Node) and `npm run deploy` (Cloudflare Workers + D1).
  * Model keys come from .env and stay on the server.
  */
+/** Font packages list a .woff twin beside every .woff2. Only the .woff2 is kept, which halves the files a build carries. */
+function woff2Only(): Plugin {
+  return { name: "kumi-woff2-only", enforce: "pre", transform(code, id) { return /@fontsource(-variable)?[\\/].*\.css/.test(id) ? code.replace(/,\s*url\([^)]*\.woff\)\s*format\(['"]woff['"]\)/g, "") : null; } };
+}
+
 function kumiBackend(): Plugin {
   return {
     name: "kumi-backend",
@@ -62,6 +67,6 @@ function kumiCustom(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), kumiBackend(), kumiCustom()],
+  plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom()],
   base: "./",
 });

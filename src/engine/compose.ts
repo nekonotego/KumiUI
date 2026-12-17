@@ -5,7 +5,7 @@
  */
 import { profileAll, readIntent, type Row } from "./infer";
 import { heroLayoutForImages, recipes, type Recipe } from "./recipes";
-import { HERO_LAYOUTS } from "../catalog/heroLayouts";
+import { HERO_LAYOUTS, HERO_PICS } from "../catalog/heroLayouts";
 import { businessSite, okPic, wantsSite, type FactKey, type Facts } from "./intake";
 import { tradesOf } from "../theme/trades";
 import { componentsFor } from "./vocab";
@@ -42,7 +42,13 @@ function dressHero(elements: Spec["elements"], intent: string, opts: ComposeOpti
   const pics = (opts.images ?? []).filter((x) => x && picSrc(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 3).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) }));
   const layout = (HERO_LAYOUTS as readonly string[]).includes(opts.hero ?? "") ? opts.hero : heroLayoutForImages(intent, pics.length);
   if (!layout && !pics.length) return;
-  for (const el of Object.values(elements)) if (el.type === "Hero") { el.props = { ...el.props, ...(layout ? { layout } : {}), ...(pics.length ? { images: pics } : {}) }; break; }
+  for (const el of Object.values(elements)) if (el.type === "Hero") {
+    const next = { ...el.props, ...(layout ? { layout } : {}), ...(pics.length ? { images: pics } : {}) } as Record<string, unknown>;
+    // a layout asked for by name is only kept when the first screen has the pictures it shows: a three-picture layout
+    // with one picture would draw two empty frames
+    const have = Array.isArray(next.images) ? next.images.length : 0;
+    if (layout && (HERO_PICS[layout as keyof typeof HERO_PICS] ?? 0) > have) next.layout = el.props.layout && (HERO_PICS[el.props.layout as keyof typeof HERO_PICS] ?? 0) <= have ? el.props.layout : have ? "photo" : "editorial";
+    el.props = next; break; }
 }
 
 export function compose(intent: string, datasets: Record<string, Row[]>, opts: ComposeOptions = {}): ComposeResult {
@@ -63,7 +69,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   const business = !opts.only && !/kumi|组\s?ui/i.test(intent) && (opts.facts != null || wantsSite(intent) || (wantsSite(words) && tradesOf(intent).length > 0));
   let missing: FactKey[] | undefined;
   if (business) {
-    const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images });
+    const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images }, opts.hero);
     missing = site.missing;
     pages.push({ r: { id: "business", label: tr("网站"), icon: "globe" } as Recipe, key: site.key });
     used.push({ recipe: "business", why: tr("对外的网站：只用你给的内容，没给的不放") });
@@ -120,7 +126,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   }
 
   stampFreshness(b.elements, datasets);
-  dressHero(b.elements, `${words} ${intent}`, business ? { hero: opts.hero } : opts);
+  if (!business) dressHero(b.elements, `${words} ${intent}`, opts); // a business site chose its first screen with its pictures in hand
   if (pages.length === 1) return { spec: withData({ root: pages[0].key, elements: b.elements }, datasets), used, skipped, ...(missing ? { missing } : {}) };
 
   // several scenarios → one product with left navigation

@@ -10,7 +10,7 @@
       "description": "Coffee shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
         "@fontsource/figtree",
-        "@fontsource-variable/fraunces"
+        "@fontsource-variable/playfair-display"
       ],
       "files": [
         {
@@ -30,7 +30,7 @@
       "description": "Guesthouse website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
         "@fontsource-variable/hanken-grotesk",
-        "@fontsource-variable/newsreader"
+        "@fontsource/marcellus"
       ],
       "files": [
         {
@@ -88,8 +88,8 @@
       "title": "Burger shop website (example)",
       "description": "Burger shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
-        "@fontsource/public-sans",
-        "@fontsource/zilla-slab"
+        "@fontsource/anton",
+        "@fontsource/public-sans"
       ],
       "files": [
         {
@@ -108,7 +108,7 @@
       "title": "Dental clinic website (example)",
       "description": "Dental clinic website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
-        "@fontsource/ibm-plex-sans"
+        "@fontsource-variable/hanken-grotesk"
       ],
       "files": [
         {

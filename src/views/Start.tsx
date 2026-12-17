@@ -10,7 +10,7 @@ import { factsFromText, missingLabel, parseOffers, parsePeople, understand, want
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
-import { ensureFonts } from "../theme/type";
+import { ensureFonts, typeById } from "../theme/type";
 import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
@@ -50,15 +50,17 @@ const DEMOS: { label: string; intent: string; facts: Facts }[] = [
     images: [pic("food-burger", tr("木板上的汉堡和薯条")), pic("food-lime", tr("一筐青柠")), pic("food-orange", tr("堆在一起的杏子"))] } },
 ];
 // each example wears a different palette, typeface and first screen from the library, to show the range a person can pick from
-const LOOKS: Record<number, { palette: string; hero: string }> = {
-  0: { palette: "lib-moss-sand", hero: "place" }, 1: { palette: "lib-teal-on-paper", hero: "photo" }, 2: { palette: "lib-warm-black-gold", hero: "triptych" },
-  3: { palette: "lib-blush-aubergine", hero: "collage" }, 4: { palette: "lib-bottle-green-gold", hero: "film" }, 5: { palette: "lib-mustard-field", hero: "product" },
+const LOOKS: Record<number, { palette: string; hero: string; type?: string }> = {
+  0: { palette: "lib-moss-sand", hero: "place", type: "playfair" }, 1: { palette: "lib-teal-on-paper", hero: "photo" }, 2: { palette: "lib-warm-black-gold", hero: "triptych", type: "archivo" },
+  3: { palette: "lib-blush-aubergine", hero: "collage", type: "maru" }, 4: { palette: "lib-bottle-green-gold", hero: "film", type: "marcellus" }, 5: { palette: "lib-mustard-field", hero: "product", type: "poster" },
 };
 const ALL_PALETTES: Palette[] = [...palettes, ...LIBRARY];
 /** the page and its look for one example: a made-up business in its chosen look, or a back-office request in a dark working palette */
 function example(i: number | undefined, intent: string, datasets: Record<string, Row[]>) {
   const d = i != null ? DEMOS[i] : null; const look = i != null ? LOOKS[i] : null;
-  const pal = ALL_PALETTES.find((x) => x.id === (look?.palette ?? "nightdesk")) ?? choosePalette(d ? "marketing" : "tool", intent);
+  const base = ALL_PALETTES.find((x) => x.id === (look?.palette ?? "nightdesk")) ?? choosePalette(d ? "marketing" : "tool", intent);
+  // an example may wear another type voice than its palette came with, to show the range
+  const pal = look?.type ? { ...base, type: look.type, fonts: typeById(look.type).fonts } : base;
   const type = (pal as Partial<LibraryPalette>).type; if (type) ensureFonts(type);
   return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: pal.name };
 }
@@ -115,9 +117,9 @@ function useReveal() {
 }
 
 /** a wall of example pages, each the composer's real output; opening one continues in the editor */
-function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts) => void }) {
+function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => void }) {
   const cards = useMemo(() => WALL.map((x) => { const d = x.demo != null ? DEMOS[x.demo] : null; const intent = d?.intent ?? x.intent!;
-    return { label: d?.label ?? x.label!, intent, facts: d?.facts, ...example(x.demo, intent, datasets) }; }), [datasets]);
+    return { label: d?.label ?? x.label!, intent, facts: d?.facts, look: x.demo != null ? LOOKS[x.demo] : undefined, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
       <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2>
@@ -126,7 +128,7 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
           <div className="start-wall-cap"><div><b>{c.label}</b><span>{tr("配色：{name}", { name: c.palette })}</span></div>
-            <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
+            <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
     </section>
   );
@@ -234,7 +236,7 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
   );
 }
 
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts) => void; onGo: Go }) {
+export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => void; onGo: Go }) {
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
