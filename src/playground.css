@@ -814,8 +814,9 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .gt-ways { display: flex; flex-wrap: wrap; gap: 8px; }
 .gt-ways label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px; border: 1px solid var(--n-300); border-radius: 999px; font-size: var(--fs-sm); cursor: pointer; }
 .gt-ways label[data-on] { background: var(--n-900); color: var(--inv-1); border-color: var(--n-900); }
-.gt-ways input, .start-chips input, .start-swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
-.gt-ways label:has(input:focus-visible), .start-chips label:has(input:focus-visible), .start-swatches label:has(input:focus-visible) { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+/* the radio is the whole pill: drawn with no look of its own, so focus lands on something a person can see */
+.gt-ways input, .start-chips input, .start-swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 1; appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
+.gt-ways input:focus-visible, .start-chips input:focus-visible, .start-swatches input:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 .start-chips label, .start-swatches label { position: relative; }
 .gt-row[hidden] { display: none; }
 .gt-bm > summary { cursor: pointer; } .gt-bm > summary h2 { display: inline; margin: 0; } .gt-bm[open] > summary { margin-bottom: 12px; }
@@ -824,3 +825,6 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .pj-empty-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
 .gl-sum { grid-column: 1 / -1; margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
 .gl-card .gl-demo { border-top: 0; border-bottom: var(--hairline); border-radius: 0; margin-bottom: 12px; }
+.start-free-now { margin: 12px 4px 0; font-size: var(--fs-sm); color: var(--text-2); animation: start-in var(--dur-2) var(--ease); }
+.start-free-now b { color: var(--text-1); font-weight: 600; }
+@media (prefers-reduced-motion: reduce) { .start-free-now { animation: none; } }

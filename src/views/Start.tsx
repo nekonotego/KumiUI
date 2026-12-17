@@ -198,7 +198,11 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
           <div className="start-chips">{[false, true].map((c) => <label key={String(c)} data-on={c === dense || undefined}><input type="radio" name="free-den" checked={c === dense} onChange={() => setDense(c)} /><span>{c ? tr("紧凑") : tr("宽松")}</span></label>)}</div>
         </fieldset>
       </div>
-      <div className="start-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div><Live spec={spec} style={paletteVars(pals[pal]) as CSSProperties} density={dense ? "compact" : "comfortable"} /></div>
+      <div>
+        <div className="start-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div><Live spec={spec} style={paletteVars(pals[pal]) as CSSProperties} density={dense ? "compact" : "comfortable"} /></div>
+        {/* says what the last choice changed; re-keyed so it arrives again on every change */}
+        <p className="start-free-now" role="status" key={`${pal}-${hero}-${dense}`}>{tr("现在是：")}<b>{pals[pal].name}</b>{" · "}<b>{HERO_NAME[hero as keyof typeof HERO_NAME]}</b>{" · "}<b>{dense ? tr("紧凑") : tr("宽松")}</b></p>
+      </div>
     </section>
   );
 }

@@ -292,7 +292,8 @@
 .k-hero[data-layout=photo] { position: relative; min-height: 420px; align-items: end; overflow: hidden; border-radius: var(--radius); }
 .k-hero[data-layout=photo] .k-hero-pics { position: absolute; inset: 0; }
 .k-hero[data-layout=photo] .k-hero-pic { aspect-ratio: auto; height: 100%; border-radius: 0; background: var(--c-ink); }
-.k-hero[data-layout=photo] .k-hero-pic::after { content: ""; position: absolute; inset: 0; background: color-mix(in oklab, var(--c-ink) 62%, transparent); }
+/* 78%: with a pure white or pure black picture behind it, the text still clears 4.5:1 in every library palette (62% did not) */
+.k-hero[data-layout=photo] .k-hero-pic::after { content: ""; position: absolute; inset: 0; background: color-mix(in srgb, var(--c-ink) 78%, transparent); }
 .k-hero[data-layout=photo] .k-hero-pic span { position: relative; z-index: 1; color: var(--inv-2); }
 .k-hero[data-layout=photo] .k-hero-text { position: relative; color: var(--inv-1); }
 .k-hero[data-layout=photo] .k-hero-lead, .k-hero[data-layout=photo] .k-hero-proof { color: var(--inv-2); }
@@ -1142,7 +1143,7 @@
 .k-rating-in label { position: relative; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--radius); color: var(--text-3); cursor: pointer; transition: color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
 .k-rating-in label[data-on] { color: var(--warn); }
 .k-rating-in label:active { transform: var(--k-press, none); }
-.k-rating-in input { position: absolute; inset: 0; opacity: 0; margin: 0; cursor: pointer; }
+.k-rating-in input { position: absolute; inset: 0; width: 100%; height: 100%; appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-radius: inherit; margin: 0; cursor: pointer; }
 .k-rating-in label:focus-within { outline: 2px solid var(--c-acc); outline-offset: 1px; }
 .k-rating-clear { margin-inline-start: 8px; min-height: 32px; font-size: var(--fs-xs); color: var(--text-accent); text-decoration: underline; text-underline-offset: 2px; }
 @container kumi (max-width: 420px) { .k-rating { grid-template-columns: minmax(0, 1fr); } }
@@ -1305,3 +1306,5 @@
 /* four facts never leave one alone on a second row: two by two at middle widths, one column on a phone */
 @container kumi (max-width: 900px) { .k-evid ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @container kumi (max-width: 420px) { .k-evid ul { grid-template-columns: minmax(0, 1fr); } }
+/* a before/after pair on a phone: a taller stage, so the two pictures are large enough to read */
+@container kumi (max-width: 560px) { .k-cmp-stage { height: 440px; } }
