@@ -157,6 +157,8 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   const layout = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
   kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics } : {}), ...(layout === "place" ? { facts: facts.slice(0, 4) } : {}) }));
 
+  // pictures the first screen has no room for are shown, not dropped: the person sent them to be seen
+  if (pics.length > 3) kids.push(b.el("Section", {}, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.map((x) => ({ src: x.src, alt: x.alt })) })])]));
   if (f.offers?.length) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目") });
     kids.push(b.el("Section", { title: goal === "buy" ? tr("商品") : tr("我们提供什么") }, [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [{ name: tr("项目"), items: f.offers.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) }] })])]));

@@ -14,6 +14,9 @@ import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
+import { demoSpec } from "./Gallery";
+import { ZH } from "./galleryCopy";
+import { defs } from "../catalog/defs";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
@@ -28,18 +31,31 @@ const TRADE_WORD: Partial<Record<Trade, string>> = { "consumer-product": "brand"
 // i18n-skip-end
 const SITE = tr("网站");
 
-/** three made-up businesses for the pictures on this page. They are marked as examples wherever they are shown. */
+/** made-up businesses for the pictures on this page, marked as examples wherever they are shown. The photos are CC0 (see public/demo/NOTICE.md). */
+const pic = (name: string, alt: string) => ({ src: `./demo/${name}.webp`, alt });
 const DEMOS: { label: string; intent: string; facts: Facts }[] = [
-  { label: tr("咖啡店"), intent: tr("一家咖啡店的官网"), facts: { name: tr("青叶咖啡"), about: tr("三轩茶屋的自家烘焙咖啡店，每天现烤。"), goal: "visit", offers: [{ name: tr("手冲 今日豆子"), price: "¥650" }, { name: tr("拿铁"), price: "¥580" }, { name: tr("肉桂卷"), price: "¥420" }], hours: tr("周三至周一 8:00–20:00，周二休息"), address: tr("东京都世田谷区三轩茶屋 2-14-3"), phone: "03-1234-5678" } },
-  { label: tr("牙科诊所"), intent: tr("牙科诊所的网站，可以在线预约"), facts: { name: tr("枫叶牙科"), about: tr("一般牙科和儿童牙科，周六也看诊。"), goal: "book", offers: [{ name: tr("初诊检查"), price: "¥3,300" }, { name: tr("洗牙"), price: "¥5,500" }], hours: tr("周一至周六 9:30–18:30"), address: tr("横滨市青叶区美丽丘 1-5-2"), phone: "045-123-4567" } },
-  { label: tr("摄影工作室"), intent: tr("摄影工作室的作品集网站"), facts: { name: tr("北窗摄影"), about: tr("给小店和手艺人拍照：菜单、空间、人物。"), goal: "contact", offers: [{ name: tr("半天拍摄"), price: "¥48,000" }, { name: tr("整天拍摄"), price: "¥88,000" }] } },
+  { label: tr("咖啡店"), intent: tr("一家咖啡店的官网"), facts: { name: tr("青叶咖啡"), about: tr("三轩茶屋的自家烘焙咖啡店，每天现烤。"), goal: "visit", offers: [{ name: tr("手冲 今日豆子"), price: "¥650" }, { name: tr("拿铁"), price: "¥580" }, { name: tr("肉桂卷"), price: "¥420" }], hours: tr("周三至周一 8:00–20:00，周二休息"), address: tr("东京都世田谷区三轩茶屋 2-14-3"), phone: "03-1234-5678",
+    images: [pic("cafe-pour", tr("手冲咖啡的吧台")), pic("cafe-beans", tr("手里捧着的生豆")), pic("cafe-plate", tr("窗边的一盘松饼")), pic("cafe-lamp", tr("店里的一盏暖灯"))] } },
+  { label: tr("牙科诊所"), intent: tr("牙科诊所的网站，可以在线预约"), facts: { name: tr("枫叶牙科"), about: tr("一般牙科和儿童牙科，周六也看诊。"), goal: "book", offers: [{ name: tr("初诊检查"), price: "¥3,300" }, { name: tr("洗牙"), price: "¥5,500" }], hours: tr("周一至周六 9:30–18:30"), address: tr("横滨市青叶区美丽丘 1-5-2"), phone: "045-123-4567", images: [pic("studio-leaf", tr("候诊室里的一盆绿植"))] } },
+  { label: tr("摄影工作室"), intent: tr("摄影工作室的作品集网站"), facts: { name: tr("北窗摄影"), about: tr("给小店和手艺人拍照：菜单、空间、人物。"), goal: "contact", offers: [{ name: tr("半天拍摄"), price: "¥48,000" }, { name: tr("整天拍摄"), price: "¥88,000" }],
+    images: [pic("studio-desk", tr("桌上的相机、笔记本和放大镜")), pic("studio-room", tr("挂着画和外套的小店一角")), pic("flower-vase", tr("白墙前的一瓶花")), pic("food-berries", tr("一格一格的草莓")), pic("flower-rose", tr("黑底上的一朵白玫瑰"))] } },
+  { label: tr("花店"), intent: tr("一家花店的网站"), facts: { name: tr("晨露花店"), about: tr("每天早上进花，可以当天送到。"), goal: "buy", offers: [{ name: tr("当季花束"), price: "¥3,800" }, { name: tr("桌花"), price: "¥5,500" }, { name: tr("每周一束，订一个月"), price: "¥12,000" }], hours: tr("每天 10:00–19:00"), address: tr("京都市中京区三条通 88"), phone: "075-123-4567",
+    images: [pic("flower-vase", tr("白墙前的一瓶花")), pic("flower-yellow", tr("深色背景前的黄色雏菊")), pic("flower-frangi", tr("一簇鸡蛋花")), pic("flower-white", tr("带着水珠的白花"))] } },
+  { label: tr("民宿"), intent: tr("湖边民宿的网站，可以预约"), facts: { name: tr("湖畔小屋"), about: tr("湖边的四间房，带早餐，可以借独木舟。"), goal: "book", offers: [{ name: tr("双人房，一晚"), price: "¥18,000" }, { name: tr("整栋，一晚"), price: "¥62,000" }], address: tr("长野县北安昙郡 湖畔 12"), phone: "0261-12-3456",
+    images: [pic("stay-lake", tr("湖边的木屋和倒影")), pic("stay-canoe", tr("码头上的红色独木舟")), pic("stay-pier", tr("伸向湖面的木栈桥")), pic("stay-cabin", tr("雪夜里亮着灯的小屋"))] } },
+  { label: tr("汉堡店"), intent: tr("一家汉堡店的官网"), facts: { name: tr("炭火汉堡"), about: tr("现点现煎，薯条是自己切的。"), goal: "visit", offers: [{ name: tr("招牌牛肉堡"), price: "¥1,280" }, { name: tr("双层芝士堡"), price: "¥1,580" }, { name: tr("手切薯条"), price: "¥480" }], hours: tr("每天 11:30–22:00"), address: tr("大阪市北区中崎町 3-2"), phone: "06-1234-5678",
+    images: [pic("food-burger", tr("木板上的汉堡和薯条")), pic("food-lime", tr("一筐青柠")), pic("food-orange", tr("堆在一起的杏子"))] } },
 ];
-const FREE_HEROES = ["editorial", "split", "centred", "statement"] as const;
-const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { editorial: tr("文字主导"), split: tr("左右分栏"), centred: tr("居中"), statement: tr("大字宣言") };
-const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("店铺的网站"), demo: 0 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
+const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
+const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
+const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("咖啡店"), demo: 0 }, { label: tr("民宿"), demo: 4 }, { label: tr("花店"), demo: 3 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
+// what the wall of examples shows: five sites with pictures and two back-office pages
+const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { label: tr("订单后台"), intent: tr("电商订单后台") }];
+// catalog components shown live on this page: [type, columns of 12]
+const BENTO: [string, number][] = [["Cart", 5], ["BookingSlots", 4], ["Rating", 3], ["DataTable", 7], ["LineChart", 5], ["Kanban", 6], ["ChatThread", 3], ["GoalRing", 3], ["WeekCalendar", 7], ["PlanPicker", 5], ["Inbox", 4], ["Checklist", 4], ["Timeline", 4]];
 
 /** a live page drawn to the width of its box */
-function Live({ spec, style, density, ratio = 0.9 }: { spec: Parameters<typeof Thumb>[0]["spec"]; style: CSSProperties; density?: string; ratio?: number }) {
+function Live({ spec, style, density, ratio = 0.9, min = 420 }: { spec: Parameters<typeof Thumb>[0]["spec"]; style: CSSProperties; density?: string; ratio?: number; min?: number }) {
   const box = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(560);
   useEffect(() => {
@@ -48,7 +64,7 @@ function Live({ spec, style, density, ratio = 0.9 }: { spec: Parameters<typeof T
     ro.observe(el); return () => ro.disconnect();
   }, []);
   return <div ref={box} className="start-live">{/* drawn at its real size, never scaled down: text in the proof must be as readable as text anywhere else */}
-    <Thumb spec={spec} style={style} density={density} width={w} height={Math.round(Math.max(w * ratio, 420))} pageWidth={w} /></div>;
+    <Thumb spec={spec} style={style} density={density} width={w} height={Math.round(Math.max(w * ratio, min))} pageWidth={w} /></div>;
 }
 
 /** the hero's stage: real pages for three kinds of business, switched by tabs */
@@ -64,8 +80,60 @@ function Stage({ datasets }: { datasets: Record<string, Row[]> }) {
           onKeyDown={(e) => { const n = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (n) { const j = (at + n + TASKS.length) % TASKS.length; setAt(j); (e.currentTarget.parentElement?.children[j] as HTMLElement | undefined)?.focus(); } }}>{d.label}</button>)}
         <span>{tr("示例 · 由 KumiUI 生成")}</span>
       </div>
-      <div role="tabpanel" aria-label={TASKS[at].label} className="start-stage-body" tabIndex={0} key={at}><Live spec={pages[at].spec} style={pages[at].style} /></div>
+      <div role="tabpanel" aria-label={TASKS[at].label} className="start-stage-body" tabIndex={0} key={at}><Live spec={pages[at].spec} style={pages[at].style} ratio={1.6} /></div>
     </div>
+  );
+}
+
+/** sections arrive once as they scroll into view (nothing moves under reduced motion, and nothing is hidden without script) */
+function useReveal() {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    const root = ref.current; if (!root || typeof IntersectionObserver === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const els = [...root.querySelectorAll<HTMLElement>("[data-reveal]")];
+    for (const el of els) if (el.getBoundingClientRect().top > innerHeight) el.dataset.reveal = "wait";
+    const io = new IntersectionObserver((es) => { for (const e of es) if (e.isIntersecting) { (e.target as HTMLElement).dataset.reveal = "in"; io.unobserve(e.target); } }, { rootMargin: "0px 0px -80px 0px" });
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+  }, []);
+  return ref;
+}
+
+/** a wall of example pages, each the composer's real output; opening one continues in the editor */
+function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts) => void }) {
+  const cards = useMemo(() => WALL.map((x) => { const d = x.demo != null ? DEMOS[x.demo] : null; const intent = d?.intent ?? x.intent!;
+    return { label: d?.label ?? x.label!, intent, facts: d?.facts, spec: compose(intent, datasets, d ? { facts: d.facts } : {}).spec, style: paletteVars(choosePalette(d ? "marketing" : "tool", intent)) as CSSProperties }; }), [datasets]);
+  return (
+    <section className="start-wall" aria-labelledby="start-wl" data-reveal>
+      <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2>
+        <p>{tr("下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片；换成你的内容和照片，就是你的页面。")}</p></div>
+      <ul>{cards.map((c) => (
+        <li key={c.label}>
+          <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
+          <div className="start-wall-cap"><div><b>{c.label}</b><span>{c.intent}</span></div>
+            <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
+        </li>))}</ul>
+    </section>
+  );
+}
+
+/** live catalog components in tiles of different sizes: they work here exactly as they do on a page */
+function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<string, Row[]>; themeStyle: CSSProperties; density: string; onGo: Go }) {
+  const tiles = useMemo(() => BENTO.map(([type, span]) => ({ type, span, spec: demoSpec(type, datasets), title: ZH[type]?.title ?? type })), [datasets]);
+  const total = useMemo(() => Object.keys(defs).length, []);
+  // one light working palette for every tile, whatever theme the app itself is set to
+  const tileStyle = useMemo(() => ({ ...themeStyle, ...paletteVars(choosePalette("tool", "")) }) as CSSProperties, [themeStyle]);
+  return (
+    <section className="start-bento" aria-labelledby="start-b" data-reveal>
+      <div className="start-head k-site"><h2 id="start-b">{tr("页面是用这些拼的，每一个都能直接用")}</h2>
+        <p>{tr("目录里现在有 {n} 个组件，下面是其中 {m} 个，都是活的：可以点、可以填、可以用键盘操作。", { n: total, m: tiles.length })}</p></div>
+      <div className="start-bento-grid">{tiles.map((t) => (
+        <figure key={t.type} style={{ "--span": t.span } as CSSProperties}>
+          <figcaption>{t.title}</figcaption>
+          <div className="start-bento-in"><Live spec={t.spec} style={tileStyle} density={density} ratio={0} min={340} /></div>
+        </figure>))}</div>
+      <p className="start-bento-more"><button type="button" className="k-btn primary lp-big" onClick={() => onGo("gallery")}>{tr("看全部 {n} 个组件", { n: total })}</button></p>
+    </section>
   );
 }
 
@@ -75,7 +143,7 @@ function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
   const u = useMemo(() => understand(eg), [eg]);
   const page = useMemo(() => { const d = DEMOS[0]; const r = compose(d.intent, datasets, { facts: d.facts }); return { n: Object.keys(r.spec.elements).length, errors: lint(r.spec).filter((x) => x.severity === "error").length, warns: lint(r.spec).filter((x) => x.severity === "warn").length }; }, [datasets]);
   return (
-    <section className="start-steps" aria-labelledby="start-s">
+    <section className="start-steps" aria-labelledby="start-s" data-reveal>
       <h2 id="start-s" className="k-site">{tr("一句话是怎么变成页面的")}</h2>
       <p className="start-steps-eg">{tr("例子：")}<q>{eg}</q></p>
       <ol>
@@ -94,14 +162,14 @@ function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
 
 /** "the same page, your call": palette, first screen and density changed live on one page */
 function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
-  const d = DEMOS[2]; // a different business from the stage above
+  const d = DEMOS[2]; // a business the stage above does not show
   const pals = useMemo<Palette[]>(() => { const first = choosePalette("marketing", d.intent); return [first, ...paletteOptions("marketing", d.intent, first.id, 3)]; }, [d.intent]);
   const [pal, setPal] = useState(0);
   const [hero, setHero] = useState<string>(FREE_HEROES[0]);
   const [dense, setDense] = useState(false);
   const spec = useMemo(() => compose(d.intent, datasets, { facts: d.facts, hero }).spec, [d, datasets, hero]);
   return (
-    <section className="start-free" aria-labelledby="start-f">
+    <section className="start-free" aria-labelledby="start-f" data-reveal>
       <div className="start-free-ctl k-site">
         <h2 id="start-f">{tr("内容是你的，样子也由你定")}</h2>
         <p>{tr("同一份内容，换配色、换首屏的排法、换疏密，页面立刻跟着变。配色的文字对比度事先都算过；整页在浏览器里的检查用“检查网页”来跑。")}</p>
@@ -126,7 +194,8 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
-  const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(choosePalette("marketing", "design studio")), "--font-display": "var(--font-ui)" }) as CSSProperties, [p.themeStyle]);
+  const pageStyle = useMemo(() => ({ ...p.themeStyle, "--font-display": "var(--font-ui)" }) as CSSProperties, [p.themeStyle]); // the same look as the rest of this page: one page, one palette
+  const reveal = useReveal();
   const [text, setText] = useState("");
   const [asked, setAsked] = useState("");
   const [facts, setFacts] = useState<Facts>({});
@@ -163,7 +232,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const begin = (t: string) => { const x = t.trim(); if (!x) return; setText(x); setAsked(x); setFacts({}); setOfferText(""); };
 
   return (
-    <div className="start">
+    <div className="start" ref={reveal}>
       <section className="start-top" aria-labelledby="start-h">
         <div className="start-top-in">
           <div className="start-top-text k-site">
@@ -239,9 +308,13 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
         </section>
       ) : null}
 
+      <Wall datasets={p.datasets} onOpen={p.onRun} />
+
       <Steps datasets={p.datasets} />
 
       <Freedom datasets={p.datasets} />
+
+      <Bento datasets={p.datasets} themeStyle={p.themeStyle} density={p.density} onGo={p.onGo} />
 
       <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
         <MotionRoot>
