@@ -1,6 +1,6 @@
 /**
  * 门店包 Store pack — the page a small shop puts online: what it sells and for how much, when it is open, how to get there.
- *   components  PriceMenu (价目表), OpeningHours (营业时间，标出今天), StoreLocation (地址、电话、怎么走)
+ *   components  PriceMenu (价目表), OpeningHours (营业时间，标出今天), StoreLocation (地址、电话、怎么走), PictureList (每样东西配一张图)
  *   scene       "store" 店铺主页, matched by: 店铺主页 / 门店主页 / 实体店 / 咖啡店 / 面包店 / 店舗ページ …
  *               (booking a time stays with the built-in 顾客预约 scene; this one is the shop's front page)
  *   rules       STORE01 价格要写 · STORE02 营业时间要写全 7 天 · STORE03 地址和电话
@@ -109,6 +109,32 @@ function OpeningHours({ props }: { props: OHProps }) {
   );
 }
 
+/* ───────────────────────── PictureList ───────────────────────── */
+type PLProps = { title: string; items: { name: string; price?: string | null; note?: string | null; image?: { src?: string | null; alt: string } | null }[] };
+const picSrc = (s: unknown): string | null => (typeof s === "string" && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/(?:jpeg|png|webp|svg\+xml)[;,])/i.test(s.trim()) ? s.trim() : null);
+
+/** What a shop sells, each with its own picture: a room, a bouquet, a piece of work. The picture is the person's own. */
+function PictureList({ props }: { props: PLProps }) {
+  const items = (props.items ?? []).filter((it) => it && it.name).slice(0, 12);
+  if (!items.length) return <Frame title={props.title}><Empty text={tr("还没有写卖什么")} next={tr("写上名字和价格，再配一张它的照片。")} /></Frame>;
+  return (
+    <Frame title={props.title}>
+      <ul className="st-cards">
+        {items.map((it, i) => {
+          const src = picSrc(it.image?.src);
+          return (
+            <li key={`${it.name}-${i}`}>
+              <div className="st-card-pic">{src ? <img src={src} alt={txt(it.image?.alt)} loading="lazy" /> : <span>{it.image?.alt ? txt(it.image.alt) : tr("这里放它的照片")}</span>}</div>
+              <div className="st-card-line"><span className="st-name">{it.name}</span>{it.price ? <span className="num st-price">{it.price}</span> : null}</div>
+              {it.note ? <p className="st-card-note">{it.note}</p> : null}
+            </li>
+          );
+        })}
+      </ul>
+    </Frame>
+  );
+}
+
 /* ───────────────────────── StoreLocation ───────────────────────── */
 type SLProps = { title: string; hours?: string | null; address?: string | null; phone?: string | null; transit?: string[] | null; parking?: string | null; mapUrl?: string | null };
 const safeUrl = (u?: string | null) => (u && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
@@ -145,6 +171,12 @@ const css = `
 .st-name em { font-style: normal; font-size: var(--fs-xs); color: var(--text-accent); margin-left: 8px; }
 .st-name small { display: block; font-size: var(--fs-sm); color: var(--text-2); }
 .st-price { font-size: var(--fs-md); color: var(--text-1); overflow-wrap: anywhere; text-align: right; }
+.st-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 16px; }
+.st-card-pic { aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; background: var(--n-100); display: grid; place-items: center; }
+.st-card-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.st-card-pic span { padding: 12px; font-size: var(--fs-xs); color: var(--text-2); text-align: center; overflow-wrap: anywhere; }
+.st-card-line { display: flex; justify-content: space-between; align-items: baseline; gap: 16px; margin-top: 12px; }
+.st-card-note { margin: 4px 0 0; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
 .st-note { margin: 12px 0 0; font-size: var(--fs-sm); color: var(--text-2); }
 .st-hours { width: 100%; border-collapse: collapse; }
 .st-hours th, .st-hours td { padding: 8px 0; border-bottom: var(--hairline); font-size: var(--fs-md); color: var(--text-1); text-align: left; font-weight: 400; }
@@ -228,6 +260,12 @@ registerPack({
       description: "A shop's price list, grouped (drinks / food, services / add-ons). Prices are text so '面议' or '¥ 4,000~' work.", // i18n-skip  (read by the model)
       meta: { group: "detail", useWhen: "what a shop sells and for how much", avoidWhen: "product catalogs with stock and filters (use DataTable); plans to compare (use PlanPicker)", span: { min: 4, ideal: 7 } },
       impl: PriceMenu,
+    },
+    PictureList: {
+      props: z.object({ title: z.string(), items: z.array(z.object({ name: z.string(), price: z.string().nullish(), note: z.string().nullish(), image: z.object({ src: z.string().nullish().describe("only a picture the owner gave; without one the card says what belongs there"), alt: z.string() }).nullish() })).max(12) }),
+      description: "What a shop sells, each with its own picture, name and price: rooms, bouquets, pieces of work.", // i18n-skip  (read by the model)
+      meta: { group: "detail", useWhen: "a few things for sale that are chosen by how they look, when the owner has a picture of each", avoidWhen: "a long price list (use PriceMenu); pictures with no price (use Gallery)", span: { min: 6, ideal: 12 } },
+      impl: PictureList,
     },
     OpeningHours: {
       props: z.object({ title: z.string(), days: z.array(wk).max(7), exceptions: z.array(z.object({ date: z.string(), text: z.string() })).max(6).nullish(), timezone: z.string().nullish() }),

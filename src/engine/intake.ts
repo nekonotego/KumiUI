@@ -31,12 +31,23 @@ export interface Facts {
   address?: string;
   phone?: string;
   email?: string;
-  images?: { src: string; alt: string }[];
+  /** `of`: the offer this picture shows (its name), when the person said so; such a picture is shown with that offer, not in the first screen */
+  images?: { src: string; alt: string; of?: string }[];
+  /** the people a visitor will meet: name, what they do, one more line */
+  people?: { name: string; role?: string; note?: string }[];
 }
 export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone";
 
 const clean = (s: unknown, max: number): string | undefined => { const v = typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : ""; return v || undefined; };
 /** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
+/** "Tanaka Ichiro, dentist, sees children on Saturdays" — one person a line: name, what they do, anything else */
+export function parsePeople(text: string): NonNullable<Facts["people"]> {
+  return String(text ?? "").split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter(Boolean).slice(0, 12).map((l) => {
+    const [name, role, ...rest] = l.split(/\s*[,，、|｜\t]\s*|\s+[—–-]\s+|\s{2,}/).map((x) => x.trim()).filter(Boolean);
+    return { name: (name ?? "").slice(0, 40), ...(role ? { role: role.slice(0, 60) } : {}), ...(rest.length ? { note: rest.join(", ").slice(0, 120) } : {}) };
+  }).filter((p) => p.name);
+}
+
 /** a picture address a page may carry: a web or site-relative address, or the picture itself (a person's own photo, made small in the browser) */
 export const okPic = (s: string): boolean => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s.length <= 420_000 : s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/)/i.test(s.trim());
 export function tidyFacts(f: Facts | null | undefined): Facts {
@@ -46,7 +57,8 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
     name: clean(f.name, 40), about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
     phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
     trade: f.trade, goal: (["visit", "book", "contact", "buy"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
-    images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) })),
+    images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200), ...(clean(x.of, 60) ? { of: clean(x.of, 60) } : {}) })),
+    people: ((p) => (p.length ? p : undefined))((Array.isArray(f.people) ? f.people : []).map((x) => ({ name: clean(x?.name, 40) ?? "", role: clean(x?.role, 60), note: clean(x?.note, 120) })).filter((x) => x.name).slice(0, 12)),
   };
 }
 
@@ -137,10 +149,10 @@ export function readFacts(text: string): Facts {
   const t = text ?? "";
   // a name: in quotes, after "called" / 叫 / 店名は / se llama, or set off by commas right after the kind of place ("my bakery, Crumb & Co, open…")
   const quoted = /[「『“"《]([^」』”"》]{2,30})[」』”"》]/.exec(t)?.[1]
-    ?? /(?:叫做?|名叫|店名[是叫]?|店名は|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
+    ?? /(?:店名(?:は|[是叫]做?)?|名叫做?|叫做?|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
     ?? /\b(?:my|our|a|an|the|mi|nuestr[oa])\s+(?:[\w'-]+\s+){0,3}?[\w'-]+,\s*([A-ZÀ-Þ][\w&'’.\- ]{1,30}?)\s*(?=,|$)/.exec(t)?.[1]?.trim();
   // hours and an address written into the request are read the way a pasted description is, clause by clause
-  const said = factsFromText(t.split(/[,，;；。\n]/).map((x) => x.trim()).filter(Boolean).join("\n")).facts;
+  const said = factsFromText(t.split(/[,，、;；。\n]/).map((x) => x.trim()).filter(Boolean).join("\n")).facts;
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
   return tidyFacts({ name: quoted, phone: phone ?? said.phone, email, ...(said.hours ? { hours: said.hours } : {}), ...(said.address && said.address !== quoted ? { address: said.address } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
@@ -226,7 +238,11 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
   const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = target ? [{ label: primary, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
-  const pics = f.images ?? [];
+  // a picture the person tied to something they sell is shown with it (two or more make a row of picture cards); the rest
+  // are pictures of the place and go to the first screen and the photo section as before
+  const tied = (f.images ?? []).filter((x) => x.of && f.offers?.some((o) => o.name === x.of));
+  const cards = tied.length >= 2 ? tied : [];
+  const pics = (f.images ?? []).filter((x) => !cards.includes(x));
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
   // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
   const layout = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
@@ -244,8 +260,14 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   at.offers = kids.length;
   if (f.offers?.length) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
-    kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x)) ? tr("服务和价格") : tr("价目") }, [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [...new Set(f.offers.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: f.offers!.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])]));
+    const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
+    const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name));
+    const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
+      ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
+    kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x)) ? tr("服务和价格") : tr("价目") }, offerKids));
   }
+  at.team = kids.length;
+  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.some((x) => x === "clinic" || x === "wellness") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
   at.visit = kids.length;
   if (facts.length && layout !== "place") {
     // the link names what is really there: no "opening hours" in the menu when no hours were given
@@ -268,8 +290,9 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   // the order a visitor of this kind of place reads in: somewhere to eat shows what there is to eat first; somewhere to stay
   // shows the place, then the rooms; a studio shows the work, then what it costs; everyone else, what they do and then where
   const food = trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant");
-  const order = food ? ["offers", "photos", "visit", "contact"] : trades.includes("hotel") || works ? ["photos", "offers", "visit", "contact"] : ["offers", "photos", "visit", "contact"];
-  const names = ["photos", "offers", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
+  const care = trades.some((x) => x === "clinic" || x === "wellness"); // who will see you matters before what it costs
+  const order = food ? ["offers", "photos", "team", "visit", "contact"] : trades.includes("hotel") || works ? ["photos", "offers", "team", "visit", "contact"] : care ? ["team", "offers", "photos", "visit", "contact"] : ["offers", "photos", "team", "visit", "contact"];
+  const names = ["photos", "offers", "team", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
   const body = order.flatMap(slice); kids.splice(1, kids.length - 1, ...body);
   // the main thing to do, once more at the foot of the page, for someone who read all the way down
   if (target && body.length >= 2) kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));

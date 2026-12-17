@@ -74,5 +74,8 @@
  "有一天的时间没写清楚。用 10:00 这样的格式，休息日设成休息。": "One day's hours are unclear. Use a format like 10:00, and set closed days to closed.",
  "要有地址和电话": "Include an address and phone number",
  "店铺页面上没有地址和电话。加一个“怎么来”的区块。": "The shop page has no address or phone number. Add a \"Getting here\" section.",
- "地址或电话没写。两样都写上，顾客才找得到、联系得上。": "The address or phone number is missing. Add both so customers can find and reach you."
+ "地址或电话没写。两样都写上，顾客才找得到、联系得上。": "The address or phone number is missing. Add both so customers can find and reach you.",
+ "还没有写卖什么": "Nothing for sale written yet",
+ "写上名字和价格，再配一张它的照片。": "Write its name and price, and add a picture of it.",
+ "这里放它的照片": "Its picture goes here"
 }

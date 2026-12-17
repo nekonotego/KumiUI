@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose } from "../engine/compose";
 import { lint } from "../engine/lint";
-import { factsFromText, missingLabel, parseOffers, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
+import { factsFromText, missingLabel, parseOffers, parsePeople, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
@@ -39,11 +39,11 @@ const pic = (name: string, alt: string) => ({ src: `./demo/${name}.webp`, alt })
 const DEMOS: { label: string; intent: string; facts: Facts }[] = [
   { label: tr("咖啡店"), intent: tr("一家咖啡店的官网"), facts: { name: tr("青叶咖啡"), about: tr("三轩茶屋的自家烘焙咖啡店，每天现烤。"), goal: "visit", offers: [{ group: tr("咖啡"), name: tr("手冲 今日豆子"), price: "¥650", note: tr("每天换一支豆，问吧台今天是哪支。") }, { group: tr("咖啡"), name: tr("拿铁"), price: "¥580" }, { group: tr("咖啡"), name: tr("冰美式"), price: "¥520" }, { group: tr("咖啡"), name: tr("抹茶拿铁"), price: "¥620" }, { group: tr("吃的和带走的"), name: tr("肉桂卷"), price: "¥420", note: tr("早上出炉，卖完为止。") }, { group: tr("吃的和带走的"), name: tr("松饼，两片"), price: "¥780" }, { group: tr("吃的和带走的"), name: tr("自家烘焙咖啡豆 200 克"), price: "¥1,600" }], hours: tr("周三至周一 8:00–20:00，周二休息"), address: tr("东京都世田谷区三轩茶屋 2-14-3"), phone: "03-1234-5678",
     images: [pic("cafe-pour", tr("手冲咖啡的吧台")), pic("cafe-beans", tr("手里捧着的生豆")), pic("cafe-plate", tr("窗边的一盘松饼")), pic("cafe-lamp", tr("店里的一盏暖灯"))] } },
-  { label: tr("牙科诊所"), intent: tr("牙科诊所的网站，可以在线预约"), facts: { name: tr("枫叶牙科"), about: tr("一般牙科和儿童牙科，周六也看诊。"), goal: "book", offers: [{ name: tr("初诊检查"), price: "¥3,300" }, { name: tr("洗牙"), price: "¥5,500" }], hours: tr("周一至周六 9:30–18:30"), address: tr("横滨市青叶区美丽丘 1-5-2"), phone: "045-123-4567", images: [pic("studio-leaf", tr("候诊室里的一盆绿植"))] } },
+  { label: tr("牙科诊所"), intent: tr("牙科诊所的网站，可以在线预约"), facts: { name: tr("枫叶牙科"), about: tr("一般牙科和儿童牙科，周六也看诊。"), goal: "book", offers: [{ name: tr("初诊检查"), price: "¥3,300", note: tr("含 X 光和口腔检查，约 40 分钟。") }, { name: tr("洗牙"), price: "¥5,500" }, { name: tr("儿童涂氟"), price: "¥2,200" }, { name: tr("牙齿美白，一次"), price: "¥16,500" }], people: [{ name: tr("枫 真理子"), role: tr("院长，一般牙科"), note: tr("周一到周五看诊。") }, { name: tr("森 健太"), role: tr("儿童牙科"), note: tr("周三、周六看诊。") }, { name: tr("小林 由纪"), role: tr("洁牙师") }], hours: tr("周一至周六 9:30–18:30"), address: tr("横滨市青叶区美丽丘 1-5-2"), phone: "045-123-4567", images: [pic("studio-leaf", tr("候诊室里的一盆绿植"))] } },
   { label: tr("摄影工作室"), intent: tr("摄影工作室的作品集网站"), facts: { name: tr("北窗摄影"), about: tr("给小店和手艺人拍照：菜单、空间、人物。"), goal: "contact", offers: [{ name: tr("半天拍摄"), price: "¥48,000", note: tr("四小时，交 30 张修好的照片。") }, { name: tr("整天拍摄"), price: "¥88,000", note: tr("八小时，交 60 张修好的照片。") }, { name: tr("菜单拍摄，每道"), price: "¥3,000" }],
     images: [pic("studio-desk", tr("桌上的相机、笔记本和放大镜")), pic("studio-room", tr("挂着画和外套的小店一角")), pic("flower-vase", tr("白墙前的一瓶花")), pic("food-berries", tr("一格一格的草莓")), pic("flower-rose", tr("黑底上的一朵白玫瑰"))] } },
   { label: tr("花店"), intent: tr("一家花店的网站"), facts: { name: tr("晨露花店"), about: tr("每天早上进花，可以当天送到。"), goal: "buy", offers: [{ name: tr("当季花束"), price: "¥3,800" }, { name: tr("桌花"), price: "¥5,500" }, { name: tr("每周一束，订一个月"), price: "¥12,000" }, { name: tr("开业花篮"), price: "¥11,000" }, { name: tr("市内当天配送"), price: "¥800" }], hours: tr("每天 10:00–19:00"), address: tr("京都市中京区三条通 88"), phone: "075-123-4567",
-    images: [pic("flower-vase", tr("白墙前的一瓶花")), pic("flower-yellow", tr("深色背景前的黄色雏菊")), pic("flower-frangi", tr("一簇鸡蛋花")), pic("flower-white", tr("带着水珠的白花"))] } },
+    images: [pic("flower-frangi", tr("一簇鸡蛋花")), { ...pic("flower-vase", tr("白墙前的一瓶花")), of: tr("当季花束") }, { ...pic("flower-white", tr("带着水珠的白花")), of: tr("桌花") }, { ...pic("flower-yellow", tr("深色背景前的黄色雏菊")), of: tr("每周一束，订一个月") }] } },
   { label: tr("民宿"), intent: tr("湖边民宿的网站，可以预约"), facts: { name: tr("湖畔小屋"), about: tr("湖边的四间房，带早餐，可以借独木舟。"), goal: "book", offers: [{ name: tr("双人房，一晚"), price: "¥18,000", note: tr("含早餐。") }, { name: tr("四人房，一晚"), price: "¥28,000", note: tr("含早餐。") }, { name: tr("整栋，一晚"), price: "¥62,000", note: tr("最多十人。") }], address: tr("长野县北安昙郡 湖畔 12"), phone: "0261-12-3456",
     images: [pic("stay-lake", tr("湖边的木屋和倒影")), pic("stay-canoe", tr("码头上的红色独木舟")), pic("stay-pier", tr("伸向湖面的木栈桥")), pic("stay-cabin", tr("雪夜里亮着灯的小屋"))] } },
   { label: tr("汉堡店"), intent: tr("一家汉堡店的官网"), facts: { name: tr("炭火汉堡"), about: tr("现点现煎，薯条是自己切的。"), goal: "visit", offers: [{ group: tr("汉堡"), name: tr("招牌牛肉堡"), price: "¥1,280", note: tr("150 克牛肉饼，炭火煎。") }, { group: tr("汉堡"), name: tr("双层芝士堡"), price: "¥1,580" }, { group: tr("配菜和喝的"), name: tr("手切薯条"), price: "¥480" }, { group: tr("配菜和喝的"), name: tr("洋葱圈"), price: "¥420" }, { group: tr("配菜和喝的"), name: tr("自制柠檬苏打"), price: "¥380" }, { group: tr("配菜和喝的"), name: tr("奶昔"), price: "¥620" }], hours: tr("每天 11:30–22:00"), address: tr("大阪市北区中崎町 3-2"), phone: "06-1234-5678",
@@ -66,7 +66,7 @@ const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
 const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("咖啡店"), demo: 0 }, { label: tr("民宿"), demo: 4 }, { label: tr("花店"), demo: 3 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
 // what the wall of examples shows: five sites with pictures and two back-office pages
-const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { label: tr("订单后台"), intent: tr("电商订单后台") }];
+const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { demo: 1 }];
 // catalog components shown live on this page: [type, columns of 12]
 const BENTO: [string, number][] = [["Cart", 5], ["BookingSlots", 4], ["Rating", 3], ["DataTable", 7], ["LineChart", 5], ["Kanban", 6], ["ChatThread", 3], ["GoalRing", 3], ["WeekCalendar", 7], ["PlanPicker", 5], ["Inbox", 4], ["Checklist", 4], ["Timeline", 4]];
 
@@ -274,6 +274,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   };
   const val = (k: Question["key"]): string => (k === "offers" ? offerText : String((facts as Record<string, unknown>)[k] ?? ""));
   // a description they already have, sorted into the fields (engine/intake.ts factsFromText); a field they filled is left alone
+  const [peopleText, setPeopleText] = useState("");
   const [paste, setPaste] = useState(""), [pasteNote, setPasteNote] = useState("");
   const sortPaste = () => {
     const { facts: got, rest } = factsFromText(paste); const filled: string[] = []; const next: Facts = { ...facts };
@@ -381,6 +382,13 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
               </details>
             ) : null}
             {u.site ? (
+              <details className="start-paste">
+                <summary>{tr("想介绍店里的人？")}</summary>
+                <p><small>{tr("一行一位：名字，做什么，还想说的一句。只写你愿意公开的；不写就没有这一块。")}</small></p>
+                <textarea rows={4} value={peopleText} aria-label={tr("店里的人")} placeholder={tr("田中一郎，院长，周六也看诊")} onChange={(e) => { setPeopleText(e.target.value); setFacts((f) => ({ ...f, people: parsePeople(e.target.value) })); }} />
+              </details>
+            ) : null}
+            {u.site ? (
               <fieldset className="start-photos">
                 <legend>{tr("你自己的照片（可以不放，最多 {n} 张）", { n: MAX_PHOTOS })}</legend>
                 <p><small>{tr("放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。")}</small></p>
@@ -391,6 +399,13 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
                     <img src={im.src} alt="" />
                     <label>{tr("照片里是什么（给看不到图的人）")}
                       <input value={im.alt} onChange={(e) => setFacts((f) => ({ ...f, images: (f.images ?? []).map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)) }))} /></label>
+                    {(facts.offers ?? []).length ? (
+                      <label>{tr("这张拍的是")}
+                        <select value={im.of ?? ""} onChange={(e) => setFacts((f) => ({ ...f, images: (f.images ?? []).map((x, j) => (j === i ? { src: x.src, alt: x.alt, ...(e.target.value ? { of: e.target.value } : {}) } : x)) }))}>
+                          <option value="">{tr("店里、环境或别的")}</option>
+                          {(facts.offers ?? []).map((o, k) => <option key={`${o.name}-${k}`} value={o.name}>{o.name}</option>)}
+                        </select></label>
+                    ) : null}
                     <button type="button" className="k-btn" onClick={() => setFacts((f) => ({ ...f, images: (f.images ?? []).filter((_, j) => j !== i) }))}>{tr("去掉")}</button>
                   </li>))}</ul>
               </fieldset>

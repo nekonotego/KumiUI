@@ -101,6 +101,25 @@
           "type": "registry:component"
         }
       ]
+    },
+    {
+      "name": "kumi-dental-clinic",
+      "type": "registry:block",
+      "title": "Dental clinic website (example)",
+      "description": "Dental clinic website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource/ibm-plex-sans"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-dental-clinic.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-dental-clinic.css",
+          "type": "registry:component"
+        }
+      ]
     }
   ]
 }

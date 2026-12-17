@@ -112,4 +112,4 @@ npm run proof:writeback         # 表单写回（默认关闭）
 npx shadcn@latest add https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/kumi-coffee-shop.json
 ```
 
-还有 `kumi-guesthouse`、`kumi-photography-studio`、`kumi-florist`、`kumi-burger-shop`（清单在 `public/r/registry.json`）。示例照片换成了灰色占位图。`npm run test:react` 会把每个模板放进一个带有全局重置和裸标签样式的外部项目里渲染，逐个元素和原页面比对。
+还有 `kumi-guesthouse`、`kumi-photography-studio`、`kumi-florist`、`kumi-burger-shop`、`kumi-dental-clinic`（清单在 `public/r/registry.json`）。示例照片换成了灰色占位图。`npm run test:react` 会把每个模板放进一个带有全局重置和裸标签样式的外部项目里渲染，逐个元素和原页面比对。

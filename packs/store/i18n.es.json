@@ -74,5 +74,8 @@
   "有一天的时间没写清楚。用 10:00 这样的格式，休息日设成休息。": "El horario de un día no está claro. Usa un formato como 10:00 y marca como cerrados los días que cierras.",
   "要有地址和电话": "Incluye una dirección y un teléfono",
   "店铺页面上没有地址和电话。加一个“怎么来”的区块。": "La página del local no tiene dirección ni teléfono. Añade una sección «Cómo llegar».",
-  "地址或电话没写。两样都写上，顾客才找得到、联系得上。": "Falta la dirección o el teléfono. Añade los dos para que los clientes puedan encontrarte y contactarte."
+  "地址或电话没写。两样都写上，顾客才找得到、联系得上。": "Falta la dirección o el teléfono. Añade los dos para que los clientes puedan encontrarte y contactarte.",
+  "还没有写卖什么": "Todavía no se ha escrito qué se vende",
+  "写上名字和价格，再配一张它的照片。": "Escribe su nombre y precio, y añade una foto.",
+  "这里放它的照片": "Aquí va su foto"
 }

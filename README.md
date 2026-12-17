@@ -84,4 +84,4 @@ The example sites are available in the shadcn registry format:
 npx shadcn@latest add https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/kumi-coffee-shop.json
 ```
 
-Others: `kumi-guesthouse`, `kumi-photography-studio`, `kumi-florist`, `kumi-burger-shop` (list in `public/r/registry.json`). The example photos are replaced by grey placeholders. `npm run test:react` renders each template inside a foreign project whose stylesheet resets and restyles bare tags, and compares every element with the original page.
+Others: `kumi-guesthouse`, `kumi-photography-studio`, `kumi-florist`, `kumi-burger-shop`, `kumi-dental-clinic` (list in `public/r/registry.json`). The example photos are replaced by grey placeholders. `npm run test:react` renders each template inside a foreign project whose stylesheet resets and restyles bare tags, and compares every element with the original page.

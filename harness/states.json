@@ -569,6 +569,12 @@
   "noHover": [],
   "noPress": 0
  },
+ "PictureList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "OpeningHours": {
   "controls": 0,
   "noFocus": [],

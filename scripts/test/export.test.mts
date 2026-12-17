@@ -97,9 +97,9 @@ ok((await p.locator(".start-photos li").count()) === 1 && before === 0, "a chose
 ok((await p.locator(".start-work .start-live img[src^='data:image/jpeg']").count()) >= 1, "and the page being built now shows it");
 await p.locator(".start-photos li input").fill("手冲咖啡的吧台");
 // 3a. a description they already have is sorted into the fields, in their own words
-await p.locator(".start-paste > summary").click();
-await p.locator(".start-paste textarea").fill("三轩茶屋的自家烘焙咖啡店，每天现烤。\n手冲 今日豆子 ¥650\n拿铁 ¥580\n营业时间：周三至周一 8:00–20:00，周二休息\n地址：东京都世田谷区三轩茶屋 2-14-3\n电话 03-1234-5678\n随便一句认不出来的");
-await p.locator(".start-paste button").click(); await p.waitForTimeout(900);
+await p.locator(".start-paste > summary").first().click();
+await p.locator(".start-paste textarea").first().fill("三轩茶屋的自家烘焙咖啡店，每天现烤。\n手冲 今日豆子 ¥650\n拿铁 ¥580\n营业时间：周三至周一 8:00–20:00，周二休息\n地址：东京都世田谷区三轩茶屋 2-14-3\n电话 03-1234-5678\n随便一句认不出来的");
+await p.locator(".start-paste button").first().click(); await p.waitForTimeout(900);
 const live = await p.locator(".start-work .start-live").innerText();
 ok(live.includes("¥650") && live.includes("三轩茶屋 2-14-3") && live.includes("周二休息"), "pasted prices, hours and address appear in the page being built");
 ok(!live.includes("随便一句认不出来的") && (await p.locator(".start-paste [role=status]").innerText()).length > 0, "a line that fits no field is left out, and the person is told");
@@ -150,6 +150,28 @@ await b.close();
   ok(two.facts.phone === "+81 3-1234-5678" && two.facts.address === "3 rue de la Paix, Paris" && two.rest.length === 2, "the first phone and the first address win; later ones are left out, not merged");
   const big = factsFromText(("菜 ¥1\n").repeat(5000) + "x".repeat(100_000));
   ok((big.facts.offers?.length ?? 0) <= 24, "a very long paste is bounded");
+  // what a request already says, and the lists a person writes
+  const { readFacts, parseOffers, parsePeople, businessSite } = await import("../../src/engine/intake");
+  const { SpecBuilder } = await import("../../src/engine/spec");
+  const rf = readFacts("A website for my bakery, Crumb & Co, open Tue–Sun 7am–3pm, 215 Maple Street, phone 555 010 0199");
+  ok(rf.name === "Crumb & Co" && /Tue–Sun 7am–3pm/.test(rf.hours ?? "") && rf.address === "215 Maple Street" && /555 010 0199/.test(rf.phone ?? ""), `a name, hours, address and phone written into the request are read from it (${JSON.stringify(rf).slice(0, 140)})`);
+  ok(readFacts("给我的花店做个网站，叫小满花房，电话 021-5555-0101").name === "小满花房" && readFacts("カフェのホームページ。店名は青葉珈琲、営業は毎日 8:00–18:00").name === "青葉珈琲", "a name after 叫 or 店名は is read too");
+  const site = (text: string, facts?: object) => { const b = new SpecBuilder(); const r = businessSite(b, text, facts as never); return { els: Object.values((b as never as { elements: Record<string, { type: string; props: Record<string, unknown> }> }).elements), key: r.key }; };
+  const bare = site("A website for my bakery");
+  ok(!JSON.stringify(bare.els).includes("A website for my bakery"), "a request is never used as the shop's name");
+  const groups = parseOffers("Coffee:\nLatte $5\nFlat white $5\n[Food]\nToast $7");
+  ok(groups.length === 3 && groups[0].group === "Coffee" && groups[2].group === "Food" && groups[2].price === "$7", "a line ending in a colon or in brackets is a heading for the lines under it");
+  const ppl = parsePeople("田中一郎，院长，周六也看诊\nMika — stylist\n\n  ");
+  ok(ppl.length === 2 && ppl[0].role === "院长" && ppl[0].note === "周六也看诊" && ppl[1].name === "Mika" && ppl[1].role === "stylist", "people are read one a line: name, what they do, one more thing");
+  const tiedFacts = { name: "Shop", offers: [{ name: "Bouquet", price: "$30" }, { name: "Table flowers", price: "$45" }, { name: "Delivery", price: "$5" }], phone: "555 010 0199",
+    images: [{ src: "./a.webp", alt: "front" }, { src: "./b.webp", alt: "a bouquet", of: "Bouquet" }, { src: "./c.webp", alt: "table flowers", of: "Table flowers" }, { src: "./d.webp", alt: "stray", of: "Not sold here" }], people: [{ name: "Ana", role: "florist" }] };
+  const t = site("a flower shop website", tiedFacts);
+  const cards = t.els.find((e) => e.type === "PictureList")?.props.items as { name: string; image: { src: string } }[] | undefined;
+  const hero = t.els.find((e) => e.type === "Hero")?.props.images as { src: string }[] | undefined;
+  ok(cards?.length === 2 && cards[0].image.src === "./b.webp" && (t.els.find((e) => e.type === "PriceMenu")?.props.groups as { items: { name: string }[] }[])[0].items.map((x) => x.name).join() === "Delivery", "pictures tied to things for sale become picture cards; what has no picture stays in the list");
+  ok(!!hero && hero.every((x) => x.src === "./a.webp" || x.src === "./d.webp") && !JSON.stringify(hero).includes("b.webp"), "a tied picture is not also used on the first screen; one tied to nothing that is sold counts as a picture of the place");
+  ok((t.els.find((e) => e.type === "PeopleList")?.props.people as { name: string }[])?.[0].name === "Ana", "people given are introduced");
+  ok(!site("a flower shop website", { ...tiedFacts, images: tiedFacts.images.slice(0, 2), people: [] }).els.some((e) => e.type === "PictureList" || e.type === "PeopleList"), "one tied picture alone makes no card row, and no people means no such section");
   const all = JSON.stringify(en.facts) + JSON.stringify(es.facts) + JSON.stringify(ja.facts);
   ok(!/undefined|null/.test(all), "no empty value is passed on");
 }
