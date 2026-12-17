@@ -55,13 +55,14 @@ export function Hero({
   const want = HERO_PICS[layout];
   const given = (props.images ?? []).filter((x) => x && x.alt != null).slice(0, want);
   const pics = want ? Array.from({ length: want }, (_, i) => given[i] ?? null) : [];
-  const facts = layout === "place" ? (props.facts ?? []).filter((f) => f && f.label != null).slice(0, 4) : [];
+  const facts = (props.facts ?? []).filter((f) => f && f.label != null).slice(0, 4);
+  const strip = layout !== "place"; // "place" keeps them beside the picture; every other first screen ends with them as a strip
   const pic = (im: { src?: string | null; alt: string } | null, i: number) => {
     const src = im ? heroSrc(im.src) : null;
     return <div className="k-hero-pic" key={i}>{src ? <img src={src} alt={im!.alt} /> : <span>{im?.alt ?? tr("这里放一张图片")}</span>}</div>;
   };
   return (
-    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout}>
+    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={String(props.title ?? "").length > 22 || undefined}>
       {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
         <h1>{props.title}</h1>
@@ -84,7 +85,7 @@ export function Hero({
           </div>
         ) : null}
         {props.proof ? <p className="k-hero-proof">{props.proof}</p> : null}
-        {facts.length ? <dl className="k-hero-facts">{facts.map((f, i) => <div key={`${f.label}-${i}`}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl> : null}
+        {facts.length && !strip ? <dl className="k-hero-facts">{facts.map((f, i) => <div key={`${f.label}-${i}`}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl> : null}
       </div>
       {media ? (
         <div className="k-hero-media">
@@ -92,13 +93,16 @@ export function Hero({
         </div>
       ) : null}
       {want && layout !== "photo" && layout !== "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
+      {facts.length && strip ? <dl className="k-hero-facts strip">{facts.map((f, i) => <div key={`${f.label}-${i}`}><dt>{f.label}</dt><dd>{f.value}</dd></div>)}</dl> : null}
     </section>
   );
 }
 
-export function Section({ props, children }: Ctx<{ title?: string | null; intro?: string | null; id?: string | null }>) {
+export function Section({ props, children }: Ctx<{ title?: string | null; intro?: string | null; id?: string | null; tone?: "plain" | "band" | "wide" | null }>) {
+  // tone: "band" sets the section on the ink colour edge to edge (the place to say when and where); "wide" lets pictures run edge to edge
+  const tone = props.tone === "band" || props.tone === "wide" ? props.tone : undefined;
   return (
-    <section className="k-section" id={props.id ?? props.title ?? undefined}>
+    <section className="k-section" id={props.id ?? props.title ?? undefined} data-tone={tone}>
       {props.title ? (
         <header className="k-section-head">
           <h2 className="k-section-title">{props.title}</h2>
@@ -110,7 +114,8 @@ export function Section({ props, children }: Ctx<{ title?: string | null; intro?
   );
 }
 
-export function Band({ props, children }: Ctx<{ title?: string | null; intro?: string | null }>) {
+export function Band({ props, children }: Ctx<{ title?: string | null; intro?: string | null; actions?: Action[] | null }>) {
+  const acts = (props.actions ?? []).filter((a) => a && a.label && safeHref(a.href)).slice(0, 3); // only ones that lead somewhere
   return (
     <section className="k-band">
       <div className="k-band-inner">
@@ -120,6 +125,7 @@ export function Band({ props, children }: Ctx<{ title?: string | null; intro?: s
             {props.intro ? <p className="k-section-intro">{props.intro}</p> : null}
           </header>
         ) : null}
+        {acts.length ? <div className="k-actions">{acts.map((a, i) => <a key={`${a.label}-${i}`} className={a.primary ? "k-btn lg primary" : "k-btn lg"} href={safeHref(a.href)}>{a.label}{a.icon ? <Icon name={a.icon} size={15} /> : null}</a>)}</div> : null}
         <div className="k-section-body">{children}</div>
       </div>
     </section>

@@ -48,7 +48,9 @@ export function heroLayoutFor(intent: string): "editorial" | "statement" | null 
 export function heroLayoutForImages(intent: string, n: number): "photo" | "product" | "collage" | "triptych" | null {
   if (n < 1) return null;
   const t = tradesOf(intent);
-  if (n >= 3) return t.some((x) => x === "studio" || x === "wedding" || x === "agency" || x === "workshop") ? "triptych" : "collage";
+  // three or more: a place to stay or eat opens on one picture edge to edge (the others follow as a mosaic), a studio on
+  // three in a row, a café or a shop on a tall one with two beside it. Different trades should not open the same way.
+  if (n >= 3) return t.some((x) => x === "hotel" || x === "restaurant" || x === "wellness") ? "photo" : t.some((x) => x === "studio" || x === "wedding" || x === "agency" || x === "workshop") ? "triptych" : "collage";
   return t.some((x) => ["hotel", "restaurant", "cafe", "bakery", "wedding", "wellness"].includes(x)) ? "photo" : "product";
 }
 

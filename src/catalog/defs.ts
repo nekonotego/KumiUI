@@ -614,13 +614,13 @@ const own = {
     meta: { group: "site", useWhen: "top of a Site", avoidWhen: "inside app pages", span: { min: 12, ideal: 12 } },
   },
   Section: {
-    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), id: z.string().nullish() }),
+    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), id: z.string().nullish(), tone: z.enum(["plain", "band", "wide"]).nullish().describe("band: edge-to-edge on the ink colour, for when-and-where; wide: lets a photo section run edge to edge") }),
     slots: ["default"],
     description: "Plain site section on the dominant (60%) background. Children: Row, FeatureList, PlanPicker, Accordion, Quote.",
     meta: { group: "site", useWhen: "most site sections", avoidWhen: "-" },
   },
   Band: {
-    props: z.object({ title: z.string().nullish(), intro: z.string().nullish() }),
+    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish(), href: z.string().nullish().describe("#section-id, tel:, mailto: or https://; one without a destination is not shown") })).max(3).nullish() }),
     slots: ["default"],
     description: "Full-width section on the secondary (30%) color. Use for at most 2 sections per site so it keeps its weight.",
     meta: { group: "site", useWhen: "one or two sections that change rhythm (showcase, quote)", avoidWhen: "alternating every section" },

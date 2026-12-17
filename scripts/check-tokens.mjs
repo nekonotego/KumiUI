@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * Design-token gate (docs/设计规范.md). Component styles may only use:
- *  - font-size: var(--fs-xs|sm|md|lg|xl|2xl) or inherit
+ *  - font-size: var(--fs-xs|sm|md|lg|xl|2xl) or inherit; var(--fs-3xl) for the display line of a public site
  *  - text color: the text roles (--text-1/2/3, --text-accent, --on-sec-1/2, --inv-1/2, --c-acc-ink,
  *    --pos/--neg/--warn, --on-status) or inherit/currentColor
  *  - padding / margin / gap in px: multiples of 4 (0, 1px and 2px allowed as hairline nudges)
@@ -15,7 +15,7 @@ import { appContrast } from "./test/tokens.contrast.mjs";
 const packs = existsSync("packs") ? readdirSync("packs").map((d) => `packs/${d}/index.tsx`).filter((f) => existsSync(f)) : [];
 // the app's own chrome (top bar, check page, home, pricing, editor, studio) is held to the same scale
 const FILES = ["src/components/kumi.css", "src/playground.css", ...packs, ...readdirSync("src/components").filter((f) => f.endsWith(".tsx")).map((f) => `src/components/${f}`)];
-const FS_OK = /^(var\(--fs-(xs|sm|md|lg|xl|2xl)\)|inherit)$/;
+const FS_OK = /^(var\(--fs-(xs|sm|md|lg|xl|2xl|3xl)\)|inherit)$/; // 3xl exists on public sites only (tokens.css .k-site)
 const ROLE = "text-1|text-2|text-3|text-accent|on-sec-1|on-sec-2|inv-1|inv-2|c-acc-ink|pos|neg|warn|on-status";
 const COLOR_OK = /^(inherit|currentColor|transparent|var\(--nav-link, var\(--(on-sec-1|on-sec-2)\)\)|var\(--(text-1|text-2|text-3|text-accent|on-sec-1|on-sec-2|inv-1|inv-2|c-acc-ink|pos|neg|warn|on-status)\))$/;
 const SPACE_PROPS = /^(padding|margin|gap|row-gap|column-gap)(-(top|right|bottom|left|inline|block)(-(start|end))?)?$/;

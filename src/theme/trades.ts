@@ -18,7 +18,7 @@ const W = (cjk: string, latin: string) => new RegExp(`${cjk}|(?<![a-z])(?:${lati
 const TRADE_WORDS: [Trade, RegExp][] = [
   ["cafe", W("咖啡|茶饮|奶茶|カフェ|喫茶", "coffee ?shops?|coffee|cafes?|café|tea ?(?:shop|house|room)s?|roastery|cafeter[ií]as?|teter[ií]as?")],
   ["bakery", W("面包|烘焙|蛋糕|甜品|パン屋|ベーカリー|ケーキ|糕点|点心店|洋菓子", "bakery|bakeries|pastry|patisserie|cake ?shop|panader[ií]as?|pasteler[ií]as?|reposter[ií]a")],
-  ["restaurant", W("餐厅|餐馆|饭店|料理店|居酒屋|レストラン|食堂|面馆|小吃|火锅|烧烤|快餐|汉堡|拉面|ラーメン|寿司", "restaurants?|bistro|diner|eatery|trattoria|izakaya|pizzeria|restaurantes?|taberna|mes[oó]n|marisquer[ií]a|hamburgueser[ií]as?|bar de tapas")],
+  ["restaurant", W("餐厅|餐馆|饭店|料理店|居酒屋|レストラン|食堂|面馆|小吃|火锅|烧烤|快餐|汉堡|拉面|ラーメン|寿司|ハンバーガー|バーガー|焼肉|定食|そば|うどん|カレー|食堂", "restaurants?|burgers?|ramen|sushi|noodles?|taquer[ií]as?|bistro|diner|eatery|trattoria|izakaya|pizzeria|restaurantes?|taberna|mes[oó]n|marisquer[ií]a|hamburgueser[ií]as?|bar de tapas")],
   ["hotel", W("酒店|民宿|旅馆|ホテル|旅館|客栈|宾馆|ゲストハウス|民泊", "hotels?|inns?|lodge|lodging|b&b|bnb|guest ?house|hostel|hoteles|hostal(?:es)?|casas? rural(?:es)?|casas? de hu[eé]spedes|alojamientos?|posada|albergue")],
   ["clinic", W("诊所|医院|牙科|门诊|クリニック|病院|歯科", "clinics?|dental|dentists?|medical|doctor'?s|physio(?:therapy)?|orthodontist|pediatric(?:ian)?|cl[ií]nicas?|dentistas?|consultorio|fisioterapia|pediatra|veterinari[oa]s?")],
   // "SPA" in capitals is a single-page app, not a spa

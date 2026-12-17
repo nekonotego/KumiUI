@@ -30,7 +30,7 @@ function PriceMenu({ props }: { props: PMProps }) {
       {groups.length ? (
         <div className="st-menu">
           {groups.map((g, gi) => (
-            <section key={`${g.name}-${gi}`} aria-label={g.name}>
+            <div key={`${g.name}-${gi}`} role="group" aria-label={g.name}>
               {groups.length > 1 ? <h3>{g.name}</h3> : null}
               <ul>
                 {g.items.map((it, i) => (
@@ -44,7 +44,7 @@ function PriceMenu({ props }: { props: PMProps }) {
                   </li>
                 ))}
               </ul>
-            </section>
+            </div>
           ))}
           {props.note ? <p className="st-note">{props.note}</p> : null}
         </div>
@@ -110,20 +110,23 @@ function OpeningHours({ props }: { props: OHProps }) {
 }
 
 /* ───────────────────────── StoreLocation ───────────────────────── */
-type SLProps = { title: string; address?: string | null; phone?: string | null; transit?: string[] | null; parking?: string | null; mapUrl?: string | null };
+type SLProps = { title: string; hours?: string | null; address?: string | null; phone?: string | null; transit?: string[] | null; parking?: string | null; mapUrl?: string | null };
 const safeUrl = (u?: string | null) => (u && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
 
 function StoreLocation({ props }: { props: SLProps }) {
   const address = props.address?.trim();
   const phone = props.phone?.trim();
   const transit = (props.transit ?? []).filter((t) => typeof t === "string" && t.trim()).slice(0, 6);
-  if (!address && !phone && !transit.length) return <Frame title={props.title}><Empty text={tr("还没有写地址")} next={tr("写上地址和电话，顾客才找得到、联系得上。")} /></Frame>;
+  // hours as the owner wrote them (free text), one line per part: "Wed–Mon 8:00–20:00, closed Tuesday" reads as two lines
+  const hours = (props.hours ?? "").split(/[；;\n]|[,，]\s*(?=\D)/).map((x) => x.trim()).filter(Boolean).slice(0, 6);
+  if (!address && !phone && !transit.length && !hours.length) return <Frame title={props.title}><Empty text={tr("还没有写地址")} next={tr("写上地址和电话，顾客才找得到、联系得上。")} /></Frame>;
   // the map is a link, not an embedded frame: no third-party script on the page, and it opens in the visitor's own map app
   const map = safeUrl(props.mapUrl) ?? (address ? `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(address)}` : null);
   const tel = phone ? phone.replace(/[^\d+]/g, "") : "";
   return (
     <Frame title={props.title}>
       <dl className="st-loc">
+        {hours.length ? <><dt>{tr("营业时间")}</dt><dd><ul>{hours.map((h, i) => <li key={`${h}-${i}`}>{h}</li>)}</ul></dd></> : null}
         {address ? <><dt>{tr("地址")}</dt><dd>{address}{map ? <> <a href={map} target="_blank" rel="noopener noreferrer">{tr("在地图上看")}<span className="k-sr">{tr("（新窗口）")}</span></a></> : null}</dd></> : null}
         {phone ? <><dt>{tr("电话")}</dt><dd>{tel ? <a className="num" href={`tel:${tel}`}>{phone}</a> : phone}</dd></> : null}
         {transit.length ? <><dt>{tr("怎么走")}</dt><dd><ul>{transit.map((t, i) => <li key={`${t}-${i}`}>{t}</li>)}</ul></dd></> : null}
@@ -134,7 +137,7 @@ function StoreLocation({ props }: { props: SLProps }) {
 }
 
 const css = `
-.st-menu section + section { margin-top: 16px; }
+.st-menu [role=group] + [role=group] { margin-top: 16px; }
 .st-menu h3 { margin: 0 0 4px; font-size: var(--fs-sm); color: var(--text-2); font-weight: 600; }
 .st-menu ul { list-style: none; margin: 0; padding: 0; }
 .st-menu li { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 16px; align-items: baseline; padding: 8px 0; border-bottom: var(--hairline); }
@@ -233,7 +236,7 @@ registerPack({
       impl: OpeningHours,
     },
     StoreLocation: {
-      props: z.object({ title: z.string(), address: z.string().nullish(), phone: z.string().nullish(), transit: z.array(z.string()).max(6).nullish(), parking: z.string().nullish(), mapUrl: z.string().nullish() }),
+      props: z.object({ title: z.string(), hours: z.string().nullish().describe("opening hours as the owner wrote them; shown as given, one line per part"), address: z.string().nullish(), phone: z.string().nullish(), transit: z.array(z.string()).max(6).nullish(), parking: z.string().nullish(), mapUrl: z.string().nullish() }),
       description: "Address with a map link (no embedded map), a tap-to-call phone, how to get there and parking.",
       meta: { group: "detail", useWhen: "telling visitors where the shop is and how to reach it", avoidWhen: "a list of many branches (use DataTable)", span: { min: 4, ideal: 5 } },
       impl: StoreLocation,

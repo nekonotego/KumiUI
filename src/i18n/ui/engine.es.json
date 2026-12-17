@@ -292,5 +292,9 @@
   "收到了。": "Recibido.",
   "网站": "Sitio web",
   "对外的网站：只用你给的内容，没给的不放": "Un sitio web público: solo lo que has dado; lo que no has dado se deja fuera",
-  "照片": "Fotos"
+  "照片": "Fotos",
+  "菜单": "Carta",
+  "房型和价格": "Habitaciones y precios",
+  "服务和价格": "Servicios y precios",
+  "店名写在这里": "El nombre de tu negocio"
 }

@@ -259,7 +259,7 @@ export function Gallery({ props }: Ctx<{ title: string; images: Img[] }>) {
     <Frame title={props.title} meta={tr("{n} 张", { n: imgs.length })}>
       {imgs.length ? (
         <ul className="k-gal">
-          {imgs.map((im, i) => <li key={`${im.alt}-${i}`}><button onClick={(e) => { from.current = e.currentTarget; setAt(i); }} aria-label={tr("放大看：{alt}", { alt: txt(im.alt) })}>{pic(im, i)}</button></li>)}
+          {imgs.map((im, i) => <li key={`${im.alt}-${i}`}><button onClick={(e) => { from.current = e.currentTarget; setAt(i); }} aria-label={tr("放大看：{alt}", { alt: txt(im.alt) })}>{pic(im, i)}</button>{im.caption ? <span className="k-gal-cap">{im.caption}</span> : null}</li>)}
         </ul>
       ) : <Empty text={tr("还没有图片")} next={null} />}
       {open ? (
