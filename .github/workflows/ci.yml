@@ -59,6 +59,8 @@ jobs:
         run: npm run test:motion
       - name: Palette library and type pairings
         run: npm run test:library
+      - name: Requests written in Spanish
+        run: npm run test:es
       - name: Every report language complete
         run: npm run test:i18n
       - name: The app's own words in English and Japanese

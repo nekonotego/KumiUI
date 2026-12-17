@@ -111,7 +111,7 @@ export function designBrief(b: BriefInput): string {
   // style names and effects were put into words when the app loaded, in its own language: an English brief asked of a
   // Chinese-language server reads them back through the dictionary
   const E = (x: string) => (en && UI_LANG === "zh" ? DICT.en[x] ?? x : x);
-  const latin = en || UI_LANG === "en";
+  const latin = en || UI_LANG === "en" || UI_LANG === "es";
   const c = latin ? ": " : "：", semi = latin ? "; " : "；";
 
   const title = "# " + (t(tr("设计说明"), "Design brief")) + (b.product ? ` · ${b.product}` : "");

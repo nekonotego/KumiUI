@@ -4,7 +4,7 @@
  */
 import { UI_LANG, trIn } from "../i18n/ui";
 // the before/after screenshots are taken in each language (public/compare/*.en.webp, *.ja.webp; Chinese has no suffix)
-const SHOT = UI_LANG === "zh" ? "" : `.${UI_LANG}`;
+const SHOT = UI_LANG === "zh" ? "" : `.${UI_LANG === "es" ? "en" : UI_LANG}`; // no Spanish screenshots yet: the English ones
 const tr = trIn("gallery");
 
 export interface ZhCopy {

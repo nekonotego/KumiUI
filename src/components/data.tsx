@@ -191,7 +191,7 @@ export function MonthGrid({ props }: Ctx<{ title: string; source: string; date: 
               <tr>
                 <th>{tr("年")}</th>
                 {Array.from({ length: 12 }, (_, i) => (
-                  <th key={i}>{UI_LANG === "en" ? EN_MONTH[i] : tr("{n}月", { n: i + 1 })}</th>
+                  <th key={i}>{UI_LANG === "en" || UI_LANG === "es" ? EN_MONTH[i] : tr("{n}月", { n: i + 1 })}</th>
                 ))}
                 <th>{tr("全年")}</th>
               </tr>
@@ -282,8 +282,9 @@ const WEEK = { // i18n-skip-start
   zh: ["一", "二", "三", "四", "五", "六", "日"],
   en: ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"],
   ja: ["月", "火", "水", "木", "金", "土", "日"],
+  es: ["lun", "mar", "mié", "jue", "vie", "sáb", "dom"],
 }[UI_LANG]; // i18n-skip-end
-const EN_MONTH = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+const EN_MONTH = UI_LANG === "es" ? ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"] : ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
 /** Weekday × hour grid: when things happen (orders, tickets, logins). One hue, depth = amount. */
 export function Heatmap({ props }: Ctx<{ title: string; source: string; time: string; value?: string | null; agg: "count" | "sum"; hours?: [number, number] | null; format?: Format | null }>) {
   const { rows } = useRows(props.source);

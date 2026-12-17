@@ -13,7 +13,7 @@ const tr = trIn("views");
 
 export function homeSpec(): Spec {
   const b = new SpecBuilder();
-  const img = (n: string) => "./compare/" + n + (UI_LANG === "zh" ? "" : "." + UI_LANG) + ".webp";
+  const img = (n: string) => "./compare/" + n + (UI_LANG === "zh" ? "" : "." + (UI_LANG === "es" ? "en" : UI_LANG)) + ".webp";
   const src = tr("KumiUI 仓库，2026 年 12 月");
   const kids = [
     b.el("Band", { title: tr("同一份数据，两种做法"), intro: tr("左边是让 AI 直接生成的样子，右边是 KumiUI 按规则组装的。拖动中间的线对比。") }, [

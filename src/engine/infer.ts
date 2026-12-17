@@ -138,6 +138,31 @@ export function suggestComponents(p: DatasetProfile): { component: string; why: 
  * so nothing a Chinese request picks moves. Rules run in order and each one consumes what it matched, so a longer
  * phrase ("customer support") wins over a shorter one ("customer"). Matching lists, never shown: i18n-skip. */
 // i18n-skip-start
+/** Spanish words → the Chinese keyword the recipes read (detail pages and booking first, like the English table) */
+const ES_WORDS: [RegExp, string][] = [
+  [/\bcarritos?\b|\bfinalizar (la )?compra\b/gi, "购物车"],
+  [/\bgestor de archivos\b|\barchivos compartidos\b|\bbiblioteca de documentos\b/gi, "文件管理"],
+  [/\bc[oó]digo de verificaci[oó]n\b|\bverificaci[oó]n en dos pasos\b/gi, "验证码"],
+  [/\bopiniones\b|\brese[nñ]as\b|\bvaloraciones\b/gi, "顾客评价"],
+  [/\b(detalles?|ficha) del? clientes?\b/gi, "客户详情"],
+  [/\bdetalles? del? pedidos?\b/gi, "订单详情"],
+  [/\breservas? online\b|\bpedir cita\b|\breservar mesa\b|\bcitas online\b|\bpeluquer[ií]as?\b|\bsal[oó]n de belleza\b/gi, "在线预约"],
+  [/\bajustes\b|\bpreferencias\b|\bconfiguraci[oó]n\b/gi, "设置页"],
+  [/\bformularios?\b|\bencuestas?\b|\binscripci[oó]n\b/gi, "表单"],
+  [/\bturnos\b|\bcuadrante\b|\bagenda\b|\bcalendario\b/gi, "排班"],
+  [/\basistentes?\b|\bchatbots?\b/gi, "助手"],
+  [/\bespacio de equipo\b|\bbandeja de entrada\b/gi, "工作台"],
+  [/\binventario\b|\bexistencias\b|\balmac[eé]n(es)?\b|\breposici[oó]n\b/gi, "库存"],
+  [/\btareas?\b|\bproyectos?\b|\btablero\b/gi, "任务"],
+  [/\btickets?\b|\batenci[oó]n al cliente\b|\bsoporte\b|\bincidencias\b/gi, "工单"],
+  [/\bsuscripci(?:[oó]n|ones)\b|\bretenci[oó]n\b/gi, "订阅"],
+  [/\bpedidos?\b|\btienda online\b|\bcomercio electr[oó]nico\b/gi, "订单"],
+  [/\bimportar\b|\bsubir datos\b/gi, "导入"],
+  [/\bcuantitativ[oa]s?\b|\bestrategias?\b|\bcartera\b/gi, "量化"],
+  [/\bclientes\b|\bventas\b|\bembudo\b|\boportunidades\b/gi, "客户"],
+  [/\bdinero\b|\bgastos\b|\bfinanzas\b/gi, "记账"],
+  [/\bp[aá]gina de (producto|aterrizaje)\b|\bsitio ?web\b|\bp[aá]gina web\b/gi, "官网"],
+];
 const EN_WORDS: [RegExp, string][] = [
   [/\b(shopping )?carts?\b|\bcheck ?out( page)?\b/gi, "购物车"],
   [/\bfile manager\b|\bshared files\b|\bdocuments? library\b/gi, "文件管理"],
@@ -364,5 +389,7 @@ export function readIntent(intent: string): string {
   }
   // Japanese first, then any English words left in it ("SaaSのdashboard")
   const ja = KANA.test(intent) ? words(intent, JA_WORDS) : { out: [], rest: intent };
-  return [...ja.out, ...words(ja.rest, EN_WORDS).out].join(" ");
+  // then Spanish, then any English words left
+  const es = words(ja.rest, ES_WORDS);
+  return [...ja.out, ...es.out, ...words(es.rest, EN_WORDS).out].join(" ");
 }

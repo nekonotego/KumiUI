@@ -56,6 +56,7 @@
     "test:launch": "tsx scripts/test/launch.test.mts",
     "test:motion": "tsx scripts/test/motion.test.mts",
     "test:library": "tsx scripts/test/library.test.mts && tsx scripts/test/vocab.test.mts && tsx scripts/test/compose.test.mts",
+    "test:es": "tsx scripts/test/spanish.test.mts",
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",
     "test:controls": "tsx scripts/test/controls.test.mts"
   },

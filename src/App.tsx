@@ -49,7 +49,7 @@ import { api, lean } from "./lib/api";
 import { brandPalette, effective, loadTaste, saveTaste, tasteForPrompt, type Feedback, type Taste } from "./taste/taste";
 import { learn } from "./taste/learn";
 import aiIsh from "../examples/ai-ish.spec.json";
-import { UI_CODE, UI_LANG, trIn } from "./i18n/ui";
+import { UI_CODE, UI_LANG, isLatin, trIn } from "./i18n/ui";
 const tr = trIn("app");
 
 // translated examples are still read by the recipes (their keywords cover English and Japanese words)
@@ -75,9 +75,9 @@ const viewFromUrl = (): View => {
   return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
 };
 // joiners between items: Chinese and Japanese punctuation, or English
-const SEP = UI_LANG === "en" ? "; " : UI_LANG === "ja" ? "、" : "；";
-const LIST = UI_LANG === "en" ? ", " : "、";
-const paren = (s: string) => (UI_LANG === "en" ? ` (${s})` : `（${s}）`);
+const SEP = isLatin(UI_LANG) ? "; " : UI_LANG === "ja" ? "、" : "；";
+const LIST = isLatin(UI_LANG) ? ", " : "、";
+const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";

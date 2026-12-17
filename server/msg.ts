@@ -12,7 +12,7 @@ const fill = (s: string, v?: Vars) => (v ? s.replace(/\{(\w+)\}/g, (m, k) => (k 
 /** a request's language: ?lang=zh|en|ja, else the Accept-Language header */
 export function reqLang(c: { req: { query(k: string): string | undefined; header(k: string): string | undefined } }): UiLang {
   const q = c.req.query("lang");
-  return q === "zh" || q === "en" || q === "ja" ? q : langOf(c.req.header("accept-language"));
+  return q === "zh" || q === "en" || q === "ja" || q === "es" ? q : langOf(c.req.header("accept-language"));
 }
 /** tr for one request: `const tr = trReq(c)` */
 export const trReq = (c: Parameters<typeof reqLang>[0]) => trAt(reqLang(c), "server");

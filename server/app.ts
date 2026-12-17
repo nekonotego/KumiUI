@@ -384,7 +384,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     }
     const x = CONNECTORS.find((k) => k.id === id);
     if (!x) return c.json({ error: tr("没有这个数据源") }, 404);
-    if (!x.configured(env)) return c.json({ error: tr("还没配置：在 .env 里填 {vars}", { vars: x.env.map((v) => tr(v)).join(reqLang(c) === "en" ? ", " : "、") }) }, 400);
+    if (!x.configured(env)) return c.json({ error: tr("还没配置：在 .env 里填 {vars}", { vars: x.env.map((v) => tr(v)).join(reqLang(c) === "en" || reqLang(c) === "es" ? ", " : "、") }) }, 400);
     const datasets = normalizeAll(await x.pull(env));
     return c.json({ name: x.name, datasets, counts: Object.fromEntries(Object.entries(datasets).map(([k, v]) => [k, v.length])) });
   });

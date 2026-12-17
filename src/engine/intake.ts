@@ -57,12 +57,13 @@ export function parseOffers(text: string): Offer[] {
 
 // i18n-skip-start
 const GOAL_WORDS: [Goal, RegExp][] = [
-  ["book", /预约|预定|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment)s?\b/i],
-  ["buy", /购买|下单|网店|购物车|買う|購入|\b(?:buy|shop online|order online|checkout|cart)\b/i],
-  ["contact", /联系|咨询|询价|留言|问い合わせ|相談|\b(?:contact|enquir\w+|inquir\w+|quote|get in touch)\b/i],
-  ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in)\b/i],
+  ["book", /预约|预定|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment|cita)s?\b/i],
+  ["buy", /购买|下单|网店|购物车|買う|購入|\b(?:buy|shop online|order online|checkout|cart|comprar|carrito|venta online)\b/i],
+  ["contact", /联系|咨询|询价|留言|问い合わせ|相談|\b(?:contact|contacto|contactar|presupuesto|enquir\w+|inquir\w+|quote|get in touch)\b/i],
+  ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in|visitar|horario)\b|c[oó]mo llegar/i],
 ];
-const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page)\b/i;
+const WORK_WORDS = /后台|管理|看板|工单|库存|报表|ダッシュボード|管理画面|\b(?:admin|back ?office|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
+const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|(?:una|la|mi|nuestra) web\b/i;
 // i18n-skip-end
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
@@ -104,7 +105,8 @@ export const mergeFacts = (text: string, given?: Facts): Facts => { const a = re
 
 export function understand(text: string, given?: Facts): Understanding {
   const f = mergeFacts(text, given);
-  const site = wantsSite(text) || !!given?.name || (!!f.trade && isLocal(f.trade));
+  // a back office for a shop is a page to work in, even though "shop" is a local trade
+  const site = wantsSite(text) || !!given?.name || (!!f.trade && isLocal(f.trade) && !WORK_WORDS.test(text));
   const named = findTerms(affirmed(text)).filter((x) => x.how.kind === "use").map((x) => x.zh);
   const ruled = text.replace(affirmed(text), "").trim();
   const heard: Understanding["heard"] = [];

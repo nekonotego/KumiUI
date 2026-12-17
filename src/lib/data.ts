@@ -3,6 +3,7 @@ import type { Row } from "../engine/infer";
 import { trIn, UI_LANG, UI_CODE } from "../i18n/ui";
 import valuesEn from "../i18n/ui/values.en.json";
 import valuesJa from "../i18n/ui/values.ja.json";
+import valuesEs from "../i18n/ui/values.es.json";
 const tr = trIn("data");
 
 export type Format = "currency" | "number" | "integer" | "percent" | "date" | "text" | "status";
@@ -30,12 +31,13 @@ export interface Where {
 
 // numbers and money read in the reader's language; sample amounts show in the local currency
 const LOC = UI_CODE[UI_LANG];
-export const DEFAULT_CURRENCY = UI_LANG === "en" ? "USD" : UI_LANG === "ja" ? "JPY" : "CNY";
+export const DEFAULT_CURRENCY = UI_LANG === "en" ? "USD" : UI_LANG === "ja" ? "JPY" : UI_LANG === "es" ? "EUR" : "CNY";
 // Sample amounts are written in yuan. A reader in another language sees the same business at local price levels:
 // a salary, a rent, a tea order and a SaaS plan in dollars or yen that look plausible there, not a converted figure.
 const LEVEL: Record<string, Record<string, number>> = {
   en: { transactions: 0.4, deals: 0.5, orders: 0.12, saas: 0.5, inventory: 0.15 },
   ja: { transactions: 20, deals: 30, orders: 15, saas: 20, inventory: 15 },
+  es: { transactions: 0.4, deals: 0.5, orders: 0.12, saas: 0.5, inventory: 0.15 },
 };
 const nice = (v: number) => { const a = Math.abs(v); const step = a >= 10000 ? 100 : a >= 1000 ? 10 : a >= 100 ? 1 : 0.01; return Math.round(v / step) * step; };
 /** a sample amount (in yuan) at the reader's local price level for that kind of business */
@@ -67,7 +69,7 @@ export function fmtAxis(v: number, f: Format | null | undefined): string {
   if (f === "percent") return `${Math.round(v * 100)}%`;
   const a = Math.abs(v);
   // English counts in thousands and millions; Chinese and Japanese in 万 / 亿 (億)
-  if (UI_LANG === "en") return a >= 1e9 ? `${+(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `${+(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K` : String(Math.round(v * 100) / 100);
+  if (UI_LANG === "en" || UI_LANG === "es") return a >= 1e9 ? `${+(v / 1e9).toFixed(1)}B` : a >= 1e6 ? `${+(v / 1e6).toFixed(1)}M` : a >= 1e4 ? `${+(v / 1e3).toFixed(a >= 1e5 ? 0 : 1)}K` : String(Math.round(v * 100) / 100);
   if (a >= 1e8) return tr("{n}亿", { n: (v / 1e8).toFixed(1) });
   if (a >= 1e4) return tr("{n}万", { n: (v / 1e4).toFixed(a >= 1e5 ? 0 : 1) });
   return String(Math.round(v * 100) / 100);
@@ -137,7 +139,7 @@ export const isDateLike = (v: unknown): boolean => (typeof v === "string" && v.t
 /** text for a cell value: missing values become "—", never "null" / "undefined" */
 /** data values that code matches on (statuses, stages, priorities) stay Chinese in the data; they are translated
  *  only where they are shown, so filters, metrics and connectors keep working in every language */
-const VALUES: Record<string, Record<string, string>> = { en: valuesEn, ja: valuesJa };
+const VALUES: Record<string, Record<string, string>> = { en: valuesEn, ja: valuesJa, es: { ...valuesEn, ...valuesEs } };
 export const shown = (v: string): string => (UI_LANG === "zh" ? v : VALUES[UI_LANG]?.[v] ?? v);
 export const txt = (v: unknown, empty = "—"): string => (v == null || v === "" || (typeof v === "number" && !Number.isFinite(v)) ? empty : shown(String(v)));
 

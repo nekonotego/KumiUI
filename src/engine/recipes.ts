@@ -63,7 +63,7 @@ export const finance: Recipe<{ ds: DatasetProfile; date: string; amt: string; ca
   label: tr("收支"),
   icon: "wallet",
   kind: "tool",
-  keywords: /(钱|记账|收支|财务|预算|开销|花销|账本|money|budget|finance|expense|家計|支出)/i,
+  keywords: /(钱|记账|收支|财务|预算|开销|花销|账本|money|budget|finance|expense|家計|支出|dinero|gastos|finanzas)/i,
   select(ps) {
     // a ledger has money going both ways (signed amounts), or says so in its field names; plain sales data is not a ledger
     const ds = ps.find((p) => has(p, "date") && signedMoney(p)) ?? ps.find((p) => has(p, "date") && has(p, "currency") && p.fields.some((f) => /收支|支出|expense|income|记账|家計|支払/i.test(f.name)));
@@ -121,7 +121,7 @@ export const crm: Recipe<{ deals: DatasetProfile; stage: string; stages?: string
   icon: "deal",
   kind: "tool",
   // one customer's page ("客户详情") belongs to the customer-detail recipe; this one is the whole pipeline
-  keywords: /^(?!.*(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細)).*(客户|销售|商机|crm|deal|pipeline|lead|顾客|営業)/i,
+  keywords: /^(?!.*(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細|detalles? del cliente|ficha del cliente)).*(客户|销售|商机|crm|deal|pipeline|lead|顾客|営業|clientes|ventas|embudo|oportunidades)/i,
   select(ps) {
     // a pipeline needs pipeline-like stages (lead → won), not order/ticket statuses
     const PIPE = /lead|qualif|propos|negot|won|lost|线索|需求|报价|方案|谈判|成交|丢单|赢单|商談|受注|失注/i;
@@ -177,7 +177,7 @@ export const quant: Recipe<{ eq: DatasetProfile; date: string; nav: string; benc
   label: tr("策略"),
   icon: "chart",
   kind: "tool",
-  keywords: /(量化|策略|回测|持仓|交易|股票|基金|quant|backtest|portfolio|trading|投資)/i,
+  keywords: /(量化|策略|回测|持仓|交易|股票|基金|quant|backtest|portfolio|trading|投資|cuantitativ|estrategia|cartera de inversi|inversi[oó]n)/i,
   select(ps) {
     const eq = ps.find((p) => has(p, "date") && p.fields.some((f) => /equity|nav|净值/i.test(f.name)));
     if (!eq) return null;
@@ -242,7 +242,7 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
   icon: "globe",
   kind: "marketing",
   needsIntent: true,
-  keywords: /(官网|落地页|首页|landing|产品页|定价|价格页|pricing|宣传|网站|homepage|ランディング)/i,
+  keywords: /(官网|落地页|首页|landing|产品页|定价|价格页|pricing|宣传|网站|homepage|ランディング|aterrizaje|p[aá]gina de producto)/i,
   select(ps) {
     const proof = ps.find((p) => has(p, "date") && p.fields.some((f) => f.kind === "currency" && f.signed));
     return proof ? { proof, date: pick(proof, "date"), amt: proof.fields.find((f) => f.kind === "currency" && f.signed)?.name, cat: pickNamed(proof, "category", /categ|类/) } : {};
@@ -362,7 +362,7 @@ export const onboarding: Recipe<{ ds?: DatasetProfile }> = {
   icon: "upload",
   kind: "tool",
   needsIntent: true,
-  keywords: /(上传|导入|import|upload|onboarding|引导|设置向导|取り込み)/i,
+  keywords: /(上传|导入|import|upload|onboarding|引导|设置向导|取り込み|importar|subir datos|carga de datos)/i,
   select(ps) {
     return { ds: ps[0] };
   },
@@ -394,7 +394,7 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
   icon: "cart",
   kind: "commerce",
   // one order's page ("订单详情") belongs to the order-detail recipe; this one is the whole shop
-  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|店铺主页|店铺首页|店铺页面|门店|实体店|shop page|storefront)).*(电商|订单|店铺|商城|销售额|\bgmv\b|\bshop|\border|e-?commerce|\bEC\b|注文)/i,  // word boundaries: "ec" inside "project" is not e-commerce
+  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|店铺主页|店铺首页|店铺页面|门店|实体店|shop page|storefront|detalles? del pedido)).*(电商|订单|店铺|商城|销售额|\bgmv\b|\bshop|\border|e-?commerce|\bEC\b|注文|pedidos?|tienda online|comercio electr[oó]nico)/i,  // word boundaries: "ec" inside "project" is not e-commerce
   select(ps) {
     const ORDERISH = /已完成|已发货|待发货|待付款|退款|paid|shipped|fulfilled|refund|発送|返品/i;
     const ds = ps.find((p) => has(p, "date") && has(p, "currency") && has(p, "status") && (!!named(p, /order|订单|注文/) || (p.fields.find((f) => f.kind === "status")?.values ?? []).some((v) => ORDERISH.test(v))));
@@ -473,7 +473,7 @@ export const saasMetrics: Recipe<{ ds: DatasetProfile; date: string; mrr: string
   label: tr("SaaS 指标"),
   icon: "chart",
   kind: "tool",
-  keywords: /(saas|mrr|arr|订阅|留存|流失|churn|增长|活跃|指标|KPI|サブスク)/i,
+  keywords: /(saas|mrr|arr|订阅|留存|流失|churn|增长|活跃|指标|KPI|サブスク|suscripci|retenci[oó]n|m[eé]tricas)/i,
   select(ps) {
     const ds = ps.find((p) => named(p, /mrr|arr|revenue|收入/) && has(p, "date") && !has(p, "status"));
     if (!ds) return null;
@@ -516,7 +516,7 @@ export const support: Recipe<{ ds: DatasetProfile; status: string; stages?: stri
   label: tr("工单"),
   icon: "message",
   kind: "tool",
-  keywords: /(工单|客服|售后|支持|ticket|support|helpdesk|问い合わせ|サポート)/i,
+  keywords: /(工单|客服|售后|支持|ticket|support|helpdesk|问い合わせ|サポート|atenci[oó]n al cliente|soporte|incidencias)/i,
   select(ps) {
     const ds = ps.find((p) => named(p, /ticket|工单/) && has(p, "status"));
     if (!ds) return null;
@@ -561,7 +561,7 @@ export const tasks: Recipe<{ ds: DatasetProfile; status: string; stages?: string
   label: tr("任务"),
   icon: "board",
   kind: "tool",
-  keywords: /(任务|项目|待办|看板|迭代|sprint|task|todo|project|タスク)/i,
+  keywords: /(任务|项目|待办|看板|迭代|sprint|task|todo|project|タスク|tareas?|proyectos?|tablero|pendientes)/i,
   select(ps) {
     const ds = ps.find((p) => named(p, /task|任务/) && has(p, "status"));
     if (!ds) return null;
@@ -605,7 +605,7 @@ export const stock: Recipe<{ ds: DatasetProfile; name: string; qty: string; reor
   label: tr("库存"),
   icon: "package",
   kind: "tool",
-  keywords: /(库存|仓库|补货|进销存|inventory|stock|warehouse|在庫)/i,
+  keywords: /(库存|仓库|补货|进销存|inventory|stock|warehouse|在庫|inventario|existencias|almac[eé]n|reposici[oó]n)/i,
   select(ps) {
     const ds = ps.find((p) => named(p, /reorder|补货/) && named(p, /^stock|库存/));
     if (!ds) return null;
@@ -655,7 +655,7 @@ export const studio: Recipe<{}> = {
   icon: "layers",
   kind: "tool",
   needsIntent: true,
-  keywords: /(动效|展厅|交互|工作台|评审|showcase|motion|studio|inbox|收件箱)/i,
+  keywords: /(动效|展厅|交互|工作台|评审|showcase|motion|studio|inbox|收件箱|movimiento|espacio de equipo|bandeja de entrada)/i,
   select() {
     return {};
   },
@@ -692,7 +692,7 @@ export const studio: Recipe<{}> = {
     kids.push(
       b.row(
         [5, b.el("SwipeDeck", { title: tr("挑首页方案"), items: [tr("账本"), tr("港湾"), tr("石墨"), tr("抹茶"), tr("钢灰"), tr("陶土")].map((t, i) => ({ title: tr("方案 {letter} · {name}", { letter: "ABCDEF"[i], name: t }), body: [tr("米白底，深绿结构色，衬线标题"), tr("浅灰底，海军蓝侧栏，橙色强调"), tr("深色顶栏，暖橙主按钮"), tr("浅绿结构色，墨绿强调"), tr("冷灰底，青柠强调"), tr("暖白底，陶土色标题")][i], meta: tr("得分 {n}", { n: 96 - i * 2 }) })) })],
-        [7, b.el("CompareSlider", { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: `./compare/before${UI_LANG === "zh" ? "" : "." + UI_LANG}.webp` }, after: { label: tr("组UI 规则组装"), image: `./compare/after${UI_LANG === "zh" ? "" : "." + UI_LANG}.webp` } })],
+        [7, b.el("CompareSlider", { title: tr("同一份数据：AI 默认生成 vs 组UI"), before: { label: tr("AI 默认生成"), image: `./compare/before${UI_LANG === "zh" ? "" : "." + (UI_LANG === "es" ? "en" : UI_LANG)}.webp` }, after: { label: tr("组UI 规则组装"), image: `./compare/after${UI_LANG === "zh" ? "" : "." + (UI_LANG === "es" ? "en" : UI_LANG)}.webp` } })],
       ),
     );
     kids.push(
@@ -712,7 +712,7 @@ export const aiApp: Recipe<{ shop: ReturnType<typeof commerce.select> }> = {
   icon: "message",
   kind: "tool",
   needsIntent: true,
-  keywords: /(ai ?助手|助手|聊天|对话|chat|agent|copilot|机器人|assistant|アシスタント|チャット)/i,
+  keywords: /(ai ?助手|助手|聊天|对话|chat|agent|copilot|机器人|assistant|アシスタント|チャット|asistente|conversaci[oó]n)/i,
   // works without data; with an orders dataset the app gets real Orders and Reports screens
   select: (ps) => ({ shop: commerce.select(ps) }),
   build(b, s) {
@@ -775,7 +775,7 @@ export const schedule: Recipe<{}> = {
   kind: "tool",
   needsIntent: true,
   // customer-facing booking ("诊所在线预约") belongs to the booking recipe, not to staff scheduling
-  keywords: /^(?!.*(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約)).*(日程|排班|预约|日历|会议|calendar|schedule|booking|シフト|予約)/i,
+  keywords: /^(?!.*(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約|cl[ií]nica|dentista|peluquer[ií]a|sal[oó]n de belleza|reserva online|reservas online|pedir cita|reservar mesa|citas online)).*(日程|排班|预约|日历|会议|calendar|schedule|booking|シフト|予約|turnos|cuadrante|agenda|calendario)/i,
   select: () => ({}),
   build(b) {
     const cal = b.el("WeekCalendar", { title: tr("本周排班"), today: 2, events: [{ title: tr("新宿店早班"), day: 0, start: 9, end: 13, who: tr("佐藤"), tone: "a" }, { title: tr("供应商会议"), day: 1, start: 14, end: 15.5, tone: "b" }, { title: tr("新宿店晚班"), day: 2, start: 13, end: 18, who: tr("铃木"), tone: "a" }, { title: tr("盘点"), day: 2, start: 9.5, end: 11, tone: "c" }, { title: tr("新品拍摄"), day: 3, start: 10, end: 12.5, tone: "b" }, { title: tr("涩谷店早班"), day: 3, start: 9, end: 13, who: tr("高桥"), tone: "a" }, { title: tr("周会"), day: 4, start: 16, end: 17, tone: "c" }] });
@@ -793,7 +793,7 @@ export const formPage: Recipe<Record<string, never>> = {
   icon: "edit",
   kind: "content",
   needsIntent: true,
-  keywords: /(报名|联系我们|表单|问卷|申请|注册页|留言|反馈表|signup|sign-up|contact|form|survey|apply|申し込み|お問い合わせ|アンケート)/i,
+  keywords: /(报名|联系我们|表单|问卷|申请|注册页|留言|反馈表|signup|sign-up|contact|form|survey|apply|申し込み|お問い合わせ|アンケート|formulario|encuesta|inscripci[oó]n|contacto|opini[oó]n)/i,
   select() {
     return {};
   },
@@ -815,7 +815,7 @@ export const booking: Recipe<Record<string, never>> = {
   icon: "calendar",
   kind: "content",
   needsIntent: true,
-  keywords: /(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約)/i,
+  keywords: /(挂号|门诊|诊所|牙科|医院预约|理发|美发|美容|美甲|按摩|订位|餐厅预约|顾客预约|在线预约|网上预约|预约页|salon|clinic|dentist|reservation|appointment|クリニック|美容室|予約ページ|ネット予約|cl[ií]nica|dentista|peluquer[ií]a|sal[oó]n de belleza|reserva online|reservas online|pedir cita|reservar mesa|citas online)/i,
   select() {
     return {};
   },
@@ -871,7 +871,7 @@ export const orderDetail: Recipe<Record<string, never>> = {
   icon: "receipt",
   kind: "tool",
   needsIntent: true,
-  keywords: /(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細)/i,
+  keywords: /(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|detalles? del pedido)/i,
   select() {
     return {};
   },
@@ -900,7 +900,7 @@ export const settingsPage: Recipe<Record<string, never>> = {
   icon: "settings",
   kind: "tool",
   needsIntent: true,
-  keywords: /(设置页|账号设置|个人设置|偏好设置|设置中心|settings|preferences|設定画面|アカウント設定)/i,
+  keywords: /(设置页|账号设置|个人设置|偏好设置|设置中心|settings|preferences|設定画面|アカウント設定|ajustes|preferencias|configuraci[oó]n)/i,
   select() {
     return {};
   },
@@ -936,7 +936,7 @@ export const customerDetail: Recipe<Record<string, never>> = {
   icon: "company",
   kind: "tool",
   needsIntent: true,
-  keywords: /(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細)/i,
+  keywords: /(客户详情|客户页|客户档案|单个客户|customer detail|customer profile|顧客詳細|取引先詳細|detalles? del cliente|ficha del cliente)/i,
   select() {
     return {};
   },
@@ -961,7 +961,7 @@ export const customerDetail: Recipe<Record<string, never>> = {
 // ───────────────────────── 文件管理 ─────────────────────────
 export const files: Recipe<Record<string, never>> = {
   id: "files", label: tr("文件"), icon: "folder", kind: "tool", needsIntent: true,
-  keywords: /(文件管理|文件库|网盘|共享文件|附件库|资料库|file manager|shared files|documents library|ファイル管理|共有ファイル)/i,
+  keywords: /(文件管理|文件库|网盘|共享文件|附件库|资料库|file manager|shared files|documents library|ファイル管理|共有ファイル|gestor de archivos|archivos compartidos|biblioteca de documentos)/i,
   select() { return {}; },
   build(b) {
     const d = (t: string) => defaultProps(t, {} as never);
@@ -977,7 +977,7 @@ export const files: Recipe<Record<string, never>> = {
 // ───────────────────────── 验证码 ─────────────────────────
 export const verify: Recipe<Record<string, never>> = {
   id: "verify", label: tr("验证"), icon: "security", kind: "tool", needsIntent: true,
-  keywords: /(验证码|两步验证|二次验证|短信验证|登录验证|verification code|one-time code|two-factor|2fa|otp|認証コード|二段階認証)/i,
+  keywords: /(验证码|两步验证|二次验证|短信验证|登录验证|verification code|one-time code|two-factor|2fa|otp|認証コード|二段階認証|c[oó]digo de verificaci[oó]n|verificaci[oó]n en dos pasos)/i,
   select() { return {}; },
   build(b) {
     return b.el("Page", { title: tr("验证身份"), subtitle: tr("我们给你的手机发了一条短信") }, [
@@ -989,7 +989,7 @@ export const verify: Recipe<Record<string, never>> = {
 // ───────────────────────── 评价 ─────────────────────────
 export const reviews: Recipe<Record<string, never>> = {
   id: "reviews", label: tr("评价"), icon: "star", kind: "commerce", needsIntent: true,
-  keywords: /(评价页|顾客评价|用户评价|口碑|评分页|星级|reviews page|customer reviews|ratings|レビュー|口コミ)/i,
+  keywords: /(评价页|顾客评价|用户评价|口碑|评分页|星级|reviews page|customer reviews|ratings|レビュー|口コミ|opiniones|rese[nñ]as|valoraciones)/i,
   select() { return {}; },
   build(b) {
     return b.el("Page", { title: tr("顾客评价") }, [
@@ -1003,7 +1003,7 @@ export const reviews: Recipe<Record<string, never>> = {
 // ───────────────────────── 购物车和付款 ─────────────────────────
 export const cart: Recipe<Record<string, never>> = {
   id: "cart", label: tr("购物车"), icon: "cart", kind: "commerce", needsIntent: true,
-  keywords: /(购物车|结账|结算页|付款页|下单页|收银台|shopping cart|\bcart\b|checkout|カート|購入手続き|レジ)/i,
+  keywords: /(购物车|结账|结算页|付款页|下单页|收银台|shopping cart|\bcart\b|checkout|カート|購入手続き|レジ|carrito|finalizar compra)/i,
   select() { return {}; },
   build(b) {
     const cartProps = defaultProps("Cart", {} as never) as { items: { price: number; qty?: number }[]; shipping?: number; freeShippingAt?: number };
