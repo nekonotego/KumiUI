@@ -69,4 +69,8 @@ function kumiCustom(): Plugin {
 export default defineConfig({
   plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom()],
   base: "./",
+  // KUMI_INLINE_CJK=1 (preview builds only, into dist-preview): the Chinese and Japanese display faces come as about a
+  // hundred small files a family; a host that takes files one by one gets each family inside its stylesheet instead.
+  // A normal build keeps the small files, so a visitor downloads only the characters the page uses.
+  ...(process.env.KUMI_INLINE_CJK === "1" ? { build: { outDir: "dist-preview", assetsInlineLimit: (file: string) => (/(noto-serif-sc|shippori-mincho|dela-gothic-one|zcool-|zen-maru-gothic)[^/]*\.woff2$/.test(file) ? true : undefined) } } : {}),
 });

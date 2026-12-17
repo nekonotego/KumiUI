@@ -20,3 +20,4 @@ harness/evaluator.json
 *.zip
 pilot/
 review/
+dist-preview
