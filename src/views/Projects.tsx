@@ -3,6 +3,7 @@
  * Every save is re-checked by the server, so the list shows each version's score.
  * In demo mode (no backend) the same panel keeps projects in this browser only.
  */
+import { FormInbox } from "./FormInbox";
 import { useEffect, useState } from "react";
 import { api, isDemo, lean } from "../lib/api";
 import type { Spec } from "../engine/spec";
@@ -151,6 +152,7 @@ export function Projects(p: {
           <p className="pg-note">{tr("打开或新建一个项目后，这里显示它的版本历史。")}</p>
         )}
       </section>
+      {p.base === "/api/me" ? <FormInbox /> : null}
     </div>
   );
 }

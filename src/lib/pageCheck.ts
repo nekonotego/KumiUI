@@ -1,0 +1,28 @@
+/**
+ * A check of the page as it is drawn in this browser, at the width it has right now: the accessibility rules (axe),
+ * plus four things a definition cannot show: links that lead nowhere on the page, pictures that did not load,
+ * content wider than the page, and buttons with nothing behind them on a public site.
+ * It is not the full check (three widths, a real Tab walk, menus opened): that one runs from "检查网页" on a published
+ * address or an uploaded file.
+ */
+import { trIn } from "../i18n/ui";
+import { runA11y } from "./a11y";
+const tr = trIn("views");
+
+export interface RenderedIssue { text: string; count: number; serious: boolean }
+export interface RenderedCheck { issues: RenderedIssue[]; width: number }
+
+export async function checkRendered(root: HTMLElement, site: boolean): Promise<RenderedCheck> {
+  const issues: RenderedIssue[] = [];
+  for (const v of await runA11y(root)) issues.push({ text: v.help, count: v.count, serious: v.impact === "critical" || v.impact === "serious" });
+  const dead = [...root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].filter((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); return !id || !root.querySelector(`[id="${CSS.escape(id)}"]`); });
+  if (dead.length) issues.push({ text: tr("链接指向页面上不存在的位置"), count: dead.length, serious: true });
+  const broken = [...root.querySelectorAll("img")].filter((i) => i.complete && !i.naturalWidth);
+  if (broken.length) issues.push({ text: tr("图片没有加载出来"), count: broken.length, serious: true });
+  if (root.scrollWidth > root.clientWidth + 1) issues.push({ text: tr("内容比页面宽，要横向滚动才能看全"), count: 1, serious: true });
+  if (site) {
+    const idle = [...root.querySelectorAll<HTMLButtonElement>("button:not([disabled]):not([type=submit])")].filter((b) => !b.closest("form") && !b.getAttribute("aria-expanded") && !b.getAttribute("aria-haspopup") && !b.getAttribute("aria-pressed") && !b.getAttribute("role") && !b.closest("[role=tablist], [role=radiogroup], [data-interactive]") && !b.querySelector("img"));
+    if (idle.length) issues.push({ text: tr("按钮点了没有去处（没有指向页面上的位置、电话或网址）"), count: idle.length, serious: false });
+  }
+  return { issues, width: Math.round(root.clientWidth) };
+}

@@ -99,5 +99,10 @@
   "已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。": "Descargado ({kb} KB). El formulario se ha dejado fuera: escribe una dirección de destino y descarga de nuevo para incluirlo.",
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Descargado ({kb} KB). Cuando alguien envía el formulario, su propio programa de correo lo manda a la dirección que has puesto.",
   "已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。": "Descargado ({kb} KB). Este único archivo es la página entera; se abre desde cualquier alojamiento web.",
-  "没有导出成功：{msg}": "La exportación no ha funcionado: {msg}"
+  "没有导出成功：{msg}": "La exportación no ha funcionado: {msg}",
+  "正在这个浏览器里检查画出来的页面…": "Revisando la página tal como se dibuja en este navegador…",
+  "已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。": "Revisada tal como se dibuja en este navegador ({w} px de ancho): no se han encontrado problemas. La revisión completa, en tres anchos y con recorrido de teclado, está en «Revisar una página».",
+  "在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题": "Revisada tal como se dibuja en este navegador ({w} px de ancho): {n} tipos de problema",
+  "表单提交会存到你的账号": "Los envíos del formulario se guardan en tu cuenta",
+  "已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。": "Descargado ({kb} KB). Lo que envíen los visitantes se guarda en tu cuenta: míralo en «Bandeja de formularios», dentro de «Mis páginas»."
 }

@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose } from "../engine/compose";
 import { lint } from "../engine/lint";
-import { missingLabel, parseOffers, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
+import { factsFromText, missingLabel, parseOffers, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
@@ -21,7 +21,7 @@ import { defs } from "../catalog/defs";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
-import { trIn } from "../i18n/ui";
+import { isLatin, UI_LANG, trIn } from "../i18n/ui";
 const tr = trIn("views");
 
 type Go = (v: "gate" | "pricing" | "gallery" | "projects") => void;
@@ -32,6 +32,7 @@ const TRADE_WORD: Partial<Record<Trade, string>> = { "consumer-product": "brand"
 // i18n-skip-end
 const SITE = tr("网站");
 const MAX_PHOTOS = 6;
+const LIST = isLatin(UI_LANG) ? ", " : "、";
 
 /** made-up businesses for the pictures on this page, marked as examples wherever they are shown. The photos are CC0 (see public/demo/NOTICE.md). */
 const pic = (name: string, alt: string) => ({ src: `./demo/${name}.webp`, alt });
@@ -247,6 +248,15 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
     else setFacts((f) => ({ ...f, [k]: v }));
   };
   const val = (k: Question["key"]): string => (k === "offers" ? offerText : String((facts as Record<string, unknown>)[k] ?? ""));
+  // a description they already have, sorted into the fields (engine/intake.ts factsFromText); a field they filled is left alone
+  const [paste, setPaste] = useState(""), [pasteNote, setPasteNote] = useState("");
+  const sortPaste = () => {
+    const { facts: got, rest } = factsFromText(paste); const filled: string[] = []; const next: Facts = { ...facts };
+    for (const k of ["about", "hours", "address", "phone"] as const) if (got[k] && !facts[k]?.trim()) { next[k] = got[k]; filled.push(missingLabel(k)); }
+    if (got.offers?.length && !facts.offers?.length) { next.offers = got.offers; setOfferText(got.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join("\n")); filled.push(missingLabel("offers")); }
+    setFacts(next);
+    setPasteNote(filled.length ? tr("已填好：{list}。", { list: filled.join(LIST) }) + (rest.length ? tr("有 {n} 行没认出来，没有放进去。", { n: rest.length }) : "") : tr("没有认出能放进各栏的内容。"));
+  };
   // the person's own pictures: made smaller in the browser (longest side 1280px) and kept inside the page definition
   const [photoNote, setPhotoNote] = useState("");
   const addPhotos = async (files: FileList | null) => {
@@ -334,6 +344,15 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
                   ))}
                 </div>
               </>
+            ) : null}
+            {u.site ? (
+              <details className="start-paste">
+                <summary>{tr("已经有现成的介绍？贴进来，分到各栏里")}</summary>
+                <p><small>{tr("菜单、营业时间、地址、电话，随便贴。每一栏放的都是你贴的原话，不会改写，也不会补；分错了直接在上面改。")}</small></p>
+                <textarea rows={5} value={paste} aria-label={tr("现成的介绍")} onChange={(e) => setPaste(e.target.value)} />
+                <button type="button" className="k-btn" disabled={!paste.trim()} onClick={sortPaste}>{tr("分到各栏")}</button>
+                {pasteNote ? <p role="status"><small>{pasteNote}</small></p> : null}
+              </details>
             ) : null}
             {u.site ? (
               <fieldset className="start-photos">

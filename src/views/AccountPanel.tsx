@@ -11,12 +11,12 @@ type Me = { user: { email: string; name: string }; plan?: string; checkout?: str
 const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
 
 export function useAccount() {
-  const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean } | null>(null);
+  const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean; inbox: boolean } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [loaded, setLoaded] = useState(false); // false until the first answer: callers must not guess "no account" before it
   const reload = useCallback(async () => {
     const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
-    setStatus(s ? { accounts: !!s.accounts, github: !!s.github, mail: !!s.mail } : null);
+    setStatus(s ? { accounts: !!s.accounts, github: !!s.github, mail: !!s.mail, inbox: !!s.inbox } : null);
     if (s?.accounts) {
       const r = await fetch("/api/me", { credentials: "same-origin" });
       setMe(r.ok ? await r.json() : null);
@@ -24,7 +24,7 @@ export function useAccount() {
     setLoaded(true);
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, me, reload };
+  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox, me, reload };
 }
 
 /** Token handed over by the password-reset link (?view=reset&token=…), read once. */

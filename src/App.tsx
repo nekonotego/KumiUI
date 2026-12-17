@@ -259,24 +259,43 @@ export function App() {
   const previewRef = useRef<HTMLDivElement>(null);
   const [formEmail, setFormEmail] = useState("");
   const [exporting, setExporting] = useState(false);
+  const acct = useAccount();
   const exportSite = async () => {
     const root = previewRef.current, site = siteOf(spec); if (!root || !site || exporting) return;
     setExporting(true);
     try {
       const { exportHtml } = await import("./lib/exportHtml");
       const lead = Object.values(spec.elements).find((e) => e.type === "Hero")?.props as { lead?: string } | undefined;
-      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail });
+      // a signed-in account on a server with the form inbox on: the form posts to that account's inbox for this site
+      let formAction: string | undefined;
+      if (hasForm(spec) && acct.inbox && acct.me && /^https?:$/.test(location.protocol)) {
+        const k = await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: site }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        if (k?.key) formAction = `${location.origin}/api/inbox/${k.key}`;
+      }
+      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction });
       const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       const kb = Math.round(r.bytes / 1024);
-      toast(r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
+      toast(r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
+        : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
         : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
     setExporting(false);
   };
-  const acct = useAccount(); // a signed-in account keeps its saved pages under /api/me
+  // the page as drawn, checked in this browser a moment after it changes (src/lib/pageCheck.ts)
+  const [rendered, setRendered] = useState<{ issues: { text: string; count: number; serious: boolean }[]; width: number } | null>(null);
+  useEffect(() => {
+    if (view !== "page") return;
+    setRendered(null);
+    let live = true;
+    const t = setTimeout(async () => {
+      const root = previewRef.current; if (!root) return;
+      try { const { checkRendered } = await import("./lib/pageCheck"); const r = await checkRendered(root, !!siteOf(spec)); if (live) setRendered(r); } catch { /* the check is extra: the page is still there */ }
+    }, 900);
+    return () => { live = false; clearTimeout(t); };
+  }, [view, spec, palette, density]);
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
   useEffect(() => {
     document.documentElement.lang = UI_CODE[UI_LANG];
@@ -429,7 +448,7 @@ export function App() {
           </label>
           {siteOf(spec) ? (
             <span className="tb-export">
-              {hasForm(spec) ? (
+              {hasForm(spec) && acct.inbox && acct.me ? <small className="tb-export-note">{tr("表单提交会存到你的账号")}</small> : hasForm(spec) ? (
                 <label className="tb-export-mail">{tr("表单发到这个邮箱")}
                   <input type="email" value={formEmail} placeholder="name@example.com" onChange={(e) => setFormEmail(e.target.value)} />
                 </label>
@@ -511,7 +530,13 @@ export function App() {
           setTaste={setTaste}
         />
       )}
-      {view === "page" && (
+      {view === "page" && (<>
+        <div className="pg-rendered" role="status" data-export-skip="">
+          {rendered === null ? <span>{tr("正在这个浏览器里检查画出来的页面…")}</span>
+            : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。", { w: rendered.width })}</span>
+            : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题", { w: rendered.width, n: rendered.issues.length })}</summary>
+                <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}
+        </div>
         <div ref={previewRef} className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
           <MotionRoot>
             <JSONUIProvider key={nonce + spec.root + Object.keys(spec.elements).length} registry={registry} initialState={spec.state}>
@@ -519,7 +544,7 @@ export function App() {
             </JSONUIProvider>
           </MotionRoot>
         </div>
-      )}
+      </>)}
       {view === "gallery" && (
         <Gallery
           datasets={samples}

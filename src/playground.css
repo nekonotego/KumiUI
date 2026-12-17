@@ -850,3 +850,18 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-photos label { display: grid; gap: 4px; font-size: var(--fs-xs); color: var(--text-2); min-width: 0; }
 .start-photos label input { min-height: 36px; padding: 4px 8px; border: 1px solid var(--n-300); border-radius: var(--radius); font: inherit; font-size: var(--fs-sm); background: var(--c-surface); color: var(--text-1); min-width: 0; }
 @media (max-width: 480px) { .start-photos li { grid-template-columns: 56px minmax(0, 1fr); } .start-photos li button { grid-column: 1 / -1; } }
+.start-paste { margin-top: 24px; display: grid; gap: 8px; }
+.start-paste > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); min-height: 32px; }
+.start-paste p { margin: 8px 0; color: var(--text-2); }
+.start-paste textarea { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--n-300); border-radius: var(--radius); font: inherit; font-size: var(--fs-sm); background: var(--c-surface); color: var(--text-1); margin-bottom: 8px; }
+.pg-rendered { margin: 0 0 12px; font-size: var(--fs-sm); color: var(--text-2); }
+.pg-rendered .ok { color: var(--text-2); } .pg-rendered summary { cursor: pointer; color: var(--text-1); font-weight: 600; }
+.pg-rendered ul { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
+.fi { grid-column: 1 / -1; } .fi-note { color: var(--text-2); font-size: var(--fs-sm); max-width: 40em; margin: 0 0 12px; }
+.fi-row { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; }
+.fi-subs { list-style: none; margin: 12px 0 0; padding: 0; display: grid; gap: 12px; }
+.fi-subs > li { border: 1px solid var(--n-200); border-radius: var(--radius); padding: 12px 16px; background: var(--c-surface); }
+.fi-subs time { color: var(--text-2); font-size: var(--fs-xs); font-variant-numeric: tabular-nums; }
+.fi-subs dl { margin: 8px 0 0; display: grid; gap: 8px; } .fi-subs dt { color: var(--text-2); font-size: var(--fs-xs); }
+.fi-subs dd { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; font-size: var(--fs-sm); }
+.tb-export-note { color: var(--text-2); font-size: var(--fs-xs); }

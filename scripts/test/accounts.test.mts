@@ -23,7 +23,7 @@ async function make(env: Record<string, string>, outbox?: Sent[]) {
   const call = async (path: string, init: RequestInit & { origin?: string | null; keepCookie?: boolean } = {}) => {
     const headers = new Headers(init.headers);
     headers.set("host", "check.example");
-    headers.set("cf-connecting-ip", ip);
+    if (!headers.has("cf-connecting-ip")) headers.set("cf-connecting-ip", ip);
     if (init.origin !== null) headers.set("origin", init.origin ?? ORIGIN);
     if (init.body && !headers.has("content-type")) headers.set("content-type", "application/json");
     if (cookie && init.keepCookie !== false) headers.set("cookie", cookie);
@@ -126,6 +126,56 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(me1.pages?.used === 1 && me1.pages?.max === 1, `the account is told its count and limit (${JSON.stringify(me1.pages)})`);
   await a.call("/api/admin/plan", { method: "POST", body: JSON.stringify({ email: "lim@b.co", plan: "pro" }), headers: { "x-kumi-token": "operator-token-123" } });
   ok((await save()).status === 200 && (await save()).status === 400, "pro plan: one more page, then its own limit");
+}
+
+// 3d. form inbox: off unless asked for; a visitor can only add to an inbox that exists; only its owner reads it
+{
+  const form = (body: string, extra: Record<string, string> = {}) => ({ method: "POST", body, origin: "https://someone-elses-host.example", keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded", ...extra } });
+  const off = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  await off.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "f0@b.co", password: "long-password-1", name: "f0" }) });
+  ok((await off.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "x" }) })).status === 404, "inbox off: an account cannot create one");
+  ok((await off.call("/api/inbox/fi_" + "A".repeat(32), form("a=b"))).status === 403, "inbox off: the visitor route is not open (cross-site post refused)");
+  ok((await (await off.call("/api/status")).json()).inbox === false, "inbox off: status says so");
+  const noAcct = await make({ KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIGIN, KUMI_FORM_INBOX: "1" });
+  ok((await noAcct.call("/api/inbox/fi_" + "A".repeat(32), form("a=b"))).status === 403, "inbox asked for without accounts: still closed");
+
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FORM_INBOX: "1" });
+  ok((await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "x" }) })).status === 401, "creating an inbox needs a session");
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "f1@b.co", password: "long-password-1", name: "f1" }) });
+  const made = await (await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "Aoba Coffee" }) })).json();
+  ok(/^fi_[A-Za-z0-9]{32}$/.test(made.key), "an account creates an inbox");
+  ok((await (await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "Aoba Coffee" }) })).json()).key === made.key, "the same site name gives the same inbox");
+  const url = `/api/inbox/${made.key}`;
+  const sent = await a.call(url, form("Name=Mika&Message=" + encodeURIComponent("<script>alert(1)</script> hello\nline two") + "&_lang=ja"));
+  const page = await sent.text();
+  ok(sent.status === 200 && page.includes('lang="ja"') && !page.includes("Mika") && !page.includes("script>alert"), "a visitor's post from another site is taken; the answer page repeats nothing they sent");
+  ok((sent.headers.get("content-security-policy") ?? "").includes("default-src 'none'") && !sent.headers.get("set-cookie") && !sent.headers.get("access-control-allow-origin"), "the answer page runs nothing, sets no cookie and opens no cross-site reading");
+  ok((await a.call(url, { method: "GET", origin: null, keepCookie: false })).status !== 200, "the visitor route cannot be read");
+  ok((await a.call("/api/inbox/fi_" + "B".repeat(32), form("a=b"))).status === 404, "an inbox that does not exist takes nothing");
+  ok((await a.call("/api/inbox/../me/inbox", form("a=b"))).status !== 200 && (await a.call("/api/inbox/" + made.key + "/extra", form("a=b"))).status !== 200, "only the exact inbox address is open");
+  ok((await a.call(url, { ...form(JSON.stringify({ a: "b" })), headers: { "content-type": "application/json" } })).status === 413, "only a plain form post is taken");
+  ok((await a.call(url, form("m=" + "x".repeat(17_000)))).status === 413, "a post over 16 KB is refused");
+  ok((await a.call(url, form("m=" + "x".repeat(2_001)))).status === 400, "a value over 2000 characters is refused");
+  ok((await a.call(url, form(Array.from({ length: 13 }, (_, i) => `f${i}=v`).join("&")))).status === 400, "more than 12 fields are refused");
+  ok((await a.call(url, form("_lang=en"))).status === 400, "an empty post is refused");
+  ok((await a.call(url, form("Name=Bot&_website=http://spam.example"))).status === 200, "a filled trap field is answered like a success");
+  const rows = await (await a.call(`/api/me/inbox/${made.key}`)).json();
+  ok(rows.length === 1 && rows[0].fields.length === 2 && rows[0].fields[1][1] === "<script>alert(1)</script> hello\nline two", "the owner reads exactly what was sent, as text; the trap post was not kept");
+  // limits: 10 a day from one sender address, 30 a day for one inbox
+  let taken = 1; for (let i = 0; i < 12; i++) if ((await a.call(url, form("n=" + i))).status === 200) taken++;
+  ok(taken === 10, `one sender address is taken 10 times a day (${taken})`);
+  let all = taken; for (let i = 0; i < 40; i++) if ((await a.call(url, form("n=" + i, { "cf-connecting-ip": `198.51.100.${i}` }))).status === 200) all++;
+  ok(all === 30, `one inbox takes 30 a day (${all})`);
+  ok((await (await a.call("/api/me/inbox")).json()).inboxes[0].count === 30, "the count the owner sees matches");
+  // somebody else
+  a.signOutLocal();
+  ok((await a.call(`/api/me/inbox/${made.key}`)).status === 401, "reading needs a session");
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "f2@b.co", password: "long-password-2", name: "f2" }) });
+  ok((await a.call(`/api/me/inbox/${made.key}`)).status === 404 && (await a.call(`/api/me/inbox/${made.key}`, { method: "DELETE" })).status === 404 && (await a.call(`/api/me/inbox/${made.key}/${rows[0].id}`, { method: "DELETE" })).status === 404, "another account cannot read or delete it");
+  ok((await (await a.call("/api/me/inbox")).json()).inboxes.length === 0, "another account's list is empty");
+  ok((await a.store.countSubmissions(made.key)) === 30, "nothing was removed by the other account");
+  for (let i = 0; i < 10; i++) await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "site " + i }) });
+  ok((await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "one too many" }) })).status === 409, "an account keeps at most 10 inboxes");
 }
 
 // 4. remote MCP with an account's key: the handshake is free, each check counts

@@ -32,6 +32,15 @@ export interface Store {
   setPlan(email: string, plan: string, note: string): Promise<boolean>;
   accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number }>;
   usageByDay(prefix: string, days: number): Promise<{ day: string; calls: number; who: number }[]>;
+  /** form inbox: an account's inboxes and what visitors sent to them */
+  listInboxes(userId: string): Promise<{ key: string; label: string; created_at: string; count: number }[]>;
+  addInbox(i: { key: string; userId: string; label: string }): Promise<void>;
+  deleteInbox(userId: string, key: string): Promise<boolean>;
+  inboxExists(key: string): Promise<boolean>;
+  countSubmissions(key: string): Promise<number>;
+  addSubmission(key: string, fields: string): Promise<void>;
+  listSubmissions(userId: string, key: string, limit: number): Promise<{ id: number; at: string; fields: string }[] | null>;
+  deleteSubmission(userId: string, key: string, id: number): Promise<boolean>;
   addJudgment(j: JudgmentRow): Promise<number>;
   listJudgments(limit?: number): Promise<JudgmentRow[]>;
 }
@@ -91,6 +100,23 @@ function makeStore(x: Exec): Store {
       const r = await x.first<{ user_id: string }>("SELECT user_id FROM api_keys WHERE key_hash = ?", hash);
       if (r) await x.run("UPDATE api_keys SET last_used_at = ? WHERE key_hash = ?", new Date().toISOString(), hash);
       return r?.user_id ?? null;
+    },
+    listInboxes: (userId) => x.all("SELECT i.key, i.label, i.created_at, (SELECT COUNT(*) FROM form_submissions s WHERE s.key = i.key) AS count FROM form_inbox i WHERE i.user_id = ? ORDER BY i.created_at DESC", userId),
+    addInbox: async (i) => { await x.run("INSERT INTO form_inbox (key, user_id, label, created_at) VALUES (?, ?, ?, ?)", i.key, i.userId, i.label, now()); },
+    async deleteInbox(userId, key) {
+      if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
+      await x.run("DELETE FROM form_submissions WHERE key = ?", key); await x.run("DELETE FROM form_inbox WHERE key = ?", key); return true;
+    },
+    inboxExists: async (key) => !!(await x.first("SELECT 1 AS y FROM form_inbox WHERE key = ?", key)),
+    countSubmissions: async (key) => (await x.first<{ n: number }>("SELECT COUNT(*) AS n FROM form_submissions WHERE key = ?", key))?.n ?? 0,
+    addSubmission: async (key, fields) => { await x.run("INSERT INTO form_submissions (key, at, fields) VALUES (?, ?, ?)", key, now(), fields); },
+    async listSubmissions(userId, key, limit) {
+      if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return null;
+      return x.all("SELECT id, at, fields FROM form_submissions WHERE key = ? ORDER BY id DESC LIMIT ?", key, limit);
+    },
+    async deleteSubmission(userId, key, id) {
+      if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
+      await x.run("DELETE FROM form_submissions WHERE key = ? AND id = ?", key, id); return true;
     },
     async planOf(userId) { return (await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", userId))?.plan ?? "free"; },
     async setPlan(email, plan, note) {

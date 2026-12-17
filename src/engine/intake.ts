@@ -53,9 +53,38 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
 /** "名称 价格" per line → offers. A line with no price is an offer without one. */
 export function parseOffers(text: string): Offer[] {
   return text.split(/\n|；|;/).map((l) => l.trim()).filter(Boolean).slice(0, 24).map((l) => {
-    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|USD|JPY|起|~|〜)*)\s*$/i.exec(l);
+    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|EUR|USD|JPY|起|~|〜)*)\s*$/i.exec(l);
     return m && m[1].trim() ? { name: m[1].trim().slice(0, 60), price: m[2].trim().slice(0, 24) } : { name: l.slice(0, 60) };
   });
+}
+
+// i18n-skip-start
+const PRICE = /[¥￥$€£]\s?\d|\d[\d,.]*\s?(?:元|円|日元|块|€|£|(?:eur(?:os?)?|usd|yen)\b)/i;
+const HOURS = /\d{1,2}\s?[:：.]\s?\d{2}|\b\d{1,2}\s?(?:am|pm)\b|[上下]午\s?\d|\d{1,2}\s?[点時时]/i;
+const DAYS = /周[一二三四五六日末]|星期|礼拜|每天|全年|[月火水木金土日]曜|定休|毎日|平日|\b(?:mon|tue|wed|thu|fri|sat|sun|daily|weekdays?|weekends?|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|todos los d[ií]as|cerrado|closed)\w*|营业|営業|休息|horario|\bopen\b|\bhours\b/i;
+const PLACE = /[路街道巷弄]\s?\d|\d+\s?[号號]|丁目|番地|〒|[都道府県县縣市区區町村].{0,12}\d|\b\d{1,5}\s+[A-Z][\w.' -]{2,30}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|way|square|sq)\b\.?|\b(?:calle|avenida|avda?\.?|paseo|plaza|carrer|c\/)\s+\S/i;
+const PHONE = /(?:\+|\()?\d[\d\s().-]{7,18}\d/;
+// i18n-skip-end
+/**
+ * Sort a description the person already has (a listing, a bio, a menu pasted from anywhere) into the intake's fields.
+ * Every value is a line of their own text, moved, never reworded; what fits no field is returned as `rest` and stays out.
+ */
+export function factsFromText(text: string): { facts: Facts; rest: string[] } {
+  const lines = String(text ?? "").split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter((l) => l.length > 1).slice(0, 80);
+  const out: Facts = {}; const offers: string[] = [], hours: string[] = [], rest: string[] = [];
+  const strip = (l: string) => l.replace(/^[^:：]{0,12}[:：]\s*/, "").trim(); // "地址：…" → "…"
+  for (const l of lines) {
+    const digits = (PHONE.exec(l)?.[0] ?? "").replace(/\D/g, "");
+    if (PRICE.test(l) && !DAYS.test(l)) offers.push(l);
+    else if (HOURS.test(l) && DAYS.test(l)) hours.push(strip(l) || l);
+    else if (!out.address && PLACE.test(l) && l.length <= 120) out.address = strip(l) || l;
+    else if (!out.phone && digits.length >= 9 && digits.length <= 15 && l.replace(PHONE, "").trim().length <= 12) out.phone = PHONE.exec(l)![0].trim();
+    else if (!out.about && l.length >= 8 && l.length <= 160) out.about = l;
+    else rest.push(l);
+  }
+  if (offers.length) out.offers = parseOffers(offers.join("\n"));
+  if (hours.length) out.hours = hours.slice(0, 4).join("；").slice(0, 200);
+  return { facts: out, rest };
 }
 
 // i18n-skip-start
@@ -157,7 +186,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
-  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = [{ label: primary, primary: true, ...(target ? { href: "#" + target } : {}) }];
+  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = target ? [{ label: primary, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   const pics = f.images ?? [];
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
@@ -191,6 +220,6 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
     kids.push(b.el("Section", { id: "contact" }, [b.row([12, b.el("Form", { title: primary, description: goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。"), fields, submit: tr("发送"), success: tr("收到了。") })])]));
   }
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
-  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), cta: primary, ...(target ? { ctaHref: "#" + target } : {}) }, kids);
+  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: primary, ctaHref: "#" + target } : {}) }, kids);
   return { key, missing: u.missing };
 }

@@ -99,5 +99,10 @@
   "已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。": "Downloaded ({kb} KB). The form was left out: enter an address for it and download again to include it.",
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Downloaded ({kb} KB). When a visitor sends the form, their own mail program sends it to the address you gave.",
   "已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。": "Downloaded ({kb} KB). This one file is the whole page; it opens from any web host.",
-  "没有导出成功：{msg}": "The export did not work: {msg}"
+  "没有导出成功：{msg}": "The export did not work: {msg}",
+  "正在这个浏览器里检查画出来的页面…": "Checking the page as drawn in this browser…",
+  "已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。": "Checked as drawn in this browser ({w} px wide): no problems found. The full check, at three widths with a keyboard walk, is under “Check a page”.",
+  "在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题": "Checked as drawn in this browser ({w} px wide): {n} kinds of problem found",
+  "表单提交会存到你的账号": "Form entries are kept in your account",
+  "已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。": "Downloaded ({kb} KB). What visitors send is kept in your account: see “Form inbox” under “My pages”."
 }

@@ -69,6 +69,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
    */
   const LOOPBACK = /^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/i;
   const acct = accountsOn(env, store.raw);
+  const inbox = acct && env.KUMI_FORM_INBOX === "1";
+  const INBOX_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
+  const INBOX_PATH = /^\/api\/inbox\/fi_[A-Za-z0-9]{32}$/;
   const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
   const users = new WeakMap<Request, { id: string; email: string; name: string }>();
   const mail = opts.mail ?? mailer(env);
@@ -83,6 +86,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const tr = trReq(c);
     const path = new URL(c.req.url).pathname;
     if (path === "/api/status" || path.startsWith("/api/v1/")) return next();
+    // form inbox (KUMI_FORM_INBOX=1 with accounts): the one route a visitor of a downloaded page posts to. Write-only,
+    // checked by the inbox key in the path, limited below; it reads nothing back and uses no cookie.
+    if (inbox && c.req.method === "POST" && INBOX_PATH.test(path)) return next();
     const host = c.req.header("host") ?? "";
     const origin = c.req.header("origin");
     // behind a reverse proxy the Host can differ: list the public origin in KUMI_PUBLIC_ORIGIN
@@ -302,6 +308,30 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       return (await store.deleteKey(u.id, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个 key") }, 404);
     });
 
+    /* form inbox, the account's side: create (at most 10), list, read, delete. 404 for one that is not theirs. */
+    app.get("/me/inbox", async (c) => { const u = me(c); return u ? c.json({ on: inbox, inboxes: inbox ? await store.listInboxes(u.id) : [] }) : c.json({ on: false, inboxes: [] }); });
+    app.post("/me/inbox", async (c) => {
+      const tr = trReq(c); const u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      if (!inbox) return c.json({ error: tr("这个服务没有开启表单收件") }, 404);
+      const label = String((await c.req.json<any>().catch(() => ({}))).label ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60);
+      const have = await store.listInboxes(u.id);
+      const same = have.find((i) => i.label === label);
+      if (same) return c.json({ key: same.key, label });
+      if (have.length >= 10) return c.json({ error: tr("收件箱最多 10 个，先删掉不用的") }, 409);
+      const key = "fi_" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => INBOX_ABC[b % INBOX_ABC.length]).join("");
+      await store.addInbox({ key, userId: u.id, label });
+      return c.json({ key, label });
+    });
+    app.get("/me/inbox/:key", async (c) => {
+      const tr = trReq(c); const u = me(c);
+      const rows = u && inbox ? await store.listSubmissions(u.id, c.req.param("key"), 200) : null;
+      if (!rows) return c.json({ error: tr("没有这个收件箱") }, 404);
+      return c.json(rows.map((r) => ({ id: r.id, at: r.at, fields: JSON.parse(r.fields) as [string, string][] })));
+    });
+    app.delete("/me/inbox/:key", async (c) => { const tr = trReq(c); const u = me(c); return u && inbox && (await store.deleteInbox(u.id, c.req.param("key"))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个收件箱") }, 404); });
+    app.delete("/me/inbox/:key/:id", async (c) => { const tr = trReq(c); const u = me(c); return u && inbox && (await store.deleteSubmission(u.id, c.req.param("key"), Number(c.req.param("id")) || 0)) ? c.json({ ok: true }) : c.json({ error: tr("没有这个收件箱") }, 404); });
+
     /* an account's own saved pages. Every route answers 404 for a page that is not this account's, the same as for one
        that does not exist, so ids cannot be probed. Limits: 50 pages, 400 KB a page definition, 100 versions listed. */
     const MAX_SPEC = 1_900_000; // room for six of the person's own photos (made small in the browser); a D1 value may be 2 MB
@@ -402,9 +432,48 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   });
 
   /* ── status ── */
+  /* form inbox, the visitor's side. A plain HTML form post from a page hosted anywhere; answered with a small fixed page.
+     Limits: 16 KB a post, 12 fields, 60 characters a name, 2000 a value, 30 posts a day per inbox, 10 a day per sender
+     address, 500 kept per inbox. A filled trap field is answered like a success and nothing is kept. Values are stored as
+     text and only ever shown as text; nothing is mailed, forwarded or fetched. */
+  // the answer is in the language the downloaded page says it is in (its _lang field), not the server's: a table, not tr()
+  // i18n-skip-start
+  const INBOX_SAID: Record<string, [string, string, string, string]> = {
+    zh: ["已收到", "谢谢，你填的内容已经送到。", "没有送到", "今天这个表单收到的内容太多，或者填的内容超出了限制。请直接用页面上的电话或地址联系。"],
+    en: ["Received", "Thank you. What you wrote has been delivered.", "Not delivered", "This form has taken too much today, or what was sent is over its limits. Please use the phone number or address on the page."],
+    ja: ["送信しました", "ありがとうございます。内容をお届けしました。", "送信できませんでした", "本日の受付上限に達したか、内容が上限を超えています。ページに記載の電話番号や住所からご連絡ください。"],
+    es: ["Recibido", "Gracias. Lo que has escrito se ha entregado.", "No se ha entregado", "Este formulario ha recibido demasiado hoy, o lo enviado supera sus límites. Usa el teléfono o la dirección de la página."],
+  };
+  // i18n-skip-end
+  const inboxPage = (lang: string, ok: boolean, status: number) => {
+    const s = INBOX_SAID[lang] ?? INBOX_SAID.en;
+    return new Response(`<!doctype html><html lang="${INBOX_SAID[lang] ? lang : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${s[ok ? 0 : 2]}</title><body style="font:16px/1.6 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 24px;color:#1f2328;background:#fff"><h1 style="font-size:24px">${s[ok ? 0 : 2]}</h1><p>${s[ok ? 1 : 3]}</p></body></html>`,
+      { status, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" } });
+  };
+  if (inbox) app.post("/inbox/:key", async (c) => {
+    const key = c.req.param("key");
+    const type = (c.req.header("content-type") ?? "").split(";")[0].trim().toLowerCase();
+    if (type !== "application/x-www-form-urlencoded" || Number(c.req.header("content-length") ?? 0) > 16_384) return inboxPage("en", false, 413);
+    const body = await c.req.text();
+    if (body.length > 16_384) return inboxPage("en", false, 413);
+    const pairs = [...new URLSearchParams(body)];
+    const lang = pairs.find(([k]) => k === "_lang")?.[1] ?? "en";
+    if (!(await store.inboxExists(key))) return inboxPage(lang, false, 404);
+    if (pairs.some(([k, v]) => k === "_website" && v.trim())) return inboxPage(lang, true, 200); // the trap field: only a script fills it
+    const clean = (s: string, n: number) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, n);
+    const fields = pairs.filter(([k]) => !k.startsWith("_")).map(([k, v]) => [clean(k, 60), clean(v, 2000)] as [string, string]).filter(([k, v]) => k && v);
+    if (!fields.length || fields.length > 12 || pairs.some(([k, v]) => !k.startsWith("_") && v.length > 2000)) return inboxPage(lang, false, 400);
+    const ip = c.req.header(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "unknown";
+    if ((await store.countCall("inbox-from:" + (await sha(key + "|" + ip)))) > 10) return inboxPage(lang, false, 429);
+    if ((await store.countCall("inbox:" + key)) > 30) return inboxPage(lang, false, 429);
+    if ((await store.countSubmissions(key)) >= 500) return inboxPage(lang, false, 429);
+    await store.addSubmission(key, JSON.stringify(fields));
+    return inboxPage(lang, true, 200);
+  });
+
   const status = (c: any) => {
     const m = model();
-    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null });
+    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, inbox, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null });
   };
   app.get("/status", status);
   app.post("/status", status);

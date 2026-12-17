@@ -11,7 +11,7 @@ const fetchData = async (url: string): Promise<string | null> => { try { const r
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fam = (s: string) => s.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-export interface ExportOptions { title: string; lang: string; description?: string; formEmail?: string }
+export interface ExportOptions { title: string; lang: string; description?: string; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
 export interface ExportResult { html: string; notes: string[]; bytes: number }
 
 /** the font faces this page really uses, as @font-face rules with the font inside */
@@ -67,10 +67,21 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
 
   // a form: sent by mail to the owner's address, or left out together with the links that lead to it
   const mail = o.formEmail?.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.formEmail.trim()) ? o.formEmail.trim() : "";
+  const post = o.formAction && /^https?:\/\/[^\s"'<>]+$/.test(o.formAction) ? o.formAction : "";
+  const named = (form: Element) => form.querySelectorAll<HTMLElement>("input, textarea, select").forEach((f, i) => { if (!f.getAttribute("name")) f.setAttribute("name", (f.id && page.querySelector(`label[for="${CSS.escape(f.id)}"]`)?.textContent?.trim().slice(0, 60)) || `field-${i + 1}`); });
   for (const form of [...page.querySelectorAll("form")]) {
-    if (mail) {
+    if (post) {
+      named(form);
+      form.setAttribute("action", post); form.setAttribute("method", "post"); form.removeAttribute("enctype");
+      // which language the answer page is in, and a field people never see: a script that fills every field gives itself away
+      const hid = (n: string, v: string) => { const i = document.createElement("input"); i.type = "hidden"; i.name = n; i.value = v; form.appendChild(i); };
+      hid("_lang", o.lang.slice(0, 2));
+      const trap = document.createElement("input"); trap.type = "text"; trap.name = "_website"; trap.tabIndex = -1; trap.autocomplete = "off"; trap.setAttribute("aria-hidden", "true"); trap.setAttribute("hidden", "");
+      form.appendChild(trap);
+      notes.push("form-inbox");
+    } else if (mail) {
       form.setAttribute("action", "mailto:" + mail); form.setAttribute("method", "post"); form.setAttribute("enctype", "text/plain");
-      form.querySelectorAll<HTMLElement>("input, textarea, select").forEach((f, i) => { if (!f.getAttribute("name")) f.setAttribute("name", (f.id && page.querySelector(`label[for="${CSS.escape(f.id)}"]`)?.textContent?.trim()) || `field-${i + 1}`); });
+      named(form);
       notes.push("form-mail");
     } else {
       const sec = form.closest("section[id]") ?? form.closest("section") ?? form;

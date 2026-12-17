@@ -73,6 +73,24 @@ ok(o3.asked.length === 0 && !o3.sideways, "and it still opens offline with no si
 const c3 = check(stay);
 ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check (${(c3.match(/^\d+ 条必须改.*$/m) ?? ["no verdict"])[0]})`);
 
+// 2b. on a server that offers the form inbox, a signed-in account's download posts the form there (the server is stood in for here;
+//     the route itself is tested in accounts.test.mts)
+{
+  const KEY = "fi_" + "K".repeat(32);
+  const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
+  await p.route("**/api/status", (r) => r.fulfill(json({ accounts: true, inbox: true })));
+  await p.route("**/api/me", (r) => r.fulfill(json({ user: { email: "owner@example.com", name: "o" }, plan: "free", usedToday: 0, daily: 5, keys: [] })));
+  await p.route("**/api/me/inbox", (r) => r.fulfill(json({ key: KEY, label: "x" })));
+  await p.goto(APP); await p.waitForTimeout(2000);
+  await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(1500);
+  ok((await p.locator(".tb-export-mail").count()) === 0 && (await p.locator(".tb-export-note").count()) === 1, "with an inbox no mail address is asked for");
+  const file = await exportFrom(p, "stay-inbox.html"); const html = readFileSync(file, "utf8"); const o = await offline(file);
+  ok(o.forms === 1 && o.formAction === `http://localhost:4173/api/inbox/${KEY}` && o.unnamed === 0 && /<form[^>]+method="post"/.test(html) && !/enctype/.test(html), `the form posts to the account's inbox (${o.formAction})`);
+  ok(/<input[^>]+name="_lang"[^>]+value="zh"|<input[^>]+value="zh"[^>]+name="_lang"/.test(html) && /<input[^>]+name="_website"[^>]*hidden/.test(html), "it says which language to answer in and carries the unseen trap field");
+  ok(o.asked.length === 0 && !/<script/i.test(html), "and the file still has no script and asks the network for nothing when opened");
+  await p.unroute("**/api/status"); await p.unroute("**/api/me"); await p.unroute("**/api/me/inbox");
+}
+
 // 3. the person's own photo at intake ends up in the page and in the file
 await p.goto(APP); await p.waitForTimeout(2000);
 await p.locator(".start-eg button").first().click(); await p.waitForTimeout(800);
@@ -82,6 +100,13 @@ await p.locator(".start-photos input[type=file]").setInputFiles("public/demo/caf
 ok((await p.locator(".start-photos li").count()) === 1 && before === 0, "a chosen photo is listed with a field for what it shows");
 ok((await p.locator(".start-work .start-live img[src^='data:image/jpeg']").count()) >= 1, "and the page being built now shows it");
 await p.locator(".start-photos li input").fill("手冲咖啡的吧台");
+// 3a. a description they already have is sorted into the fields, in their own words
+await p.locator(".start-paste > summary").click();
+await p.locator(".start-paste textarea").fill("三轩茶屋的自家烘焙咖啡店，每天现烤。\n手冲 今日豆子 ¥650\n拿铁 ¥580\n营业时间：周三至周一 8:00–20:00，周二休息\n地址：东京都世田谷区三轩茶屋 2-14-3\n电话 03-1234-5678\n随便一句认不出来的");
+await p.locator(".start-paste button").click(); await p.waitForTimeout(900);
+const live = await p.locator(".start-work .start-live").innerText();
+ok(live.includes("¥650") && live.includes("三轩茶屋 2-14-3") && live.includes("周二休息"), "pasted prices, hours and address appear in the page being built");
+ok(!live.includes("随便一句认不出来的") && (await p.locator(".start-paste [role=status]").innerText()).length > 0, "a line that fits no field is left out, and the person is told");
 writeFileSync(join(dir, "note.txt"), "not a picture");
 await p.locator(".start-photos input[type=file]").setInputFiles(join(dir, "note.txt")); await p.waitForTimeout(600);
 ok((await p.locator(".start-photos li").count()) === 1 && (await p.locator(".start-photos [role=status]").innerText()).length > 0, "a file that is not a picture is refused with a reason");
@@ -89,6 +114,37 @@ await p.locator(".start-right > button.primary").click(); await p.waitForTimeout
 const own = readFileSync(await exportFrom(p, "own.html"), "utf8");
 ok(/<img[^>]+alt="手冲咖啡的吧台"[^>]+src="data:image\/jpeg|<img[^>]+src="data:image\/jpeg[^>]+alt="手冲咖啡的吧台"/.test(own), "the exported file carries the person's photo with the description they wrote");
 
+// 4. the page as drawn is checked in this browser, and that line never ends up in the file
+ok(await p.locator(".pg-rendered").count() === 1 && !(await p.locator(".pg-rendered").innerText()).includes("…"), `the page view reports a check of the drawn page (${((await p.locator(".pg-rendered").textContent()) ?? "").replace(/\n+/g, " / ").slice(0, 200)})`);
+ok(!own.includes('class="pg-rendered"'), "the check line is not part of the downloaded file");
 await b.close();
+
+// 5. a share link leaves the person's own photos out and says how many; without that it would not fit in an address
+{
+  const { encodeShare, decodeShare, withoutEmbeddedPictures } = await import("../../src/lib/share");
+  const photo = "data:image/jpeg;base64," + (await import("node:crypto")).randomBytes(150_000).toString("base64");
+  const spec = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "g", "g2"] }, h: { type: "Hero", props: { title: "t", layout: "photo", images: [{ src: photo, alt: "a" }] } },
+    g: { type: "Gallery", props: { images: [{ src: photo, alt: "b" }, { src: "./demo/cafe-pour.webp", alt: "c" }] } }, g2: { type: "Gallery", props: { images: [{ src: photo, alt: "d" }] } } }, state: {} } as never;
+  const slim = withoutEmbeddedPictures(spec); const els = (slim.spec as { elements: Record<string, { props: Record<string, unknown>; children?: string[] }> }).elements;
+  ok(slim.dropped === 3 && !JSON.stringify(slim.spec).includes("data:image"), "three embedded photos are taken out and counted");
+  ok(!els.h.props.layout && !els.h.props.images && !els.g2 && !els.s.children!.includes("g2") && (els.g.props.images as unknown[]).length === 1, "a picture layout with no picture left falls back, an emptied photo section goes, an ordinary picture stays");
+  const full = await encodeShare({ spec, intent: "x", palette: "p" }), lean = await encodeShare({ spec: slim.spec, intent: "x", palette: "p" });
+  ok(lean.length < 2000 && full.length > 100_000 && (await decodeShare("#" + lean))?.intent === "x", `the link is ${lean.length} characters instead of ${full.length}`);
+  ok(withoutEmbeddedPictures(slim.spec).dropped === 0 && (spec as { elements: { h: { props: { images: unknown[] } } } }).elements.h.props.images.length === 1, "a page without embedded photos is left as it is, and the page itself is not changed");
+}
+// 6. sorting a pasted description: every value is a line of the person's own text
+{
+  const { factsFromText } = await import("../../src/engine/intake");
+  const en = factsFromText("Family bakery since 1998, fresh bread every morning.\nSourdough loaf $7.50\nCroissant $3\nOpen Tue–Sun 7am – 3pm, closed Mondays\n215 Maple Street, Portland\n(503) 555-0142");
+  ok(en.facts.offers?.length === 2 && en.facts.offers[0].price === "$7.50" && en.facts.phone === "(503) 555-0142" && en.facts.address === "215 Maple Street, Portland" && /closed Mondays/.test(en.facts.hours ?? ""), "English: prices, phone, address and hours are told apart");
+  const es = factsFromText("Peluquería de barrio, sin cita los sábados.\nCorte 14 €\nHorario: lunes a viernes 10:00–19:30\nCalle Mayor 12, Madrid\nTel. 912 345 678");
+  ok(es.facts.offers?.[0].price === "14 €" && es.facts.address === "Calle Mayor 12, Madrid" && es.facts.phone === "912 345 678" && es.facts.hours === "lunes a viernes 10:00–19:30", "Spanish too");
+  const ja = factsFromText("自家焙煎のコーヒー店です。毎朝焙煎しています。\nハンドドリップ ¥650\n営業時間：水曜〜月曜 8:00–20:00、火曜定休\n東京都世田谷区三軒茶屋2丁目14-3");
+  ok(ja.facts.offers?.[0].price === "¥650" && /火曜定休/.test(ja.facts.hours ?? "") && /三軒茶屋/.test(ja.facts.address ?? ""), "Japanese too");
+  const none = factsFromText("ok\n2024\n" + "x".repeat(400));
+  ok(Object.keys(none.facts).length === 0 && none.rest.length === 3, "text with nothing recognisable fills nothing");
+  const all = JSON.stringify(en.facts) + JSON.stringify(es.facts) + JSON.stringify(ja.facts);
+  ok(!/undefined|null/.test(all), "no empty value is passed on");
+}
 if (failed) { console.log(`\n✗ ${failed} failed`); process.exit(1); }
 console.log("\nexport: all passed");

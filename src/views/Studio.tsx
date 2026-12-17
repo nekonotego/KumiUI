@@ -29,7 +29,7 @@ import { Thumb } from "./Thumb";
 import { Icon } from "../components/icons";
 import { brandPalette, type Taste } from "../taste/taste";
 import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandImport";
-import { encodeShare, shareUrl } from "../lib/share";
+import { encodeShare, withoutEmbeddedPictures, shareUrl } from "../lib/share";
 import { lean } from "../lib/api";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
@@ -176,12 +176,13 @@ export function Studio(p: {
     { ok: ch.issues.filter((i) => i.severity === "warn").length <= 2, text: tr("{n} 条提醒（风格层面的 AI 味）", { n: ch.issues.filter((i) => i.severity === "warn").length }) },
   ];
   const publish = async () => {
-    const code = await encodeShare({ spec: lean(p.spec), intent: p.intent, palette: p.palette.id });
+    const slim = withoutEmbeddedPictures(lean(p.spec));
+    const code = await encodeShare({ spec: slim.spec, intent: p.intent, palette: p.palette.id });
     const url = shareUrl(code);
     setLink(url);
     try {
       await navigator.clipboard.writeText(url);
-      p.toast(tr("分享链接已复制"));
+      p.toast(slim.dropped ? tr("分享链接已复制。链接带不了你自己的照片（{n} 张没有带上）；要带照片，请下载网页文件。", { n: slim.dropped }) : tr("分享链接已复制"));
     } catch {
       p.toast(tr("分享链接已生成"));
     }

@@ -59,7 +59,8 @@
     "test:es": "tsx scripts/test/spanish.test.mts",
     "test:export": "tsx scripts/test/export.test.mts",
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",
-    "test:controls": "tsx scripts/test/controls.test.mts"
+    "test:controls": "tsx scripts/test/controls.test.mts",
+    "test:all": "node scripts/test/all.mjs"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

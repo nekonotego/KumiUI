@@ -77,3 +77,20 @@ CREATE TABLE IF NOT EXISTS user_projects (
   user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE
 );
 CREATE INDEX IF NOT EXISTS user_projects_user ON user_projects(user_id);
+
+-- form inbox (opt-in, KUMI_FORM_INBOX=1): an account creates an inbox, its key goes into the form of the page it downloads,
+-- and what visitors send lands here for that account to read. Plain text only; nothing is mailed or forwarded.
+CREATE TABLE IF NOT EXISTS form_inbox (
+  key TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  label TEXT NOT NULL DEFAULT '',
+  created_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS form_inbox_user ON form_inbox(user_id);
+CREATE TABLE IF NOT EXISTS form_submissions (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  key TEXT NOT NULL REFERENCES form_inbox(key) ON DELETE CASCADE,
+  at TEXT NOT NULL,
+  fields TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS form_submissions_key ON form_submissions(key);
