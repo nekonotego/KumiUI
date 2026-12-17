@@ -3,6 +3,8 @@
  * Talks to POST /api/gate/check (Node server only; the browser checks run in a locked-down headless browser).
  */
 import { useEffect, useId, useRef, useState } from "react";
+import { trIn } from "../i18n/ui";
+const trv = trIn("views");
 import { UI_LANG } from "../i18n/ui";
 import { words } from "../check/i18n";
 import { STYLE } from "../check/report";
@@ -101,8 +103,8 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   useEffect(() => { let on = true; void pinnedBookmarklet().then((b) => { if (on && b) setCode(b); }); return () => { on = false; }; }, []);
   useEffect(() => { ref.current?.setAttribute("href", code); }, [code]);
   return (
-    <section className="gt-bm" aria-labelledby="gt-bm-h">
-      <h2 id="gt-bm-h">{t.bmH}</h2>
+    <details className="gt-bm">
+      <summary><h2 id="gt-bm-h">{t.bmH}</h2></summary>
       <ol>
         <li>{t.bm1}</li>
         <li>{t.bm2}</li>
@@ -114,13 +116,14 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
         <span role="status" className="gt-bm-note">{copied ? t.bmCopied : ""}</span>
       </p>
       <p className="pg-note">{t.bmNote}</p>
-    </section>
+    </details>
   );
 }
 
 export function GateView() {
   const acct = useAccount();
   const [url, setUrl] = useState("");
+  const [way, setWay] = useState<"url" | "file" | "paste">("url"); // one way in at a time
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
@@ -181,16 +184,20 @@ export function GateView() {
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
       {acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
       <div className="gt-form">
-        <div className="gt-row">
+        <div className="gt-ways" role="radiogroup" aria-label={trv("要检查的页面从哪来")}>
+          {(["url", "file", "paste"] as const).map((w) => (
+            <label key={w} data-on={way === w || undefined}><input type="radio" name="gt-way" checked={way === w} onChange={() => { setWay(w); if (w !== "url") setUrl(""); }} />
+              <span>{w === "url" ? trv("网址") : w === "file" ? trv("上传文件") : trv("粘贴代码")}</span></label>))}
+        </div>
+        <div className="gt-row" hidden={way !== "url"}>
           <label htmlFor={ids.url}>{t.url}</label>
           <input id={ids.url} type="url" inputMode="url" autoComplete="url" placeholder="https://" value={url} onChange={(e) => setUrl(e.target.value)} />
         </div>
-        <p className="gt-or">{t.or}</p>
-        <div className="gt-row">
+        <div className="gt-row" hidden={way !== "file"}>
           <label htmlFor={ids.file}>{t.file}</label>
           <input id={ids.file} ref={fileRef} type="file" accept=".html,.htm,.json,text/html,application/json" onChange={(e) => onFile(e.target.files?.[0])} />
         </div>
-        <div className="gt-row">
+        <div className="gt-row" hidden={way !== "paste"}>
           <label htmlFor={ids.paste}>{t.paste}</label>
           <textarea id={ids.paste} rows={6} value={content} spellCheck={false} placeholder="<!doctype html> …" onChange={(e) => { setContent(e.target.value); setUrl(""); if (!fileRef.current?.files?.length) setName(e.target.value.trim().startsWith("{") || e.target.value.trim().startsWith("[") ? "page.json" : "page.html"); }} />
         </div>

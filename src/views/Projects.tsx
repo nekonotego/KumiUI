@@ -26,6 +26,8 @@ export function Projects(p: {
   onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null) => void;
   onSaved: (id: string, name: string) => void;
   toast: (m: string) => void;
+  onStart: () => void;
+  onImport: () => void;
 }) {
   const [list, setList] = useState<P[]>([]);
   const [versions, setVersions] = useState<V[]>([]);
@@ -71,12 +73,12 @@ export function Projects(p: {
   return (
     <div className="pj">
       <section className="pj-col">
-        <h2>{tr("项目")}</h2>
-        <p className="pg-note">{isDemo() ? tr("演示模式：项目只存在这个浏览器里。本地运行 npm run dev / npm run server 时存到 SQLite，部署到 Cloudflare 时存到 D1。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
+        <h2>{tr("我的页面")}</h2>
+        <p className="pg-note">{isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请导出页面定义。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <input className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
-            {tr("把当前页面存为新项目")}
+            {tr("把「{name}」存起来", { name: (name.trim() || p.intent).slice(0, 16) })}
           </button>
         </div>
         <ul className="pj-list">
@@ -100,7 +102,13 @@ export function Projects(p: {
               </button>
             </li>
           ))}
-          {list.length === 0 ? <li className="pg-note">{tr("还没有保存的项目。")}</li> : null}
+          {list.length === 0 ? (
+            <li className="pj-empty">
+              <b>{tr("这里还没有保存的页面")}</b>
+              <span>{tr("做好一个页面后在这里存起来，之后每次保存都是一个可以恢复的版本。")}</span>
+              <span className="pj-empty-go"><button className="k-btn primary" onClick={p.onStart}>{tr("从一句话开始做一个")}</button><button className="k-btn" onClick={p.onImport}>{tr("导入已有的页面")}</button></span>
+            </li>
+          ) : null}
         </ul>
       </section>
       <section className="pj-col">

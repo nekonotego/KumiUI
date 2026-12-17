@@ -8,8 +8,9 @@ import { compose } from "../engine/compose";
 import { lint } from "../engine/lint";
 import { missingLabel, parseOffers, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
 import type { Trade } from "../theme/trades";
-import { choosePalette, paletteVars, type Palette } from "../theme/palettes";
-import "../theme/library";
+import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
+import { LIBRARY, type LibraryPalette } from "../theme/library";
+import { ensureFonts } from "../theme/type";
 import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
@@ -46,6 +47,19 @@ const DEMOS: { label: string; intent: string; facts: Facts }[] = [
   { label: tr("汉堡店"), intent: tr("一家汉堡店的官网"), facts: { name: tr("炭火汉堡"), about: tr("现点现煎，薯条是自己切的。"), goal: "visit", offers: [{ name: tr("招牌牛肉堡"), price: "¥1,280" }, { name: tr("双层芝士堡"), price: "¥1,580" }, { name: tr("手切薯条"), price: "¥480" }], hours: tr("每天 11:30–22:00"), address: tr("大阪市北区中崎町 3-2"), phone: "06-1234-5678",
     images: [pic("food-burger", tr("木板上的汉堡和薯条")), pic("food-lime", tr("一筐青柠")), pic("food-orange", tr("堆在一起的杏子"))] } },
 ];
+// each example wears a different palette, typeface and first screen from the library, to show the range a person can pick from
+const LOOKS: Record<number, { palette: string; hero: string }> = {
+  0: { palette: "lib-moss-sand", hero: "place" }, 1: { palette: "lib-teal-on-paper", hero: "photo" }, 2: { palette: "lib-warm-black-gold", hero: "triptych" },
+  3: { palette: "lib-blush-aubergine", hero: "collage" }, 4: { palette: "lib-bottle-green-gold", hero: "film" }, 5: { palette: "lib-mustard-field", hero: "product" },
+};
+const ALL_PALETTES: Palette[] = [...palettes, ...LIBRARY];
+/** the page and its look for one example: a made-up business in its chosen look, or a back-office request in a dark working palette */
+function example(i: number | undefined, intent: string, datasets: Record<string, Row[]>) {
+  const d = i != null ? DEMOS[i] : null; const look = i != null ? LOOKS[i] : null;
+  const pal = ALL_PALETTES.find((x) => x.id === (look?.palette ?? "nightdesk")) ?? choosePalette(d ? "marketing" : "tool", intent);
+  const type = (pal as Partial<LibraryPalette>).type; if (type) ensureFonts(type);
+  return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: pal.name };
+}
 const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
 const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("咖啡店"), demo: 0 }, { label: tr("民宿"), demo: 4 }, { label: tr("花店"), demo: 3 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
@@ -71,8 +85,7 @@ function Live({ spec, style, density, ratio = 0.9, min = 420 }: { spec: Paramete
 function Stage({ datasets }: { datasets: Record<string, Row[]> }) {
   const [at, setAt] = useState(0);
   // three different jobs, so the stage shows more of the catalog than one price list: a shop's site, a back office, a booking flow
-  const pages = useMemo(() => TASKS.map((t) => { const d = t.demo != null ? DEMOS[t.demo] : null; const intent = d?.intent ?? t.intent!;
-    const spec = compose(intent, datasets, d ? { facts: d.facts } : {}).spec; return { spec, style: paletteVars(choosePalette(d ? "marketing" : "tool", intent)) as CSSProperties }; }), [datasets]);
+  const pages = useMemo(() => TASKS.map((t) => example(t.demo, t.intent ?? "", datasets)), [datasets]);
   return (
     <div className="start-stage">
       <div className="start-stage-bar" role="tablist" aria-label={tr("示例页面")}>
@@ -102,15 +115,15 @@ function useReveal() {
 /** a wall of example pages, each the composer's real output; opening one continues in the editor */
 function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts) => void }) {
   const cards = useMemo(() => WALL.map((x) => { const d = x.demo != null ? DEMOS[x.demo] : null; const intent = d?.intent ?? x.intent!;
-    return { label: d?.label ?? x.label!, intent, facts: d?.facts, spec: compose(intent, datasets, d ? { facts: d.facts } : {}).spec, style: paletteVars(choosePalette(d ? "marketing" : "tool", intent)) as CSSProperties }; }), [datasets]);
+    return { label: d?.label ?? x.label!, intent, facts: d?.facts, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
       <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2>
-        <p>{tr("下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片；换成你的内容和照片，就是你的页面。")}</p></div>
+        <p>{tr("下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片。六张用了配色库里六套不同的配色、字体和首屏排法，都可以换。")}</p></div>
       <ul>{cards.map((c) => (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
-          <div className="start-wall-cap"><div><b>{c.label}</b><span>{c.intent}</span></div>
+          <div className="start-wall-cap"><div><b>{c.label}</b><span>{tr("配色：{name}", { name: c.palette })}</span></div>
             <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
     </section>

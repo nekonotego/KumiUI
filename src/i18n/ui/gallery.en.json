@@ -722,5 +722,6 @@
   "未保存提示": "Unsaved changes",
   "设置页里改了几项再一起保存": "A settings page where several fields are changed, then saved together",
   "改一项存一项（用原地编辑）": "Saving one field at a time (use edit in place)",
-  "改一个字段，底部会出现还没保存的提示；保存后可以撤销": "Change a field: a bar appears saying what is not saved yet; a save can be undone"
+  "改一个字段，底部会出现还没保存的提示；保存后可以撤销": "Change a field: a bar appears saying what is not saved yet; a save can be undone",
+  "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作。": "{n} components in all, {m} shown here. Each one is running and can be used directly."
 }

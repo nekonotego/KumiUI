@@ -38,7 +38,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
   const [group, setGroup] = useState<string>("motion");
   const [q, setQ] = useState("");
   const { registry } = getRegistries();
-  const names = useMemo(
+  const found = useMemo(
     () =>
       Object.keys(defs).filter((n) => {
         if (SKIP.has(n)) return false;
@@ -47,6 +47,8 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
       }),
     [group, q],
   );
+  // effects a person adds by hand come after the components the composer uses
+  const names = useMemo(() => [...found].sort((x, y) => Number(defs[x].meta.tier === "showcase") - Number(defs[y].meta.tier === "showcase")), [found]);
   const specs = useMemo(() => Object.fromEntries(names.map((n) => [n, demoSpec(n, p.datasets)])), [names, p.datasets]);
   const counts = useMemo(() => Object.fromEntries(GROUPS.map(([g]) => [g, Object.keys(defs).filter((n) => !SKIP.has(n) && defs[n].meta.group === g).length])), []);
 
@@ -64,6 +66,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
         <p className="ed-hint">{tr("每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。")}</p>
       </aside>
       <div className="gl-main">
+        <p className="gl-sum">{tr("共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作。", { n: Object.keys(defs).filter((x) => !SKIP.has(x)).length, m: names.length })}</p>
         {names.map((n) => {
           const zh = ZH[n];
           const wide = zh?.wide;
@@ -76,6 +79,13 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
                 </div>
                 <button className="k-btn" onClick={() => p.onUse(n)}>{tr("放进当前页面")}</button>
               </header>
+              <div className="gl-demo k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
+                <MotionRoot>
+                  <JSONUIProvider registry={registry} initialState={specs[n].state}>
+                    <Renderer spec={specs[n] as any} registry={registry} />
+                  </JSONUIProvider>
+                </MotionRoot>
+              </div>
               <dl className="gl-copy">
                 <dt>{tr("用处")}</dt>
                 <dd>{zh?.use ?? defs[n].meta.useWhen}</dd>
@@ -94,13 +104,6 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
                   </>
                 ) : null}
               </dl>
-              <div className="gl-demo k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
-                <MotionRoot>
-                  <JSONUIProvider registry={registry} initialState={specs[n].state}>
-                    <Renderer spec={specs[n] as any} registry={registry} />
-                  </JSONUIProvider>
-                </MotionRoot>
-              </div>
             </article>
           );
         })}

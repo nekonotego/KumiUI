@@ -809,3 +809,18 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 @media (max-width: 1000px) { .start-wall > ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } .start-bento-grid figure { grid-column: span 6; } }
 @media (max-width: 640px) { .start-wall > ul { grid-template-columns: minmax(0, 1fr); } .start-bento-grid figure { grid-column: span 12; } .start-top-in { padding-top: 48px; gap: 32px; } .start-top .start-stage { margin-bottom: -48px; } .start > .start-top + section { padding-top: 96px; } }
 @media (prefers-reduced-motion: reduce) { .start-wall li, [data-reveal="in"] { transition: none; } .start-wall li:hover { transform: none; } }
+
+/* second pass on the other pages */
+.gt-ways { display: flex; flex-wrap: wrap; gap: 8px; }
+.gt-ways label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 8px 16px; border: 1px solid var(--n-300); border-radius: 999px; font-size: var(--fs-sm); cursor: pointer; }
+.gt-ways label[data-on] { background: var(--n-900); color: var(--inv-1); border-color: var(--n-900); }
+.gt-ways input, .start-chips input, .start-swatches input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; cursor: pointer; }
+.gt-ways label:has(input:focus-visible), .start-chips label:has(input:focus-visible), .start-swatches label:has(input:focus-visible) { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-chips label, .start-swatches label { position: relative; }
+.gt-row[hidden] { display: none; }
+.gt-bm > summary { cursor: pointer; } .gt-bm > summary h2 { display: inline; margin: 0; } .gt-bm[open] > summary { margin-bottom: 12px; }
+.pj-empty { display: flex; flex-direction: column; gap: 8px; padding: 24px; border: 1px dashed var(--n-300); border-radius: 8px; }
+.pj-empty b { font-size: var(--fs-md); } .pj-empty > span { color: var(--text-2); font-size: var(--fs-sm); line-height: 1.6; }
+.pj-empty-go { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px; }
+.gl-sum { grid-column: 1 / -1; margin: 0; color: var(--text-2); font-size: var(--fs-sm); }
+.gl-card .gl-demo { border-top: 0; border-bottom: var(--hairline); border-radius: 0; margin-bottom: 12px; }

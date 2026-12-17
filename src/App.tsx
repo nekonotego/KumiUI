@@ -501,6 +501,8 @@ export function App() {
       )}
       {view === "projects" && (
         <Projects
+          onStart={() => setView("home")}
+          onImport={() => setView("import")}
           spec={spec}
           intent={intent}
           paletteId={palette.id}
