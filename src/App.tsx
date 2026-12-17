@@ -75,6 +75,9 @@ const viewFromUrl = (): View => {
   return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
 };
 // joiners between items: Chinese and Japanese punctuation, or English
+/** the name of the website a page definition is, or null when it is a page to work in */
+const siteOf = (s: Spec): string | null => { const e = Object.values(s.elements).find((x) => x.type === "Site"); return e ? String((e.props as { product?: string }).product ?? "") || "page" : null; };
+const hasForm = (s: Spec): boolean => Object.values(s.elements).some((x) => x.type === "Form");
 const SEP = isLatin(UI_LANG) ? "; " : UI_LANG === "ja" ? "、" : "；";
 const LIST = isLatin(UI_LANG) ? ", " : "、";
 const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
@@ -252,6 +255,27 @@ export function App() {
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   useEffect(() => { const t = (palette as { type?: string }).type; if (t) ensureFonts(t); }, [palette]);
   const density = densityOverride ?? eff.density;
+  // the finished website as one file (src/lib/exportHtml.ts)
+  const previewRef = useRef<HTMLDivElement>(null);
+  const [formEmail, setFormEmail] = useState("");
+  const [exporting, setExporting] = useState(false);
+  const exportSite = async () => {
+    const root = previewRef.current, site = siteOf(spec); if (!root || !site || exporting) return;
+    setExporting(true);
+    try {
+      const { exportHtml } = await import("./lib/exportHtml");
+      const lead = Object.values(spec.elements).find((e) => e.type === "Hero")?.props as { lead?: string } | undefined;
+      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail });
+      const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      const kb = Math.round(r.bytes / 1024);
+      toast(r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
+        : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
+        : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }));
+    } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
+    setExporting(false);
+  };
   const acct = useAccount(); // a signed-in account keeps its saved pages under /api/me
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
   useEffect(() => {
@@ -403,6 +427,16 @@ export function App() {
           <label>
             <input type="checkbox" checked={density === "compact"} onChange={(e) => setDensity(e.target.checked ? "compact" : "comfortable")} /> {tr("紧凑")}
           </label>
+          {siteOf(spec) ? (
+            <span className="tb-export">
+              {hasForm(spec) ? (
+                <label className="tb-export-mail">{tr("表单发到这个邮箱")}
+                  <input type="email" value={formEmail} placeholder="name@example.com" onChange={(e) => setFormEmail(e.target.value)} />
+                </label>
+              ) : null}
+              <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
+            </span>
+          ) : null}
         </div>
       ) : null}
 
@@ -478,7 +512,7 @@ export function App() {
         />
       )}
       {view === "page" && (
-        <div className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
+        <div ref={previewRef} className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
           <MotionRoot>
             <JSONUIProvider key={nonce + spec.root + Object.keys(spec.elements).length} registry={registry} initialState={spec.state}>
               <Renderer spec={spec as any} registry={registry} />

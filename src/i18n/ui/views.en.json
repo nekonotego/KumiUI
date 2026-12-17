@@ -740,5 +740,14 @@
   "需要什么、要花多少": "What it needs and what it costs",
   "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Saved in your account, so you see them wherever you sign in. Every save is a version you can go back to.",
   "页面名称": "Page name",
-  "这一版的说明": "Note for this version"
+  "这一版的说明": "Note for this version",
+  "你自己的照片（可以不放，最多 {n} 张）": "Your own photos (optional, up to {n})",
+  "放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。": "With photos, the first screen is laid out around them. They stay in this page and are used for nothing else. With no photos the page has no pictures; none are found for you.",
+  "选择照片": "Choose photos",
+  "照片里是什么（给看不到图的人）": "What the photo shows (for people who cannot see it)",
+  "去掉": "Remove",
+  "照片": "Photo",
+  "有 {n} 个文件不是能用的图片，没有放进去。": "{n} files were not usable pictures and were left out.",
+  "最多放 {n} 张，多出来的没有放进去。": "Up to {n} photos; the extra ones were left out.",
+  "能。对外的网站可以下载成一个 HTML 文件，样式、字体和照片都在里面，放到任何网站空间就能打开。也可以导出页面定义、A2UI 消息，或者一份设计说明，交给 Claude Code、Cursor 接着写成代码。": "Yes. A public website downloads as one HTML file with its styles, fonts and photos inside; put it on any web host and it opens. You can also export the page definition, A2UI messages, or a design brief for Claude Code or Cursor to turn into code."
 }

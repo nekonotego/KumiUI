@@ -147,7 +147,7 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
     // keyboard walk (transitions off, so a ring that fades in is measured at its end state)
     await pg.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
     await ev(pg, "() => { document.activeElement && document.activeElement.blur(); window.scrollTo(0, 0); }");
-    const walk: any[] = [], invisible: string[] = [], hidden: string[] = [], covered: string[] = [];
+    const walk: any[] = [], invisible: string[] = [], hidden: string[] = [], covered: string[] = []; let same = 0;
     for (let i = 0; i < 80; i++) {
       await pg.keyboard.press("Tab");
       const f = await ev(pg, A.FOCUS_NOW);
@@ -155,7 +155,16 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
       if (walk.length && f.id === walk[0].id) break;
       // the same element three Tabs in a row: focus really is stuck (look-alike inputs have different ids)
       // an iframe (an embedded form, a map, a video) keeps focus inside its own page, which this walk cannot see: not a trap
-      if (walk.length >= 3 && walk.slice(-3).every((w) => w.id === f.id)) { if (!/^iframe\b/i.test(f.sel ?? "")) add("key-trap", "error", f.sel); break; }
+      // a native date or time field is one element with several parts (day, month, year…), and Tab walks through them:
+      // those stops are its own parts, not a trap
+      if (walk.length && walk[walk.length - 1].id === f.id) {
+        const parts = /^(date|time|datetime-local|month|week)$/.test(String(await ev(pg, "() => (document.activeElement && document.activeElement.type) || ''").catch(() => "")));
+        same++;
+        // (in a headless phone-sized browser Tab can keep circling inside such a field: that is the browser's own
+        // picker, not the page, so the walk stops there without calling it a trap)
+        if (parts) { if (same < 12) continue; break; }
+        if (same >= 3) { if (!/^iframe\b/i.test(f.sel ?? "")) add("key-trap", "error", f.sel); break; }
+      } else same = 0;
       walk.push(f);
       if (f.hidden) hidden.push(f.sel); else if (!f.visibleStyle) invisible.push(f.sel);
       if (f.covered && !f.inOverlay) covered.push(f.sel);

@@ -97,7 +97,7 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call("/api/me/projects")).status === 401, "saved pages need a session");
   await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "p1@b.co", password: "long-password-1", name: "p1" }) });
   ok((await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "no spec" }) })).status === 400, "a page without a definition is refused");
-  ok((await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "big", spec: { ...spec, state: { x: "y".repeat(400_001) } } }) })).status === 413, "an oversized page definition is refused");
+  ok((await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "big", spec: { ...spec, state: { x: "y".repeat(1_900_001) } } }) })).status === 413, "an oversized page definition is refused");
   const made = await (await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "cafe", intent: "a cafe site", spec }) })).json();
   ok(typeof made.id === "string" && made.version > 0, "an account saves a page");
   const v2 = await (await a.call(`/api/me/projects/${made.id}/versions`, { method: "POST", body: JSON.stringify({ spec, note: "second" }) })).json();

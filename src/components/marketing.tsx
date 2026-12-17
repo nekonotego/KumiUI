@@ -14,21 +14,24 @@ import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
 type Ctx<P> = { props: P; children?: ReactNode };
-type Action = { label: string; primary?: boolean | null; icon?: string | null };
+type Action = { label: string; primary?: boolean | null; icon?: string | null; href?: string | null };
 
-export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string }[] | null; cta?: string | null }>) {
+/** a link a page may carry: a place on the same page, a phone number, a mail address or a web address; anything else is dropped */
+const safeHref = (h?: string | null): string | undefined => (typeof h === "string" && /^(#[^\s]{1,80}|tel:[+\d][\d\s().-]{3,24}|mailto:[^\s@]+@[^\s@]+|https?:\/\/[^\s]{3,300})$/i.test(h.trim()) ? h.trim() : undefined);
+
+export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null }>) {
   return (
     <div className="k-site">
       <header className="k-site-nav">
         <span className="k-product">{props.product}</span>
         <nav>
           {(props.nav ?? []).map((n, _i) => (
-            <a key={`${n.label}-${_i}`} href={`#${n.label}`}>
+            <a key={`${n.label}-${_i}`} href={safeHref(n.href) ?? `#${n.label}`}>
               {n.label}
             </a>
           ))}
         </nav>
-        {props.cta ? <button className="k-btn primary">{props.cta}</button> : <span />}
+        {props.cta ? (safeHref(props.ctaHref) ? <a className="k-btn primary" href={safeHref(props.ctaHref)}>{props.cta}</a> : <button className="k-btn primary">{props.cta}</button>) : <span />}
       </header>
       <main>{children}</main>
     </div>
@@ -66,10 +69,17 @@ export function Hero({
         {props.actions?.length ? (
           <div className="k-actions">
             {props.actions.map((a, _i) => (
+              safeHref(a.href) ? (
+                <a key={`${a.label}-${_i}`} className={a.primary ? "k-btn lg primary" : "k-btn lg"} href={safeHref(a.href)}>
+                  {a.label}
+                  {a.icon ? <Icon name={a.icon} size={15} /> : null}
+                </a>
+              ) : (
               <button key={`${a.label}-${_i}`} className={a.primary ? "k-btn lg primary" : "k-btn lg"}>
                 {a.label}
                 {a.icon ? <Icon name={a.icon} size={15} /> : null}
               </button>
+              )
             ))}
           </div>
         ) : null}

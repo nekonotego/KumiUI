@@ -92,5 +92,12 @@
   "检查网页": "Check a page",
   "我的页面": "My pages",
   "说需求，出页面": "Say what you need, get the page",
-  "开始": "Start"
+  "开始": "Start",
+  "表单发到这个邮箱": "Send the form to this address",
+  "正在打包…": "Packing…",
+  "下载网页文件（HTML）": "Download the website file (HTML)",
+  "已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。": "Downloaded ({kb} KB). The form was left out: enter an address for it and download again to include it.",
+  "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Downloaded ({kb} KB). When a visitor sends the form, their own mail program sends it to the address you gave.",
+  "已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。": "Downloaded ({kb} KB). This one file is the whole page; it opens from any web host.",
+  "没有导出成功：{msg}": "The export did not work: {msg}"
 }

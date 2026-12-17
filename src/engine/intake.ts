@@ -13,6 +13,7 @@ import type { SpecBuilder } from "./spec";
 import { tradesOf, type Trade } from "../theme/trades";
 import { affirmed, findTerms } from "./vocab";
 import { heroLayoutFor, heroLayoutForImages } from "./recipes";
+import { HERO_PICS } from "../catalog/heroLayouts";
 import { trIn } from "../i18n/ui";
 const tr = trIn("engine");
 
@@ -36,6 +37,8 @@ export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" |
 
 const clean = (s: unknown, max: number): string | undefined => { const v = typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : ""; return v || undefined; };
 /** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
+/** a picture address a page may carry: a web or site-relative address, or the picture itself (a person's own photo, made small in the browser) */
+export const okPic = (s: string): boolean => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s.length <= 420_000 : s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/)/i.test(s.trim());
 export function tidyFacts(f: Facts | null | undefined): Facts {
   if (!f || typeof f !== "object") return {};
   const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80) })).filter((o) => o.name).slice(0, 24);
@@ -43,7 +46,7 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
     name: clean(f.name, 40), about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
     phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
     trade: f.trade, goal: (["visit", "book", "contact", "buy"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
-    images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && x.src.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/)/i.test(x.src.trim()) && typeof x.alt === "string" && x.alt.trim()).slice(0, 3).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) })),
+    images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) })),
   };
 }
 
@@ -147,39 +150,47 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts): { key
   const local = isLocal(f.trade);
   const name = f.name ?? (text.trim().slice(0, 28) || tr("我的网站"));
   const goal: Goal = f.goal ?? (local ? "visit" : "contact");
-  const nav: { label: string }[] = [];
+  const nav: { label: string; href?: string }[] = [];
   const kids: string[] = [];
 
   const primary = goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
-  const actions: { label: string; primary?: boolean; icon?: string }[] = [{ label: primary, primary: true }];
-  if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone" });
+  // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
+  const hasForm = goal === "book" || goal === "contact";
+  let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
+  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = [{ label: primary, primary: true, ...(target ? { href: "#" + target } : {}) }];
+  if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   const pics = f.images ?? [];
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
   // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
   const layout = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
-  kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics } : {}), ...(layout === "place" ? { facts: facts.slice(0, 4) } : {}) }));
+  // the "place" first screen already shows hours and address, so there is no separate section to jump to
+  if (target === "visit" && layout === "place") { target = null; delete actions[0].href; }
+  // the first screen takes as many pictures as its layout shows; the rest are not dropped, they get a section of their own
+  const inHero = Math.max(1, HERO_PICS[layout as keyof typeof HERO_PICS] ?? 3);
+  kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics.slice(0, inHero) } : {}), ...(layout === "place" ? { facts: facts.slice(0, 4) } : {}) }));
 
   // pictures the first screen has no room for are shown, not dropped: the person sent them to be seen
-  if (pics.length > 3) kids.push(b.el("Section", {}, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.map((x) => ({ src: x.src, alt: x.alt })) })])]));
+  if (pics.length > inHero) kids.push(b.el("Section", { id: "photos" }, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.slice(inHero).map((x) => ({ src: x.src, alt: x.alt })) })])]));
   if (f.offers?.length) {
-    nav.push({ label: goal === "buy" ? tr("商品") : tr("价目") });
-    kids.push(b.el("Section", { title: goal === "buy" ? tr("商品") : tr("我们提供什么") }, [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [{ name: tr("项目"), items: f.offers.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) }] })])]));
+    nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
+    kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : tr("我们提供什么") }, [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [{ name: tr("项目"), items: f.offers.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) }] })])]));
   }
   if (facts.length && layout !== "place") {
-    nav.push({ label: tr("营业时间和地址") });
+    // the link names what is really there: no "opening hours" in the menu when no hours were given
+    nav.push({ label: f.hours && (f.address || f.phone) ? tr("营业时间和地址") : f.hours ? tr("营业时间") : f.address ? tr("地址") : tr("电话"), href: "#visit" });
     const loc = f.address || f.phone ? b.el("StoreLocation", { title: tr("怎么来"), ...(f.address ? { address: f.address } : {}), ...(f.phone ? { phone: f.phone } : {}) }) : null;
     const hrs = f.hours ? b.el("KeyValue", { title: tr("营业时间"), items: [{ label: tr("营业时间"), value: f.hours }] }) : null;
-    kids.push(b.el("Section", { title: tr("来之前") }, [hrs && loc ? b.row([5, hrs], [7, loc]) : b.row([12, (hrs ?? loc) as string])]));
+    kids.push(b.el("Section", { id: "visit", title: tr("来之前") }, [hrs && loc ? b.row([5, hrs], [7, loc]) : b.row([12, (hrs ?? loc) as string])]));
   }
   if (goal === "book" || goal === "contact") {
-    nav.push({ label: primary });
+    nav.push({ label: primary, href: "#contact" });
     const fields = goal === "book"
       ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, { label: tr("希望的日期"), kind: "date", required: true }, { label: tr("想说明的事"), kind: "textarea" }]
       : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想问什么"), kind: "textarea", required: true }];
     // no time slots are shown: nobody gave any, and made-up availability would be a promise the shop did not make
-    kids.push(b.el("Section", {}, [b.row([12, b.el("Form", { title: primary, description: goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。"), fields, submit: tr("发送"), success: tr("收到了。") })])]));
+    kids.push(b.el("Section", { id: "contact" }, [b.row([12, b.el("Form", { title: primary, description: goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。"), fields, submit: tr("发送"), success: tr("收到了。") })])]));
   }
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
-  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), cta: primary }, kids);
+  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), cta: primary, ...(target ? { ctaHref: "#" + target } : {}) }, kids);
   return { key, missing: u.missing };
 }

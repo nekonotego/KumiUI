@@ -6,7 +6,7 @@
 import { profileAll, readIntent, type Row } from "./infer";
 import { heroLayoutForImages, recipes, type Recipe } from "./recipes";
 import { HERO_LAYOUTS } from "../catalog/heroLayouts";
-import { businessSite, wantsSite, type FactKey, type Facts } from "./intake";
+import { businessSite, okPic, wantsSite, type FactKey, type Facts } from "./intake";
 import { tradesOf } from "../theme/trades";
 import { componentsFor } from "./vocab";
 import { defs } from "../catalog/defs";
@@ -36,7 +36,7 @@ export interface ComposeOptions {
   /** what the person told the intake about their business; with these the page is a website made only of them */
   facts?: Facts;
 }
-const picSrc = (s: unknown): s is string => typeof s === "string" && s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/|data:image\/)/i.test(s.trim());
+const picSrc = (s: unknown): s is string => typeof s === "string" && okPic(s);
 /** the first screen takes the person's layout and pictures: a picture layout is only ever chosen when pictures came with the request */
 function dressHero(elements: Spec["elements"], intent: string, opts: ComposeOptions): void {
   const pics = (opts.images ?? []).filter((x) => x && picSrc(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 3).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200) }));

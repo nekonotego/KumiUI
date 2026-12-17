@@ -594,7 +594,7 @@ const own = {
 
   // ───────── site (marketing / content) ─────────
   Site: {
-    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string() })).max(6).nullish(), cta: z.string().nullish() }),
+    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string(), href: z.string().nullish() })).max(6).nullish(), cta: z.string().nullish(), ctaHref: z.string().nullish().describe("where the button goes: #section-id, tel:, mailto: or https://") }),
     slots: ["default"],
     description: "Public site frame: top nav (secondary color) + full-width sections. Children: Hero, Section, Band, Footer.",
     meta: { group: "site", useWhen: "landing / product / pricing pages", avoidWhen: "app screens (use Shell/Page)" },
@@ -603,7 +603,7 @@ const own = {
     props: z.object({
       title: z.string().describe("states the outcome for a named audience, <= 28 chars"),
       lead: z.string().nullish(),
-      actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish() })).max(2).nullish(),
+      actions: z.array(z.object({ label: z.string(), primary: z.boolean().nullish(), icon: icon.nullish(), href: z.string().nullish().describe("#section-id, tel:, mailto: or https://") })).max(2).nullish(),
       proof: z.string().nullish().describe("one concrete, checkable fact; omit if you don't have one"),
       covers: z.array(z.object({ title: z.string(), caption: z.string().nullish(), image: z.string().nullish(), meta: z.string().nullish() })).nullish(),
       layout: z.enum(["split", "centred", "product", "photo", "place", "collage", "editorial", "word", "film", "statement", "triptych"]).nullish().describe("split (default): text left, carousel right. editorial: headline across, lead in a side column. statement / word: type only, for a short strong line. product, photo, place, film need 1 real image; collage, triptych need 3. centred: avoid with a row of three cards under it"),

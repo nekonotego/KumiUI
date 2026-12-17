@@ -31,6 +31,7 @@ const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("牙科诊所的�
 const TRADE_WORD: Partial<Record<Trade, string>> = { "consumer-product": "brand", devtool: "developer", ai: "AI", fintech: "fintech" };
 // i18n-skip-end
 const SITE = tr("网站");
+const MAX_PHOTOS = 6;
 
 /** made-up businesses for the pictures on this page, marked as examples wherever they are shown. The photos are CC0 (see public/demo/NOTICE.md). */
 const pic = (name: string, alt: string) => ({ src: `./demo/${name}.webp`, alt });
@@ -246,6 +247,29 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
     else setFacts((f) => ({ ...f, [k]: v }));
   };
   const val = (k: Question["key"]): string => (k === "offers" ? offerText : String((facts as Record<string, unknown>)[k] ?? ""));
+  // the person's own pictures: made smaller in the browser (longest side 1280px) and kept inside the page definition
+  const [photoNote, setPhotoNote] = useState("");
+  const addPhotos = async (files: FileList | null) => {
+    if (!files?.length) return;
+    const room = MAX_PHOTOS - (facts.images ?? []).length, got: { src: string; alt: string }[] = []; let bad = 0;
+    for (const f of [...files].slice(0, room)) {
+      try {
+        const bmp = await createImageBitmap(f);
+        // smaller and smaller until it fits what a page may carry (engine/intake.ts okPic)
+        let src = "";
+        for (const [side, q] of [[1280, 0.8], [1280, 0.6], [960, 0.6], [720, 0.5]] as const) {
+          const k = Math.min(1, side / Math.max(bmp.width, bmp.height));
+          const cv = Object.assign(document.createElement("canvas"), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+          cv.getContext("2d")!.drawImage(bmp, 0, 0, cv.width, cv.height);
+          src = cv.toDataURL("image/jpeg", q); if (src.length <= 300_000) break;
+        }
+        if (src.length > 420_000) throw new Error("too large");
+        got.push({ src, alt: f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || tr("照片") });
+      } catch { bad++; }
+    }
+    if (got.length) setFacts((x) => ({ ...x, images: [...(x.images ?? []), ...got].slice(0, MAX_PHOTOS) }));
+    setPhotoNote(bad ? tr("有 {n} 个文件不是能用的图片，没有放进去。", { n: bad }) : files.length > room ? tr("最多放 {n} 张，多出来的没有放进去。", { n: MAX_PHOTOS }) : "");
+  };
   const begin = (t: string) => { const x = t.trim(); if (!x) return; setText(x); setAsked(x); setFacts({}); setOfferText(""); };
 
   return (
@@ -310,6 +334,21 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
                   ))}
                 </div>
               </>
+            ) : null}
+            {u.site ? (
+              <fieldset className="start-photos">
+                <legend>{tr("你自己的照片（可以不放，最多 {n} 张）", { n: MAX_PHOTOS })}</legend>
+                <p><small>{tr("放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。")}</small></p>
+                {(facts.images ?? []).length < MAX_PHOTOS ? <input type="file" accept="image/*" multiple aria-label={tr("选择照片")} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} /> : null}
+                {photoNote ? <p role="status"><small>{photoNote}</small></p> : null}
+                <ul>{(facts.images ?? []).map((im, i) => (
+                  <li key={i}>
+                    <img src={im.src} alt="" />
+                    <label>{tr("照片里是什么（给看不到图的人）")}
+                      <input value={im.alt} onChange={(e) => setFacts((f) => ({ ...f, images: (f.images ?? []).map((x, j) => (j === i ? { ...x, alt: e.target.value } : x)) }))} /></label>
+                    <button type="button" className="k-btn" onClick={() => setFacts((f) => ({ ...f, images: (f.images ?? []).filter((_, j) => j !== i) }))}>{tr("去掉")}</button>
+                  </li>))}</ul>
+              </fieldset>
             ) : null}
           </div>
           <div className="start-right">

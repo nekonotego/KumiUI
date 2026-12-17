@@ -27,6 +27,8 @@ jobs:
           python -m playwright install --with-deps chromium
           (cd dist && python -m http.server 4173 &) && sleep 2
           npm run harness -- --render
+          npm run test:contrast
+          npm run test:export
       - name: auto-fix regression (uses the browser installed above)
         run: npm run test:fix
       - name: attack regressions (uses the browser installed above)

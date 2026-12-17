@@ -304,7 +304,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
     /* an account's own saved pages. Every route answers 404 for a page that is not this account's, the same as for one
        that does not exist, so ids cannot be probed. Limits: 50 pages, 400 KB a page definition, 100 versions listed. */
-    const MAX_SPEC = 400_000;
+    const MAX_SPEC = 1_900_000; // room for six of the person's own photos (made small in the browser); a D1 value may be 2 MB
     const pagesOf = async (userId: string) => PLAN_PAGES[await store.planOf(userId)] ?? PLAN_PAGES.free;
     const mine = async (c: any): Promise<{ u: { id: string }; id: string } | Response> => {
       const tr = trReq(c); const u = me(c);
