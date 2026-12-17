@@ -87,7 +87,7 @@ try {
   const r1 = await run("a");
   ok(r1.status === 0, "first run");
   const rep1 = readFileSync(join(dir, "a", "01-localhost.html"), "utf8");
-  ok(/4 pages checked/.test(rep1) && /On: \/about\.html/.test(rep1), "one report for the site lists the pages and where each problem is");
+  ok(/4 pages checked/.test(rep1) && /On: <bdi dir="ltr">\/about\.html<\/bdi>/.test(rep1), "one report for the site lists the pages and where each problem is");
   ok(existsSync(join(dir, "a", "01-localhost.json")), "keeps the report as data for the next run");
   version = 2;
   const r2 = await run("b", ["--since", join(dir, "a")]);

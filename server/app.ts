@@ -74,6 +74,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const mail = opts.mail ?? mailer(env);
   // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
   const PLAN_DAILY: Record<string, number> = { free: Number(env.KUMI_FREE_DAILY ?? 5), pro: Number(env.KUMI_PRO_DAILY ?? 100) };
+  // how many pages an account may keep, by plan
+  const PLAN_PAGES: Record<string, number> = { free: Number(env.KUMI_FREE_PAGES ?? 50), pro: Number(env.KUMI_PRO_PAGES ?? 500) };
   const dailyOf = async (userId: string) => PLAN_DAILY[await store.planOf(userId)] ?? PLAN_DAILY.free;
   const todayOf = async (key: string) => (await store.usage(key)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
   const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
@@ -279,6 +281,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const plan = await store.planOf(u.id);
       return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
+        pages: { used: (await store.listUserProjects(u.id)).length, max: PLAN_PAGES[plan] ?? PLAN_PAGES.free },
         keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });
     });
     app.post("/me/keys", async (c) => {
@@ -301,7 +304,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
     /* an account's own saved pages. Every route answers 404 for a page that is not this account's, the same as for one
        that does not exist, so ids cannot be probed. Limits: 50 pages, 400 KB a page definition, 100 versions listed. */
-    const MAX_PAGES = 50, MAX_SPEC = 400_000;
+    const MAX_SPEC = 400_000;
+    const pagesOf = async (userId: string) => PLAN_PAGES[await store.planOf(userId)] ?? PLAN_PAGES.free;
     const mine = async (c: any): Promise<{ u: { id: string }; id: string } | Response> => {
       const tr = trReq(c); const u = me(c);
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
@@ -318,7 +322,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     app.get("/me/projects", async (c) => { const m = await mine(c); return m instanceof Response ? m : c.json(await store.listUserProjects(m.u.id)); });
     app.post("/me/projects", async (c) => {
       const tr = trReq(c); const m = await mine(c); if (m instanceof Response) return m;
-      if ((await store.listUserProjects(m.u.id)).length >= MAX_PAGES) return c.json({ error: tr("最多保存 {n} 个页面，先删掉不用的", { n: MAX_PAGES }) }, 400);
+      const max = await pagesOf(m.u.id);
+      if ((await store.listUserProjects(m.u.id)).length >= max) return c.json({ error: tr("最多保存 {n} 个页面，先删掉不用的", { n: max }) }, 400);
       const b = await c.req.json<any>().catch(() => ({}));
       const s = specOf(c, b?.spec); if (s instanceof Response) return s;
       const intent = String(b?.intent ?? "").slice(0, 2000), id = newId();

@@ -705,7 +705,7 @@
 .k-cl-bar i { display: block; height: 100%; background: var(--pos); transform-origin: left; }
 .k-cl li { display: grid; grid-template-columns: 22px 1fr auto; gap: 12px; align-items: center; padding: 8px 0; border-top: 1px solid var(--n-100); }
 .k-cl li:first-child { border-top: 0; }
-.k-cl-box { display: grid; place-items: center; width: 22px; height: 22px; border-radius: 6px; border: 1.5px solid var(--n-300); color: var(--c-acc-ink); transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
+.k-cl-box { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 6px; border: 1.5px solid var(--n-300); color: var(--c-acc-ink); transition: background var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease); }
 .k-cl li[data-done] .k-cl-box { background: var(--pos); border-color: var(--pos); }
 .k-cl-tx { display: flex; flex-direction: column; }
 .k-cl-tx span { font-size: var(--fs-xs); color: var(--text-3); }

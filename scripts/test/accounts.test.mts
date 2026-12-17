@@ -115,6 +115,19 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call(`/api/me/projects/${made.id}`, { method: "DELETE" })).status === 404, "cannot delete it");
 }
 
+// 3c. how many pages an account keeps follows its plan
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_PAGES: "1", KUMI_PRO_PAGES: "2", KUMI_ACCESS_TOKEN: "operator-token-123" });
+  const spec = { root: "r", elements: { r: { type: "Page", props: { title: "t" }, children: [] } }, state: {} };
+  const save = () => a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "p", spec }) });
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "lim@b.co", password: "long-password-1", name: "l" }) });
+  ok((await save()).status === 200 && (await save()).status === 400, "free plan: the page limit holds");
+  const me1 = await (await a.call("/api/me")).json();
+  ok(me1.pages?.used === 1 && me1.pages?.max === 1, `the account is told its count and limit (${JSON.stringify(me1.pages)})`);
+  await a.call("/api/admin/plan", { method: "POST", body: JSON.stringify({ email: "lim@b.co", plan: "pro" }), headers: { "x-kumi-token": "operator-token-123" } });
+  ok((await save()).status === 200 && (await save()).status === 400, "pro plan: one more page, then its own limit");
+}
+
 // 4. remote MCP with an account's key: the handshake is free, each check counts
 {
   const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "3" });

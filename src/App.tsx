@@ -497,6 +497,13 @@ export function App() {
             h.push(r.spec);
             setEditSel(r.key);
             setView("edit");
+            // show where it went: bring the new element into view and let it arrive once
+            setTimeout(() => {
+              const el = document.querySelector<HTMLElement>(`.ed-frame[data-k="${CSS.escape(r.key)}"]`); if (!el) return;
+              const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+              el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
+              if (!calm) { el.dataset.arrived = ""; el.addEventListener("animationend", () => { delete el.dataset.arrived; }, { once: true }); }
+            }, 150);
             toast(tr("已把 {name} 放到页面末尾，可以拖到想要的位置", { name: ZH[type]?.title ?? type }));
           }}
         />

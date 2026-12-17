@@ -24,6 +24,14 @@ ok(ids(F("营业时间 10:00-20:00 周二休息\n地址：上海市徐汇区漕�
   const r = ids(F("Opening hours\nVisit us — directions below\nMenu: espresso, latte, croissant", { mapFrames: 1, imgs: ["hours.png"] }));
   ok(r.includes("biz-hours-unreadable") && r.includes("biz-address-only-map") && r.includes("biz-menu-no-price"), `英文：时间读不到、地址只在地图里、菜单没价格（${r}）`);
 }
+for (const addr of ["东京都世田谷区三轩茶屋 2-14-3", "横滨市青叶区美丽丘 1-5-2", "长野县北安昙郡 湖畔 12", "京都市中京区三条通 88"]) {
+  const r = ids(F(`营业时间 周三至周一 8:00–20:00，周二休息\n地址 ${addr}\n电话 03-1234-5678`, { mapLinks: 1, tel: 1 }));
+  ok(!r.includes("biz-address-only-map") && !r.includes("biz-no-address"), `简体中文写的日本地址算文字地址：${addr}（${r}）`);
+}
+{
+  const r = ids(F("营业时间 周三至周一 8:00–20:00，周二休息\n我们在上海，欢迎来玩\n电话 021-1234-5678", { mapLinks: 1, tel: 1 }));
+  ok(r.includes("biz-address-only-map"), `只有城市名仍然不算地址（${r}）`);
+}
 ok(ids(F("Open daily 9am - 6pm\n221 Baker Street, London NW1 6XE\nCall (020) 7224-3688", { tel: 1, types: ["CafeOrCoffeeShop"], keys: ["openingHoursSpecification", "address"] })) === "", "英文：写全了的咖啡店，没有问题");
 ok(!isLocalBusiness(F("Pricing\nStarter $9/month\nPro $29/month\nSign up free")), "不是店：SaaS 定价页");
 ok(!isLocalBusiness(F("订单 420 笔 · 销售额 ¥ 1,234,000\n渠道 线上 线下\n客户 青木设计")), "不是店：订单后台");
