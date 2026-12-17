@@ -105,5 +105,9 @@
   "在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题": "Revisada tal como se dibuja en este navegador ({w} px de ancho): {n} tipos de problema",
   "表单提交会存到你的账号": "Los envíos del formulario se guardan en tu cuenta",
   "已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。": "Descargado ({kb} KB). Lo que envíen los visitantes se guarda en tu cuenta: míralo en «Bandeja de formularios», dentro de «Mis páginas».",
-  "这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。": "Esta vez la revisión en el navegador no ha terminado. La página no se ve afectada; puedes revisarla en «Revisar una página»."
+  "这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。": "Esta vez la revisión en el navegador no ha terminado. La página no se ve afectada; puedes revisarla en «Revisar una página».",
+  "已下载 {file}：一个 React 组件，样式在里面，运行时不依赖 KumiUI。": "Descargado {file}: un componente de React con sus estilos dentro, sin nada de KumiUI en ejecución. ",
+  "字体要另外安装：{pkgs}。": "Instala las tipografías aparte: {pkgs}. ",
+  "表单还没有去处，要你自己接。": "El formulario aún no tiene destino: conéctalo tú.",
+  "下载 React 代码": "Descargar código React"
 }

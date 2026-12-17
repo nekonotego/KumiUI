@@ -61,7 +61,9 @@
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",
     "test:controls": "tsx scripts/test/controls.test.mts",
     "test:all": "node scripts/test/all.mjs",
-    "test:inbox": "tsx scripts/test/inbox.e2e.mts"
+    "test:inbox": "tsx scripts/test/inbox.e2e.mts",
+    "test:react": "tsx scripts/test/react-export.test.mts",
+    "registry": "tsx scripts/registry-build.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

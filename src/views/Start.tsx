@@ -153,6 +153,31 @@ function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<strin
 }
 
 /** the four steps, each shown with the real thing it produces for one example request (not a drawing of it) */
+/** For developers: the example sites as React code, one command each (public/r/, written by scripts/registry-build.mts). */
+const REGISTRY = "https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/";
+function TakeAway() {
+  const [items, setItems] = useState<{ name: string; title: string }[]>([]);
+  const [pick, setPick] = useState(""); const [copied, setCopied] = useState(false);
+  useEffect(() => { fetch("./r/registry.json").then((r) => (r.ok ? r.json() : null)).then((j) => { const list = (j?.items ?? []).filter((x: { name?: string }) => typeof x.name === "string"); setItems(list); setPick(list[0]?.name ?? ""); }).catch(() => {}); }, []);
+  if (!items.length) return null; // the list did not come with this copy of the app
+  const cmd = `npx shadcn@latest add ${REGISTRY}${pick}.json`;
+  return (
+    <section className="start-take" aria-labelledby="start-take-h">
+      <div>
+        <h2 id="start-take-h">{tr("会写代码？把示例装进你自己的 React 项目")}</h2>
+        <p>{tr("一条命令，得到一个组件文件和一个样式文件：纯 React 加 CSS，运行时不依赖 KumiUI，样式都关在一个类名里，不会动你项目里别的地方。示例照片换成了灰色占位图，表单和按钮留给你接。")}</p>
+      </div>
+      <div className="start-take-box">
+        <label htmlFor="start-take-pick">{tr("哪个示例")}</label>
+        <select id="start-take-pick" value={pick} onChange={(e) => { setPick(e.target.value); setCopied(false); }}>{items.map((i) => <option key={i.name} value={i.name}>{i.title}</option>)}</select>
+        <pre tabIndex={0} role="region" aria-label={tr("安装命令")}><code>{cmd}</code></pre>
+        <button type="button" className="k-btn" onClick={() => { void navigator.clipboard?.writeText(cmd).then(() => setCopied(true)).catch(() => {}); }}>{copied ? tr("已复制") : tr("复制命令")}</button>
+        <small>{tr("你自己做出来的页面，在页面视图里点“下载 React 代码”。")}</small>
+      </div>
+    </section>
+  );
+}
+
 function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
   const eg = tr("一家咖啡店的官网，叫「青叶咖啡」，不要分页");
   const u = useMemo(() => understand(eg), [eg]);
@@ -388,6 +413,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
       ) : null}
 
       <Wall datasets={p.datasets} onOpen={p.onRun} />
+      <TakeAway />
 
       <Steps datasets={p.datasets} />
 

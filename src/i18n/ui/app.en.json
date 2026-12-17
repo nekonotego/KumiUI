@@ -105,5 +105,9 @@
   "在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题": "Checked as drawn in this browser ({w} px wide): {n} kinds of problem found",
   "表单提交会存到你的账号": "Form entries are kept in your account",
   "已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。": "Downloaded ({kb} KB). What visitors send is kept in your account: see “Form inbox” under “My pages”.",
-  "这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。": "The check in this browser did not finish this time. The page itself is unaffected; you can check it under “Check a page”."
+  "这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。": "The check in this browser did not finish this time. The page itself is unaffected; you can check it under “Check a page”.",
+  "已下载 {file}：一个 React 组件，样式在里面，运行时不依赖 KumiUI。": "Downloaded {file}: one React component with its styles inside, nothing from KumiUI at run time. ",
+  "字体要另外安装：{pkgs}。": "Install the typefaces separately: {pkgs}. ",
+  "表单还没有去处，要你自己接。": "The form has no destination yet: wire it yourself.",
+  "下载 React 代码": "Download React code"
 }

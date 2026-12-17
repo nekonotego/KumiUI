@@ -101,3 +101,15 @@ npm run proof:writeback         # 表单写回（默认关闭）
 核心是 MIT。`packs/` 下面的扩展包各自声明授权；组UI Pro（更多区块、行业规则、托管检查服务）是单独的商业包，不在这个仓库里。
 
 自动检查只能查出一部分无障碍问题，读屏和键盘流程最后仍需要真人测。
+
+## 把页面当 React 代码拿走
+
+做好的网站可以下载成一个 HTML 文件，也可以下载成你自己拥有的 React 代码：一个组件加一个样式文件，纯 React 和 CSS，运行时不依赖 KumiUI。样式全部关在一个类名里，不会影响项目里别的地方；没有 hook 也没有事件处理，服务端可以直接渲染。表单和按钮留给你接。
+
+示例站点按 shadcn registry 的格式提供：
+
+```
+npx shadcn@latest add https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/kumi-coffee-shop.json
+```
+
+还有 `kumi-guesthouse`、`kumi-photography-studio`、`kumi-florist`、`kumi-burger-shop`（清单在 `public/r/registry.json`）。示例照片换成了灰色占位图。`npm run test:react` 会把每个模板放进一个带有全局重置和裸标签样式的外部项目里渲染，逐个元素和原页面比对。

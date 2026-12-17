@@ -19,7 +19,7 @@ const APP = "http://localhost:4173/?lang=zh";
 
 async function exportFrom(page: Page, name: string, email?: string): Promise<string> {
   if (email !== undefined) await page.fill(".tb-export-mail input", email);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".tb-export button")]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".tb-export button.primary")]);
   const file = join(dir, name); await dl.saveAs(file); return file;
 }
 /** open the file with the network cut off: whatever it needs must be inside it */
@@ -42,7 +42,7 @@ const check = (file: string): string => { try { return execFileSync("npx", ["tsx
 // 1. a shop's site with pictures, straight from the home page
 await p.goto(APP); await p.waitForTimeout(2500);
 await p.locator(".start-wall-cap button").first().click(); await p.waitForTimeout(1500);
-ok((await p.locator(".tb-export button").count()) === 1, "a website shows the download button");
+ok((await p.locator(".tb-export button.primary").count()) === 1 && (await p.locator(".tb-export button").count()) === 2, "a website shows the download button, and the React code one beside it");
 ok((await p.locator(".tb-export-mail").count()) === 0, "no address is asked for when the page has no form");
 const cafe = await exportFrom(p, "cafe.html");
 const html = readFileSync(cafe, "utf8");

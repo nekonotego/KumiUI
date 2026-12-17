@@ -284,6 +284,19 @@ export function App() {
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
     setExporting(false);
   };
+  // the same page as React code a developer owns (src/lib/exportReact.ts): one file, styles inside
+  const exportCode = async () => {
+    const root = previewRef.current, site = siteOf(spec); if (!root || !site) return;
+    try {
+      const { exportReact } = await import("./lib/exportReact");
+      const ascii = site.normalize("NFKD").replace(/[^\x20-\x7e]/g, "").trim();
+      const r = await exportReact(root, { name: ascii || "page", title: site });
+      const url = URL.createObjectURL(new Blob([r.single], { type: "text/plain" }));
+      const a = Object.assign(document.createElement("a"), { href: url, download: r.slug + ".tsx" });
+      document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      toast(tr("已下载 {file}：一个 React 组件，样式在里面，运行时不依赖 KumiUI。", { file: r.slug + ".tsx" }) + (r.fonts.length ? tr("字体要另外安装：{pkgs}。", { pkgs: r.fonts.join(" ") }) : "") + (r.notes.includes("form") ? tr("表单还没有去处，要你自己接。") : ""));
+    } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
+  };
   // the page as drawn, checked in this browser a moment after it changes (src/lib/pageCheck.ts)
   const [rendered, setRendered] = useState<{ issues: { text: string; count: number; serious: boolean }[]; width: number } | "failed" | null>(null);
   useEffect(() => {
@@ -454,6 +467,7 @@ export function App() {
                 </label>
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
+              <button type="button" className="k-btn" onClick={exportCode}>{tr("下载 React 代码")}</button>
             </span>
           ) : null}
         </div>

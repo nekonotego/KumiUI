@@ -30,6 +30,7 @@ jobs:
           npm run test:contrast
           npm run test:export
           npm run test:inbox
+          npm run test:react
       - name: auto-fix regression (uses the browser installed above)
         run: npm run test:fix
       - name: attack regressions (uses the browser installed above)

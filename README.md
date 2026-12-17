@@ -73,3 +73,15 @@ KumiUI also includes a component library and a page composer that build pages wh
 ## License
 
 MIT. See [LICENSE](LICENSE).
+
+## Take a page away as React code
+
+A finished website can leave as one HTML file, or as React code you own: one component and one stylesheet, plain React and CSS, nothing from KumiUI at run time. Every style sits inside one class, so the rest of your project is untouched; there are no hooks or handlers, so it renders on a server as it is. Forms and buttons are yours to wire.
+
+The example sites are available in the shadcn registry format:
+
+```
+npx shadcn@latest add https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/kumi-coffee-shop.json
+```
+
+Others: `kumi-guesthouse`, `kumi-photography-studio`, `kumi-florist`, `kumi-burger-shop` (list in `public/r/registry.json`). The example photos are replaced by grey placeholders. `npm run test:react` renders each template inside a foreign project whose stylesheet resets and restyles bare tags, and compares every element with the original page.

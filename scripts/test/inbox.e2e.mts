@@ -31,7 +31,7 @@ try {
   await p.goto(APP + "/?lang=zh"); await p.waitForTimeout(2500);
   await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(2000);
   ok((await p.locator(".tb-export-note").count()) === 1 && (await p.locator(".tb-export-mail").count()) === 0, "the page view says the form's entries go to the account");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button")]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button.primary")]);
   await dl.saveAs(join(dir, "site.html"));
   const html = readFileSync(join(dir, "site.html"), "utf8");
   const action = /<form[^>]+action="([^"]+)"/.exec(html)?.[1] ?? "";

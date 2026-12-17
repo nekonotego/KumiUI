@@ -1,0 +1,105 @@
+{
+  "$schema": "https://ui.shadcn.com/schema/registry.json",
+  "name": "kumiui",
+  "homepage": "https://github.com/nekonotego/KumiUI",
+  "items": [
+    {
+      "name": "kumi-coffee-shop",
+      "type": "registry:block",
+      "title": "Coffee shop website (example)",
+      "description": "Coffee shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource/figtree",
+        "@fontsource-variable/fraunces"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-coffee-shop.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-coffee-shop.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "kumi-guesthouse",
+      "type": "registry:block",
+      "title": "Guesthouse website (example)",
+      "description": "Guesthouse website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource-variable/newsreader"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-guesthouse.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-guesthouse.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "kumi-photography-studio",
+      "type": "registry:block",
+      "title": "Photography studio website (example)",
+      "description": "Photography studio website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource-variable/archivo"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-photography-studio.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-photography-studio.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "kumi-florist",
+      "type": "registry:block",
+      "title": "Florist website (example)",
+      "description": "Florist website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource-variable/bricolage-grotesque",
+        "@fontsource/figtree"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-florist.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-florist.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "kumi-burger-shop",
+      "type": "registry:block",
+      "title": "Burger shop website (example)",
+      "description": "Burger shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource/ibm-plex-sans"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-burger-shop.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-burger-shop.css",
+          "type": "registry:component"
+        }
+      ]
+    }
+  ]
+}

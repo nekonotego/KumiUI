@@ -773,5 +773,12 @@
   "页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。": "Rule check of the page definition: passed. Once the page is open it is checked again in the browser, as drawn.",
   "现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。": "Right now this page has nothing on it but the name. Fill in at least one thing on the left (what you sell, hours, address, phone, or paste a description you already have) and the page has something to say; we will not make it up for you.",
   "页面上除了名字几乎没有内容：访客找不到营业时间、地址、电话或卖什么": "The page says almost nothing beyond its name: a visitor finds no hours, address, phone or what is on offer",
-  "有 {n} 行没认出来，没有放进去：{lines}": "{n} lines were not recognised and were left out: {lines}"
+  "有 {n} 行没认出来，没有放进去：{lines}": "{n} lines were not recognised and were left out: {lines}",
+  "会写代码？把示例装进你自己的 React 项目": "Write code? Put an example into your own React project",
+  "一条命令，得到一个组件文件和一个样式文件：纯 React 加 CSS，运行时不依赖 KumiUI，样式都关在一个类名里，不会动你项目里别的地方。示例照片换成了灰色占位图，表单和按钮留给你接。": "One command gives you one component file and one stylesheet: plain React and CSS, nothing from KumiUI at run time, and every style sits inside one class so the rest of your project is untouched. The example photos are replaced by grey placeholders; forms and buttons are yours to wire.",
+  "哪个示例": "Which example",
+  "安装命令": "Install command",
+  "已复制": "Copied",
+  "复制命令": "Copy the command",
+  "你自己做出来的页面，在页面视图里点“下载 React 代码”。": "For a page you made yourself, press “Download React code” in the page view."
 }

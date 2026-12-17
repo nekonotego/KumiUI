@@ -1215,6 +1215,8 @@
 
 /* Gallery + lightbox */
 .k-gal { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+/* the frame is the list item, so a picture keeps its shape in an exported page too, where the button around it is gone */
+.k-gal > li { aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; }
 .k-gal button { display: block; width: 100%; aspect-ratio: 4 / 3; border-radius: var(--radius); overflow: hidden; background: var(--n-100); cursor: zoom-in; }
 .k-gal img, .k-gal-pic img { width: 100%; height: 100%; object-fit: cover; display: block; }
 .k-gal-none { display: grid; place-items: center; width: 100%; height: 100%; padding: 8px; font-size: var(--fs-xs); color: var(--text-2); text-align: center; overflow-wrap: anywhere; background: var(--n-100); }
