@@ -18,7 +18,19 @@ export function FormInbox() {
   useEffect(() => { void load(); }, [load]);
   const show = async (key: string) => { if (open === key) { setOpen(null); return; } setOpen(key); setSubs(null); setSubs((await call(`/api/me/inbox/${key}`)) ?? []); };
   const drop = async (key: string, id: number) => { await call(`/api/me/inbox/${key}/${id}`, "DELETE"); setSubs((await call(`/api/me/inbox/${key}`)) ?? []); void load(); };
-  const dropBox = async (key: string) => { await call(`/api/me/inbox/${key}`, "DELETE"); setOpen(null); void load(); };
+  // deleting an inbox takes everything in it and stops the page's form from being received: asked twice
+  const [sure, setSure] = useState<string | null>(null);
+  const dropBox = async (key: string) => { if (sure !== key) { setSure(key); return; } setSure(null); await call(`/api/me/inbox/${key}`, "DELETE"); setOpen(null); void load(); };
+  // a copy to keep: a spreadsheet runs a cell that starts with = + - @ as a formula, so such a cell is written as text
+  const cell = (v: string) => `"${(/^[=+\-@\t\r]/.test(v) ? "'" + v : v).replace(/"/g, '""')}"`;
+  const save = (b: Box) => {
+    if (!subs?.length) return;
+    const names = [...new Set(subs.flatMap((s) => s.fields.map(([k]) => k)))];
+    const rows = [["at", ...names], ...subs.map((s) => [s.at, ...names.map((n) => s.fields.filter(([k]) => k === n).map(([, v]) => v).join(" / "))])];
+    const url = URL.createObjectURL(new Blob(["\ufeff" + rows.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: (b.label.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "inbox") + ".csv" });
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+  };
   if (!boxes) return null; // the server does not offer an inbox, or nobody is signed in
   return (
     <section className="pj-col fi" aria-labelledby="fi-title">
@@ -29,7 +41,10 @@ export function FormInbox() {
           <li key={b.key}>
             <div className="fi-row">
               <button type="button" className="k-btn" aria-expanded={open === b.key} onClick={() => show(b.key)}>{b.label || tr("未命名")} · {tr("{n} 条", { n: b.count })}</button>
-              {open === b.key ? <button type="button" className="k-btn" onClick={() => dropBox(b.key)}>{tr("删除这个收件箱和里面的内容")}</button> : null}
+              {open === b.key ? <span className="fi-row">
+                {subs?.length ? <button type="button" className="k-btn" onClick={() => save(b)}>{tr("下载成表格（CSV）")}</button> : null}
+                <button type="button" className="k-btn" onClick={() => dropBox(b.key)} onBlur={() => setSure(null)}>{sure === b.key ? tr("再点一次：收件箱和里面 {n} 条都会删除，页面上的表单也不再收得到", { n: b.count }) : tr("删除这个收件箱和里面的内容")}</button>
+              </span> : null}
             </div>
             {open === b.key ? (subs === null ? <p className="fi-note" role="status">{tr("读取中…")}</p> : subs.length === 0 ? <p className="fi-note">{tr("还没有人提交。")}</p> : (
               <ol className="fi-subs">{subs.map((s) => (

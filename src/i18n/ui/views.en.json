@@ -755,7 +755,6 @@
   "现成的介绍": "Your existing description",
   "分到各栏": "Sort into the fields",
   "已填好：{list}。": "Filled in: {list}. ",
-  "有 {n} 行没认出来，没有放进去。": "{n} lines were not recognised and were left out.",
   "没有认出能放进各栏的内容。": "Nothing was recognised that fits a field.",
   "分享链接已复制。链接带不了你自己的照片（{n} 张没有带上）；要带照片，请下载网页文件。": "Share link copied. A link cannot carry your own photos ({n} left out); to keep them, download the website file.",
   "链接指向页面上不存在的位置": "A link points at a place that is not on the page",
@@ -768,5 +767,11 @@
   "{n} 条": "{n} received",
   "删除这个收件箱和里面的内容": "Delete this inbox and what is in it",
   "还没有人提交。": "Nobody has sent anything yet.",
-  "删除这一条（{at}）": "Delete this one ({at})"
+  "删除这一条（{at}）": "Delete this one ({at})",
+  "下载成表格（CSV）": "Download as a table (CSV)",
+  "再点一次：收件箱和里面 {n} 条都会删除，页面上的表单也不再收得到": "Press again: the inbox and its {n} entries are deleted, and the page's form will no longer be received",
+  "页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。": "Rule check of the page definition: passed. Once the page is open it is checked again in the browser, as drawn.",
+  "现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。": "Right now this page has nothing on it but the name. Fill in at least one thing on the left (what you sell, hours, address, phone, or paste a description you already have) and the page has something to say; we will not make it up for you.",
+  "页面上除了名字几乎没有内容：访客找不到营业时间、地址、电话或卖什么": "The page says almost nothing beyond its name: a visitor finds no hours, address, phone or what is on offer",
+  "有 {n} 行没认出来，没有放进去：{lines}": "{n} lines were not recognised and were left out: {lines}"
 }

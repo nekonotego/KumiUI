@@ -60,7 +60,8 @@
     "test:export": "tsx scripts/test/export.test.mts",
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",
     "test:controls": "tsx scripts/test/controls.test.mts",
-    "test:all": "node scripts/test/all.mjs"
+    "test:all": "node scripts/test/all.mjs",
+    "test:inbox": "tsx scripts/test/inbox.e2e.mts"
   },
   "dependencies": {
     "@astryxdesign/core": "0.7.19",

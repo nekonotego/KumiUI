@@ -12,7 +12,13 @@ const tr = trIn("views");
 export interface RenderedIssue { text: string; count: number; serious: boolean }
 export interface RenderedCheck { issues: RenderedIssue[]; width: number }
 
-export async function checkRendered(root: HTMLElement, site: boolean): Promise<RenderedCheck> {
+// axe refuses to start while it is running: runs wait their turn
+let turn: Promise<unknown> = Promise.resolve();
+export function checkRendered(root: HTMLElement, site: boolean): Promise<RenderedCheck> {
+  const mine = turn.catch(() => {}).then(() => run(root, site));
+  turn = mine; return mine;
+}
+async function run(root: HTMLElement, site: boolean): Promise<RenderedCheck> {
   const issues: RenderedIssue[] = [];
   for (const v of await runA11y(root)) issues.push({ text: v.help, count: v.count, serious: v.impact === "critical" || v.impact === "serious" });
   const dead = [...root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].filter((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); return !id || !root.querySelector(`[id="${CSS.escape(id)}"]`); });
@@ -21,6 +27,9 @@ export async function checkRendered(root: HTMLElement, site: boolean): Promise<R
   if (broken.length) issues.push({ text: tr("图片没有加载出来"), count: broken.length, serious: true });
   if (root.scrollWidth > root.clientWidth + 1) issues.push({ text: tr("内容比页面宽，要横向滚动才能看全"), count: 1, serious: true });
   if (site) {
+    // a public page that says almost nothing: no rule is broken, and no visitor is helped either
+    const said = (root.textContent ?? "").replace(/\s+/g, "").length;
+    if (said < 80 && !root.querySelector("img, form")) issues.push({ text: tr("页面上除了名字几乎没有内容：访客找不到营业时间、地址、电话或卖什么"), count: 1, serious: true });
     const idle = [...root.querySelectorAll<HTMLButtonElement>("button:not([disabled]):not([type=submit])")].filter((b) => !b.closest("form") && !b.getAttribute("aria-expanded") && !b.getAttribute("aria-haspopup") && !b.getAttribute("aria-pressed") && !b.getAttribute("role") && !b.closest("[role=tablist], [role=radiogroup], [data-interactive]") && !b.querySelector("img"));
     if (idle.length) issues.push({ text: tr("按钮点了没有去处（没有指向页面上的位置、电话或网址）"), count: idle.length, serious: false });
   }

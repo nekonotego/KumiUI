@@ -102,7 +102,7 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(o.title)}</title>${o.description ? `\n<meta name="description" content="${esc(o.description.slice(0, 300))}">` : ""}
+${notes.includes("form-inbox") ? `<meta name="referrer" content="no-referrer-when-downgrade">\n` : "" /* so the answer page after sending can link back to this very page, not only to the site */}<title>${esc(o.title)}</title>${o.description ? `\n<meta name="description" content="${esc(o.description.slice(0, 300))}">` : ""}
 <style>
 html,body{margin:0}html{scroll-behavior:smooth}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 ${faces}

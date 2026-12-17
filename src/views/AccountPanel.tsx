@@ -24,7 +24,7 @@ export function useAccount() {
     setLoaded(true);
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox, me, reload };
+  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox && !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname), me, reload }; // a page downloaded from this machine's own address would post to the visitor's machine
 }
 
 /** Token handed over by the password-reset link (?view=reset&token=…), read once. */

@@ -59,31 +59,56 @@ export function parseOffers(text: string): Offer[] {
 }
 
 // i18n-skip-start
-const PRICE = /[¥￥$€£]\s?\d|\d[\d,.]*\s?(?:元|円|日元|块|€|£|(?:eur(?:os?)?|usd|yen)\b)/i;
-const HOURS = /\d{1,2}\s?[:：.]\s?\d{2}|\b\d{1,2}\s?(?:am|pm)\b|[上下]午\s?\d|\d{1,2}\s?[点時时]/i;
-const DAYS = /周[一二三四五六日末]|星期|礼拜|每天|全年|[月火水木金土日]曜|定休|毎日|平日|\b(?:mon|tue|wed|thu|fri|sat|sun|daily|weekdays?|weekends?|lun|mar|mi[eé]|jue|vie|s[aá]b|dom|todos los d[ií]as|cerrado|closed)\w*|营业|営業|休息|horario|\bopen\b|\bhours\b/i;
-const PLACE = /[路街道巷弄]\s?\d|\d+\s?[号號]|丁目|番地|〒|[都道府県县縣市区區町村].{0,12}\d|\b\d{1,5}\s+[A-Z][\w.' -]{2,30}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|way|square|sq)\b\.?|\b(?:calle|avenida|avda?\.?|paseo|plaza|carrer|c\/)\s+\S/i;
+const PRICE_END = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|eur(?:os?)?|usd|yen))\s*(?:起|~|〜|\+)?\s*$/i;
+const CLOCK = "(?:\\d{1,2}\\s?[:：.]\\s?\\d{2}|\\d{1,2}\\s?(?:am|pm|h)\\b|[上下]午\\s?\\d{1,2}|\\d{1,2}\\s?[点時时])";
+const HOURS = new RegExp(CLOCK, "i");
+const RANGE = new RegExp(CLOCK + "\\s?(?:[-–—~〜至到]|to|a)\\s?" + CLOCK, "i");
+const DAYS = /周[一二三四五六日末]|星期|礼拜|每天|全年|[月火水木金土日]曜|定休|毎日|平日|\b(?:mon|tue|wed|thu|fri|sat|sun|daily|weekdays?|weekends?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?|todos los d[ií]as|cerrado|closed)\w*|营业|営業|休息|horario|\bopen\b|\bhours\b/i;
+const PLACE = /[路街道巷弄]\s?\d|\d+\s?[号號](?!码)|丁目|番地|〒|[都道府県].{1,6}[市区郡].{1,14}\d|\b\d{1,5}\s+[A-Z][\w.' -]{2,30}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|way|square|sq)\b\.?|\b\d{1,5},?\s+(?:bis\s+)?(?:rue|avenue|boulevard|bd|place|chemin|via|viale|piazza|corso)\s+\S|\b(?:calle|avenida|av(?:da)?\.?|paseo|plaza|carrer|c\/)\s+\S.*\d/i;
 const PHONE = /(?:\+|\()?\d[\d\s().-]{7,18}\d/;
+const MAIL = /[^\s@，,:：<>()]+@[^\s@，,<>()]+\.[a-z]{2,}/i;
+// a label in front of a value: which field it names (fax, post codes and order numbers name none)
+const LABELS: ["address" | "hours" | "phone" | "email" | "none", RegExp][] = [
+  ["none", /^(?:fax|传真|傳真|ファックス|邮编|郵便番号|postal code|post code|zip|c\.?\s?p\.?|订单号?|order|no\.|编号|番号|统一社会信用代码|税号|nif|cif|vat)(?![a-z])/i],
+  ["address", /^(?:地址|住址|住所|所在地|address|adresse|direcci[oó]n)(?![a-z])/i],
+  ["hours", /^(?:营业时间|營業時間|営業時間|开放时间|时间|opening hours|hours|horario)(?![a-z])/i],
+  ["phone", /^(?:电话|電話|手机|联系电话|tel[eé]fono|tel|phone|mobile|m[oó]vil|whatsapp|微信电话)(?![a-z])\.?/i],
+  ["email", /^(?:邮箱|邮件|电子邮件|メール|e-?mail|correo)(?![a-z])/i],
+];
 // i18n-skip-end
 /**
  * Sort a description the person already has (a listing, a bio, a menu pasted from anywhere) into the intake's fields.
- * Every value is a line of their own text, moved, never reworded; what fits no field is returned as `rest` and stays out.
+ * Every value is a line of their own text, moved, never reworded; what fits no field is returned as `rest` and stays
+ * out. One line, one field: the first address, phone, email and description win, later ones go to `rest`.
+ * Deliberately narrow: a fax number, a post code, a date or an order number is nobody's phone, a bare time or a line of
+ * digits is nobody's description. A wrong guess here ends up on a public page, so an unsure line is left out.
  */
 export function factsFromText(text: string): { facts: Facts; rest: string[] } {
-  const lines = String(text ?? "").split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter((l) => l.length > 1).slice(0, 80);
+  const lines = String(text ?? "").slice(0, 20_000).split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter((l) => l.length > 1).slice(0, 80);
   const out: Facts = {}; const offers: string[] = [], hours: string[] = [], rest: string[] = [];
-  const strip = (l: string) => l.replace(/^[^:：]{0,12}[:：]\s*/, "").trim(); // "地址：…" → "…"
+  const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
   for (const l of lines) {
-    const digits = (PHONE.exec(l)?.[0] ?? "").replace(/\D/g, "");
-    if (PRICE.test(l) && !DAYS.test(l)) offers.push(l);
-    else if (HOURS.test(l) && DAYS.test(l)) hours.push(strip(l) || l);
-    else if (!out.address && PLACE.test(l) && l.length <= 120) out.address = strip(l) || l;
-    else if (!out.phone && digits.length >= 9 && digits.length <= 15 && l.replace(PHONE, "").trim().length <= 12) out.phone = PHONE.exec(l)![0].trim();
-    else if (!out.about && l.length >= 8 && l.length <= 160) out.about = l;
+    if (l.length > 300) { rest.push(l); continue; }
+    const label = LABELS.find(([, re]) => re.test(l))?.[0];
+    const val = label ? l.replace(LABELS.find(([k]) => k === label)![1], "").replace(/^[\s:：.\-]+/, "").trim() : l;
+    const phone = PHONE.exec(val)?.[0].trim() ?? ""; const digits = phone.replace(/\D/g, "");
+    const phoneOk = digits.length >= 9 && digits.length <= 15 && !/\d{4}[-/.年]\s?\d{1,2}[-/.月]\s?\d{1,2}/.test(val);
+    const words = val.replace(/[\d\s\p{P}\p{S}]/gu, "").length;
+    if (label === "none" || !val) rest.push(l);
+    else if (label === "email" || (!label && MAIL.test(val) && val.replace(MAIL, "").trim().length <= 12)) { const m = MAIL.exec(val)?.[0]; if (m && !out.email) out.email = m; else rest.push(l); }
+    else if (label === "address") { if (!out.address && val.length <= 120) out.address = val; else rest.push(l); }
+    else if (label === "hours") hours.push(val);
+    else if (label === "phone") { if (phoneOk && !out.phone) out.phone = phone; else rest.push(l); }
+    else if (/^open\b/i.test(val) && val.length <= 80 && (HOURS.test(val) || /\b(?:\d\s?days|daily|every\s?day|mon|tue|wed|thu|fri|sat|sun)/i.test(val))) hours.push(val); // "Open 7 days": the word is part of what it says
+    else if (PRICE_END.test(val)) offers.push(val);
+    else if (RANGE.test(val) || (HOURS.test(val) && DAYS.test(val))) hours.push(val);
+    else if (PLACE.test(val) && val.length <= 120) { if (!out.address) out.address = val; else rest.push(l); }
+    else if (phoneOk && val.replace(PHONE, "").trim().length <= 4) { if (!out.phone) out.phone = phone; else rest.push(l); }
+    else if (!out.about && val.length <= 160 && words >= (cjk ? 8 : 16) && words / val.replace(/\s/g, "").length >= 0.7) out.about = val;
     else rest.push(l);
   }
   if (offers.length) out.offers = parseOffers(offers.join("\n"));
-  if (hours.length) out.hours = hours.slice(0, 4).join("；").slice(0, 200);
+  if (hours.length) out.hours = hours.slice(0, 4).join(cjk ? "；" : " · ").slice(0, 200);
   return { facts: out, rest };
 }
 

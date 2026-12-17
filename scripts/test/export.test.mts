@@ -73,22 +73,18 @@ ok(o3.asked.length === 0 && !o3.sideways, "and it still opens offline with no si
 const c3 = check(stay);
 ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check (${(c3.match(/^\d+ 条必须改.*$/m) ?? ["no verdict"])[0]})`);
 
-// 2b. on a server that offers the form inbox, a signed-in account's download posts the form there (the server is stood in for here;
-//     the route itself is tested in accounts.test.mts)
+// 2b. a server on this machine's own address offers an inbox, but a page downloaded from it would post to the visitor's own
+//     machine: the inbox is not used there and the mail address is still asked for (the real thing: test:inbox)
 {
-  const KEY = "fi_" + "K".repeat(32);
   const json = (body: unknown) => ({ status: 200, contentType: "application/json", body: JSON.stringify(body) });
   await p.route("**/api/status", (r) => r.fulfill(json({ accounts: true, inbox: true })));
   await p.route("**/api/me", (r) => r.fulfill(json({ user: { email: "owner@example.com", name: "o" }, plan: "free", usedToday: 0, daily: 5, keys: [] })));
-  await p.route("**/api/me/inbox", (r) => r.fulfill(json({ key: KEY, label: "x" })));
   await p.goto(APP); await p.waitForTimeout(2000);
   await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(1500);
-  ok((await p.locator(".tb-export-mail").count()) === 0 && (await p.locator(".tb-export-note").count()) === 1, "with an inbox no mail address is asked for");
-  const file = await exportFrom(p, "stay-inbox.html"); const html = readFileSync(file, "utf8"); const o = await offline(file);
-  ok(o.forms === 1 && o.formAction === `http://localhost:4173/api/inbox/${KEY}` && o.unnamed === 0 && /<form[^>]+method="post"/.test(html) && !/enctype/.test(html), `the form posts to the account's inbox (${o.formAction})`);
-  ok(/<input[^>]+name="_lang"[^>]+value="zh"|<input[^>]+value="zh"[^>]+name="_lang"/.test(html) && /<input[^>]+name="_website"[^>]*hidden/.test(html), "it says which language to answer in and carries the unseen trap field");
-  ok(o.asked.length === 0 && !/<script/i.test(html), "and the file still has no script and asks the network for nothing when opened");
-  await p.unroute("**/api/status"); await p.unroute("**/api/me"); await p.unroute("**/api/me/inbox");
+  ok((await p.locator(".tb-export-mail").count()) === 1 && (await p.locator(".tb-export-note").count()) === 0, "on a local address the inbox is not offered: a downloaded page must not post to localhost");
+  const html = readFileSync(await exportFrom(p, "stay-local.html", "owner@example.com"), "utf8");
+  ok(!html.includes("/api/inbox/") && html.includes("mailto:owner@example.com"), "and the form is mailed as before");
+  await p.unroute("**/api/status"); await p.unroute("**/api/me");
 }
 
 // 3. the person's own photo at intake ends up in the page and in the file
@@ -130,6 +126,8 @@ await b.close();
   ok(!els.h.props.layout && !els.h.props.images && !els.g2 && !els.s.children!.includes("g2") && (els.g.props.images as unknown[]).length === 1, "a picture layout with no picture left falls back, an emptied photo section goes, an ordinary picture stays");
   const full = await encodeShare({ spec, intent: "x", palette: "p" }), lean = await encodeShare({ spec: slim.spec, intent: "x", palette: "p" });
   ok(lean.length < 2000 && full.length > 100_000 && (await decodeShare("#" + lean))?.intent === "x", `the link is ${lean.length} characters instead of ${full.length}`);
+  const odd = withoutEmbeddedPictures({ root: "c", elements: { c: { type: "Card", props: { title: "t", image: photo, steps: [{ title: "a", image: photo }], before: { label: "b", image: photo } } } }, state: {} } as never);
+  ok(odd.dropped === 3 && !JSON.stringify(odd.spec).includes("data:image") && JSON.stringify(odd.spec).includes('"label":"b"'), "a picture kept under any other setting (image, a step's image, a before/after) is taken out too, and its owner stays");
   ok(withoutEmbeddedPictures(slim.spec).dropped === 0 && (spec as { elements: { h: { props: { images: unknown[] } } } }).elements.h.props.images.length === 1, "a page without embedded photos is left as it is, and the page itself is not changed");
 }
 // 6. sorting a pasted description: every value is a line of the person's own text
@@ -143,6 +141,15 @@ await b.close();
   ok(ja.facts.offers?.[0].price === "¥650" && /火曜定休/.test(ja.facts.hours ?? "") && /三軒茶屋/.test(ja.facts.address ?? ""), "Japanese too");
   const none = factsFromText("ok\n2024\n" + "x".repeat(400));
   ok(Object.keys(none.facts).length === 0 && none.rest.length === 3, "text with nothing recognisable fills nothing");
+  // what must not be mistaken: a wrong guess here would be printed on a public page
+  const trap = factsFromText("成立于 2015-03-12\n订单号 20241201-0001-8891\n2024 年 12 月 1 日起调价\n传真 010-6417 6111\n邮编 154-0024\nFax 03-1234-5679\n8:00\nOpen kitchen and a wood oven since 2010");
+  ok(!trap.facts.phone && !trap.facts.address && !trap.facts.hours && !trap.facts.offers, `dates, order numbers, fax numbers and post codes are nobody's phone, address or hours (${JSON.stringify(trap.facts)})`);
+  const lab = factsFromText("地址：三里屯太古里南区\n营业时间：周三至周一 8:00–20:00，周二休息\n电话：010-6417 6110\n邮箱：hi@x.cn\n周末套餐 ¥200\n8:00–20:00\nOpen 7 days");
+  ok(lab.facts.address === "三里屯太古里南区" && lab.facts.phone === "010-6417 6110" && lab.facts.email === "hi@x.cn" && lab.facts.offers?.[0].name === "周末套餐" && /周二休息.*8:00–20:00.*Open 7 days/.test(lab.facts.hours ?? ""), "a label names the field and is taken off; a priced line with a day word is still a price; a bare time range is hours");
+  const two = factsFromText("Tel: +81 3-1234-5678\n13800138000\n3 rue de la Paix, Paris\nAv. Diagonal 211, Barcelona");
+  ok(two.facts.phone === "+81 3-1234-5678" && two.facts.address === "3 rue de la Paix, Paris" && two.rest.length === 2, "the first phone and the first address win; later ones are left out, not merged");
+  const big = factsFromText(("菜 ¥1\n").repeat(5000) + "x".repeat(100_000));
+  ok((big.facts.offers?.length ?? 0) <= 24, "a very long paste is bounded");
   const all = JSON.stringify(en.facts) + JSON.stringify(es.facts) + JSON.stringify(ja.facts);
   ok(!/undefined|null/.test(all), "no empty value is passed on");
 }

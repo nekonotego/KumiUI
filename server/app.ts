@@ -445,30 +445,36 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     es: ["Recibido", "Gracias. Lo que has escrito se ha entregado.", "No se ha entregado", "Este formulario ha recibido demasiado hoy, o lo enviado supera sus límites. Usa el teléfono o la dirección de la página."],
   };
   // i18n-skip-end
-  const inboxPage = (lang: string, ok: boolean, status: number) => {
-    const s = INBOX_SAID[lang] ?? INBOX_SAID.en;
-    return new Response(`<!doctype html><html lang="${INBOX_SAID[lang] ? lang : "en"}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${s[ok ? 0 : 2]}</title><body style="font:16px/1.6 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 24px;color:#1f2328;background:#fff"><h1 style="font-size:24px">${s[ok ? 0 : 2]}</h1><p>${s[ok ? 1 : 3]}</p></body></html>`,
+  const INBOX_BACK: Record<string, string> = { zh: "返回页面", en: "Back to the page", ja: "ページに戻る", es: "Volver a la página" }; // i18n-skip
+  // the page the visitor came from, for a way back: only a plain http(s) address, written out again from its parts
+  const backOf = (c: any): string => { try { const u = new URL(c.req.header("referer") ?? ""); return /^https?:$/.test(u.protocol) && !u.username && !u.password ? (u.origin + u.pathname).replace(/[&<>"']/g, (ch) => `&#${ch.charCodeAt(0)};`).slice(0, 300) : ""; } catch { return ""; } };
+  const inboxPage = (asked: string, ok: boolean, status: number, back = "") => {
+    const lang = Object.hasOwn(INBOX_SAID, asked) ? asked : "en"; // never a name off the object's prototype
+    const s = INBOX_SAID[lang];
+    return new Response(`<!doctype html><html lang="${lang}"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="robots" content="noindex"><title>${s[ok ? 0 : 2]}</title><body style="font:16px/1.6 system-ui,sans-serif;max-width:32rem;margin:20vh auto;padding:0 24px;color:#1f2328;background:#fff"><h1 style="font-size:24px">${s[ok ? 0 : 2]}</h1><p>${s[ok ? 1 : 3]}</p>${back ? `<p><a href="${back}" rel="noreferrer" style="color:#0b57d0">${INBOX_BACK[lang]}</a></p>` : ""}</body></html>`,
       { status, headers: { "content-type": "text/html; charset=utf-8", "content-security-policy": "default-src 'none'; style-src 'unsafe-inline'", "x-content-type-options": "nosniff", "referrer-policy": "no-referrer", "cache-control": "no-store" } });
   };
   if (inbox) app.post("/inbox/:key", async (c) => {
     const key = c.req.param("key");
     const type = (c.req.header("content-type") ?? "").split(";")[0].trim().toLowerCase();
     if (type !== "application/x-www-form-urlencoded" || Number(c.req.header("content-length") ?? 0) > 16_384) return inboxPage("en", false, 413);
-    const body = await c.req.text();
-    if (body.length > 16_384) return inboxPage("en", false, 413);
+    // read at most 16 KB whatever the header said (a body sent in pieces has no length up front)
+    let body = ""; let size = 0; const rd = c.req.raw.body?.getReader(); const dec = new TextDecoder();
+    while (rd) { const { done, value } = await rd.read(); if (done) break; size += value.byteLength; if (size > 16_384) { await rd.cancel().catch(() => {}); return inboxPage("en", false, 413); } body += dec.decode(value, { stream: true }); }
+    const back = backOf(c);
     const pairs = [...new URLSearchParams(body)];
     const lang = pairs.find(([k]) => k === "_lang")?.[1] ?? "en";
-    if (!(await store.inboxExists(key))) return inboxPage(lang, false, 404);
-    if (pairs.some(([k, v]) => k === "_website" && v.trim())) return inboxPage(lang, true, 200); // the trap field: only a script fills it
+    if (!(await store.inboxExists(key))) return inboxPage(lang, false, 404, back);
+    if (pairs.some(([k, v]) => k === "_website" && v.trim())) return inboxPage(lang, true, 200, back); // the trap field: only a script fills it
     const clean = (s: string, n: number) => s.replace(/[\u0000-\u0008\u000b\u000c\u000e-\u001f\u007f]/g, "").trim().slice(0, n);
     const fields = pairs.filter(([k]) => !k.startsWith("_")).map(([k, v]) => [clean(k, 60), clean(v, 2000)] as [string, string]).filter(([k, v]) => k && v);
-    if (!fields.length || fields.length > 12 || pairs.some(([k, v]) => !k.startsWith("_") && v.length > 2000)) return inboxPage(lang, false, 400);
+    if (!fields.length || fields.length > 12 || pairs.some(([k, v]) => !k.startsWith("_") && v.length > 2000)) return inboxPage(lang, false, 400, back);
     const ip = c.req.header(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "unknown";
-    if ((await store.countCall("inbox-from:" + (await sha(key + "|" + ip)))) > 10) return inboxPage(lang, false, 429);
-    if ((await store.countCall("inbox:" + key)) > 30) return inboxPage(lang, false, 429);
-    if ((await store.countSubmissions(key)) >= 500) return inboxPage(lang, false, 429);
+    if ((await store.countCall("inbox-from:" + (await sha(key + "|" + ip)))) > 10) return inboxPage(lang, false, 429, back);
+    if ((await store.countCall("inbox:" + key)) > 30) return inboxPage(lang, false, 429, back);
+    if ((await store.countSubmissions(key)) >= 500) return inboxPage(lang, false, 429, back);
     await store.addSubmission(key, JSON.stringify(fields));
-    return inboxPage(lang, true, 200);
+    return inboxPage(lang, true, 200, back);
   });
 
   const status = (c: any) => {

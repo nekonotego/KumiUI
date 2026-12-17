@@ -755,7 +755,6 @@
   "现成的介绍": "Tu descripción actual",
   "分到各栏": "Repartir en los campos",
   "已填好：{list}。": "Rellenado: {list}. ",
-  "有 {n} 行没认出来，没有放进去。": "{n} líneas no se han reconocido y se han dejado fuera.",
   "没有认出能放进各栏的内容。": "No se ha reconocido nada que encaje en un campo.",
   "分享链接已复制。链接带不了你自己的照片（{n} 张没有带上）；要带照片，请下载网页文件。": "Enlace para compartir copiado. Un enlace no puede llevar tus propias fotos ({n} se han dejado fuera); para conservarlas, descarga el archivo del sitio.",
   "链接指向页面上不存在的位置": "Un enlace apunta a un lugar que no está en la página",
@@ -768,5 +767,11 @@
   "{n} 条": "{n} recibidos",
   "删除这个收件箱和里面的内容": "Eliminar esta bandeja y su contenido",
   "还没有人提交。": "Todavía no ha enviado nadie nada.",
-  "删除这一条（{at}）": "Eliminar este ({at})"
+  "删除这一条（{at}）": "Eliminar este ({at})",
+  "下载成表格（CSV）": "Descargar como tabla (CSV)",
+  "再点一次：收件箱和里面 {n} 条都会删除，页面上的表单也不再收得到": "Pulsa otra vez: se eliminan la bandeja y sus {n} envíos, y el formulario de la página dejará de recibirse",
+  "页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。": "Revisión de reglas de la definición: superada. Al abrir la página se revisa de nuevo en el navegador, tal como se dibuja.",
+  "现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。": "Ahora mismo esta página solo tiene el nombre. Rellena al menos una cosa a la izquierda (qué vendes, horario, dirección, teléfono, o pega una descripción que ya tengas) y la página tendrá algo que decir; no vamos a inventarlo por ti.",
+  "页面上除了名字几乎没有内容：访客找不到营业时间、地址、电话或卖什么": "La página apenas dice nada aparte del nombre: quien la visite no encuentra horario, dirección, teléfono ni qué se ofrece",
+  "有 {n} 行没认出来，没有放进去：{lines}": "{n} líneas no se han reconocido y se han dejado fuera: {lines}"
 }

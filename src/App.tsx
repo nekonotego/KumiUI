@@ -285,14 +285,14 @@ export function App() {
     setExporting(false);
   };
   // the page as drawn, checked in this browser a moment after it changes (src/lib/pageCheck.ts)
-  const [rendered, setRendered] = useState<{ issues: { text: string; count: number; serious: boolean }[]; width: number } | null>(null);
+  const [rendered, setRendered] = useState<{ issues: { text: string; count: number; serious: boolean }[]; width: number } | "failed" | null>(null);
   useEffect(() => {
     if (view !== "page") return;
     setRendered(null);
     let live = true;
     const t = setTimeout(async () => {
       const root = previewRef.current; if (!root) return;
-      try { const { checkRendered } = await import("./lib/pageCheck"); const r = await checkRendered(root, !!siteOf(spec)); if (live) setRendered(r); } catch { /* the check is extra: the page is still there */ }
+      try { const { checkRendered } = await import("./lib/pageCheck"); const r = await checkRendered(root, !!siteOf(spec)); if (live) setRendered(r); } catch { if (live) setRendered("failed"); }
     }, 900);
     return () => { live = false; clearTimeout(t); };
   }, [view, spec, palette, density]);
@@ -533,6 +533,7 @@ export function App() {
       {view === "page" && (<>
         <div className="pg-rendered" role="status" data-export-skip="">
           {rendered === null ? <span>{tr("正在这个浏览器里检查画出来的页面…")}</span>
+            : rendered === "failed" ? <span>{tr("这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。")}</span>
             : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。", { w: rendered.width })}</span>
             : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题", { w: rendered.width, n: rendered.issues.length })}</summary>
                 <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}

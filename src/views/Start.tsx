@@ -253,9 +253,10 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const sortPaste = () => {
     const { facts: got, rest } = factsFromText(paste); const filled: string[] = []; const next: Facts = { ...facts };
     for (const k of ["about", "hours", "address", "phone"] as const) if (got[k] && !facts[k]?.trim()) { next[k] = got[k]; filled.push(missingLabel(k)); }
+    if (got.email && !facts.email?.trim()) { next.email = got.email; filled.push(tr("邮箱")); }
     if (got.offers?.length && !facts.offers?.length) { next.offers = got.offers; setOfferText(got.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join("\n")); filled.push(missingLabel("offers")); }
     setFacts(next);
-    setPasteNote(filled.length ? tr("已填好：{list}。", { list: filled.join(LIST) }) + (rest.length ? tr("有 {n} 行没认出来，没有放进去。", { n: rest.length }) : "") : tr("没有认出能放进各栏的内容。"));
+    setPasteNote(filled.length ? tr("已填好：{list}。", { list: filled.join(LIST) }) + (rest.length ? tr("有 {n} 行没认出来，没有放进去：{lines}", { n: rest.length, lines: rest.slice(0, 4).map((l) => `“${l.slice(0, 40)}”`).join(LIST) + (rest.length > 4 ? " …" : "") }) : "") : tr("没有认出能放进各栏的内容。"));
   };
   // the person's own pictures: made smaller in the browser (longest side 1280px) and kept inside the page definition
   const [photoNote, setPhotoNote] = useState("");
@@ -375,9 +376,12 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <div className="start-stage"><Live spec={built.spec} style={built.style} density={p.density} /></div>
             <ul className="start-facts">
               <li>{tr("配色：{name}", { name: built.palette })}</li>
-              <li>{built.errors ? tr("页面定义的规则检查：{n} 个错误", { n: built.errors }) : tr("页面定义的规则检查：通过。浏览器里的检查还没跑，打开页面后可以跑。")}</li>
+              <li>{built.errors ? tr("页面定义的规则检查：{n} 个错误", { n: built.errors }) : tr("页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。")}</li>
               {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join("、") }) : tr("访客会找的内容都有了")}</li> : null}
             </ul>
+            {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
+              <p className="start-thin" role="status">{tr("现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
+            ) : null}
             <button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined)}>{tr("打开这个页面，继续改")}</button>
           </div>
         </section>

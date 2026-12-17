@@ -48,19 +48,23 @@ export function shareUrl(code: string) {
  */
 export function withoutEmbeddedPictures(spec: Spec): { spec: Spec; dropped: number } {
   let dropped = 0;
+  const embedded = (v: unknown) => typeof v === "string" && v.startsWith("data:");
+  // a list entry that is a picture (src / image) goes whole; a single picture setting is taken off its owner
+  const strip = (v: unknown): unknown => {
+    if (Array.isArray(v)) return v.filter((x) => { const o = x as { src?: unknown; image?: unknown } | null; const gone = !!o && typeof o === "object" && embedded(o.src); if (gone) dropped++; return !gone; }).map(strip);
+    if (v && typeof v === "object") return Object.fromEntries(Object.entries(v as object).flatMap(([k, x]) => { if (embedded(x)) { dropped++; return []; } return [[k, strip(x)]]; }));
+    return v;
+  };
   const elements = Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => {
-    const imgs = (e.props as { images?: { src?: string }[] } | undefined)?.images;
-    if (!Array.isArray(imgs) || !imgs.some((x) => typeof x?.src === "string" && x.src.startsWith("data:"))) return [k, e];
-    const kept = imgs.filter((x) => !(typeof x?.src === "string" && x.src.startsWith("data:")));
-    dropped += imgs.length - kept.length;
-    const props: Record<string, unknown> = { ...(e.props as object), images: kept };
+    const before = dropped; const props = strip(e.props ?? {}) as Record<string, unknown>;
+    if (dropped === before) return [k, e];
     // a first screen laid out around pictures falls back to its text layout when none are left
-    if (!kept.length) { delete props.images; if (e.type === "Hero") delete props.layout; }
+    if (Array.isArray(props.images) && !props.images.length) { delete props.images; if (e.type === "Hero") delete props.layout; }
     return [k, { ...e, props }];
   }));
   // a photo section left with nothing in it goes too
-  const empty = new Set(Object.entries(elements).filter(([, e]) => e.type === "Gallery" && !((e.props as { images?: unknown[] }).images ?? []).length).map(([k]) => k));
-  if (empty.size) for (const e of Object.values(elements)) if (e.children) e.children = e.children.filter((c) => !empty.has(c));
+  const empty = new Set(Object.entries(elements).filter(([k, e]) => e.type === "Gallery" && !((e.props as { images?: unknown[] }).images ?? []).length && spec.elements[k] !== e).map(([k]) => k));
+  for (const [k, e] of Object.entries(elements)) if (e.children?.some((c) => empty.has(c))) elements[k] = { ...e, children: e.children.filter((c) => !empty.has(c)) };
   for (const k of empty) delete elements[k];
   return { spec: { ...spec, elements } as Spec, dropped };
 }

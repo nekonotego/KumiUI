@@ -159,6 +159,13 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call(url, form(Array.from({ length: 13 }, (_, i) => `f${i}=v`).join("&")))).status === 400, "more than 12 fields are refused");
   ok((await a.call(url, form("_lang=en"))).status === 400, "an empty post is refused");
   ok((await a.call(url, form("Name=Bot&_website=http://spam.example"))).status === 200, "a filled trap field is answered like a success");
+  const odd = await a.call(url, form("_lang=constructor"));
+  ok(odd.status === 400 && (await odd.text()).includes('lang="en"'), "a language name that is not one of the four falls back to English (no name off the object's prototype)");
+  const pieces = new ReadableStream({ start(ctl) { for (let i = 0; i < 40; i++) ctl.enqueue(new TextEncoder().encode("m=" + "y".repeat(998) + "&")); ctl.close(); } });
+  ok((await a.call(url, { method: "POST", body: pieces, duplex: "half", origin: null, keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded" } } as never)).status === 413, "a body sent in pieces with no length is cut off at 16 KB");
+  const withBack = await (await a.call(url, form("_website=x", { referer: 'https://shop.example/page"><script>x</script>?q=1#f' }))).text();
+  ok(withBack.includes('href="https://shop.example/page%22%3E%3Cscript%3Ex%3C/script%3E"') && !withBack.includes("<script>") && !withBack.includes("q=1"), "the way back is the page's own address, written out safely and without its query");
+  ok(!(await (await a.call(url, form("_website=x", { referer: "javascript:alert(1)" }))).text()).includes("href="), "an address that is not http(s) gives no link back");
   const rows = await (await a.call(`/api/me/inbox/${made.key}`)).json();
   ok(rows.length === 1 && rows[0].fields.length === 2 && rows[0].fields[1][1] === "<script>alert(1)</script> hello\nline two", "the owner reads exactly what was sent, as text; the trap post was not kept");
   // limits: 10 a day from one sender address, 30 a day for one inbox
