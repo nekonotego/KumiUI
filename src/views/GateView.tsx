@@ -124,6 +124,9 @@ export function GateView() {
   const acct = useAccount();
   const [url, setUrl] = useState("");
   const [way, setWay] = useState<"url" | "file" | "paste">("url"); // one way in at a time
+  // a real result to look at before checking anything: the check run on examples/business/cafe-bad.html, saved by hand
+  const [sample, setSample] = useState(false);
+  const showSample = async () => { try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); setErr(""); setShowAfter(false); setRes(await r.json()); setSample(true); } catch { setErr(trv("示例结果没有读到。")); } };
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
@@ -153,7 +156,7 @@ export function GateView() {
 
   const run = async () => {
     if (busy || (!content.trim() && !url.trim())) return;
-    setBusy(true); setErr(""); setRes(null); setShowAfter(false); setCopied(false);
+    setBusy(true); setErr(""); setRes(null); setSample(false); setShowAfter(false); setCopied(false);
     try {
       const body = JSON.stringify(url.trim() ? { url: url.trim(), lang } : { content, name, lang, fix });
       const send = () => fetch(`/api/gate/check?lang=${ui}`, { method: "POST", headers: { ...authHeaders(), "Accept-Language": ui }, body });
@@ -218,6 +221,9 @@ export function GateView() {
       </div>
 
       )}
+
+      {!res && !busy ? <p className="gt-sample"><button type="button" className="k-btn" onClick={showSample}>{trv("先看一份示例结果")}</button><span>{trv("对一个故意留了问题的咖啡店页面跑出来的真实结果。")}</span></p> : null}
+      {res && sample ? <p className="gt-sample-note" role="note">{trv("这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。")}</p> : null}
 
       <p className="gt-status" role="status" aria-live="polite">
         {busy ? t.busy(fix && !url.trim()) : ""}

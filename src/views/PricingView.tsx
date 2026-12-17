@@ -10,6 +10,9 @@ const tr = trIn("views");
 type Go = (v: "gate" | "usage") => void;
 type S = { plans: { free: number; pro: number } | null; checkout: boolean };
 
+// where pilot requests go; set at build time (VITE_PILOT_EMAIL), so no address lives in the source
+const PILOT = (import.meta.env.VITE_PILOT_EMAIL as string | undefined)?.trim() || "";
+
 export function PricingView({ onGo }: { onGo: Go }) {
   const [s, setS] = useState<S>({ plans: null, checkout: false });
   useEffect(() => {
@@ -48,7 +51,10 @@ export function PricingView({ onGo }: { onGo: Go }) {
           {s.checkout ? (
             <button className="k-btn" onClick={() => onGo("gate")}>{tr("登录后在账号里升级")}</button>
           ) : (
-            <p className="lp-small">{tr("付费方案还没有开始卖。试点期间免费；需要更多次数，写邮件给我们，或者自己部署。")}</p>
+            <>
+              <p className="lp-small">{tr("付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。")}</p>
+              {PILOT ? <a className="k-btn" href={`mailto:${PILOT}?subject=${encodeURIComponent("KumiUI pilot")}`}>{tr("写邮件申请试点")}</a> : null}
+            </>
           )}
         </li>
         <li className="lp-plan">
@@ -56,9 +62,13 @@ export function PricingView({ onGo }: { onGo: Go }) {
           <p className="lp-amt"><b>MIT</b>{" "}{tr("开源")}</p>
           <ul className="lp-list">
             <li>{tr("不限次数，数据留在自己那里")}</li>
-            <li>{tr("本机：Node 加一个 Chrome")}</li>
-            <li>{tr("Cloudflare：Workers 付费版每月 $5，含 10 小时浏览器")}</li>
           </ul>
+          <details className="lp-more"><summary>{tr("需要什么、要花多少")}</summary>
+            <ul className="lp-list">
+              <li>{tr("本机：Node 加一个 Chrome")}</li>
+              <li>{tr("Cloudflare：Workers 付费版每月 $5，含 10 小时浏览器")}</li>
+            </ul>
+          </details>
           <a className="k-btn" href="https://github.com/nekonotego/KumiUI" target="_blank" rel="noopener noreferrer">{tr("看源码")}</a>
         </li>
       </ul>

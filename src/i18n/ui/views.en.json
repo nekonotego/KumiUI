@@ -730,5 +730,12 @@
   "导入已有的页面": "Import a page you already have",
   "价格和检查额度": "Pricing and check quota",
   "下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片。六张用了配色库里六套不同的配色、字体和首屏排法，都可以换。": "Each one below is a real page KumiUI built from one sentence and a few facts, not a mock-up. The names and prices are examples and the photos are public-domain pictures. The six use six different palettes, typefaces and first screens from the library, and all of them can be swapped.",
-  "现在是：": "Now showing: "
+  "现在是：": "Now showing: ",
+  "示例结果没有读到。": "The sample result could not be loaded.",
+  "先看一份示例结果": "See a sample result first",
+  "对一个故意留了问题的咖啡店页面跑出来的真实结果。": "A real result, from a coffee shop page with problems left in on purpose.",
+  "这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。": "This is a sample result: the page checked is examples/business/cafe-bad.html from the repository, not yours.",
+  "付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。": "The paid plan is not on sale yet. It is free during the pilot; if you need more checks, apply for the pilot or host it yourself.",
+  "写邮件申请试点": "Email to apply for the pilot",
+  "需要什么、要花多少": "What it needs and what it costs"
 }
