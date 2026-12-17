@@ -13,6 +13,7 @@ const post = (path: string, body: unknown) => fetch(path, { method: "POST", head
 export function useAccount() {
   const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
+  const [loaded, setLoaded] = useState(false); // false until the first answer: callers must not guess "no account" before it
   const reload = useCallback(async () => {
     const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
     setStatus(s ? { accounts: !!s.accounts, github: !!s.github, mail: !!s.mail } : null);
@@ -20,9 +21,10 @@ export function useAccount() {
       const r = await fetch("/api/me", { credentials: "same-origin" });
       setMe(r.ok ? await r.json() : null);
     }
+    setLoaded(true);
   }, []);
   useEffect(() => { void reload(); }, [reload]);
-  return { on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, me, reload };
+  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, me, reload };
 }
 
 /** Token handed over by the password-reset link (?view=reset&token=…), read once. */

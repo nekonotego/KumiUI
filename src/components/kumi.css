@@ -1244,7 +1244,7 @@
 .k-magnet .k-btn { max-width: 100%; height: auto; min-height: 40px; padding-block: 8px; white-space: normal; overflow-wrap: anywhere; text-align: start; transition: transform var(--dur-2) var(--ease); }
 .k-magnet-n { font-size: var(--fs-sm); color: var(--text-2); }
 .k-cursor { position: relative; overflow: hidden; padding: 24px; min-height: 160px; border-radius: var(--radius); background: var(--c-sec); color: var(--on-sec-1); }
-.k-cursor h3 { font-size: var(--fs-lg); font-weight: 600; }
+.k-cursor h3 { font-size: var(--fs-lg); font-weight: 600; color: var(--on-sec-1); } /* stated, not inherited: a heading rule of the host page must not put page-text colour on the secondary surface */
 .k-cursor p { margin-top: 8px; font-size: var(--fs-sm); color: var(--on-sec-2); }
 .k-cursor-ring { position: absolute; top: -32px; left: -32px; width: 64px; height: 64px; display: grid; place-items: center; border-radius: 50%; border: 1px solid currentColor; font-size: var(--fs-xs); pointer-events: none; transition: transform var(--dur-1) var(--ease); }
 .k-reveal ol { list-style: none; margin: 16px 0 0; padding: 0; display: grid; gap: 12px; }
@@ -1254,7 +1254,7 @@
 .k-reveal span { font-size: var(--fs-sm); color: var(--text-2); line-height: 1.6; }
 .k-para { position: relative; overflow: hidden; padding: 48px 24px; border-radius: var(--radius); background: var(--c-sec); color: var(--on-sec-1); }
 .k-para > div { position: relative; max-width: 560px; }
-.k-para h2 { font-family: var(--font-display, inherit); font-size: var(--fs-2xl); font-weight: 600; line-height: 1.15; }
+.k-para h2 { font-family: var(--font-display, inherit); font-size: var(--fs-2xl); font-weight: 600; line-height: 1.15; color: var(--on-sec-1); }
 .k-para p { margin-top: 8px; font-size: var(--fs-md); color: var(--on-sec-2); }
 .k-para > i { position: absolute; border-radius: 50%; background: color-mix(in oklab, var(--on-sec-1) 8%, transparent); will-change: transform; }
 .k-para > i[data-layer="0"] { width: 320px; height: 320px; inset-inline-end: -80px; top: -120px; }

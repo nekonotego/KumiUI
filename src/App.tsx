@@ -510,7 +510,7 @@ export function App() {
       )}
       {view === "projects" && (
         <Projects
-          base={acct.on && acct.me ? "/api/me" : "/api"}
+          base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}
           onStart={() => setView("home")}
           onImport={() => setView("import")}
           spec={spec}

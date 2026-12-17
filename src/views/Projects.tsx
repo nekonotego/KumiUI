@@ -27,7 +27,7 @@ export function Projects(p: {
   onSaved: (id: string, name: string) => void;
   toast: (m: string) => void;
   /** "/api/me" when an account is signed in (its own pages), "/api" otherwise */
-  base?: string;
+  base?: string | null;
   onStart: () => void;
   onImport: () => void;
 }) {
@@ -43,8 +43,9 @@ export function Projects(p: {
     if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
   };
   useEffect(() => {
+    if (p.base === null) return; // not known yet whose pages these are: asking now would show the wrong list, then overwrite the right one
     refresh().catch((e) => p.toast((e as Error).message));
-  }, [p.current, B]);
+  }, [p.current, B, p.base === null]);
 
   const saveVersion = async () => {
     if (!p.current) return;
@@ -79,7 +80,8 @@ export function Projects(p: {
         <h2>{tr("我的页面")}</h2>
         <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请导出页面定义。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
-          <input className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
+          <label className="pj-lab" htmlFor="pj-name">{tr("页面名称")}</label>
+          <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
             {tr("把「{name}」存起来", { name: (name.trim() || p.intent).slice(0, 16) })}
           </button>
@@ -119,7 +121,8 @@ export function Projects(p: {
         {p.current ? (
           <>
             <div className="pj-new">
-              <input className="k-search" placeholder={tr("这一版改了什么（可选）")} value={note} onChange={(e) => setNote(e.target.value)} />
+              <label className="pj-lab" htmlFor="pj-note">{tr("这一版的说明")}</label>
+              <input id="pj-note" className="k-search" placeholder={tr("这一版改了什么（可选）")} value={note} onChange={(e) => setNote(e.target.value)} />
               <button className="k-btn primary" onClick={() => saveVersion().catch((e) => p.toast(e.message))}>
                 {tr("保存新版本")}
               </button>

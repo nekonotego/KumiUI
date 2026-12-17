@@ -37,6 +37,15 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         return j as T;
       }
       if (res.status === 500 && ct.includes("json")) throw new Error((await res.json()).error);
+      if (!res.ok && ct.includes("json")) {
+        // the server answered, so there is one: never treat a refusal as "no server" (that would silently move a signed-in
+        // account's saves into this browser). An account's own routes report the refusal; anything else a signed-in visitor
+        // may not reach (the operator's projects, taste, models) is kept in this browser, for this call only.
+        const j = await res.json().catch(() => ({}));
+        if (/^\/api\/(me|gate)(\/|$)/.test(path) || (res.status !== 401 && res.status !== 403)) throw new Error(j.error ?? `HTTP ${res.status}`);
+        const { localApi } = await import("./localApi");
+        return localApi(path, body, method) as Promise<T>;
+      }
       noServer = true; // 404/405/501 or HTML fallback page: there is no API here
     } catch (e) {
       if (!(e instanceof TypeError)) throw e; // a real API error, not "no server"

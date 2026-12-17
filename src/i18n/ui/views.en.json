@@ -738,5 +738,7 @@
   "付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。": "The paid plan is not on sale yet. It is free during the pilot; if you need more checks, apply for the pilot or host it yourself.",
   "写邮件申请试点": "Email to apply for the pilot",
   "需要什么、要花多少": "What it needs and what it costs",
-  "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Saved in your account, so you see them wherever you sign in. Every save is a version you can go back to."
+  "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Saved in your account, so you see them wherever you sign in. Every save is a version you can go back to.",
+  "页面名称": "Page name",
+  "这一版的说明": "Note for this version"
 }

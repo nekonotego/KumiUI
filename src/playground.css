@@ -836,3 +836,5 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 @keyframes ed-arrive { from { opacity: 0.4; transform: translateY(var(--dist-2, 8px)); } to { opacity: 1; transform: none; } }
 .ed-frame[data-arrived] { animation: ed-arrive var(--dur-3) var(--ease); }
 @media (prefers-reduced-motion: reduce) { .ed-frame[data-arrived] { animation: none; } }
+.pj-lab { flex-basis: 100%; font-size: var(--fs-sm); color: var(--text-2); }
+.pj-new { flex-wrap: wrap; }
