@@ -12,6 +12,10 @@ export interface Store {
   deleteProject(id: string): Promise<void>;
   addVersion(projectId: string, spec: string, note: string, author: string): Promise<number>;
   listVersions(projectId: string): Promise<Omit<VersionRow, "spec">[]>;
+  /** an account's own pages: listed, counted and claimed by user id; a page is theirs only if a row here says so */
+  listUserProjects(userId: string): Promise<ProjectRow[]>;
+  ownsProject(userId: string, projectId: string): Promise<boolean>;
+  claimProject(userId: string, projectId: string): Promise<void>;
   getVersion(id: number): Promise<VersionRow | null>;
   getTaste(): Promise<unknown | null>;
   putTaste(json: unknown): Promise<void>;
@@ -40,7 +44,11 @@ const now = () => new Date().toISOString();
 
 function makeStore(x: Exec): Store {
   return {
-    listProjects: () => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p ORDER BY updated_at DESC"),
+    // the operator's list leaves out pages that belong to accounts
+    listProjects: () => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p WHERE p.id NOT IN (SELECT project_id FROM user_projects) ORDER BY updated_at DESC"),
+    listUserProjects: (userId) => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p JOIN user_projects u ON u.project_id = p.id WHERE u.user_id = ? ORDER BY p.updated_at DESC", userId),
+    ownsProject: async (userId, projectId) => !!(await x.first("SELECT 1 AS y FROM user_projects WHERE user_id = ? AND project_id = ?", userId, projectId)),
+    claimProject: async (userId, projectId) => { await x.run("INSERT INTO user_projects (project_id, user_id) VALUES (?, ?)", projectId, userId); },
     async getProject(id) {
       const p = await x.first<ProjectRow>("SELECT * FROM projects WHERE id = ?", id);
       if (!p) return null;
@@ -57,6 +65,7 @@ function makeStore(x: Exec): Store {
     },
     async deleteProject(id) {
       await x.run("DELETE FROM versions WHERE project_id = ?", id);
+      await x.run("DELETE FROM user_projects WHERE project_id = ?", id);
       await x.run("DELETE FROM projects WHERE id = ?", id);
     },
     async addVersion(projectId, spec, note, author) {

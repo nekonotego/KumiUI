@@ -30,6 +30,7 @@ import { Review } from "./views/Review";
 import { TasteView } from "./views/TasteView";
 import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
+import { useAccount } from "./views/AccountPanel";
 import type { Facts } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
@@ -251,6 +252,7 @@ export function App() {
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   useEffect(() => { const t = (palette as { type?: string }).type; if (t) ensureFonts(t); }, [palette]);
   const density = densityOverride ?? eff.density;
+  const acct = useAccount(); // a signed-in account keeps its saved pages under /api/me
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
   useEffect(() => {
     document.documentElement.lang = UI_CODE[UI_LANG];
@@ -501,6 +503,7 @@ export function App() {
       )}
       {view === "projects" && (
         <Projects
+          base={acct.on && acct.me ? "/api/me" : "/api"}
           onStart={() => setView("home")}
           onImport={() => setView("import")}
           spec={spec}

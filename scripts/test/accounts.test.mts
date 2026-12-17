@@ -90,6 +90,31 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call(`/api/me/keys/${key.id}`, { method: "DELETE" })).status === 404, "another account cannot delete them");
 }
 
+// 3b. saved pages belong to the account that saved them
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  const spec = { root: "r", elements: { r: { type: "Page", props: { title: "t" }, children: [] } }, state: {} };
+  ok((await a.call("/api/me/projects")).status === 401, "saved pages need a session");
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "p1@b.co", password: "long-password-1", name: "p1" }) });
+  ok((await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "no spec" }) })).status === 400, "a page without a definition is refused");
+  ok((await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "big", spec: { ...spec, state: { x: "y".repeat(400_001) } } }) })).status === 413, "an oversized page definition is refused");
+  const made = await (await a.call("/api/me/projects", { method: "POST", body: JSON.stringify({ name: "cafe", intent: "a cafe site", spec }) })).json();
+  ok(typeof made.id === "string" && made.version > 0, "an account saves a page");
+  const v2 = await (await a.call(`/api/me/projects/${made.id}/versions`, { method: "POST", body: JSON.stringify({ spec, note: "second" }) })).json();
+  const list = await (await a.call("/api/me/projects")).json();
+  ok(list.length === 1 && list[0].name === "cafe" && list[0].versions === 2, "and sees it listed with its versions");
+  ok((await (await a.call(`/api/me/projects/${made.id}`)).json()).latest?.spec?.root === "r", "and opens it");
+  ok((await a.call("/api/projects")).status === 401, "an account still cannot reach the operator's projects");
+  a.signOutLocal();
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "p2@b.co", password: "long-password-2", name: "p2" }) });
+  ok((await (await a.call("/api/me/projects")).json()).length === 0, "another account sees none of them");
+  ok((await a.call(`/api/me/projects/${made.id}`)).status === 404, "cannot open one by id");
+  ok((await a.call(`/api/me/projects/${made.id}/versions`)).status === 404, "cannot list its versions");
+  ok((await a.call(`/api/me/versions/${v2.id}`)).status === 404, "cannot read a version by number");
+  ok((await a.call(`/api/me/projects/${made.id}/versions`, { method: "POST", body: JSON.stringify({ spec }) })).status === 404, "cannot add a version to it");
+  ok((await a.call(`/api/me/projects/${made.id}`, { method: "DELETE" })).status === 404, "cannot delete it");
+}
+
 // 4. remote MCP with an account's key: the handshake is free, each check counts
 {
   const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "3" });

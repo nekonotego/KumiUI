@@ -60,5 +60,8 @@
   "表单需要合法的 table": "The form needs a valid table",
   "{kind} 类型的数据源不支持写入": "Data sources of type {kind} do not support writing",
   "检查超时：页面一直没有响应（可能有死循环），已停止": "Check timed out: the page stopped responding (possibly an endless loop), so it was stopped",
-  "只检查公网上的网页": "Only public web pages can be checked"
+  "只检查公网上的网页": "Only public web pages can be checked",
+  "缺少页面定义": "The page definition is missing",
+  "页面定义太大，存不下": "The page definition is too large to save",
+  "最多保存 {n} 个页面，先删掉不用的": "You can save up to {n} pages; delete one you no longer need first"
 }

@@ -56,6 +56,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Intake: what a request was heard as, the few questions that change the page, a business site built only from the person's facts (pictures beyond the first screen go in a Gallery) | `src/engine/intake.ts`, routed from `compose.ts` | this file, Hard rules |
 | Front door (view "home"): ask box, intake panel, wall of example pages, live component tiles; the part below as a spec | `src/views/Start.tsx`, `src/views/homeSpec.ts`, styles "Start" in `src/playground.css` | this file |
 | Example photos (CC0) and the sample check result shown on the check page | `public/demo/` (+ `NOTICE.md`), `public/samples/gate-<lang>.json` (the real check run on `examples/business/cafe-bad.html`; regenerate through `/api/gate/check`, never by hand) | `public/demo/NOTICE.md` |
+| An account's own saved pages (`/api/me/projects*`, table `user_projects`; 404 for a page that is not theirs; 50 pages, 400 KB each) | `server/app.ts`, `server/store.ts`, `src/views/Projects.tsx` (`base`), test `npm run test:accounts` | `docs/接入.md` |
 | Public split | `scripts/split-public.mjs` | private docs |
 | Paid pack (not in public repo) | `packs/pro/` | `packs/pro/LICENSE.md` |
 

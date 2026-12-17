@@ -298,6 +298,56 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       return (await store.deleteKey(u.id, c.req.param("id"))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个 key") }, 404);
     });
+
+    /* an account's own saved pages. Every route answers 404 for a page that is not this account's, the same as for one
+       that does not exist, so ids cannot be probed. Limits: 50 pages, 400 KB a page definition, 100 versions listed. */
+    const MAX_PAGES = 50, MAX_SPEC = 400_000;
+    const mine = async (c: any): Promise<{ u: { id: string }; id: string } | Response> => {
+      const tr = trReq(c); const u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const id = c.req.param("id");
+      if (id && !(await store.ownsProject(u.id, id))) return c.json({ error: tr("没有这个项目") }, 404);
+      return { u, id };
+    };
+    const specOf = (c: any, spec: unknown): string | Response => {
+      const tr = trReq(c);
+      if (!spec || typeof spec !== "object") return c.json({ error: tr("缺少页面定义") }, 400);
+      const s = JSON.stringify(lean(spec as Spec));
+      return s.length > MAX_SPEC ? c.json({ error: tr("页面定义太大，存不下") }, 413) : s;
+    };
+    app.get("/me/projects", async (c) => { const m = await mine(c); return m instanceof Response ? m : c.json(await store.listUserProjects(m.u.id)); });
+    app.post("/me/projects", async (c) => {
+      const tr = trReq(c); const m = await mine(c); if (m instanceof Response) return m;
+      if ((await store.listUserProjects(m.u.id)).length >= MAX_PAGES) return c.json({ error: tr("最多保存 {n} 个页面，先删掉不用的", { n: MAX_PAGES }) }, 400);
+      const b = await c.req.json<any>().catch(() => ({}));
+      const s = specOf(c, b?.spec); if (s instanceof Response) return s;
+      const intent = String(b?.intent ?? "").slice(0, 2000), id = newId();
+      await store.createProject({ id, name: String(b?.name || intent || tr("未命名页面")).slice(0, 80), intent, palette: typeof b?.palette === "string" ? b.palette.slice(0, 80) : null });
+      await store.claimProject(m.u.id, id);
+      return c.json({ id, version: await store.addVersion(id, s, String(b?.note ?? tr("第一版")).slice(0, 200), "human") });
+    });
+    app.get("/me/projects/:id", async (c) => {
+      const m = await mine(c); if (m instanceof Response) return m;
+      const p = (await store.getProject(m.id))!;
+      const spec = p.latest ? (JSON.parse(p.latest.spec) as Spec) : null;
+      return c.json({ ...p, latest: p.latest && { ...p.latest, spec }, check: spec ? summary(spec, p.intent) : null });
+    });
+    app.delete("/me/projects/:id", async (c) => { const m = await mine(c); if (m instanceof Response) return m; await store.deleteProject(m.id); return c.json({ ok: true }); });
+    app.post("/me/projects/:id/versions", async (c) => {
+      const m = await mine(c); if (m instanceof Response) return m;
+      const b = await c.req.json<any>().catch(() => ({}));
+      const s = specOf(c, b?.spec); if (s instanceof Response) return s;
+      const id = await store.addVersion(m.id, s, String(b?.note ?? "").slice(0, 200), "human");
+      return c.json({ id, check: summary(b.spec, (await store.getProject(m.id))?.intent ?? "") });
+    });
+    app.get("/me/projects/:id/versions", async (c) => { const m = await mine(c); return m instanceof Response ? m : c.json(await store.listVersions(m.id)); });
+    app.get("/me/versions/:vid", async (c) => {
+      const tr = trReq(c); const u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const v = await store.getVersion(Number(c.req.param("vid")));
+      if (!v || !(await store.ownsProject(u.id, v.project_id))) return c.json({ error: tr("没有这个版本") }, 404);
+      return c.json({ ...v, spec: JSON.parse(v.spec) });
+    });
   }
 
   app.get("/v1/usage", async (c) => {

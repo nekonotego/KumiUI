@@ -70,3 +70,10 @@ CREATE TABLE IF NOT EXISTS user_plan (
   updated_at TEXT NOT NULL,
   note TEXT NOT NULL DEFAULT ''
 );
+
+-- pages saved by an account (the project row itself is shared with the operator's own projects; this says whose it is)
+CREATE TABLE IF NOT EXISTS user_projects (
+  project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,
+  user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE
+);
+CREATE INDEX IF NOT EXISTS user_projects_user ON user_projects(user_id);

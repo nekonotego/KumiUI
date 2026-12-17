@@ -26,9 +26,12 @@ export function Projects(p: {
   onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null) => void;
   onSaved: (id: string, name: string) => void;
   toast: (m: string) => void;
+  /** "/api/me" when an account is signed in (its own pages), "/api" otherwise */
+  base?: string;
   onStart: () => void;
   onImport: () => void;
 }) {
+  const B = p.base ?? "/api";
   const [list, setList] = useState<P[]>([]);
   const [versions, setVersions] = useState<V[]>([]);
   const [name, setName] = useState("");
@@ -36,35 +39,35 @@ export function Projects(p: {
   const [lastCheck, setLastCheck] = useState<string>("");
 
   const refresh = async () => {
-    setList(await api<P[]>("/api/projects", undefined, "GET"));
-    if (p.current) setVersions(await api<V[]>(`/api/projects/${p.current}/versions`, undefined, "GET"));
+    setList(await api<P[]>(`${B}/projects`, undefined, "GET"));
+    if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
   };
   useEffect(() => {
     refresh().catch((e) => p.toast((e as Error).message));
-  }, [p.current]);
+  }, [p.current, B]);
 
   const saveVersion = async () => {
     if (!p.current) return;
-    const r = await api(`/api/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存") });
+    const r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存") });
     setNote("");
     setLastCheck(r.check ? tr("服务器复查：{score} 分，{errors} 个错误，{warnings} 个提醒", { score: r.check.score, errors: r.check.errors, warnings: r.check.warnings }) : "");
     p.toast(tr("已保存为新版本"));
     refresh();
   };
   const saveNew = async () => {
-    const r = await api("/api/projects", { name: name || p.intent, intent: p.intent, palette: p.paletteId, spec: lean(p.spec) });
+    const r = await api(`${B}/projects`, { name: name || p.intent, intent: p.intent, palette: p.paletteId, spec: lean(p.spec) });
     setName("");
     p.onSaved(r.id, name || p.intent);
     p.toast(tr("已新建项目"));
     refresh();
   };
   const open = async (id: string) => {
-    const r = await api(`/api/projects/${id}`, undefined, "GET");
+    const r = await api(`${B}/projects/${id}`, undefined, "GET");
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
     p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette);
   };
   const restore = async (vid: number) => {
-    const v = await api(`/api/versions/${vid}`, undefined, "GET");
+    const v = await api(`${B}/versions/${vid}`, undefined, "GET");
     const cur = list.find((x) => x.id === p.current);
     p.onOpen(p.current!, cur?.name ?? "", v.spec, cur?.intent ?? p.intent, cur?.palette ?? null);
     p.toast(tr("已恢复到「{name}」，保存后成为最新版", { name: v.note || tr("该版本") }));
@@ -74,7 +77,7 @@ export function Projects(p: {
     <div className="pj">
       <section className="pj-col">
         <h2>{tr("我的页面")}</h2>
-        <p className="pg-note">{isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请导出页面定义。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
+        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请导出页面定义。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <input className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
@@ -94,7 +97,7 @@ export function Projects(p: {
                 className="k-iconbtn"
                 aria-label={tr("删除 {name}", { name: x.name })}
                 onClick={async () => {
-                  await api(`/api/projects/${x.id}`, undefined, "DELETE");
+                  await api(`${B}/projects/${x.id}`, undefined, "DELETE");
                   refresh();
                 }}
               >
