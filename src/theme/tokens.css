@@ -165,6 +165,14 @@
 @media (max-width: 720px) {
   .k-site { --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: var(--display-size-sm, 44px); }
 }
+/* a shop name in Chinese or Japanese gets back room a Latin name has (typeVars): four characters or fewer most of it,
+   five or six a little less */
+.k-site:has(.k-hero[data-short="s"]) { --fs-3xl: var(--display-size-short, var(--display-size, 88px)); }
+.k-site:has(.k-hero[data-short="m"]) { --fs-3xl: var(--display-size-mid, var(--display-size, 88px)); }
+@media (max-width: 720px) {
+  .k-site:has(.k-hero[data-short="s"]) { --fs-3xl: var(--display-size-short-sm, var(--display-size-sm, 44px)); }
+  .k-site:has(.k-hero[data-short="m"]) { --fs-3xl: var(--display-size-mid-sm, var(--display-size-sm, 44px)); }
+}
 
 /* everything a component does not size itself follows the scale (small = meta, shadcn buttons = body) */
 .k-theme small { font-size: var(--fs-xs); }

@@ -17,7 +17,8 @@ export interface TypePair {
   voice?: Voice;
   /** the display face for Chinese and for Japanese text (a Latin face has no such letters, so without one every shop name
    *  in those languages falls back to the same system face) */
-  cjk?: { zh: string; ja: string };
+  /** Chinese and Japanese display faces; `weight` when the face ships in a weight other than the voice asks for */
+  cjk?: { zh: string; ja: string; weight?: number };
 }
 export interface Voice {
   weight: number; tracking: string; leading: number;
@@ -53,6 +54,12 @@ export const TYPE_PAIRS: TypePair[] = [
   { id: "zilla", name: "Zilla Slab + Public Sans", kind: "slab", moods: ["warm", "trusted", "bold"], fonts: { display: serif("Zilla Slab"), ui: PUBLIC, num: PUBLIC }, load: ["zilla-slab"] },
 ];
 TYPE_PAIRS.find((t) => t.id === "archivo")!.voice = { weight: 800, tracking: "-0.045em", leading: 0.95 };
+// a heavy gothic for the characters, so a wide black name stays wide and black in Chinese and Japanese
+Object.assign(TYPE_PAIRS.find((t) => t.id === "archivo")!, { cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 900 } });
+TYPE_PAIRS.find((t) => t.id === "archivo")!.load.push("noto-sans-sc-900", "noto-sans-jp-900");
+// a quiet medium weight with a little less size: clinics and services that should read as calm, not shouting
+Object.assign(TYPE_PAIRS.find((t) => t.id === "hanken")!, { voice: { weight: 500, tracking: "-0.025em", leading: 1.02, size: [76, 40] }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } });
+TYPE_PAIRS.find((t) => t.id === "hanken")!.load.push("noto-sans-sc-500", "noto-sans-jp-500");
 TYPE_PAIRS.find((t) => t.id === "fraunces")!.voice = { weight: 500, tracking: "-0.03em", leading: 1 };
 TYPE_PAIRS.find((t) => t.id === "zilla")!.voice = { weight: 600, tracking: "-0.02em", leading: 1.02 };
 TYPE_PAIRS.push(
@@ -78,14 +85,22 @@ export function typeVars(id: string | undefined, lang: string): Record<string, s
   const t = id ? TYPE_PAIRS.find((x) => x.id === id) : undefined; if (!t) return {};
   const han = /^(zh|ja)/i.test(lang); const out: Record<string, string> = {};
   if (t.cjk) { const [first, ...rest] = t.fonts.display.split(","); const order = /^ja/i.test(lang) ? [t.cjk.ja, t.cjk.zh] : [t.cjk.zh, t.cjk.ja]; out["--font-display"] = [first, ...order.map((f) => `"${f}"`), ...rest].join(","); }
-  const v = t.voice; if (!v) return out;
-  out["--display-weight"] = String(han && t.cjk ? Math.max(v.weight, 600) : v.weight); // the Chinese and Japanese display faces ship in one weight each (600 or heavier)
+  // a pairing with no voice of its own reads the same as the site defaults; it still gets the size rule for characters
+  const v: Voice = t.voice ?? { weight: 600, tracking: "-0.03em", leading: 1 };
+  out["--display-weight"] = String(han && t.cjk ? (t.cjk.weight ?? Math.max(v.weight, 600)) : v.weight); // the Chinese and Japanese display faces ship in one weight each (600 or heavier)
   out["--display-tracking"] = han ? (v.upper && v.tracking !== "0.005em" ? "0.16em" : "0em") : v.tracking; // tight spacing is for Latin letters; characters set open or even
   out["--display-leading"] = String(han ? Math.max(v.leading, 1.15) : v.leading);
   if (v.upper && !han) out["--display-case"] = "uppercase";
   // a character is as wide as it is tall: the same name takes far more room than in Latin letters, so it is set smaller
   const [wide, phone] = v.size ?? [88, 44];
   if (v.size || han) { out["--display-size"] = `${han ? Math.max(48, Math.round(wide * 0.7)) : wide}px`; out["--display-size-sm"] = `${han ? Math.max(32, Math.round(phone * 0.82)) : phone}px`; }
+  // a short name in characters would look timid at that size and gets room back: up to four characters nearly all of
+  // it, five or six a little less, so a six-character name (青葉コーヒー) still fits a half-width column on one line —
+  // a name the browser cannot fit is broken inside a word, whatever the phrase rules say
+  if (han) {
+    out["--display-size-short"] = `${Math.round(wide * 0.92)}px`; out["--display-size-short-sm"] = `${Math.round(phone * 0.96)}px`;
+    out["--display-size-mid"] = `${Math.round(wide * 0.8)}px`; out["--display-size-mid-sm"] = `${Math.round(phone * 0.9)}px`;
+  }
   if (v.lead === "italic" && !han) { out["--lead-style"] = "italic"; out["--lead-font"] = "var(--font-display)"; }
   if (v.labels === "spaced") { out["--label-tracking"] = "0.14em"; if (!han) out["--label-case"] = "uppercase"; }
   return out;

@@ -46,6 +46,8 @@ export function Site({ props, children }: Ctx<{ product: string; nav?: { label: 
 import { HERO_LAYOUTS, HERO_PICS, type HeroLayout } from "../catalog/heroLayouts";
 export { HERO_LAYOUTS };
 const heroSrc = (s: unknown): string | null => (typeof s === "string" && /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(s.trim()) ? s.trim() : null);
+/** a name written in characters, by length: "s" up to four, "m" five or six; longer names and Latin names are left alone */
+const shortName = (t: string) => { if (!/[\u3040-\u30ff\u3400-\u9fff]/.test(t)) return undefined; const n = [...t.trim()].length; return n <= 4 ? "s" : n <= 6 ? "m" : undefined; };
 export function Hero({
   props,
 }: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null;
@@ -62,7 +64,7 @@ export function Hero({
     return <div className="k-hero-pic" key={i}>{src ? <img src={src} alt={im!.alt} /> : <span>{im?.alt ?? tr("这里放一张图片")}</span>}</div>;
   };
   return (
-    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={String(props.title ?? "").length > 22 || undefined}>
+    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={String(props.title ?? "").length > 22 || undefined} data-short={shortName(String(props.title ?? ""))}>
       {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
         <h1>{props.title}</h1>

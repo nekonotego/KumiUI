@@ -23,6 +23,10 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "zcool-qingke-huangyou": () => import("@fontsource/zcool-qingke-huangyou/400.css"),
   "zen-maru-gothic": () => import("@fontsource/zen-maru-gothic/700.css"),
   "zcool-kuaile": () => import("@fontsource/zcool-kuaile/400.css"),
+  "noto-sans-sc-900": () => import("@fontsource/noto-sans-sc/900.css"),
+  "noto-sans-jp-900": () => import("@fontsource/noto-sans-jp/900.css"),
+  "noto-sans-sc-500": () => import("@fontsource/noto-sans-sc/500.css"),
+  "noto-sans-jp-500": () => import("@fontsource/noto-sans-jp/500.css"),
   "zilla-slab": () => Promise.all([import("@fontsource/zilla-slab/400.css"), import("@fontsource/zilla-slab/600.css")]),
 };
 setFontLoader((face) => LOADERS[face]?.());
