@@ -35,6 +35,8 @@ export interface ComposeOptions {
   hero?: string;
   /** what the person told the intake about their business; with these the page is a website made only of them */
   facts?: Facts;
+  /** "tool": the person said this is a page to work in, not a public website, whatever words the request used */
+  kind?: "tool";
 }
 const picSrc = (s: unknown): s is string => typeof s === "string" && okPic(s);
 /** the first screen takes the person's layout and pictures: a picture layout is only ever chosen when pictures came with the request */
@@ -69,7 +71,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   // A website for a business is built from the person's own facts and nothing else. It used to fall to the "官网"
   // scene, whose copy is this product's own, so a café asking for a site got a page about checking AI pages.
   // (asking for this product's own demo page by name still reaches the old scene)
-  const business = !opts.only && !/kumi|组\s?ui/i.test(intent) && (opts.facts != null || wantsSite(intent) || (wantsSite(words) && tradesOf(intent).length > 0));
+  const business = !opts.only && opts.kind !== "tool" && !/kumi|组\s?ui/i.test(intent) && (opts.facts != null || wantsSite(intent) || (wantsSite(words) && tradesOf(intent).length > 0));
   let missing: FactKey[] | undefined;
   if (business) {
     const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images }, opts.hero);

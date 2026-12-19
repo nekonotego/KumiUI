@@ -311,5 +311,7 @@
   "最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的": "El botón principal lleva aquí. Sin enlace no hay botón, en vez de uno que no hace nada.",
   "免费试用": "Pruébala gratis",
   "注册": "Regístrate",
-  "下载": "Descargar"
+  "下载": "Descargar",
+  "按钮通到": "El botón lleva a",
+  "卖什么": "Qué vendes"
 }

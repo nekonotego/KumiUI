@@ -1,0 +1,89 @@
+/**
+ * 运营：the operator's back office for a running KumiUI service — how many accounts, how many checks a day, and
+ * moving an account between plans. It reads only /api/admin/*, which sits behind the access guard like every
+ * route outside the signed-in user's own (server/app.ts). With no server (the static build, a demo copy) it says
+ * so instead of falling back to the browser, because there is nothing in a browser to run.
+ */
+import { useEffect, useState } from "react";
+import { askToken, authHeaders } from "../lib/api";
+import { trIn } from "../i18n/ui";
+const tr = trIn("views");
+
+type Stats = { accounts: { users: number; verified: number; pro: number; keys: number }; checksByDay: { day: string; calls: number; who: number }[]; plans: Record<string, number>; mail: boolean };
+type State = { kind: "loading" } | { kind: "none" } | { kind: "off" } | { kind: "token" } | { kind: "error"; msg: string } | { kind: "ok"; s: Stats };
+
+async function call(path: string, body?: unknown): Promise<{ status: number; json: any } | null> {
+  try {
+    const r = await fetch(path, { method: body ? "POST" : "GET", headers: authHeaders(), body: body ? JSON.stringify(body) : undefined });
+    if (!(r.headers.get("content-type") ?? "").includes("json")) return null; // a static host answers with the page itself
+    return { status: r.status, json: await r.json().catch(() => ({})) };
+  } catch { return null; }
+}
+
+export function OperatorView() {
+  const [st, setSt] = useState<State>({ kind: "loading" });
+  const [email, setEmail] = useState(""), [plan, setPlan] = useState("pro"), [note, setNote] = useState(""), [said, setSaid] = useState("");
+  const load = async () => {
+    setSt({ kind: "loading" });
+    const r = await call("/api/admin/stats");
+    if (!r) return setSt({ kind: "none" });
+    if (r.status === 401) return setSt({ kind: "token" });
+    if (r.status === 400) return setSt({ kind: "off" });
+    if (r.status !== 200 || r.json.error) return setSt({ kind: "error", msg: String(r.json.error ?? `HTTP ${r.status}`) });
+    setSt({ kind: "ok", s: r.json as Stats });
+  };
+  useEffect(() => { void load(); }, []);
+  const setAccountPlan = async (e: React.FormEvent) => {
+    e.preventDefault(); setSaid("");
+    const r = await call("/api/admin/plan", { email: email.trim(), plan, note });
+    setSaid(!r ? tr("没有连上服务器。") : r.json.ok ? tr("已把 {email} 改成 {plan}。", { email: email.trim(), plan }) : String(r.json.error ?? `HTTP ${r.status}`));
+    if (r?.json.ok) void load();
+  };
+
+  return (
+    <div className="op">
+      <p className="pg-note">{tr("运营后台：给运行这个 KumiUI 服务的人看。账号、每天的检查次数、改账号的方案。普通使用者看不到这里的数据，服务器只让带访问口令或本机的请求进来。")}</p>
+      {st.kind === "loading" ? <p role="status">{tr("正在读取…")}</p> : null}
+      {st.kind === "none" ? (
+        <div className="op-box" role="status">
+          <p>{tr("这里没有连上 KumiUI 服务器（例如在 Claude 上打开的演示版，或只放了静态文件的网站）。")}</p>
+          <p>{tr("在自己的电脑上运行 npm run server，再从 http://localhost:8787 打开；放到 Cloudflare 上的版本也一样能用。")}</p>
+        </div>
+      ) : null}
+      {st.kind === "off" ? <div className="op-box" role="status"><p>{tr("服务器的账号功能没有打开。在 .env 里设 KUMI_ACCOUNTS=1，重启后这里才有数据。")}</p></div> : null}
+      {st.kind === "token" ? (
+        <div className="op-box" role="status">
+          <p>{tr("这台服务器需要访问口令（KUMI_ACCESS_TOKEN）。")}</p>
+          <button type="button" className="k-btn" onClick={() => { if (askToken()) void load(); }}>{tr("输入口令")}</button>
+        </div>
+      ) : null}
+      {st.kind === "error" ? <div className="op-box" role="alert"><p>{st.msg}</p></div> : null}
+      {st.kind === "ok" ? (<>
+        <dl className="op-stats">
+          <div><dt>{tr("账号")}</dt><dd className="num">{st.s.accounts.users}</dd></div>
+          <div><dt>{tr("邮箱已确认")}</dt><dd className="num">{st.s.accounts.verified}</dd></div>
+          <div><dt>{tr("付费方案")}</dt><dd className="num">{st.s.accounts.pro}</dd></div>
+          <div><dt>{tr("API 密钥")}</dt><dd className="num">{st.s.accounts.keys}</dd></div>
+        </dl>
+        <p className="pg-note">{st.s.mail ? tr("确认邮件：会真的发出去。") : tr("确认邮件：没有配置发信，只写进服务器日志。")} {tr("每天的检查上限：{list}", { list: Object.entries(st.s.plans).map(([k, v]) => `${k} ${v}`).join(" / ") })}</p>
+        <h2 className="op-h">{tr("最近 14 天的检查")}</h2>
+        {st.s.checksByDay.length ? (
+          <table className="op-table">
+            <thead><tr><th scope="col">{tr("日期")}</th><th scope="col">{tr("检查次数")}</th><th scope="col">{tr("用的账号数")}</th></tr></thead>
+            <tbody>{st.s.checksByDay.map((d) => <tr key={d.day}><td className="num">{d.day}</td><td className="num">{d.calls}</td><td className="num">{d.who}</td></tr>)}</tbody>
+          </table>
+        ) : <p>{tr("最近 14 天还没有人用账号检查过网页。")}</p>}
+      </>) : null}
+      {st.kind === "ok" ? (
+        <form className="op-form" onSubmit={setAccountPlan}>
+          <h2 className="op-h">{tr("改一个账号的方案")}</h2>
+          <label>{tr("账号邮箱")}<input type="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></label>
+          <label>{tr("方案")}<select value={plan} onChange={(e) => setPlan(e.target.value)}><option value="free">free</option><option value="pro">pro</option></select></label>
+          <label>{tr("备注（只给自己看）")}<input value={note} maxLength={200} onChange={(e) => setNote(e.target.value)} /></label>
+          <button className="k-btn primary">{tr("保存")}</button>
+          {said ? <p role="status">{said}</p> : null}
+        </form>
+      ) : null}
+    </div>
+  );
+}

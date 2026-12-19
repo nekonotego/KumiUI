@@ -136,5 +136,20 @@
   "看不清": "difícil de leer",
   "注意：页面里还有待填的空位（名字或特点），填好再放到网上。": "Ojo: la página aún tiene huecos por rellenar (el nombre o una característica). Rellénalos antes de publicarla.",
   "这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。": "Eso es sobre cómo se ve una página; primero tiene que haber una. Di qué página hacer, por ejemplo «web para mi cafetería» o «gestión de clientes».",
-  "没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。": "No se entendió qué tipo de página querías; esta es una suposición a partir de los datos de ejemplo. Si dices qué página es («web para mi cafetería», «gestión de clientes», «inventario») saldrá más cercana."
+  "没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。": "No se entendió qué tipo de página querías; esta es una suposición a partir de los datos de ejemplo. Si dices qué página es («web para mi cafetería», «gestión de clientes», «inventario») saldrá más cercana.",
+  "细调这一页": "Ajustar esta página",
+  "规则和评审": "Reglas y revisión",
+  "给开发者": "Para desarrolladores",
+  "这一页": "Esta página",
+  "工作台": "Taller",
+  "工作台 · {view}": "Taller · {view}",
+  "工作台：细调页面、定规则、给开发者的输出。只做网站用不到这里。": "Taller: ajustar páginas, fijar reglas y llevarse lo que necesita un desarrollador. Para hacer una web no hace falta nada de aquí.",
+  "想怎么改？例如：太土了、高级一点、改回去；或写一个新页面": "¿Qué cambiamos? p. ej. muy anticuado, más elegante, deshacer; o describe otra página",
+  "改这一页，或描述新页面": "Cambiar esta página o describir otra",
+  "页面上还没有：{list}。到“开始”补上，或在“编辑”里直接写。": "Aún no está en la página: {list}. Añádelo en «Empezar» o escríbelo en «Editar».",
+  "页面只用了你给的内容。": "La página usa solo lo que diste.",
+  "页面里的数字是示例数据，连上你的数据后换成真的。": "Las cifras de esta página son de ejemplo; conecta tus datos para ver las reales.",
+  "想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。": "Para un aspecto totalmente distinto, mira las tres opciones muy diferentes en «Taller → Personalizar», paso «Dirección».",
+  "运营后台": "Operación",
+  "运营（只给运行这个服务的人）": "Operación (solo para quien gestiona este servicio)"
 }

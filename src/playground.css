@@ -854,7 +854,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-paste > summary { cursor: pointer; font-weight: 600; font-size: var(--fs-sm); min-height: 32px; }
 .start-paste p { margin: 8px 0; color: var(--text-2); }
 .start-paste textarea { width: 100%; box-sizing: border-box; padding: 8px 12px; border: 1px solid var(--n-300); border-radius: var(--radius); font: inherit; font-size: var(--fs-sm); background: var(--c-surface); color: var(--text-1); margin-bottom: 8px; }
-.pg-rendered { margin: 0 0 12px; font-size: var(--fs-sm); color: var(--text-2); }
+.pg-rendered { margin: 0; padding: 8px 16px; font-size: var(--fs-sm); color: var(--text-2); border-bottom: 1px solid var(--n-100); }
 .pg-rendered .ok { color: var(--text-2); } .pg-rendered summary { cursor: pointer; color: var(--text-1); font-weight: 600; }
 .pg-rendered ul { margin: 8px 0 0; padding-inline-start: 20px; display: grid; gap: 4px; }
 .fi { grid-column: 1 / -1; } .fi-note { color: var(--text-2); font-size: var(--fs-sm); max-width: 40em; margin: 0 0 12px; }
@@ -875,3 +875,29 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-take-box small { color: var(--text-2); font-size: var(--fs-xs); }
 @media (max-width: 800px) { .start-take { grid-template-columns: minmax(0, 1fr); padding: 24px 16px; gap: 16px; } }
 .tb-export-row { display: flex; gap: 8px; flex-wrap: wrap; }
+
+/* the workshop menu: grouped, with a line saying who it is for */
+.tb-pop-back { min-width: 280px; padding: 8px; }
+.tb-pop-note { margin: 4px 8px 8px; max-width: 32ch; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.5; }
+.tb-pop-group { display: grid; padding-block: 4px; border-top: 1px solid var(--n-100); }
+.tb-pop-h { padding: 8px 12px 4px; font-size: var(--fs-xs); color: var(--text-3); }
+.tb-sub > span { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; }
+/* the photo picker in the person's language: the browser's own button names itself in the browser's language */
+.start-file { position: relative; display: inline-flex; width: fit-content; cursor: pointer; }
+.start-file:focus-within { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-kind { margin-inline-start: 12px; }
+
+/* 运营后台 */
+.op { max-width: 880px; padding: 0 24px 48px; margin-inline: 0; display: grid; gap: 16px; }
+.op-box { padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--n-50); display: grid; gap: 8px; }
+.op-box p { margin: 0; }
+.op-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
+.op-stats > div { padding: 16px; border: 1px solid var(--n-100); border-radius: var(--radius); }
+.op-stats dt { font-size: var(--fs-xs); color: var(--text-2); }
+.op-stats dd { margin: 4px 0 0; font-size: var(--fs-xl); color: var(--text-1); }
+.op-h { margin: 8px 0 0; font-size: var(--fs-md); }
+.op-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
+.op-table th, .op-table td { padding: 8px 12px; text-align: start; border-bottom: 1px solid var(--n-100); }
+.op-form { display: grid; gap: 12px; max-width: 420px; }
+.op-form label { display: grid; gap: 4px; font-size: var(--fs-sm); }
+.op-form input, .op-form select { padding: 8px 12px; font-size: var(--fs-md); border: 1px solid var(--n-200); border-radius: var(--radius); }

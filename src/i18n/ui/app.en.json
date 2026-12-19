@@ -136,5 +136,20 @@
   "看不清": "hard to read",
   "注意：页面里还有待填的空位（名字或特点），填好再放到网上。": "Note: the page still has gaps to fill (the name or a feature). Fill them before putting it online.",
   "这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。": "That is about how a page looks; there needs to be a page first. Say what page to make, for example “a website for my café” or “customer management”.",
-  "没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。": "The request did not say what kind of page, so this one is a guess from the sample data. Naming the page (“a website for my café”, “customer management”, “inventory”) gets a closer match."
+  "没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。": "The request did not say what kind of page, so this one is a guess from the sample data. Naming the page (“a website for my café”, “customer management”, “inventory”) gets a closer match.",
+  "细调这一页": "Fine-tune this page",
+  "规则和评审": "Rules and review",
+  "给开发者": "For developers",
+  "这一页": "This page",
+  "工作台": "Workshop",
+  "工作台 · {view}": "Workshop · {view}",
+  "工作台：细调页面、定规则、给开发者的输出。只做网站用不到这里。": "Workshop: fine-tune pages, set the rules, and take away developer output. Making a website does not need anything here.",
+  "想怎么改？例如：太土了、高级一点、改回去；或写一个新页面": "What should change? e.g. too plain, classier, undo — or describe a new page",
+  "改这一页，或描述新页面": "Change this page, or describe a new one",
+  "页面上还没有：{list}。到“开始”补上，或在“编辑”里直接写。": "Not on the page yet: {list}. Add it on “Start”, or write it in “Edit”.",
+  "页面只用了你给的内容。": "The page uses only what you gave.",
+  "页面里的数字是示例数据，连上你的数据后换成真的。": "The figures on this page are sample data; connect your data to see real ones.",
+  "想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。": "For a whole different look, see the three far-apart options under “Workshop → Customize”, step “Directions”.",
+  "运营后台": "Operator",
+  "运营（只给运行这个服务的人）": "Operations (only for whoever runs this service)"
 }

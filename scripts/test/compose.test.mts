@@ -146,6 +146,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(readFacts("ラーメン屋のサイト。メニュー：醤油ラーメン 900円、味噌ラーメン 950円。11:00〜22:00、水曜定休").hours === "11:00〜22:00、水曜定休", "the closed day after the hours stays with them");
   ok(readFacts("美容室のサイト。カット 5,500円（税込）、カラー 7,700円（税込）").offers?.[0].price === "5,500円（税込）", "a price with a thousands comma and a tax note is one price");
   ok(readFacts("民宿网站，大床房 480 元/晚，家庭房 680 元/晚").offers?.[1].price === "680 元/晚", "a price per night keeps its unit");
+  ok(readFacts("手冲 38 元，拿铁 32 元，可颂 18 元\n官网").offers?.length === 3, "a word the front door adds on its own line leaves the last item alone");
   ok(readFacts("website for my yoga studio called \"Breathe In Breathe Out Community Wellness and Movement Collective of the Upper West Side\"").name === "Breathe In Breathe Out Community Wellness and Movement", "a long quoted name is cut between words");
   ok(readFacts("Página web para mi panadería, en Calle Mayor 5, Madrid").address?.startsWith("Calle Mayor") === true, "\"en\" is not part of an address");
   ok(askedCards("做一个落地页，包含标题、主按钮和三张特性卡片") === 3 && askedCards("a landing page with three feature cards") === 3 && askedCards("咖啡店网站") === undefined, "feature cards asked for by number");

@@ -236,7 +236,7 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
   );
 }
 
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => void; onGo: Go }) {
+export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go }) {
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
@@ -246,27 +246,34 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const [asked, setAsked] = useState("");
   const [facts, setFacts] = useState<Facts>({});
   const [offerText, setOfferText] = useState("");
+  // the person can overrule what kind of page was heard: a public website, or a page to work in (a back office)
+  const [kind, setKind] = useState<"site" | "tool" | null>(null);
 
   const heardRef = useRef<HTMLHeadingElement>(null);
   // after "Start", reading continues at what was heard (keyboard and screen-reader users land there too)
   useEffect(() => { if (!asked) return; heardRef.current?.focus({ preventScroll: true }); heardRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [asked]);
   const request = useMemo(() => {
     if (!asked) return "";
-    const site = understand(asked, facts).site;
-    const trade = facts.trade ? ` ${TRADE_WORD[facts.trade] ?? facts.trade}` : "";
-    const word = site && !wantsSite(asked) ? " " + SITE : "";
+    const site = kind ? kind === "site" : understand(asked, facts).site;
+    // added on a line of their own, so the last thing the person wrote ("可颂 18 元") stays a clause by itself
+    const trade = facts.trade ? `\n${TRADE_WORD[facts.trade] ?? facts.trade}` : "";
+    const word = site && !wantsSite(asked) ? "\n" + SITE : "";
     return asked + trade + word;
-  }, [asked, facts]);
-  const u = useMemo(() => (asked ? understand(request, facts) : null), [asked, request, facts]);
+  }, [asked, facts, kind]);
+  const u = useMemo(() => {
+    if (!asked) return null;
+    const x = understand(request, facts);
+    return kind === "tool" ? { ...x, site: false, questions: [], missing: [] } : x;
+  }, [asked, request, facts, kind]);
   // the questions as first asked: answering one must not make its field disappear while the person is typing in it
-  const questions = useMemo(() => (asked ? understand(asked, {}).questions : []), [asked]);
+  const questions = useMemo(() => (!asked || kind === "tool" ? [] : understand(kind === "site" && !wantsSite(asked) ? asked + "\n" + SITE : asked, {}).questions), [asked, kind]);
   const built = useMemo(() => {
     if (!asked) return null;
-    const r = compose(request, p.datasets, u?.site ? { facts } : {});
-    const kind = Object.values(r.spec.elements).some((e) => e.type === "Site") ? "marketing" : "tool";
-    const pal = choosePalette(kind, request);
+    const r = compose(request, p.datasets, u?.site ? { facts } : kind === "tool" ? { kind: "tool" } : {});
+    const pageKind = Object.values(r.spec.elements).some((e) => e.type === "Site") ? "marketing" : "tool";
+    const pal = choosePalette(pageKind, request);
     return { ...r, style: paletteVars(pal) as CSSProperties, palette: pal.name, errors: lint(r.spec).filter((x) => x.severity === "error").length };
-  }, [asked, request, facts, u?.site, p.datasets]);
+  }, [asked, request, facts, u?.site, kind, p.datasets]);
 
   const set = (k: Question["key"], v: string) => {
     if (k === "offers") { setOfferText(v); setFacts((f) => ({ ...f, offers: parseOffers(v) })); }
@@ -309,7 +316,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
     if (got.length) setFacts((x) => ({ ...x, images: [...(x.images ?? []), ...got].slice(0, MAX_PHOTOS) }));
     setPhotoNote(bad ? tr("有 {n} 个文件不是能用的图片，没有放进去。", { n: bad }) : files.length > room ? tr("最多放 {n} 张，多出来的没有放进去。", { n: MAX_PHOTOS }) : "");
   };
-  const begin = (t: string) => { const x = t.trim(); if (!x) return; setText(x); setAsked(x); setFacts({}); setOfferText(""); };
+  const begin = (t: string) => { const x = t.trim(); if (!x) return; setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
 
   return (
     <div className="start" ref={reveal}>
@@ -340,7 +347,10 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
           <div className="start-left k-site">
             <h2 id="start-w" ref={heardRef} tabIndex={-1}>{tr("我听到的是")}</h2>
             <dl className="start-heard">
-              {u.heard.map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>)}
+              {u.heard.map((h, i) => <div key={h.label}><dt>{h.label}</dt><dd>{i === 0 ? (<>
+                {u.site ? tr("对外的网站（给客人看的）") : tr("工作用的页面（后台，给自己和同事用）")}
+                <button type="button" className="k-btn sm start-kind" onClick={() => setKind(u.site ? "tool" : "site")}>{u.site ? tr("不对，是后台") : tr("不对，是对外的网站")}</button>
+              </>) : h.value}</dd></div>)}
             </dl>
             {questions.length ? (
               <>
@@ -394,7 +404,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
               <fieldset className="start-photos">
                 <legend>{tr("你自己的照片（可以不放，最多 {n} 张）", { n: MAX_PHOTOS })}</legend>
                 <p><small>{tr("放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。")}</small></p>
-                {(facts.images ?? []).length < MAX_PHOTOS ? <input type="file" accept="image/*" multiple aria-label={tr("选择照片")} onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} /> : null}
+                {(facts.images ?? []).length < MAX_PHOTOS ? <label className="k-btn start-file">{tr("选择照片")}<input type="file" accept="image/*" multiple className="k-sr" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} /></label> : null}
                 {photoNote ? <p role="status"><small>{photoNote}</small></p> : null}
                 <ul>{(facts.images ?? []).map((im, i) => (
                   <li key={i}>
@@ -424,7 +434,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
               <p className="start-thin" role="status">{tr("现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
             ) : null}
-            <button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined)}>{tr("打开这个页面，继续改")}</button>
+            <button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined, undefined, kind === "tool")}>{tr("打开这个页面，继续改")}</button>
           </div>
         </section>
       ) : null}

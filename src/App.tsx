@@ -35,9 +35,10 @@ import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
 import type { Facts } from "./engine/intake";
-import { placeholderTexts, wantsSite } from "./engine/intake";
+import { missingLabel, placeholderTexts, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
+import { OperatorView } from "./views/OperatorView";
 import { PacksView } from "./views/PacksView";
 import { Gallery } from "./views/Gallery";
 import { Projects } from "./views/Projects";
@@ -59,24 +60,38 @@ const tr = trIn("app");
 // translated examples are still read by the recipes (their keywords cover English and Japanese words)
 const EXAMPLES = [tr("AI 助手应用"), tr("排班日程"), tr("团队工作台（交互动效）"), tr("我想看看自己的钱花到哪里去了"), tr("管客户和销售管道"), tr("量化策略回测面板"), tr("做一个产品官网，带价格和常见问题"), tr("导入数据的分步页面"), tr("记账 + 客户 + 量化，做成一个工作台"), tr("看销售转化漏斗"), tr("电商订单后台"), tr("SaaS 订阅指标"), tr("客服工单"), tr("项目任务看板"), tr("库存和补货")];
 const PRODUCT = tr("我的工作台");
-type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt";
+type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt" | "ops";
 // every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
-const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词") };
+const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台") };
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
 const HOME_TITLE = tr("说需求，出页面");
-const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("更多"), brand: BRAND };
+const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("工作台"), brand: BRAND };
 /** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the
  *  view is a full-bleed canvas) */
-const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible" };
+const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible", ops: "visible" };
 /** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
 // (the catalog and the saved pages are for browsing: no generator box or score above them either)
 const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects"];
-const NAV: View[] = ["home", "projects", "gallery", "gate", "pricing"];
-const MORE: View[] = ["make", "usage", "page", "studio", "edit", "import", "review", "taste", "packs", "palette", "lint", "spec", "a2ui", "prompt"];
+/**
+ * Who each view is for.
+ * Front (前台): the person making a site or a page — ask, see the page, keep it, check it, see what it costs.
+ * Back (工作台): the workshop behind it — fine-tuning a page, the rules and the review that decide pages, and what a
+ * developer takes away. The back views carry the generator's own instruments (palette picker, score, model);
+ * the front views never show them.
+ */
+const NAV: View[] = ["home", "page", "projects", "gate", "gallery", "pricing"];
+const FRONT: View[] = NAV;
+const BACK: { label: string; views: View[] }[] = [
+  { label: tr("细调这一页"), views: ["edit", "studio", "palette", "import"] },
+  { label: tr("规则和评审"), views: ["review", "taste", "packs", "lint"] },
+  { label: tr("给开发者"), views: ["usage", "spec", "a2ui", "prompt"] },
+  { label: tr("运营（只给运行这个服务的人）"), views: ["ops"] },
+];
+const MORE: View[] = BACK.flatMap((g) => g.views);
 const viewFromUrl = (): View => {
   const v = new URLSearchParams(location.search).get("view");
-  return v === "reset" ? "gate" : v && v in VIEW_LABEL ? (v as View) : "home";
+  return v === "reset" ? "gate" : v === "make" ? "home" : v && v in VIEW_LABEL ? (v as View) : "home"; // the old second front page now is the front page
 };
 // joiners between items: Chinese and Japanese punctuation, or English
 /** the name of the website a page definition is, or null when it is a page to work in */
@@ -119,6 +134,8 @@ export function App() {
   );
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [intent, setIntent] = useState(EXAMPLES[0]);
+  const [made, setMade] = useState(false); // a page was made in this visit: "this page" joins the front menu
+  const [gaps, setGaps] = useState<FactKey[]>([]); // what the person has not given yet, in their words
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setViewState] = useState<View>(viewFromUrl);
   // the address bar follows the view (?view=…, keeping ?lang= and the rest), so Back, reload and shared links work;
@@ -208,14 +225,15 @@ export function App() {
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef("");
   const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
-  const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => {
-    asked.current = text; prevLook.current = [];
+  const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => {
+    asked.current = text; prevLook.current = []; setGaps([]);
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true; }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
     setIntent(text);
     setNonce((n) => n + 1);
     if (aiDemo) {
       h.reset(withData(aiIsh as Spec, samples));
+      setMade(true);
       setUsed([]);
       setPath(tr("对照样例"));
       return;
@@ -225,7 +243,9 @@ export function App() {
       toast(tr("这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。"));
       return;
     }
-    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}) });
+    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}), ...(tool ? { kind: "tool" as const } : {}) });
+    setMade(true);
+    setGaps((r.missing ?? []).filter((k) => k !== "trade" && k !== "goal")); // the kind of place and the main action are choices, not gaps on the page
     // nothing in the request named a kind of page: say the page on screen is a guess from the sample data, not what was heard
     if (!facts && r.used.length && r.used.every((u) => u.why === trIn("engine")("未识别到意图，按数据形状推断")) && samples === sampleData) // i18n-skip
       setTimeout(() => toast(tr("没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。")), 300);
@@ -292,7 +312,7 @@ export function App() {
     const fs = facesFor(tradesOf(asked.current)[0]);
     const r = restyle(said, before, fs.map((t) => t.id), fs.filter((t) => t.kind === "wide" || t.kind === "slab").map((t) => t.id));
     const DONE = { material: tr("去掉了玻璃和透明效果"), surface: tr("卡片改成平的，不加阴影和描边"), motion: tr("动效调到最安静"), density: tr("放宽了间距"), type: tr("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }), palette: tr("配色换回这个行业的默认配色") };
-    const LEFT = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。"), directions: tr("想整个换个样子，可以在“工作室”的“方向”里看三种差别很大的方案。"), palette: tr("想换配色，在右上角的配色菜单里挑一套。") };
+    const LEFT = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。"), directions: tr("想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。"), palette: tr("想换配色，在右上角的配色菜单里挑一套。") };
     const heard = said.map((c) => tr(c.zh)).join(SEP);
     if (r.done.length) { prevLook.current.push(before); applyLook(r.next); }
     const what = r.done.length ? tr("按“{heard}”改了：{list}。", { heard, list: r.done.map((k) => DONE[k]).join(SEP) }) : tr("“{heard}”对应的设置已经是这样了。", { heard });
@@ -395,7 +415,7 @@ export function App() {
     e.currentTarget.open = false;
     e.currentTarget.querySelector("summary")?.focus();
   };
-  const product = PRODUCT_VIEWS.includes(view);
+  const product = PRODUCT_VIEWS.includes(view) || view === "ops"; // the operator view is about the service, not a page: no generator around it
   const usedText = used.length ? paren(used.join(" + ")) : "";
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
@@ -418,25 +438,31 @@ export function App() {
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
         <nav className="tb-nav" aria-label={SHELL.nav}>
-          {NAV.map((v) => (
+          {NAV.filter((v) => v !== "page" || made || view === "page").map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
-              {VIEW_LABEL[v]}
+              {v === "page" ? tr("这一页") : VIEW_LABEL[v]}
             </button>
           ))}
           <details className="tb-more" ref={more} onKeyDown={onPopKey}>
-            <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : VIEW_LABEL[view]}</summary>
-            <div className="tb-pop">
-              {MORE.map((v) => (
-                <button
-                  key={v}
-                  aria-current={view === v || undefined}
-                  onClick={(e) => {
-                    setView(v);
-                    (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
-                  }}
-                >
-                  {v === "lint" ? (errors ? tr("检查 · {n} 个错误", { n: errors }) : tr("检查 · 通过")) : VIEW_LABEL[v]}
-                </button>
+            <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : tr("工作台 · {view}", { view: VIEW_LABEL[view] })}</summary>
+            <div className="tb-pop tb-pop-back">
+              <p className="tb-pop-note">{tr("工作台：细调页面、定规则、给开发者的输出。只做网站用不到这里。")}</p>
+              {BACK.map((g) => (
+                <div key={g.label} role="group" aria-label={g.label} className="tb-pop-group">
+                  <span className="tb-pop-h" aria-hidden>{g.label}</span>
+                  {g.views.map((v) => (
+                    <button
+                      key={v}
+                      aria-current={view === v || undefined}
+                      onClick={(e) => {
+                        setView(v);
+                        (e.currentTarget.closest("details") as HTMLDetailsElement).open = false;
+                      }}
+                    >
+                      {v === "lint" ? (errors ? tr("检查 · {n} 个错误", { n: errors }) : tr("检查 · 通过")) : VIEW_LABEL[v]}
+                    </button>
+                  ))}
+                </div>
               ))}
             </div>
           </details>
@@ -454,7 +480,7 @@ export function App() {
           }}
         >
           <Icon name="search" size={15} />
-          <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder={tr("描述你要的页面，例如：电商订单后台")} aria-label={tr("页面描述")} />
+          <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder={view === "page" ? tr("想怎么改？例如：太土了、高级一点、改回去；或写一个新页面") : tr("描述你要的页面，例如：电商订单后台")} aria-label={view === "page" ? tr("改这一页，或描述新页面") : tr("页面描述")} />
           <details className="tb-ex" onKeyDown={onPopKey}>
             <summary>{tr("示例")}</summary>
             <div className="tb-pop tb-pop-ex">
@@ -486,7 +512,7 @@ export function App() {
           </details>
           <button className="tb-go">{tr("生成")}</button>
         </form>
-        <div className="tb-right">
+        {!FRONT.includes(view) ? <div className="tb-right">
           <select className="tb-pal" value={paletteId ?? ""} onChange={(e) => setPaletteId(e.target.value || null)} aria-label={tr("配色")}>
             <option value="">{tr("配色：自动（{name}）", { name: palette.name })}</option>
             {(fromLibrary ? [fromLibrary, ...allPalettes] : allPalettes).map((p) => (
@@ -503,7 +529,7 @@ export function App() {
             <i data-on={model && !isDemo() ? true : undefined} />
             {model ? (isDemo() ? tr("演示模型") : model.replace(/^.*?\//, "").slice(0, 18)) : tr("未连接模型")}
           </span>
-        </div>
+        </div> : null}
         </>) : null}
       </header>
       <main id="main">
@@ -511,13 +537,9 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub">
           <span>
-            {path}
-            {usedText}
-            {missingText} · {tr("分数线 {n}", { n: taste.threshold })}
+            {gaps.length ? tr("页面上还没有：{list}。到“开始”补上，或在“编辑”里直接写。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            <button type="button" className="k-btn sm" onClick={() => setView("edit")}>{tr("编辑")}</button>
           </span>
-          <label>
-            <input type="checkbox" checked={density === "compact"} onChange={(e) => setDensity(e.target.checked ? "compact" : "comfortable")} /> {tr("紧凑")}
-          </label>
           {siteOf(spec) ? (
             <span className="tb-export">
               {hasForm(spec) && acct.inbox && acct.me ? <small className="tb-export-note">{tr("表单提交会存到你的账号")}</small> : hasForm(spec) ? (
@@ -538,7 +560,7 @@ export function App() {
           themeStyle={themeStyle}
           density={density}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
-          onRun={(x, f, look) => { run(x, false, f, look); setView("page"); window.scrollTo({ top: 0 }); }}
+          onRun={(x, f, look, tool) => { run(x, false, f, look, tool); setView("page"); window.scrollTo({ top: 0 }); }}
         />
       )}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
@@ -701,6 +723,7 @@ export function App() {
       )}
       {view === "taste" && <TasteView taste={taste} onChange={setTaste} />}
       {view === "packs" && <PacksView />}
+      {view === "ops" && <OperatorView />}
       {view === "gate" && <GateView />}
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}

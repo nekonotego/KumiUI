@@ -209,7 +209,13 @@ export function understand(text: string, given?: Facts): Understanding {
   if (f.goal) heard.push({ label: tr("访客最该做的事"), value: GOAL_LABEL[f.goal] });
   if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join("、") });
   if (ruled && ruled !== text.trim()) heard.push({ label: tr("不要的"), value: tr("已排除你说不要的部分") });
+  if (f.about) heard.push({ label: tr("一句话介绍"), value: f.about });
+  if (f.hours) heard.push({ label: tr("营业时间"), value: f.hours });
+  if (f.address) heard.push({ label: tr("地址"), value: f.address });
   if (f.phone) heard.push({ label: tr("电话"), value: f.phone });
+  if (f.link) heard.push({ label: tr("按钮通到"), value: f.link });
+  // what is sold, as it will read on the page: every item, so a dropped one is seen before the page is made
+  if (f.offers?.length) heard.push({ label: tr("卖什么"), value: f.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join("、") });
   if (!site) return { site, heard, questions: [], missing: [] };
 
   const local = isLocal(f.trade);
