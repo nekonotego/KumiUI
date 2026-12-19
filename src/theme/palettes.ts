@@ -159,7 +159,21 @@ export const paletteById = (id: string) => palettes.find((p) => p.id === id) ?? 
  * Anti-monoculture: when nobody picks a palette, choose one that fits the page kind,
  * varied by a seed (e.g. product name) so two products don't come out identical.
  */
+/** a request that says dark or light ("深色风格", "dark", "oscura", "ダーク") is held to palettes of that mode */
+// i18n-skip-start
+const DARK_WORDS = /深色|暗色|黑色(风格|背景|主题)|夜间模式|暗黑|ダーク|黒(背景|基調)|\bdark\b|dark ?mode|\boscur[oa]s?\b|modo oscuro/i;
+const LIGHT_WORDS = /浅色|亮色(风格|背景|主题)|白色(风格|背景)|白底|ライト(モード)?|白(背景|基調)|\blight (?:theme|mode|background)\b|\b(?:fondo|tema|estilo) clar[oa]\b|modo claro/i;
+// i18n-skip-end
+export const modeAsked = (seed: string): PaletteMode | undefined => (DARK_WORDS.test(seed) ? "dark" : LIGHT_WORDS.test(seed) ? "light" : undefined);
 export function choosePalette(kind: PageKind, seed = "", allow?: (p: Palette) => boolean): Palette {
+  const mode = modeAsked(seed);
+  if (mode) {
+    const held = (p: Palette) => (mode === "dark" ? p.mode === "dark" : p.mode !== "dark") && (!allow || allow(p));
+    if (palettes.some(held) || tradePicker?.(kind, seed, held)) { const got = choosePaletteAny(kind, seed, held); if ((mode === "dark") === (got.mode === "dark")) return got; }
+  }
+  return choosePaletteAny(kind, seed, allow);
+}
+function choosePaletteAny(kind: PageKind, seed = "", allow?: (p: Palette) => boolean): Palette {
   // a request that names a trade ("café site", "诊所官网") gets a palette made for that trade from the library
   const byTrade = tradePicker?.(kind, seed, allow);
   if (byTrade) return byTrade;

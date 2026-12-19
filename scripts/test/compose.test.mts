@@ -154,6 +154,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const text = JSON.stringify(r.spec.elements);
     ok(r.used[0]?.recipe === "business" && types.includes("FeatureList") && !/KumiUI|先过检查/.test(text), "a product landing page is the person's, never this product's own copy"); }
   ok(compose("量化交易看板：持仓、收益曲线、风险指标", samples, {}).used[0]?.recipe === "quant", "the scene named first wins");
+  ok(["智能睡眠平台的落地页，深色风格", "landing page, dark", "Landing para una app, oscura", "ダークモードのLP", "咖啡店官网，深色"].every((x) => choosePalette("marketing", x).mode === "dark") && choosePalette("marketing", "咖啡店官网，浅色风格").mode !== "dark", "a request that says dark gets a dark palette, light a light one");
   { const withLink = JSON.stringify(compose("Landing para una app de meditación llamada Calma, con un botón para descargar: https://apps.example.com/calma", {}, {}).spec.elements);
     const without = compose("Landing para una app de meditación llamada Calma, con un botón para descargar", {}, {});
     const heroOf = (r: any) => Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any;
