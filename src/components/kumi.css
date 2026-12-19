@@ -557,7 +557,7 @@
 
 /* ═════════ set 3: AI apps, product sites, app shells ═════════ */
 .k-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
-.k-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: var(--hairline); border-radius: 999px; background: var(--c-surface); color: var(--text-2); font-size: var(--fs-sm); transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease); }
+.k-chip { display: inline-flex; align-items: center; gap: 4px; padding: 4px 12px; border: var(--hairline); border-radius: 999px; background: var(--c-surface); color: var(--text-2); font-size: var(--fs-sm); transition: border-color var(--dur-1) var(--ease), background var(--dur-1) var(--ease), transform var(--k-release-dur) var(--k-release-ease); }
 .k-chip:hover { border-color: var(--n-400); color: var(--text-1); }
 .k-chip button { display: inline-flex; color: var(--text-3); }
 .k-linkbtn { color: var(--text-1); text-decoration: underline; text-underline-offset: 2px; font-size: var(--fs-sm); }
@@ -943,8 +943,8 @@
    own time and curve (--k-release-*). A filled accent button gets its own darker or lighter accent, worked out from
    the palette so the label only gets easier to read. Under reduced motion only the shade is left, and it is stronger.
    Audit: scripts/adv/press.ts (npm run test:press). */
-:where(.k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send):not(:disabled):not([aria-disabled=true])) { transition: transform var(--k-release-dur, var(--dur-1)) var(--k-release-ease, var(--ease)), background-color var(--dur-1) var(--ease); }
-.k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send):not(:disabled):not([aria-disabled=true]):active { transform: var(--k-press, none); transition-duration: var(--dur-1); transition-timing-function: var(--ease); }
+:where(.k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send, .k-chip[aria-pressed]):not(:disabled):not([aria-disabled=true])) { transition: transform var(--k-release-dur, var(--dur-1)) var(--k-release-ease, var(--ease)), background-color var(--dur-1) var(--ease); }
+.k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send, .k-chip[aria-pressed]):not(:disabled):not([aria-disabled=true]):active { transform: var(--k-press, none); transition-duration: var(--dur-1); transition-timing-function: var(--ease); }
 .k-theme :is(.k-btn.primary, [data-slot="button"][data-variant="default"]):not(:disabled):not([aria-disabled=true]):hover { background-color: var(--c-acc-hover, var(--c-acc)); background-image: none; }
 .k-theme :is(.k-btn.primary, [data-slot="button"][data-variant="default"]):not(:disabled):not([aria-disabled=true]):active { background-color: var(--c-acc-press, var(--c-acc)); border-color: var(--c-acc-press, var(--c-acc)); background-image: none; }
 /* a choice the size of a card (an option card, a booking slot, a plan) gives less than a button does */
@@ -958,7 +958,7 @@
   .k-theme { --k-press-shade: 20%; }
   .k-theme :is(.k-choice-opt, .k-book-day, .k-book-slot, .k-plan):not([data-off]):active { transform: none; }
   .k-switch > button > span { transition: none; }
-  .k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send):not(:disabled):not([aria-disabled=true]):active, .k-theme .k-rating-in label:active { transform: none; }
+  .k-theme :is(.k-btn, .k-iconbtn, [data-slot="button"], .k-prompt-send, .k-chip[aria-pressed]):not(:disabled):not([aria-disabled=true]):active, .k-theme .k-rating-in label:active { transform: none; }
 }
 /* links: the underline gets heavier (colour alone is not a cue for everyone) */
 .k-theme a[href]:hover { text-decoration-line: underline; text-decoration-thickness: 2px; text-underline-offset: 2px; }
@@ -1534,3 +1534,91 @@
 .k-site .k-band .k-section-intro { font-family: var(--lead-font, inherit); font-style: var(--lead-style, normal); }
 /* a name in Chinese or Japanese breaks between phrases, never inside a word or before a long-vowel mark */
 .k-site .k-hero h1, .k-site .k-band .k-section-title, .k-site .k-section-title { word-break: auto-phrase; line-break: strict; overflow-wrap: break-word; }
+
+/* ── first forge batch (src/components/forge1.tsx) ── */
+.k-chip[aria-pressed=true] { background: var(--c-acc); border-color: var(--c-acc); color: var(--c-acc-ink); }
+.k-chip[aria-pressed] { cursor: pointer; }
+/* a tick that arrives: the confirmation of "added" and "copied" */
+.k-pc-tick { display: inline-flex; animation: k-pop var(--dur-2) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .k-pc-tick, .k-pc-count { animation: none; } }
+
+/* ProductCard */
+.k-pc { display: flex; flex-direction: column; gap: 12px; min-width: 0; max-width: 360px; }
+.k-pc[data-look=row] { flex-direction: row; max-width: 560px; }
+.k-pc[data-look=row] .k-pc-img { width: 40%; flex: none; aspect-ratio: 1; }
+.k-pc[data-look=plain] { padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--c-surface); }
+.k-pc-img { width: 100%; aspect-ratio: 4 / 3; object-fit: cover; border-radius: var(--radius); background: var(--n-100); }
+.k-pc-body { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.k-pc-name { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); overflow-wrap: anywhere; }
+.k-pc-detail { margin: 0; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; }
+.k-pc-price { margin: 4px 0 0; font-size: var(--fs-xl); font-weight: 600; color: var(--text-1); }
+.k-pc-more { display: flex; flex-direction: column; margin-top: 8px; border-top: 1px solid var(--n-200); }
+.k-pc-more details { border-bottom: 1px solid var(--n-200); }
+.k-pc-more summary { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-height: 40px; font-size: var(--fs-sm); color: var(--text-1); cursor: pointer; list-style: none; }
+.k-pc-more summary::-webkit-details-marker { display: none; }
+.k-pc-more summary svg { transition: transform var(--dur-2) var(--ease-move); }
+.k-pc-more details[open] summary svg { transform: rotate(180deg); }
+.k-pc-more details p { margin: 0 0 12px; font-size: var(--fs-sm); color: var(--text-2); overflow-wrap: anywhere; animation: k-fade var(--dur-2) var(--ease); }
+.k-pc-act { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 12px; }
+.k-pc-count { padding: 4px 12px; border-radius: 999px; background: var(--c-acc-weak); font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); animation: k-pop var(--dur-2) var(--ease); }
+@media (max-width: 480px) { .k-pc[data-look=row] { flex-direction: column; } .k-pc[data-look=row] .k-pc-img { width: 100%; } }
+
+/* FilterGallery */
+.k-fgal { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.k-fgal-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); }
+.k-fgal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.k-fgal-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+.k-fgal-list li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.k-fgal-list img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--n-100); }
+.k-fgal-name { font-size: var(--fs-sm); color: var(--text-1); overflow-wrap: anywhere; }
+.k-fgal-list small { font-size: var(--fs-xs); color: var(--text-2); overflow-wrap: anywhere; }
+.k-fgal[data-look=list] .k-fgal-list { grid-template-columns: 1fr; gap: 0; }
+.k-fgal[data-look=list] .k-fgal-list li { flex-direction: row; align-items: baseline; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--n-200); }
+.k-fgal[data-look=tiles] .k-fgal-list { grid-template-columns: repeat(auto-fill, minmax(120px, 1fr)); gap: 8px; }
+.k-fgal[data-look=tiles] .k-fgal-list li { position: relative; }
+.k-fgal[data-look=tiles] .k-fgal-list img { border-radius: 0; }
+.k-fgal-empty { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+
+/* CookieNotice: both answers carry the same weight */
+.k-cookie { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; font-size: var(--fs-sm); color: var(--text-1); animation: k-pop var(--dur-2) var(--ease); }
+.k-cookie p { margin: 0; flex: 0 1 auto; overflow-wrap: anywhere; color: inherit; }
+.k-cookie a { color: inherit; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+.k-cookie-act { display: flex; flex-wrap: wrap; gap: 8px; }
+.k-cookie[data-look=bar] { padding: 12px 16px; background: var(--c-sec); color: var(--on-sec-1); border-radius: var(--radius); }
+.k-cookie[data-look=bar] .k-btn { background: transparent; color: inherit; border-color: color-mix(in oklab, currentColor 45%, transparent); }
+.k-cookie[data-look=card] { max-width: 400px; padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--c-surface); box-shadow: 0 8px 24px -16px rgb(0 0 0 / .35); }
+.k-cookie[data-look=line] { gap: 8px 12px; padding: 8px 0; border-top: 1px solid var(--n-200); }
+.k-cookie[data-done] { animation: k-fade var(--dur-2) var(--ease); }
+@media (prefers-reduced-motion: reduce) { .k-cookie { animation: none; } }
+
+/* CouponCode */
+.k-coupon { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 16px; min-width: 0; }
+.k-coupon-text { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.k-coupon-text p { margin: 0; overflow-wrap: anywhere; }
+.k-coupon-title { font-size: var(--fs-md); font-weight: 600; color: var(--text-1); }
+.k-coupon-detail { font-size: var(--fs-sm); color: var(--text-2); }
+.k-coupon-until { font-size: var(--fs-xs); color: var(--text-3); }
+.k-coupon-code { display: flex; align-items: center; gap: 8px; }
+.k-coupon-code input { height: 40px; max-width: 100%; padding: 0 12px; border: 1px dashed var(--n-400); border-radius: var(--radius); background: var(--c-surface); font-size: var(--fs-lg); font-weight: 600; letter-spacing: .08em; color: var(--text-1); }
+.k-coupon-fail { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.k-coupon[data-look=ticket] { padding: 16px; border: 2px dashed var(--n-400); border-radius: var(--radius); background: var(--c-acc-weak); }
+.k-coupon[data-look=band] { padding: 16px; border-radius: var(--radius); background: var(--c-sec); }
+.k-coupon[data-look=band] :is(.k-coupon-title, .k-coupon-detail) { color: var(--on-sec-1); }
+.k-coupon[data-look=band] .k-coupon-until { color: var(--on-sec-2); }
+
+/* SeatPrice */
+.k-seat { display: flex; flex-direction: column; gap: 12px; max-width: 420px; padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--c-surface); }
+.k-seat-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); }
+.k-seat-unit { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.k-seat-pick { display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); color: var(--text-1); }
+.k-seat-pick input[type=range] { width: 100%; accent-color: var(--c-acc); }
+.k-seat-pick.k-qty-box { flex-direction: row; align-items: center; align-self: flex-start; }
+.k-seat-pick.k-qty-box output { min-width: 64px; text-align: center; font-size: var(--fs-md); }
+.k-seat-pick.k-fgal-chips { flex-direction: row; }
+.k-seat-total { display: flex; align-items: baseline; gap: 8px; margin: 4px 0 0; padding-top: 12px; border-top: 1px solid var(--n-200); font-size: var(--fs-sm); color: var(--text-2); }
+.k-seat-total b { font-size: var(--fs-xl); color: var(--text-1); }
+.k-seat-ends { display: flex; justify-content: space-between; font-size: var(--fs-xs); color: var(--text-3); }
+
+.k-cookie .k-linkbtn { color: inherit; }
+.k-cookie :is(.k-cookie-act, .k-linkbtn) { margin-left: auto; }
+.k-chip[aria-pressed=false] { color: var(--text-1); border-color: var(--n-300); }

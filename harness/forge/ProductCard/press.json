@@ -1,0 +1,38 @@
+{
+ "ProductCard": {
+  "standard": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 2,
+    "move+shade": 1
+   }
+  },
+  "quiet": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 3
+   }
+  },
+  "reduced": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 3
+   }
+  },
+  "touch": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 2,
+    "move+shade": 1
+   }
+  }
+ }
+}

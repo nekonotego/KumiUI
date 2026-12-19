@@ -1,0 +1,36 @@
+{
+ "FilterGallery": {
+  "standard": {
+   "controls": 4,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 4
+   }
+  },
+  "quiet": {
+   "controls": 4,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 4
+   }
+  },
+  "reduced": {
+   "controls": 4,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 4
+   }
+  },
+  "touch": {
+   "controls": 4,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 4
+   }
+  }
+ }
+}

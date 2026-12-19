@@ -1,0 +1,36 @@
+{
+ "CookieNotice": {
+  "standard": {
+   "controls": 2,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 2
+   }
+  },
+  "quiet": {
+   "controls": 2,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 2
+   }
+  },
+  "reduced": {
+   "controls": 2,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 2
+   }
+  },
+  "touch": {
+   "controls": 2,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 2
+   }
+  }
+ }
+}

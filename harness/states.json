@@ -185,6 +185,36 @@
   "noHover": [],
   "noPress": 5
  },
+ "ProductCard": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "FilterGallery": {
+  "controls": 4,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "CookieNotice": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "CouponCode": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 1
+ },
+ "SeatPrice": {
+  "controls": 2,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "Toast": {
   "controls": 1,
   "noFocus": [],

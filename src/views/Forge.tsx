@@ -12,6 +12,7 @@ import { FEELS, surfaceVars, type Feel } from "../theme/surface";
 import { samples } from "../data/samples";
 import { demoSpec } from "./Gallery";
 import picks from "../../harness/taste/feel-picks.json";
+import batch1 from "../../harness/taste/forge1-picks.json";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
@@ -35,6 +36,7 @@ type Pick = { palette: string; component: string; feel: Feel; reason: string; ju
 export function Forge() {
   const { registry } = getRegistries();
   const specs = useMemo(() => PARTS.map((t) => demoSpec(t, samples as any)), []);
+  const specsFor = useMemo(() => Object.fromEntries(["ProductCard", "CouponCode", "SeatPrice"].map((t) => [t, demoSpec(t, samples as any)])), []);
   const list = (picks as { picks: Pick[] }).picks;
   const rules = (picks as { rules?: { rule: string; from: string }[] }).rules ?? [];
   return (
@@ -72,6 +74,29 @@ export function Forge() {
           </section>
         );
       })}
+      <section className="fg-pal" aria-labelledby="fg-batch1">
+        <h3 id="fg-batch1">{tr("第一批新组件")}</h3>
+        <p className="fg-note">{tr("每个组件都过了工坊的全部检查。评审从三种版式里挑了默认的一种，下面是它的理由和随后改掉的问题。")}</p>
+        <div className="fg-row">
+          {(["ProductCard", "CouponCode", "SeatPrice"] as const).map((t) => {
+            const spec = specsFor[t];
+            return (
+              <div key={t} className="fg-cell k-theme" style={{ ...paletteVars(paletteById("lib-moss-sand")), ...surfaceVars("solid", "standard", "flat") } as CSSProperties} data-astryx-theme="stone" data-density="comfortable">
+                <MotionRoot>
+                  <JSONUIProvider registry={registry} initialState={spec.state}>
+                    <Renderer spec={spec as any} registry={registry} />
+                  </JSONUIProvider>
+                </MotionRoot>
+              </div>
+            );
+          })}
+        </div>
+        <ul className="fg-batch">
+          {batch1.components.map((c) => (
+            <li key={c.component}><b>{tr("{component}：默认用 {look}", { component: c.component, look: c.default })}</b><span>{c.reason}</span>{c.fixed.length ? <small>{tr("改掉了：{list}", { list: c.fixed.join("；") })}</small> : null}</li>
+          ))}
+        </ul>
+      </section>
       <section className="fg-picks" aria-labelledby="fg-picks">
         <h3 id="fg-picks">{tr("评审的选择和理由")}</h3>
         {list.length ? (

@@ -863,5 +863,9 @@
   "{palette}的 {component}：{feel}": "{component} en {palette}: {feel}",
   "还没有评审。": "Aún no hay revisión.",
   "理由变成的规则": "Reglas que salieron de los motivos",
-  "来自：{reason}": "Viene de: {reason}"
+  "来自：{reason}": "Viene de: {reason}",
+  "第一批新组件": "Primer lote de componentes nuevos",
+  "每个组件都过了工坊的全部检查。评审从三种版式里挑了默认的一种，下面是它的理由和随后改掉的问题。": "Cada componente pasó todas las comprobaciones del taller. El revisor eligió el diseño por defecto entre tres; abajo están sus motivos y los problemas corregidos después.",
+  "{component}：默认用 {look}": "{component}: {look} por defecto",
+  "改掉了：{list}": "Corregido: {list}"
 }

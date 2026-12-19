@@ -344,6 +344,31 @@ const own = {
     meta: { group: "feedback", useWhen: "reviews of a product, place or service with real counts", avoidWhen: "made-up numbers; a single satisfaction figure (use StatGroup)", span: { min: 4, ideal: 5 } },
   },
 
+  ProductCard: {
+    props: z.object({ name: z.string(), price: z.number().nullish(), currency: z.string().nullish(), detail: z.string().nullish(), image: z.string().nullish().describe("only a photo the person gave"), imageAlt: z.string().nullish(), details: z.array(z.object({ label: z.string(), text: z.string() })).max(6).nullish().describe("folded sections: size, care, delivery"), add: z.string().nullish(), look: z.enum(["stack", "row", "plain"]).nullish() }),
+    description: "One product: its own photo, name, price and folded details; 'add to cart' answers in place with a tick, a new label and the count.",
+    meta: { group: "site", useWhen: "a product page or a few products on a shop's site", avoidWhen: "a whole catalogue (use FilterGallery); the cart itself (use Cart)", span: { min: 3, ideal: 4 } },
+  },
+  FilterGallery: {
+    props: z.object({ title: z.string(), items: z.array(z.object({ title: z.string(), tag: z.string().nullish(), image: z.string().nullish(), note: z.string().nullish() })).max(60), all: z.string().nullish(), look: z.enum(["grid", "list", "tiles"]).nullish() }),
+    description: "Pictures or items with category chips; filtering moves what stays to its new place and fades what goes.",
+    meta: { group: "site", useWhen: "a menu, a portfolio or a product range with 2-8 categories", avoidWhen: "one category (use Gallery); rows of data (use DataTable)", span: { min: 6, ideal: 12 } },
+  },
+  CookieNotice: {
+    props: z.object({ text: z.string(), accept: z.string().nullish(), decline: z.string().nullish(), more: z.string().nullish(), href: z.string().nullish(), look: z.enum(["bar", "card", "line"]).nullish() }),
+    description: "Cookie consent with accept and decline of equal weight; the choice is said back and can be changed.",
+    meta: { group: "feedback", useWhen: "a site that uses cookies beyond what it needs to run", avoidWhen: "a site that only uses necessary cookies (no notice needed)", span: { min: 4, ideal: 12 } },
+  },
+  CouponCode: {
+    props: z.object({ code: z.string(), title: z.string().nullish(), detail: z.string().nullish(), until: z.string().nullish(), look: z.enum(["ticket", "plain", "band"]).nullish() }),
+    description: "A code to copy: the button confirms it was copied; when copying is blocked the code is selected for copying by hand.",
+    meta: { group: "site", useWhen: "a discount or invitation code the person gave", avoidWhen: "a code the page has to make up", span: { min: 4, ideal: 6 } },
+  },
+  SeatPrice: {
+    props: z.object({ title: z.string(), unitPrice: z.number(), currency: z.string().nullish(), unit: z.string().nullish(), per: z.string().nullish().describe("billing period, e.g. month"), min: z.number().int().nullish(), max: z.number().int().nullish(), value: z.number().int().nullish(), presets: z.array(z.number().int()).max(6).nullish(), look: z.enum(["slider", "stepper", "presets"]).nullish() }),
+    description: "Per-seat price: choose how many and the total follows, worked out from the given price.",
+    meta: { group: "site", useWhen: "pricing by people or seats (a class, a team plan, a tour)", avoidWhen: "fixed plans (use PlanPicker); a cart (use Cart)", span: { min: 3, ideal: 4 } },
+  },
   Toast: {
     props: z.object({ label: z.string(), message: z.string(), tone: z.enum(["pos", "neg"]).nullish(), undo: z.boolean().nullish(), icon: icon.nullish() }),
     description: "Button that confirms what it did with a short message in the corner of the page; messages stack, pause while pointed at, and can offer Undo.",

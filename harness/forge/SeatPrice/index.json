@@ -1,0 +1,31 @@
+{
+ "frames": [
+  "rest",
+  "held 40ms",
+  "held",
+  "+40ms",
+  "+120ms",
+  "+240ms",
+  "+400ms"
+ ],
+ "rows": {
+  "SeatPrice": [
+   "ledger-quiet",
+   "ledger-crisp",
+   "ledger-springy",
+   "lib-moss-sand-quiet",
+   "lib-moss-sand-crisp",
+   "lib-moss-sand-springy",
+   "nightdesk-quiet",
+   "nightdesk-crisp",
+   "nightdesk-springy"
+  ]
+ },
+ "distinct": {
+  "SeatPrice": {
+   "ledger": 7.53,
+   "lib-moss-sand": 5.47,
+   "nightdesk": 6.9
+  }
+ }
+}

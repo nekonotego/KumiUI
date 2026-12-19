@@ -924,3 +924,8 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .fg-picks li b { color: var(--text-1); }
 .fg-picks li small { font-size: var(--fs-xs); color: var(--text-3); }
 .fg-picks p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); }
+.fg-note { margin: 0 0 12px; max-width: 40em; font-size: var(--fs-sm); color: var(--text-2); }
+.fg-batch { list-style: none; margin: 16px 0 0; padding: 0; display: flex; flex-direction: column; gap: 12px; }
+.fg-batch li { display: flex; flex-direction: column; gap: 4px; max-width: 48em; font-size: var(--fs-sm); color: var(--text-2); }
+.fg-batch li b { color: var(--text-1); }
+.fg-batch li small { font-size: var(--fs-xs); color: var(--text-3); }

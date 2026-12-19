@@ -1,0 +1,51 @@
+{
+ "component": "ProductCard",
+ "at": "2026-12-19T18:38:57.787Z",
+ "gates": [
+  {
+   "name": "类型",
+   "ok": true,
+   "note": "通过"
+  },
+  {
+   "name": "设计规范",
+   "ok": true,
+   "note": "设计规范检查通过（24 个文件）：字号、文字颜色、间距、动效时长和缩放都在阶梯上；应用自己的界面对比度合格。"
+  },
+  {
+   "name": "敌意数据（空、一行、600 行、超长、超大、一半空值；1440 和 390 宽）",
+   "ok": true,
+   "note": "没有崩溃、乱码、横向滚动或严重无障碍问题",
+   "file": "attack.json"
+  },
+  {
+   "name": "悬停和键盘焦点",
+   "ok": true,
+   "note": "3 个控件；焦点看不出 0，悬停没反应 0",
+   "file": "states.json"
+  },
+  {
+   "name": "按压（标准、安静档、减少动效、没有悬停）",
+   "ok": true,
+   "note": "按下有反应：standard 3/3，quiet 3/3，reduced 3/3，touch 3/3",
+   "file": "press.json"
+  },
+  {
+   "name": "网页检查（AI 痕迹、不一致、无障碍；三套配色）",
+   "ok": true,
+   "note": "没有 AI 痕迹、不一致或严重无障碍问题",
+   "file": "page-check.json"
+  },
+  {
+   "name": "按压帧图",
+   "ok": true,
+   "note": "三种手感按住时的差别（最小像素差）：ledger 17.21，lib-moss-sand 15.76，nightdesk 10.3",
+   "file": "ProductCard.png"
+  }
+ ],
+ "distinct": {
+  "ledger": 17.21,
+  "lib-moss-sand": 15.76,
+  "nightdesk": 10.3
+ }
+}

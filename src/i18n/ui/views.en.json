@@ -863,5 +863,9 @@
   "{palette}的 {component}：{feel}": "{component} in {palette}: {feel}",
   "还没有评审。": "No review yet.",
   "理由变成的规则": "Rules the reasons turned into",
-  "来自：{reason}": "From: {reason}"
+  "来自：{reason}": "From: {reason}",
+  "第一批新组件": "First batch of new components",
+  "每个组件都过了工坊的全部检查。评审从三种版式里挑了默认的一种，下面是它的理由和随后改掉的问题。": "Each component passed every check in the forge. The reviewer picked the default from three layouts; below are its reasons and the problems fixed afterwards.",
+  "{component}：默认用 {look}": "{component}: {look} by default",
+  "改掉了：{list}": "Fixed: {list}"
 }
