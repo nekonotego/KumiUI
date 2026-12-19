@@ -98,8 +98,9 @@ export function typeVars(id: string | undefined, lang: string): Record<string, s
   // it, five or six a little less, so a six-character name (青葉コーヒー) still fits a half-width column on one line —
   // a name the browser cannot fit is broken inside a word, whatever the phrase rules say
   if (han) {
-    out["--display-size-short"] = `${Math.round(wide * 0.92)}px`; out["--display-size-short-sm"] = `${Math.round(phone * 0.96)}px`;
-    out["--display-size-mid"] = `${Math.round(wide * 0.8)}px`; out["--display-size-mid-sm"] = `${Math.round(phone * 0.9)}px`;
+    // with a floor, so a quiet face (64px Latin) still sets the name clearly above the 40px section titles
+    out["--display-size-short"] = `${Math.max(64, Math.round(wide * 0.92))}px`; out["--display-size-short-sm"] = `${Math.max(36, Math.round(phone * 0.96))}px`;
+    out["--display-size-mid"] = `${Math.max(56, Math.round(wide * 0.8))}px`; out["--display-size-mid-sm"] = `${Math.max(34, Math.round(phone * 0.9))}px`;
   }
   if (v.lead === "italic" && !han) { out["--lead-style"] = "italic"; out["--lead-font"] = "var(--font-display)"; }
   if (v.labels === "spaced") { out["--label-tracking"] = "0.14em"; if (!han) out["--label-case"] = "uppercase"; }

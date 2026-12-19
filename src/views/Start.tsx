@@ -47,7 +47,7 @@ const DEMOS: { label: string; intent: string; facts: Facts }[] = [
   { label: tr("民宿"), intent: tr("湖边民宿的网站，可以预约"), facts: { name: tr("湖畔小屋"), about: tr("湖边的四间房，带早餐，可以借独木舟。"), goal: "book", offers: [{ name: tr("双人房，一晚"), price: "¥18,000", note: tr("含早餐。") }, { name: tr("四人房，一晚"), price: "¥28,000", note: tr("含早餐。") }, { name: tr("整栋，一晚"), price: "¥62,000", note: tr("最多十人。") }], address: tr("长野县北安昙郡 湖畔 12"), phone: "0261-12-3456",
     images: [pic("stay-lake", tr("湖边的木屋和倒影")), pic("stay-canoe", tr("码头上的红色独木舟")), pic("stay-pier", tr("伸向湖面的木栈桥")), pic("stay-cabin", tr("雪夜里亮着灯的小屋"))] } },
   { label: tr("汉堡店"), intent: tr("一家汉堡店的官网"), facts: { name: tr("炭火汉堡"), about: tr("现点现煎，薯条是自己切的。"), goal: "visit", offers: [{ group: tr("汉堡"), name: tr("招牌牛肉堡"), price: "¥1,280", note: tr("150 克牛肉饼，炭火煎。") }, { group: tr("汉堡"), name: tr("双层芝士堡"), price: "¥1,580" }, { group: tr("配菜和喝的"), name: tr("手切薯条"), price: "¥480" }, { group: tr("配菜和喝的"), name: tr("洋葱圈"), price: "¥420" }, { group: tr("配菜和喝的"), name: tr("自制柠檬苏打"), price: "¥380" }, { group: tr("配菜和喝的"), name: tr("奶昔"), price: "¥620" }], hours: tr("每天 11:30–22:00"), address: tr("大阪市北区中崎町 3-2"), phone: "06-1234-5678",
-    images: [pic("food-burger", tr("木板上的汉堡和薯条")), pic("food-lime", tr("一筐青柠")), pic("food-orange", tr("堆在一起的杏子"))] } },
+    images: [pic("food-burger", tr("木板上的汉堡和薯条"))] } }, // only pictures of this shop: limes and apricots said nothing about a burger shop
 ];
 // each example wears a different palette, typeface and first screen from the library, to show the range a person can pick from
 const LOOKS: Record<number, { palette: string; hero: string; type?: string }> = {

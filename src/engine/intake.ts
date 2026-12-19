@@ -253,7 +253,9 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   if (target === "visit" && layout === "place") { target = null; actions.shift(); } // and no button that would lead nowhere
   // the first screen takes as many pictures as its layout shows; the rest are not dropped, they get a section of their own
   const inHero = Math.max(1, HERO_PICS[layout as keyof typeof HERO_PICS] ?? 3);
-  kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics.slice(0, inHero) } : {}), ...(facts.length ? { facts: facts.slice(0, 3) } : {}) }));
+  kids.push(b.el("Hero", { title: name, ...(f.about ? { lead: f.about } : {}), actions, layout, ...(pics.length ? { images: pics.slice(0, inHero) } : {}), ...(facts.length && layout === "place" ? { facts: facts.slice(0, 3) } : {}) }));
+  // hours, address and phone are shown once: on the "place" first screen, or else in the when-and-where band below
+  // (the strip under any other first screen said the same thing a few hundred pixels before the band did)
 
   const at: Record<string, number> = {}; // where each section landed, so the page can be put in the order its trade is read in
   const works = trades.some((x) => x === "studio" || x === "agency" || x === "wedding" || x === "workshop"); // their pictures are the work: each keeps its caption
@@ -297,8 +299,10 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const order = food ? ["offers", "photos", "team", "visit", "contact"] : trades.includes("hotel") || works ? ["photos", "offers", "team", "visit", "contact"] : care ? ["team", "offers", "photos", "visit", "contact"] : ["offers", "photos", "team", "visit", "contact"];
   const names = ["photos", "offers", "team", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
   const body = order.flatMap(slice); kids.splice(1, kids.length - 1, ...body);
-  // the main thing to do, once more at the foot of the page, for someone who read all the way down
-  if (target && body.length >= 2) kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
+  // the main thing to do, once more at the foot of the page, for someone who read all the way down — unless the page
+  // already ends on it (the form, or when and where): then the band only repeats the first screen right after the action
+  const last = [...order].reverse().find((n) => slice(n).length);
+  if (target && body.length >= 2 && last !== "contact" && last !== "visit") kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
   const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: primary, ctaHref: "#" + target } : {}) }, kids);
   return { key, missing: u.missing };
