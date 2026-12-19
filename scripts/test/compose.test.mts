@@ -4,6 +4,8 @@
  */
 import "../../src/packs";
 import { compose } from "../../src/engine/compose";
+import { findComplaints } from "../../src/engine/vocab";
+import { schemaHours, schemaType } from "../../src/theme/trades";
 import { lint } from "../../src/engine/lint";
 import { samples } from "../../src/data/samples";
 import { choosePalette, palettes } from "../../src/theme/palettes";
@@ -111,5 +113,22 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     } catch (e) { bad.push(`threw ${String(e).slice(0, 80)}: ${intent.slice(0, 50)}`); }
   }
   ok(bad.length === 0 && Date.now() - t0 < 60000, `${n} odd and hostile requests each give a page that passes lint (${Date.now() - t0} ms)${bad.length ? `: ${bad.length} failed, e.g. ${bad.slice(0, 3).join(" | ")}` : ""}`); }
+// opening hours go into a downloaded page's structured data only when they can be read exactly
+{
+  ok(schemaHours("Mon–Sat 9:30–18:30") === "Mo-Sa 09:30-18:30" && schemaHours("Every day 11:30–22:00") === "Mo-Su 11:30-22:00", "English hours → schema.org");
+  ok(schemaHours("月〜土 9:30–18:30") === "Mo-Sa 09:30-18:30" && schemaHours("周二至周日 10:00-19:00") === "Tu-Su 10:00-19:00" && schemaHours("每天 8:00-20:00") === "Mo-Su 08:00-20:00", "Japanese and Chinese hours → schema.org");
+  ok(schemaHours("Wed–Mon 8:00–20:00, closed Tuesday") === undefined && schemaHours("平日 9:00-18:00 土日祝休み") === undefined && schemaHours("by appointment") === undefined, "anything else is left out, never guessed");
+  ok(schemaType("一家牙科诊所的网站") === "Dentist" && schemaType("湖边民宿的网站") === "LodgingBusiness" && schemaType("a website for my plumbing business") === "LocalBusiness", "schema.org type from the request, LocalBusiness when unsure");
+}
+// complaints in plain words become changes someone can make and check; ordinary requests are not complaints
+{
+  const ids = (t: string) => findComplaints(t).map((c) => c.id);
+  ok(ids("还是有点土，而且太挤了").join() === "tacky,cramped", "“有点土，太挤” → tacky, cramped");
+  ok(ids("能不能高级一点").includes("classier"), "“高级一点” is heard as restraint, not effects");
+  ok(ids("この画面AIっぽい").includes("ai-look") && ids("なんかダサい").includes("tacky"), "Japanese complaints are understood");
+  ok(ids("改成蓝色").length === 0 && ids("加一个预约按钮").length === 0 && ids("a dashboard for my orders").length === 0, "ordinary requests are not complaints");
+  ok(findComplaints("太土").every((c) => c.checks.length > 0 && c.changes.length > 0), "every complaint names its changes and the checks that confirm them");
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

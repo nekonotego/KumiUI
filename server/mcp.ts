@@ -46,7 +46,7 @@ const text = (v: unknown) => ({ content: [{ type: "text" as const, text: typeof 
 const dataArg = z.record(z.string(), z.array(z.record(z.string(), z.unknown()))).optional().describe("datasets: { name: [ {row}, … ] }. Omit to use the built-in samples.");
 
 import { loopbackHostname } from "../src/check/page/addr";
-import { explain, findTerms, TERMS } from "../src/engine/vocab";
+import { explain, findTerms, TERMS, findComplaints } from "../src/engine/vocab";
 
 const server = new McpServer({ name: "kumiui", version: "0.4.0" });
 
@@ -80,10 +80,13 @@ server.registerTool(
 
 server.registerTool(
   "explain_term",
-  { description: "What a design term means in KumiUI (\"bento grid\", \"bottom sheet\", \"magnetic button\", \"undo\"): the component to use, the style setting, or why it is left out. Pass a term, or a sentence that mentions terms. With no term, lists every known term by area.", inputSchema: { term: z.string().optional() } },
+  { description: "What a design term or a complaint means in KumiUI (\"太土\", \"looks AI-made\" → the changes, settings and checks it asks for; \"bento grid\", \"bottom sheet\", \"magnetic button\", \"undo\"): the component to use, the style setting, or why it is left out. Pass a term, or a sentence that mentions terms. With no term, lists every known term by area.", inputSchema: { term: z.string().optional() } }, // i18n-skip
   async ({ term }) => {
     if (!term?.trim()) return text(Object.entries(TERMS.reduce<Record<string, string[]>>((o, x) => ((o[x.area] ??= []).push(x.en), o), {})).map(([area, names]) => ({ area, terms: names })));
+    // a complaint ("太土", "looks AI-made") is answered with what it asks for in practice, before any term
+    const said = findComplaints(term).map((c) => ({ complaint: c.en, zh: c.zh, changes: c.changes, settings: c.settings, checks: c.checks }));
     const hits = findTerms(term);
+    if (said.length) return text({ complaints: said, ...(hits.length ? { terms: hits.slice(0, 6).map((x) => ({ term: x.en, answer: explain(x) })) } : {}) });
     return text(hits.length ? hits.slice(0, 12).map((x) => ({ term: x.en, zh: x.zh, kind: x.how.kind, ...(x.how.kind === "use" ? { components: x.how.components } : {}), answer: explain(x) })) : { unknown: true, hint: "No known term in that text. Call explain_term with no argument for the list, or list_components to browse." });
   },
 );

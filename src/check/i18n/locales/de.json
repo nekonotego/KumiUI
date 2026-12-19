@@ -173,7 +173,8 @@
     "img": "{n} Bilder haben Breite und Höhe erhalten",
     "wide": "{n} zu breite Blöcke passen jetzt auf den Bildschirm",
     "motion": "Die Einstellung „Bewegung reduzieren“ wird beachtet",
-    "year": "Copyright-Jahr auf {v} gesetzt"
+    "year": "Copyright-Jahr auf {v} gesetzt",
+    "input": "Schrift in Eingabefeldern auf dem Handy auf 16px"
   },
   "person": {
     "color-contrast": "Farben hängen von der Marke ab; ein Mensch muss wählen",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Beim Überfahren wird ein Element auf das {x}-Fache vergrößert ({n} Stellen); die Vergrößerung sagt nichts über einen Zustand aus",
       "Skalierung zwischen 0,96 und 1,05 halten oder stattdessen Rahmen, Schatten oder Hintergrund ändern"
+    ],
+    "nested-cards": [
+      "{n} Karten liegen in einer anderen Karte (Kasten im Kasten)",
+      "Entferne Rahmen und Schatten der inneren oder äußeren Box und gliedere mit Abstand und Überschriften"
+    ],
+    "repeat-text": [
+      "Derselbe Text steht {n}-mal auf der Seite: „{text}“",
+      "Behalte ihn dort, wo er am wichtigsten ist, und streiche oder ändere die anderen"
+    ],
+    "input-zoom": [
+      "{n} Eingabefelder haben auf dem Handy Schrift unter 16px ({px}px); auf dem iPhone zoomt die Seite beim Antippen",
+      "Setze die Schrift in Eingabefeldern auf mindestens 16px"
+    ],
+    "jargon-copy": [
+      "Berichtsdeutsch oder interner Fachjargon: {word}",
+      "Nimm die Wörter deiner Besucher und sag, was sie bekommen"
     ]
   }
 }

@@ -174,6 +174,7 @@ async function fixOnce(src: string, page: PageAccess, L: Lang): Promise<{ html: 
 
   if (by["focus-invisible"] || by["no-focus-style"]) { css.push(F.FOCUS_CSS); note("focus"); }
   if (by["motion"]) { css.push(F.MOTION_CSS); note("motion"); }
+  if (by["input-zoom"]) { css.push(F.INPUT_CSS); note("input"); }
 
   // struck-through prices
   let nSr = 0;

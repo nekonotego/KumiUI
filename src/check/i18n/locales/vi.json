@@ -173,7 +173,8 @@
     "img": "{n} hình ảnh được đặt chiều rộng và chiều cao",
     "wide": "{n} khối quá rộng giờ đã vừa màn hình",
     "motion": "Tôn trọng cài đặt “giảm chuyển động”",
-    "year": "Năm bản quyền đổi thành {v}"
+    "year": "Năm bản quyền đổi thành {v}",
+    "input": "Chữ trong ô nhập 16px trên điện thoại"
   },
   "person": {
     "color-contrast": "Màu sắc phụ thuộc thương hiệu; cần người chọn",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Khi rê chuột, phần tử được phóng to {x} lần ({n} chỗ); việc phóng to không cho biết trạng thái nào",
       "Giữ tỉ lệ trong khoảng 0,96–1,05, hoặc đổi viền, bóng hay nền"
+    ],
+    "nested-cards": [
+      "{n} thẻ nằm bên trong một thẻ khác (hộp trong hộp)",
+      "Bỏ viền và bóng của hộp trong hoặc hộp ngoài, nhóm bằng khoảng trắng và tiêu đề"
+    ],
+    "repeat-text": [
+      "Cùng một đoạn chữ xuất hiện {n} lần: “{text}”",
+      "Giữ lại ở chỗ quan trọng nhất, xóa hoặc viết lại các chỗ khác"
+    ],
+    "input-zoom": [
+      "{n} ô nhập trên điện thoại có chữ nhỏ hơn 16px ({px}px); trên iPhone trang sẽ phóng to khi chạm vào",
+      "Đặt chữ trong ô nhập tối thiểu 16px"
+    ],
+    "jargon-copy": [
+      "Giọng báo cáo hoặc thuật ngữ nội bộ: {word}",
+      "Dùng từ khách hàng vẫn nói và nói rõ họ nhận được gì"
     ]
   }
 }

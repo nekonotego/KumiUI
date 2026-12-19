@@ -239,7 +239,7 @@ export function checkA2UI(messages: A2UIMessage[], opts: { intent?: string; name
 /** the page check's JSON (src/check/page/run.ts), as findings (its wording is already in rep.lang) */
 const GROUP_CAT: Record<string, Category> = { look: "aiTell", type: "design", mobile: "mobile", a11y: "a11y", business: "business", law: "law", launch: "launch" };
 const ID_CAT: Record<string, Category> = {
-  "hype-copy": "copy", "emoji-heading": "copy", "vague-cta": "copy",
+  "hype-copy": "copy", "emoji-heading": "copy", "vague-cta": "copy", "jargon-copy": "copy", "repeat-text": "copy",
   lorem: "content", "fake-person": "content", "fake-logos": "content", "dead-link": "content", "stale-year": "content",
   "pct-sum": "data", "negative-rate": "data", "ambiguous-number": "data", "mixed-dates": "data", "mixed-currency": "data", "total-mismatch": "data",
   "vague-link": "a11y", "error-color-only": "a11y", "color-only": "a11y", "no-focus-style": "a11y", motion: "a11y", "chart-text": "a11y", "symbol-button": "a11y", "contrast-review": "a11y", "placeholder-label": "a11y", "no-skip-link": "a11y",

@@ -11,7 +11,7 @@ const fetchData = async (url: string): Promise<string | null> => { try { const r
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fam = (s: string) => s.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-export interface ExportOptions { title: string; lang: string; description?: string; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
+export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
 export interface ExportResult { html: string; notes: string[]; bytes: number }
 
 /** the font faces this page really uses, as @font-face rules with the font inside */
@@ -47,6 +47,20 @@ function styles(): string {
     for (const r of [...rules]) if (!(r instanceof CSSFontFaceRule)) out.push(r.cssText);
   }
   return out.join("\n");
+}
+
+// i18n-skip-start
+const SKIP: Record<string, string> = { zh: "跳到正文", "zh-CN": "跳到正文", ja: "本文へ移動", en: "Skip to content", es: "Ir al contenido" };
+// i18n-skip-end
+/** what search engines and maps read about a shop: only the name, address, phone and hours its owner gave (hours only
+ *  when they could be read exactly into schema.org's form; a wrong guess would be worse than none) */
+function placeData(p: NonNullable<ExportOptions["place"]>): string {
+  const d: Record<string, string> = { "@context": "https://schema.org", "@type": p.type, name: p.name };
+  if (p.address) d.address = p.address;
+  if (p.phone) d.telephone = p.phone;
+  if (p.hours) d.openingHours = p.hours; // already in schema.org's form, or absent (schemaHours)
+  // data, not a script that runs; "<" is escaped so no text inside can close the block
+  return `<script type="application/ld+json">${JSON.stringify(d).replace(/</g, "\\u003c")}</script>\n`;
 }
 
 export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<ExportResult> {
@@ -96,21 +110,24 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   page.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); if (!id || !page.querySelector(`[id="${CSS.escape(id)}"]`)) a.remove(); });
   // whatever button is left has nothing behind it in a file: say so to the person exporting, do not hide it
   if (page.querySelector("button:not([disabled])")) notes.push("buttons");
+  // a link past the navigation to the content, the first thing the keyboard reaches
+  const mainEl = page.querySelector<HTMLElement>("main"); let main = "";
+  if (mainEl) { main = mainEl.id || "kumi-main"; mainEl.id = main; mainEl.setAttribute("tabindex", "-1"); }
 
   const html = `<!doctype html>
 <html lang="${esc(o.lang)}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-${notes.includes("form-inbox") ? `<meta name="referrer" content="no-referrer-when-downgrade">\n` : "" /* so the answer page after sending can link back to this very page, not only to the site */}<title>${esc(o.title)}</title>${o.description ? `\n<meta name="description" content="${esc(o.description.slice(0, 300))}">` : ""}
+${notes.includes("form-inbox") ? `<meta name="referrer" content="no-referrer-when-downgrade">\n` : "" /* so the answer page after sending can link back to this very page, not only to the site */}<title>${esc(o.title)}</title>${o.place ? "\n" + placeData(o.place).trimEnd() : ""}${o.description ? `\n<meta name="description" content="${esc(o.description.slice(0, 300))}">` : ""}
 <style>
-html,body{margin:0}html{scroll-behavior:smooth}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+html,body{margin:0}html{scroll-behavior:smooth}.kumi-skip{position:absolute;left:8px;top:-64px;z-index:100;padding:8px 16px;background:var(--c-page,#fff);color:var(--text-1,#111);border:2px solid currentColor}.kumi-skip:focus{top:8px}main:focus{outline:none}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 ${faces}
 ${css}
 </style>
 </head>
 <body>
-${page.outerHTML}
+${main ? `<a class="kumi-skip" href="#${main}">${esc(SKIP[o.lang] ?? SKIP[o.lang.split("-")[0]] ?? SKIP.en)}</a>\n` : ""}${page.outerHTML}
 </body>
 </html>
 `;

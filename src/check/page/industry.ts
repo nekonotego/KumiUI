@@ -16,12 +16,12 @@ const LOCAL_TYPE = /^(LocalBusiness|Store|Restaurant|CafeOrCoffeeShop|Bakery|Bar
 const HOURS_WORD = /(営業時間|営業日|診療時間|受付時間|营业时间|营业日|门诊时间|開店時間|opening hours|business hours|hours of operation|store hours|office hours|our hours|\bhours\s*:|open (?:today|now|daily)|營業時間|營業日|門診時間|horarios?|horário|heures d'ouverture|horaires|öffnungszeiten|sprechzeiten|geöffnet|영업\s?시간|운영\s?시간|진료\s?시간)/i;
 const ACCESS_WORD = /(アクセス|最寄り?駅|徒歩\s?\d|交通方式|怎么走|乘车|到店路线|directions|getting here|how to get|find us|visit us|our location|怎麼走|到店路線|cómo llegar|como chegar|accès|plan d'accès|nous trouver|anfahrt|so finden sie uns|wegbeschreibung|오시는\s?길|찾아오시는\s?길)/i;
 // (the third and fourth alternatives: an address in Japan written in simplified Chinese, as on a Chinese-language page of a shop there)
-const ADDRESS = /(〒\s?\d{3}-?\d{4}|(東京都|北海道|(大阪|京都)府|[^\s、。]{2,3}県)[^\s、。]{1,8}[市区町村郡]|(东京都|(大阪|京都)府|[^\s，、。]{2,3}县)[^\s，、。]{1,8}[市区町村郡]|(京都|大阪|横滨|名古屋|札幌|神户|福冈|川崎|广岛|仙台|埼玉|千叶)市[^\s，、。]{1,6}区|[^\s，。]{2,4}[省市][^\s，。]{1,8}[区县市][^\s，。]{1,12}[路街道巷弄][^\s，。]{0,6}\s?\d+\s?号|[\u4e00-\u9fff]\d{1,2}[-‐−]\d{1,3}([-‐−]\d{1,4})?(?!\d)|\d{1,2}丁目|\d{1,5}\s+[A-Z][A-Za-z.]+(\s[A-Z][A-Za-z.]+)*\s(Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?)\b|\b[A-Z]{2}\s\d{5}(-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b)/;
+const ADDRESS = /(〒\s?\d{3}-?\d{4}|(東京都|北海道|(大阪|京都)府|[^\s、。]{2,3}県)[^\s、。]{1,8}[市区町村郡]|(东京都|(大阪|京都)府|[^\s，、。]{2,3}县)[^\s，、。]{1,8}[市区町村郡]|(京都|大阪|横滨|名古屋|札幌|神户|福冈|川崎|广岛|仙台|埼玉|千叶)市[^\s，、。]{1,6}区|[^\s，。]{2,4}[省市][^\s，。]{1,8}[区县市][^\s，。]{1,12}[路街道巷弄][^\s，。]{0,6}\s?\d+\s?号|[\u4e00-\u9fff]\d{1,2}[-‐−]\d{1,3}([-‐−]\d{1,4})?(?!\d)|\d{1,2}丁目|\b\d{1,4}-\d{1,4}(-\d{1,4})?\s+[A-Z][A-Za-z\u0100-\u017f-]+,\s*[A-Z][A-Za-z\u0100-\u017f-]+|\b[A-Z][a-z\u0100-\u017f]+-(ku|shi|cho|machi|gun)\b|\d{1,5}\s+[A-Z][A-Za-z.]+(\s[A-Z][A-Za-z.]+)*\s(Street|St\.?|Avenue|Ave\.?|Road|Rd\.?|Boulevard|Blvd\.?|Lane|Ln\.?|Drive|Dr\.?)\b|\b[A-Z]{2}\s\d{5}(-\d{4})?\b|\b[A-Z]{1,2}\d[A-Z\d]?\s\d[A-Z]{2}\b)/;
 /** street addresses in the other report languages: Taiwan, Spain, Brazil/Portugal, France, Germany, Korea */
 const ADDRESS_INTL = /([^\s，。]{2,4}[市縣][^\s，。]{1,8}[區鄉鎮市][^\s，。]{0,12}[路街道巷弄段][^\s，。]{0,8}\s?\d+\s?號|(^|[\s,(])(calle|c\/|avenida|avda\.?|plaza|paseo|carrer|ronda|camino|rua|travessa|alameda|praça|rodovia|estrada)\s+[^\n,]{2,40}?,?\s*(n[º°o]\.?\s*)?\d{1,5}|\b\d{5}-\d{3}\b|\b\d{1,4}(\s?(bis|ter))?,?\s+(rue|avenue|boulevard|bd|place|chemin|allée|quai|impasse|route|cours)\s|[a-zäöüß-]+(straße|strasse|str\.|weg|platz|allee|gasse|ring|damm|ufer|chaussee)\s*\d{1,4}\s?[a-z]?(\s|,|$)|[가-힣]+(로|길)\s?\d{1,4}(-\d{1,4})?|(서울|부산|대구|인천|광주|대전|울산|세종|경기|강원|충청|충북|충남|전라|전북|전남|경상|경북|경남|제주)[가-힣]*\s+[가-힣]+(시|군|구))/im;
 const hasAddress = (t: string) => ADDRESS.test(t) || ADDRESS_INTL.test(t);
 const TIME_RANGE = /(\d{1,2}[:：]\d{2}\s*[〜~～\-–—－至到]\s*\d{1,2}[:：]\d{2}|\d{1,2}\s?(時|点)\s*[〜~～\-–—至到]\s*\d{1,2}\s?(時|点)|\d{1,2}(:\d{2})?\s?(am|pm)\s*(-|–|—|to)\s*\d{1,2}(:\d{2})?\s?(am|pm)|\d{1,2}([.:]\d{2})?\s*[-–—]\s*\d{1,2}([.:]\d{2})?\s?uhr|\d{1,2}\s?h\s?\d{0,2}\s*([-–—à]|a)\s*\d{1,2}\s?h\s?\d{0,2}|(오전|오후)?\s?\d{1,2}\s?시\s*[~\-–～]\s*(오전|오후)?\s?\d{1,2}\s?시)/i;
-const CLOSED = /(定休日?|休業日?|休診日?|[月火水木金土日]曜[^\n]{0,10}休|祝日[^\n]{0,4}休|年中無休|無休|不定休|休息日|周[一二三四五六日天]休|星期[一二三四五六日天]休|全年无休|节假日|closed\s+(on\s+)?(mon|tue|wed|thu|fri|sat|sun|holidays?)|open\s+(daily|7 days|every day|seven days)|毎日|每天|公休|全年無休|週[一二三四五六日]休|國定假日|cerrado|abierto todos los días|todos los días|fechado|aberto todos os dias|todos os dias|fermé|fermeture|ouvert tous les jours|7j\/7|7 jours sur 7|geschlossen|ruhetag|täglich geöffnet|täglich|휴무|휴진|정기\s?휴일|연중무휴|매일)/i;
+const CLOSED = /(定休日?|休業日?|休診日?|[月火水木金土日]曜[^\n]{0,10}休|祝日[^\n]{0,4}休|年中無休|無休|不定休|休息日|周[一二三四五六日天]休|星期[一二三四五六日天]休|全年无休|节假日|closed\s+(on\s+)?(mon|tue|wed|thu|fri|sat|sun|holidays?)|open\s+(daily|7 days|every day|seven days)|毎日|每天|公休|全年無休|週[一二三四五六日]休|國定假日|cerrado|abierto todos los días|todos los días|fechado|aberto todos os dias|todos os dias|fermé|fermeture|ouvert tous les jours|7j\/7|7 jours sur 7|geschlossen|ruhetag|täglich geöffnet|täglich|휴무|휴진|정기\s?휴일|연중무휴|매일)|\bevery\s?day\b|\b7 days a week\b|todos los días|tous les jours|jeden tag|\b(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s*[–—~〜-]\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\b|[月火水木金土日](曜日?)?\s*[〜~～ー–-]\s*[月火水木金土日]|(周|星期)[一二三四五六日天]\s*(至|到|[〜~～–-])\s*(周|星期)?[一二三四五六日天]|\b(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\s+a\s+(lunes|martes|miércoles|jueves|viernes|sábado|domingo)\b/i;
 const WEEKDAYS = [/(月曜|周一|星期一|\bmon(day)?\b|週一|lunes|segunda|lundi|montag|월요일)/i, /(火曜|周二|星期二|\btue(s(day)?)?\b|週二|martes|terça|mardi|dienstag|화요일)/i, /(水曜|周三|星期三|\bwed(nesday)?\b|週三|miércoles|quarta|mercredi|mittwoch|수요일)/i, /(木曜|周四|星期四|\bthu(r(s(day)?)?)?\b|週四|jueves|quinta|jeudi|donnerstag|목요일)/i, /(金曜|周五|星期五|\bfri(day)?\b|週五|viernes|sexta|vendredi|freitag|금요일)/i, /(土曜|周六|星期六|\bsat(urday)?\b|週六|sábado|samedi|samstag|토요일)/i, /(日曜|周日|周天|星期日|星期天|\bsun(day)?\b|週日|domingo|dimanche|sonntag|일요일)/i];
 const PHONE = /((TEL|Tel|tel|電話|电话|Phone|phone|Call|call|☎|📞|Teléfono|teléfono|Telefone|telefone|Téléphone|téléphone|Tél|tél|Telefon|telefon|전화|연락처)\s*[:：.]?\s*\+?\(?\d[\d\-\s().]{7,}\d|\b0\d{1,4}-\d{1,4}-\d{3,4}\b|(?<!\d)1[3-9]\d{9}(?!\d)|\(\d{3}\)\s?\d{3}-\d{4}|\+\d{1,3}[\s.-]?\(?\d{1,4}\)?[\s.-]?\d{2,4}[\s.-]?\d{2,4}([\s.-]?\d{2,4})?|\b0\d{1,2}-\d{3,4}-\d{4}\b)/;
 const MENU_WORD = /(メニュー|料金|価格表|お品書き|菜单|价目|价格表|收费标准|\bmenu\b|\bprice list\b|價目|價格表|收費標準|菜單|menú|carta|precios|tarifas|cardápio|preços|tabela de preços|la carte|tarifs|prix|speisekarte|preise|preisliste|메뉴|가격|요금)/i;
@@ -83,7 +83,9 @@ export function businessFindings(f: Facts): RawFinding[] {
   const hoursImg = f.imgs.filter((s) => HOURS_IMG.test(s)).length;
 
   const sure = walkIn(f) ? "error" : "warn";
-  if (!hoursText && !hoursLd) {
+  // a place to stay has check-in times, not opening hours: asking it for hours would be a wrong finding
+  const lodging = f.types.some((t) => /^(Hotel|LodgingBusiness|BedAndBreakfast|Hostel|Motel|Resort|Campground)$/.test(t));
+  if (lodging) { /* no hours expected */ } else if (!hoursText && !hoursLd) {
     if (HOURS_WORD.test(f.text) || hoursImg) out.push({ id: "biz-hours-unreadable", level: sure, where: "page", a: { n: hoursImg } });
     else out.push({ id: "biz-no-hours", level: sure, where: "page" });
   } else if (hoursText && !CLOSED.test(f.text) && WEEKDAYS.filter((w) => w.test(f.text)).length < 5 && !has("openingHoursSpecification")) {
@@ -102,7 +104,7 @@ export function businessFindings(f: Facts): RawFinding[] {
   if (MENU_WORD.test(f.text) && !PRICE.test(f.text) && !has("priceRange")) out.push({ id: "biz-menu-no-price", level: "warn", where: "page" });
 
   if (!ld) out.push({ id: "biz-no-structured", level: "note", where: "page" });
-  else if (!hoursLd) out.push({ id: "biz-ld-no-hours", level: "note", where: "page" });
+  else if (!hoursLd && !lodging) out.push({ id: "biz-ld-no-hours", level: "note", where: "page" });
   return out;
 }
 

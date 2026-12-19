@@ -173,7 +173,8 @@
     "img": "{n} images ont reçu une largeur et une hauteur",
     "wide": "{n} blocs trop larges tiennent maintenant dans l’écran",
     "motion": "Le réglage « réduire les animations » est respecté",
-    "year": "Année du copyright mise à {v}"
+    "year": "Année du copyright mise à {v}",
+    "input": "Texte des champs à 16px sur mobile"
   },
   "person": {
     "color-contrast": "Les couleurs dépendent de la marque ; une personne doit choisir",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Au survol, un élément est agrandi à {x}× ({n} endroits) ; l’agrandissement n’indique aucun état",
       "Gardez l’échelle entre 0,96 et 1,05, ou changez plutôt la bordure, l’ombre ou le fond"
+    ],
+    "nested-cards": [
+      "{n} cartes sont posées dans une autre carte (une boîte dans une boîte)",
+      "Retirez la bordure et l’ombre de la boîte intérieure ou extérieure, et regroupez avec de l’espace et des titres"
+    ],
+    "repeat-text": [
+      "Le même texte apparaît {n} fois : « {text} »",
+      "Gardez-le là où il compte le plus et supprimez ou reformulez les autres"
+    ],
+    "input-zoom": [
+      "{n} champs de saisie ont un texte de moins de 16px ({px}px) sur mobile ; sur iPhone, la page zoome quand on les touche",
+      "Mettez le texte des champs à 16px minimum"
+    ],
+    "jargon-copy": [
+      "Jargon de rapport ou interne : {word}",
+      "Employez les mots de vos visiteurs et dites ce qu’ils obtiennent"
     ]
   }
 }

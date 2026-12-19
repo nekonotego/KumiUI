@@ -173,7 +173,8 @@
     "img": "{n} imagens receberam largura e altura",
     "wide": "{n} blocos largos demais agora cabem na tela",
     "motion": "A preferência de reduzir movimento é respeitada",
-    "year": "Ano do copyright alterado para {v}"
+    "year": "Ano do copyright alterado para {v}",
+    "input": "Texto dos campos em 16px no celular"
   },
   "person": {
     "color-contrast": "As cores dependem da marca; uma pessoa precisa escolher",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Ao passar o mouse, um elemento é ampliado para {x}× ({n} casos); ampliar não indica nenhum estado",
       "Mantenha a escala entre 0,96 e 1,05, ou mude a borda, a sombra ou o fundo"
+    ],
+    "nested-cards": [
+      "{n} cartões estão dentro de outro cartão (uma caixa dentro da outra)",
+      "Tire a borda e a sombra da caixa de dentro ou de fora e agrupe com espaço e títulos"
+    ],
+    "repeat-text": [
+      "O mesmo texto aparece {n} vezes: “{text}”",
+      "Deixe onde mais importa e remova ou reescreva os outros"
+    ],
+    "input-zoom": [
+      "{n} campos de texto usam letra menor que 16px ({px}px) no celular; no iPhone a página amplia ao tocar neles",
+      "Use pelo menos 16px no texto dos campos"
+    ],
+    "jargon-copy": [
+      "Linguagem de relatório ou jargão interno: {word}",
+      "Use as palavras dos seus visitantes e diga o que eles ganham"
     ]
   }
 }

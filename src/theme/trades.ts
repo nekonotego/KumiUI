@@ -44,3 +44,27 @@ export const tradesOf = (intent: string): Trade[] => {
   if (SPA.test(intent) && !out.includes("wellness")) out.push("wellness");
   return out;
 };
+
+/** the schema.org type a downloaded shop page declares for search and maps; the plain LocalBusiness when unsure */
+const SCHEMA: Partial<Record<Trade, string>> = { cafe: "CafeOrCoffeeShop", bakery: "Bakery", restaurant: "Restaurant", hotel: "LodgingBusiness", clinic: "MedicalClinic", wellness: "HealthAndBeautyBusiness", law: "LegalService", retail: "Store", studio: "ProfessionalService" };
+export const schemaType = (intent: string): string => /牙科|歯科|デンタル|dental|dentist|dentista/i.test(intent) ? "Dentist" : /花店|花屋|フラワー|florist|floristería|flower shop|flowers? (store|stall)/i.test(intent) ? "Florist" : SCHEMA[tradesOf(intent)[0]] ?? "LocalBusiness";
+
+/**
+ * Opening hours as schema.org writes them ("Mo-Sa 09:30-18:30"), read from what the owner wrote, only when the whole
+ * text is one day range and one time range ("Mon–Sat 9:30–18:30", "Every day 11:30–22:00", "月〜土 9:30–18:30",
+ * "每天 10:00-19:00"). Anything else returns nothing: a page with no hours in its data is better than wrong ones.
+ */
+const DAY: Record<string, string> = { mon: "Mo", tue: "Tu", wed: "We", thu: "Th", fri: "Fr", sat: "Sa", sun: "Su", "月": "Mo", "火": "Tu", "水": "We", "木": "Th", "金": "Fr", "土": "Sa", "日": "Su", "一": "Mo", "二": "Tu", "三": "We", "四": "Th", "五": "Fr", "六": "Sa", "天": "Su" }; // i18n-skip
+const hm = (t: string) => { const [h, m = "00"] = t.split(/[:：]/); return Number(h) <= 24 && Number(m) < 60 ? `${h.padStart(2, "0")}:${m.padStart(2, "0")}` : null; };
+export function schemaHours(text: string): string | undefined {
+  const s = text.trim().replace(/\s+/g, " ");
+  const time = /(\d{1,2}[:：]\d{2})\s*[–—~〜～-]\s*(\d{1,2}[:：]\d{2})$/.exec(s);
+  if (!time) return;
+  const days = s.slice(0, time.index).trim().replace(/[,，、:：]$/, "").trim().toLowerCase();
+  const a = hm(time[1]), b = hm(time[2]); if (!a || !b) return;
+  if (/^(every ?day|daily|open daily|毎日|每天|每日|todos los días)$/.test(days)) return `Mo-Su ${a}-${b}`;
+  const r = /^(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?\s*[–—~〜～-]\s*(mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?$/.exec(days)
+    ?? /^([月火水木金土日])(?:曜日?)?\s*[–—~〜～-]\s*([月火水木金土日])(?:曜日?)?$/.exec(days)
+    ?? /^(?:周|星期)([一二三四五六日天])\s*(?:至|到|[–—~〜～-])\s*(?:周|星期)?([一二三四五六日天])$/.exec(days);
+  return r ? `${DAY[r[1]]}-${DAY[r[2]]} ${a}-${b}` : undefined;
+}

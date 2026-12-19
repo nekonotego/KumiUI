@@ -173,7 +173,8 @@
     "img": "{n} afbeeldingen kregen breedte en hoogte",
     "wide": "{n} te brede blokken passen nu op het scherm",
     "motion": "De instelling ‘beweging verminderen’ wordt gerespecteerd",
-    "year": "Copyrightjaar gezet op {v}"
+    "year": "Copyrightjaar gezet op {v}",
+    "input": "Tekst in invoervelden op 16px op de telefoon"
   },
   "person": {
     "color-contrast": "Kleuren hangen af van het merk; een mens moet kiezen",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Bij hover wordt een element vergroot tot {x}× ({n} plekken); vergroten zegt niets over een toestand",
       "Houd de schaal tussen 0,96 en 1,05, of verander de rand, schaduw of achtergrond"
+    ],
+    "nested-cards": [
+      "{n} kaarten staan in een andere kaart (een doos in een doos)",
+      "Haal rand en schaduw van de binnenste of buitenste doos weg en groepeer met witruimte en koppen"
+    ],
+    "repeat-text": [
+      "Dezelfde tekst staat {n} keer op de pagina: ‘{text}’",
+      "Houd hem waar hij het meest telt en schrap of herschrijf de andere"
+    ],
+    "input-zoom": [
+      "{n} invoervelden hebben op de telefoon tekst kleiner dan 16px ({px}px); op een iPhone zoomt de pagina in bij aantikken",
+      "Zet de tekst in invoervelden op minstens 16px"
+    ],
+    "jargon-copy": [
+      "Rapporttaal of intern jargon: {word}",
+      "Gebruik de woorden van je bezoekers en zeg wat ze krijgen"
     ]
   }
 }

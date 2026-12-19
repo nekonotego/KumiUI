@@ -24,6 +24,14 @@ export const ANTI_AI_RULES = [
   "Prefer one strong table over many small cards. Repetition of the same block type more than 3 times means the page lacks a focus.",
   "Badges only for statuses that change, at most 3 per page. Alerts only for real conditions.",
   "You cannot set colors, fonts, shadows or radii — the design system owns them. Do not try to describe visuals in text either.",
+  // from published review rules ("UI 不好看就是 Bug"), the SlopScan report and the Vercel interface guidelines
+  "The main heading says what this is (what the place sells, what the tool does), not a slogan.",
+  "A button names what happens when pressed ('预约', '导入第一份数据'); never 'Get started', 'Learn more', 'Submit', '了解更多'.", // i18n-skip
+  "Talk about what the person gets, in their words: no report-speak or internal terms (架构, 模块, 闭环, 赋能, leverage, synergy), and never explain how the system works inside.", // i18n-skip
+  "Never put a box inside a box: no card or Panel inside another card. Group with spacing and headings.",
+  "Say each thing once: the same heading or sentence never appears twice on a page.",
+  "Show secondary options when asked for (Tabs, Sheet, Menu, a disclosure), not all at once.",
+  "Write less: if a sentence can go without losing a fact the person gave, it goes.",
 ];
 
 export function buildSystemPrompt(datasets: Record<string, Row[]>): string {

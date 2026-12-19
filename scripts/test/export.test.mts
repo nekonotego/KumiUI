@@ -47,7 +47,7 @@ ok((await p.locator(".tb-export-mail").count()) === 0, "no address is asked for 
 const cafe = await exportFrom(p, "cafe.html");
 const html = readFileSync(cafe, "utf8");
 ok(html.startsWith("<!doctype html>") && /<title>[^<]+<\/title>/.test(html) && /<meta name="viewport"/.test(html), "it is a complete HTML document with a title");
-ok(!/<script/i.test(html), "no script in the file");
+ok(!/<script(?![^>]*type="application\/ld\+json")/i.test(html), "no script that runs in the file (structured data only)");
 ok(!/(src|href)="(\.\/|\/|https?:\/\/localhost)/.test(html) && !/url\(["']?(\.\/|\/assets)/.test(html.replace(/<style>[\s\S]*?<\/style>/, (s) => s.replace(/@font-face\{[^}]*\}/g, ""))), "nothing in the page points at a file beside it");
 ok(html.length < 4_000_000, `the file is ${Math.round(html.length / 1024)} KB`);
 const o1 = await offline(cafe);

@@ -5,6 +5,7 @@
  * The taste profile (设定) is applied everywhere: palettes, density, banned components, rule levels, AI prompt.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { schemaHours, schemaType } from "./theme/trades";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
 import { compose } from "./engine/compose";
@@ -279,7 +280,15 @@ export function App() {
         const k = await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: site }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
         if (k?.key) formAction = `${location.origin}/api/inbox/${k.key}`;
       }
-      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction });
+      // the shop's own name, address and phone become the file's structured data, so search and maps can read them
+      // (the when-and-where band, or the facts on a "place" first screen when there is no band)
+      const loc = Object.values(spec.elements).find((e) => e.type === "StoreLocation")?.props as { address?: string; phone?: string; hours?: string } | undefined;
+      const heroFacts = (Object.values(spec.elements).find((e) => e.type === "Hero")?.props as { facts?: { label: string; value: string }[] } | undefined)?.facts ?? [];
+      const fact = (label: string) => heroFacts.find((x) => x.label === label)?.value;
+      const said = trIn("engine"); // the labels were written by the intake, in the engine's words (the app's own may differ: 电话 is "Call" on a button)
+      const where = { address: loc?.address ?? fact(said("地址")), phone: loc?.phone ?? fact(said("电话")), hours: loc?.hours ?? fact(said("营业时间")) }; // i18n-skip
+      const place = where.address || where.phone ? { type: schemaType(intent), name: site, address: where.address, phone: where.phone, hours: where.hours ? schemaHours(where.hours) : undefined } : undefined;
+      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction, place });
       const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);

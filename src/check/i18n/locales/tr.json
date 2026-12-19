@@ -173,7 +173,8 @@
     "img": "{n} görsele genişlik ve yükseklik verildi",
     "wide": "Fazla geniş {n} blok artık ekrana sığıyor",
     "motion": "“Hareketi azalt” ayarına uyuluyor",
-    "year": "Telif yılı {v} olarak ayarlandı"
+    "year": "Telif yılı {v} olarak ayarlandı",
+    "input": "Telefonda giriş alanı yazısı 16px"
   },
   "person": {
     "color-contrast": "Renkler markaya bağlıdır; bir insanın seçmesi gerekir",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Üzerine gelindiğinde bir öğe {x} katına büyütülüyor ({n} yerde); büyütme herhangi bir durum bildirmiyor",
       "Ölçeği 0,96–1,05 arasında tutun veya bunun yerine kenarlığı, gölgeyi ya da arka planı değiştirin"
+    ],
+    "nested-cards": [
+      "{n} kart başka bir kartın içinde (kutu içinde kutu)",
+      "İç ya da dış kutunun kenarlığını ve gölgesini kaldırın; boşluk ve başlıklarla gruplayın"
+    ],
+    "repeat-text": [
+      "Aynı metin sayfada {n} kez geçiyor: “{text}”",
+      "En önemli olduğu yerde bırakın, diğerlerini silin ya da değiştirin"
+    ],
+    "input-zoom": [
+      "Telefonda {n} giriş alanının yazısı 16px’ten küçük ({px}px); iPhone’da dokununca sayfa büyüyor",
+      "Giriş alanlarındaki yazıyı en az 16px yapın"
+    ],
+    "jargon-copy": [
+      "Rapor dili veya iç jargon: {word}",
+      "Ziyaretçilerinizin kullandığı kelimeleri seçin ve ne elde edeceklerini söyleyin"
     ]
   }
 }

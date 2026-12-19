@@ -173,7 +173,8 @@
     "img": "Obrazy z dodaną szerokością i wysokością: {n}",
     "wide": "Zbyt szerokie bloki, które mieszczą się teraz na ekranie: {n}",
     "motion": "Ustawienie „ogranicz ruch” jest respektowane",
-    "year": "Rok w nocie o prawach autorskich ustawiono na {v}"
+    "year": "Rok w nocie o prawach autorskich ustawiono na {v}",
+    "input": "Tekst w polach 16px na telefonie"
   },
   "person": {
     "color-contrast": "Kolory zależą od marki; musi je wybrać człowiek",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Po najechaniu element jest powiększany do {x}× (miejsc: {n}); powiększenie nie informuje o żadnym stanie",
       "Utrzymuj skalę w zakresie 0,96–1,05 albo zmieniaj obramowanie, cień lub tło"
+    ],
+    "nested-cards": [
+      "{n} kart leży wewnątrz innej karty (pudełko w pudełku)",
+      "Usuń obramowanie i cień z wewnętrznego albo zewnętrznego pudełka i grupuj odstępami i nagłówkami"
+    ],
+    "repeat-text": [
+      "Ten sam tekst występuje {n} razy: „{text}”",
+      "Zostaw go tam, gdzie jest najważniejszy, a pozostałe usuń lub zmień"
+    ],
+    "input-zoom": [
+      "{n} pól tekstowych ma na telefonie tekst mniejszy niż 16px ({px}px); na iPhonie strona powiększa się po dotknięciu",
+      "Ustaw tekst w polach na co najmniej 16px"
+    ],
+    "jargon-copy": [
+      "Język raportów lub żargon wewnętrzny: {word}",
+      "Użyj słów, których używają odwiedzający, i powiedz, co dostaną"
     ]
   }
 }

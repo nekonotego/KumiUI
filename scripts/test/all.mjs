@@ -9,7 +9,7 @@ import { spawn, spawnSync } from "node:child_process";
 const quick = process.argv.includes("--quick");
 const SLOW = new Set(["test:audit", "test:attack", "test:language"]);
 const SUITES = ["test:tokens", "test:ui-i18n", "test:i18n", "test:es", "test:library", "test:security", "test:accounts", "test:sources", "test:a2ui", "test:custom", "test:judge",
-  "test:check", "test:fix", "test:gate", "test:bookmarklet", "test:batch", "test:wcag22", "test:motion", "test:edge", "test:launch", "test:site", "test:business", "test:personas",
+  "test:check", "test:fix", "test:taste", "test:gate", "test:bookmarklet", "test:batch", "test:wcag22", "test:motion", "test:edge", "test:launch", "test:site", "test:business", "test:personas",
   "test:states", "test:controls", "test:contrast", "test:export", "test:inbox", "test:react", "harness", "test:attack", "test:language", "test:audit"].filter((s) => !(quick && SLOW.has(s)));
 
 const run = (cmd, args) => spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 << 20 });

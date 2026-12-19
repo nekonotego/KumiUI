@@ -173,7 +173,8 @@
     "img": "{n} gambar diberi lebar dan tinggi",
     "wide": "{n} blok yang terlalu lebar kini muat di layar",
     "motion": "Pengaturan “kurangi gerakan” dipatuhi",
-    "year": "Tahun hak cipta diubah menjadi {v}"
+    "year": "Tahun hak cipta diubah menjadi {v}",
+    "input": "Teks kolom isian 16px di ponsel"
   },
   "person": {
     "color-contrast": "Warna bergantung pada merek; manusia yang harus memilih",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Saat kursor di atasnya, elemen diperbesar menjadi {x}× ({n} tempat); pembesaran tidak menyampaikan keadaan apa pun",
       "Jaga skala di antara 0,96 dan 1,05, atau ubah garis tepi, bayangan, atau latar"
+    ],
+    "nested-cards": [
+      "{n} kartu berada di dalam kartu lain (kotak di dalam kotak)",
+      "Hapus garis tepi dan bayangan kotak dalam atau luar, lalu kelompokkan dengan jarak dan judul"
+    ],
+    "repeat-text": [
+      "Teks yang sama muncul {n} kali: “{text}”",
+      "Simpan di tempat yang paling penting, hapus atau ubah yang lain"
+    ],
+    "input-zoom": [
+      "{n} kolom isian di ponsel memakai teks di bawah 16px ({px}px); di iPhone halaman membesar saat diketuk",
+      "Atur teks kolom isian minimal 16px"
+    ],
+    "jargon-copy": [
+      "Bahasa laporan atau istilah internal: {word}",
+      "Pakai kata-kata pengunjung dan katakan apa yang mereka dapat"
     ]
   }
 }

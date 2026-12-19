@@ -244,3 +244,46 @@ export function explain(term: Term): string {
     : h.kind === "check" ? `The page check reports it (${h.rule}).` : h.kind === "avoid" ? `Left out on purpose${h.rule ? ` (the page check flags it as ${h.rule})` : ""}.` : "Not available yet.";
   return `${term.en} (${term.zh}): ${lead}${term.note ? " " + term.note : ""}`;
 }
+
+/**
+ * What people say when a page looks wrong, and what that asks for in practice. A person without design words says
+ * "太土" or "looks AI-made"; a model hearing that tends to add gradients and glass, the opposite of what was meant.
+ * Each entry turns the complaint into changes someone can make and check, the settings in KumiUI that make them,
+ * and the page-check findings that confirm them. The phrasing table follows a published guide for talking to AI
+ * about taste (人话 → AI 话, 我是小小咪); the changes, settings and checks are ours.
+ */
+export interface Complaint { id: string; zh: string; en: string; said: RegExp; changes: string[]; settings: string[]; checks: string[] }
+// i18n-skip-start
+export const COMPLAINTS: readonly Complaint[] = [
+  { id: "messy", zh: "太乱", en: "messy", said: /太乱|好乱|很乱|乱七八糟|杂乱|messy|cluttered|busy|ごちゃごちゃ|散らかって|desordenad|recargad/i,
+    changes: ["Remove information that appears twice", "Show only what the current task needs; put secondary options behind Tabs, a Sheet or a Menu", "Fewer sections, each with one job"],
+    settings: ["density: calm"], checks: ["repeat-text", "nested-cards", "icon-card-row"] },
+  { id: "tacky", zh: "太土", en: "tacky", said: /太土|好土|很土|有点土|土土的|土气|俗气|廉价感|tacky|cheesy|dated|ダサい|野暮った|anticuad|hortera/i,
+    changes: ["Remove gradients, heavy shadows, decorative icons and extra borders", "Keep one accent colour, used only for the main action"],
+    settings: ["material: solid", "surface: flat"], checks: ["gradient-hero", "gradient-text", "glow", "nested-cards", "purple"] },
+  // "高级一点" is the complaint a model misreads most: it hears gradients, glow and glass; people mean restraint
+  { id: "classier", zh: "高级一点", en: "more refined", said: /高级一点|高级感|不够高级|更高级|有质感|精致一点|premium|more polished|more refined|classier|elegant|上品|高級感|洗練|más elegante|más fino/i,
+    changes: ["Restraint, not effects: fewer colours and more white space; no gradients, glow or glass on content", "A bigger step between the name and everything else, quieter body text", "Everything on one grid with one set of spacings"],
+    settings: ["density: spacious", "material: solid", "a type voice for the trade"], checks: ["gradient-hero", "glow", "glass-card", "many-text-colors", "too-many-sizes"] },
+  { id: "cramped", zh: "太挤", en: "cramped", said: /太挤|好挤|挤在一起|透不过气|cramped|crowded|too tight|窮屈|詰まって|apretad|amontonad/i,
+    changes: ["More space between sections", "More distance between a heading and the text under it", "Longer line height in body text"],
+    settings: ["density: spacious"], checks: ["tight-leading", "edge-tight", "tap-comfort"] },
+  { id: "ai-look", zh: "太像AI做的", en: "looks AI-made", said: /太像\s*ai|像\s*ai\s*做的|一眼\s*ai|ai\s*味|ai感|looks? (ai|a\.i\.)|ai[- ]generated look|generic|template-y|aiっぽい|ai感|ai臭|parece (hecho )?(por|con) (la )?ia/i,
+    changes: ["Break rows of equal-width boxes; give space by importance", "Drop pill labels above headings, gradient text and emoji headings", "Pick one of three looks that are far apart instead of the default"],
+    settings: ["Studio step 方向 (three directions)", "a type voice for the trade"], checks: ["icon-card-row", "pill-eyebrow", "gradient-text", "emoji-heading", "all-centered", "default-font"] },
+  { id: "cheap-type", zh: "字体很廉价", en: "cheap-looking type", said: /字体(很|太|好)?(廉价|丑|土|low)|字(很|太)丑|cheap (font|type)|ugly font|fonts? look cheap|フォントが(安っぽい|ダサい)|tipograf[ií]a (barata|fea)/i,
+    changes: ["At most two typefaces", "One set of sizes and weights used everywhere", "A display face with its own weight, case and spacing for the name"],
+    settings: ["type pairing with a voice"], checks: ["too-many-sizes", "many-sizes", "default-font"] },
+  { id: "clashing", zh: "颜色不协调", en: "colours clash", said: /颜色(不协调|太花|太杂|好乱)|配色(不对|奇怪|难看)|colou?rs? (clash|don'?t match)|too colou?rful|色がバラバラ|配色が(変|ダサい)|colores (no combinan|chillones)/i,
+    changes: ["Keep one main colour and one accent", "Fewer saturated colours on screen at the same time", "Text colours from three levels only"],
+    settings: ["palette (60/30/10)"], checks: ["many-text-colors", "purple", "color-contrast"] },
+  { id: "wordy", zh: "字太多", en: "too much text", said: /字太多|废话|太啰嗦|文案太长|wordy|too much text|too long|文字が多い|説明が多い|demasiado texto/i,
+    changes: ["Cut text that explains the obvious or repeats the heading", "Say what the visitor gets, in their words", "Cut until a third is gone, then check nothing the owner gave was lost"],
+    settings: [], checks: ["repeat-text", "jargon-copy", "hype-copy"] },
+  { id: "hard-to-read", zh: "看不清", en: "hard to read", said: /看不清|看不清楚|字太小|太淡|hard to read|can'?t read|too small|too faint|読みにくい|見えにくい|文字が小さい|dif[ií]cil de leer/i,
+    changes: ["Body text at 16px on a public page", "Text contrast of at least 4.5:1", "Lines of at most about 40 Chinese or Japanese characters"],
+    settings: [], checks: ["body-small", "tiny-text", "color-contrast", "long-lines-cjk", "long-lines"] },
+];
+// i18n-skip-end
+/** the complaints a sentence contains ("还是有点土，而且太挤了" → tacky, cramped) */
+export const findComplaints = (text: string): Complaint[] => COMPLAINTS.filter((c) => c.said.test(text));

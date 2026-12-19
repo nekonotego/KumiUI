@@ -173,7 +173,8 @@
     "img": "{n} immagini hanno ricevuto larghezza e altezza",
     "wide": "{n} blocchi troppo larghi ora stanno nello schermo",
     "motion": "L’impostazione “riduci movimento” è rispettata",
-    "year": "Anno del copyright impostato a {v}"
+    "year": "Anno del copyright impostato a {v}",
+    "input": "Testo dei campi a 16px sul telefono"
   },
   "person": {
     "color-contrast": "I colori dipendono dal marchio; deve sceglierli una persona",
@@ -613,6 +614,22 @@
     "hover-zoom": [
       "Al passaggio del mouse un elemento viene ingrandito a {x}× ({n} casi); l’ingrandimento non comunica alcuno stato",
       "Mantieni la scala tra 0,96 e 1,05, oppure cambia bordo, ombra o sfondo"
+    ],
+    "nested-cards": [
+      "{n} schede stanno dentro un’altra scheda (una scatola nella scatola)",
+      "Togli bordo e ombra alla scatola interna o a quella esterna e raggruppa con spazi e titoli"
+    ],
+    "repeat-text": [
+      "Lo stesso testo compare {n} volte: «{text}»",
+      "Tienilo dove conta di più e togli o riscrivi gli altri"
+    ],
+    "input-zoom": [
+      "{n} campi di testo hanno caratteri sotto i 16px ({px}px) sul telefono; su iPhone la pagina si ingrandisce quando li tocchi",
+      "Porta il testo dei campi ad almeno 16px"
+    ],
+    "jargon-copy": [
+      "Linguaggio da report o gergo interno: {word}",
+      "Usa le parole dei tuoi visitatori e di’ cosa ottengono"
     ]
   }
 }
