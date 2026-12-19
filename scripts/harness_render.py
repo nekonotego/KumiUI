@@ -11,7 +11,7 @@ with sync_playwright() as p:
     b = p.chromium.launch(); pg = b.new_page(viewport={"width": 1440, "height": 900})
     errs = []; pg.on("pageerror", lambda e: errs.append(str(e)[:160]))
     pg.add_init_script(path=axe)
-    pg.goto(base + "/?view=make")  # the generator box lives on the generator views (home, pricing, usage and the check page have none)
+    pg.goto(base + "/?view=page")  # the generator box lives on the page view and the workshop (home, pricing, usage and the check page have none)
     for i, it in enumerate(intents):
         errs.clear()
         pg.locator(".tb-cmd input").fill(it); pg.locator(".tb-go").click(); pg.wait_for_timeout(2200)
