@@ -9,7 +9,7 @@ import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Frame } from "./shared";
 import { txt, uniqueBy } from "../lib/data";
-import { AnimatedNumber, SPRING } from "./motion";
+import { AnimatedNumber, SPRING, useCalm } from "./motion";
 import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
@@ -567,6 +567,7 @@ export function Inbox({ props }: Ctx<{ title: string; items: Mail[] }>) {
 /* ───────────────────────── ExpandGrid (shared-element transition) ───────────────────────── */
 type Tile = { title: string; caption?: string | null; meta?: string | null; image?: string | null; body?: string | null };
 export function ExpandGrid({ props }: Ctx<{ title?: string | null; items: Tile[] }>) {
+  const calm = useCalm();
   const [open, setOpen] = useState<number | null>(null);
   const uid = useMemo(() => Math.random().toString(36).slice(2, 7), []);
   useEffect(() => {
@@ -581,7 +582,7 @@ export function ExpandGrid({ props }: Ctx<{ title?: string | null; items: Tile[]
       {props.title ? <h2 className="k-frame-title" style={{ padding: "0 0 8px" }}>{props.title}</h2> : null}
       <div className="k-xgrid">
         {props.items.map((t, i) => (
-          <motion.button key={t.title + i} layoutId={`${uid}-${i}`} className="k-xtile" onClick={() => setOpen(i)} whileHover={{ y: -3 }} transition={SPRING} style={{ visibility: open === i ? "hidden" : "visible" }}>
+          <motion.button key={t.title + i} layoutId={`${uid}-${i}`} className="k-xtile" onClick={() => setOpen(i)} whileHover={calm ? undefined : { y: -3 }} transition={SPRING} style={{ visibility: open === i ? "hidden" : "visible" }}>
             <motion.div layoutId={`${uid}-img-${i}`} className="k-xtile-img">
               {t.image ? <img src={t.image} alt="" /> : <Art seed={t.title} />}
             </motion.div>

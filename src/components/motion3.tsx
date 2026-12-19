@@ -14,7 +14,7 @@ import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Empty, Frame } from "./shared";
 import { uniqueBy } from "../lib/data";
-import { SPRING } from "./motion";
+import { SPRING, useCalm } from "./motion";
 import { Art } from "./motion2";
 import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
@@ -203,7 +203,7 @@ export function PromptBox({ props, onSend, busy: busyExt }: Ctx<{ placeholder?: 
           </select>
         ) : null}
         <span className="k-prompt-hint">{tr("Enter 发送 · Shift+Enter 换行")}</span>
-        <motion.button className="k-prompt-send" aria-label={busy ? tr("停止") : tr("发送")} onClick={submit} disabled={!busy && !text.trim()} whileTap={{ scale: 0.92 }} layout>
+        <motion.button className="k-prompt-send" aria-label={busy ? tr("停止") : tr("发送")} onClick={submit} disabled={!busy && !text.trim()} layout>
           <AnimatePresence mode="wait" initial={false}>
             <motion.span key={busy ? "stop" : "send"} initial={{ opacity: 0, scale: 0.6 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.6 }}>
               {busy ? <i className="k-stop" /> : <Icon name="forward" size={15} />}
@@ -649,6 +649,7 @@ export function Checklist({ props }: Ctx<{ title: string; items: { label: string
 /* ───────────────────────── WeekCalendar ───────────────────────── */
 type Ev = { title: string; day: number; start: number; end: number; who?: string | null; tone?: "a" | "b" | "c" | null };
 export function WeekCalendar({ props }: Ctx<{ title: string; days?: string[] | null; from?: number | null; to?: number | null; events: Ev[]; today?: number | null }>) {
+  const calm = useCalm();
   const days = props.days ?? [tr("周一"), tr("周二"), tr("周三"), tr("周四"), tr("周五")];
   const from = props.from ?? 9, to = props.to ?? 19;
   const H = 44;
@@ -685,7 +686,7 @@ export function WeekCalendar({ props }: Ctx<{ title: string; days?: string[] | n
                     data-on={sel === ei || undefined}
                     style={{ top: (e.start - from) * H + 2, height: Math.max(22, (e.end - e.start) * H - 4) }}
                     onClick={() => setSel(sel === ei ? null : ei)}
-                    whileHover={{ y: -1 }}
+                    whileHover={calm ? undefined : { y: -1 }}
                     initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
                     transition={{ delay: ei * 0.03 }}

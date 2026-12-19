@@ -407,5 +407,6 @@
   "都已保存": "All saved",
   "放弃更改": "Discard changes",
   "保存": "Save",
-  "这是演示：这里还没有接支付服务，没有真的扣款。": "This is a demonstration: no payment service is connected here, and nothing was charged."
+  "这是演示：这里还没有接支付服务，没有真的扣款。": "This is a demonstration: no payment service is connected here, and nothing was charged.",
+  "按下的强调色按钮文字": "Accent button text while pressed"
 }

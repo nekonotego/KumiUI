@@ -52,7 +52,7 @@ export const MOTIONS: { id: MotionLevel; name: string; effects: string[] }[] = [
   { id: "expressive", name: tr("表现"), effects: [tr("区块依次进场、卡片悬停抬起"), tr("适合官网、演示、作品集；后台用会分散注意力"), tr("系统开了“减少动态效果”时自动关掉")] },
 ];
 
-export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface = "flat"): Record<string, string> {
+export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface = "flat", feel?: Feel): Record<string, string> {
   const mat: Record<Material, Record<string, string>> = {
     solid: {},
     frosted: {
@@ -96,7 +96,24 @@ export function surfaceVars(m: Material, motion: MotionLevel, surface: Surface =
     standard: { "--k-motion": "standard", "--dur-1": "120ms", "--dur-2": "200ms", "--dur-3": "320ms", "--k-enter": "k-rise", "--k-stagger": "40ms", "--k-hover-dur": "160ms", "--k-enter-dur": "360ms" },
     expressive: { "--k-motion": "expressive", "--dur-1": "160ms", "--dur-2": "260ms", "--dur-3": "420ms", "--k-enter": "k-rise", "--k-lift-t": "translateY(-3px)", "--k-lift-shadow": "0 14px 30px -18px rgb(0 0 0 / .35)", "--k-stagger": "70ms", "--k-hover-dur": "220ms", "--k-enter-dur": "520ms", "--k-rise-y": "14px" },
   };
-  return { ...surfaceCardVars(surface), ...mat[m], ...mo[motion] };
+  return { ...surfaceCardVars(surface), ...mat[m], ...mo[motion], ...feelVars(feel ?? FEEL_OF[motion]) };
+}
+
+/* ───────── feel: what a press does ─────────
+ * quiet   — no movement; the control only gets darker (or lighter on a dark field). Tables, back offices, clinics.
+ * crisp   — it sinks 1px, gets darker and its shadow tightens; it comes straight back. Tools and most sites.
+ * springy — a button gives a little (scale .96) and comes back with a small overshoot; a card-sized choice only sinks
+ *           1px (the outside review: a whole card shrinking reads as misaligned, not as springy). Consumer apps, sweets, kids, fitness.
+ * Each motion level has its feel (FEEL_OF); a page can name another. Under reduced motion only the shade is left. */
+export type Feel = "quiet" | "crisp" | "springy";
+export const FEELS: Feel[] = ["quiet", "crisp", "springy"];
+export const FEEL_OF: Record<MotionLevel, Feel> = { quiet: "quiet", standard: "crisp", expressive: "springy" };
+export function feelVars(feel: Feel): Record<string, string> {
+  return {
+    quiet: { "--k-feel": "quiet", "--k-press": "none", "--k-press-card": "none", "--k-press-shade": "18%", "--k-release-dur": "var(--dur-1)", "--k-release-ease": "var(--ease)" },
+    crisp: { "--k-feel": "crisp", "--k-press": "translateY(1px)", "--k-press-card": "translateY(1px)", "--k-press-shade": "14%", "--k-release-dur": "var(--dur-1)", "--k-release-ease": "var(--ease)" },
+    springy: { "--k-feel": "springy", "--k-press": "scale(.96)", "--k-press-card": "translateY(1px)", "--k-press-shade": "10%", "--k-release-dur": "var(--dur-3)", "--k-release-ease": "var(--ease-spring)" },
+  }[feel];
 }
 
 /* ───────── recommendation: rules first, then the person's own past verdicts ───────── */

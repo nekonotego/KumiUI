@@ -209,6 +209,10 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--c-acc": a.bg,
     "--c-acc-ink": a.ink,
     "--c-acc-weak": `color-mix(in oklab, ${a.bg} 14%, ${d.surface})`,
+    // a filled accent button under the pointer and under a press: deeper, as long as its label still reads (accentStates)
+    ...accentStates(p),
+    // native checkboxes, radios and scroll bars follow the page: dark ones on a dark palette
+    "--k-scheme": p.mode === "dark" ? "dark" : "light",
     // the only text colors components may use (see docs/设计规范.md)
     ...(() => { const t = textRoles(p); return { "--text-1": t.t1, "--text-2": t.t2, "--text-3": t.t3, "--text-accent": t.accent, "--on-sec-1": t.onSec1, "--on-sec-2": t.onSec2, "--inv-1": t.inv1, "--inv-2": t.inv2 }; })(),
     "--pos": m.pos,
@@ -359,6 +363,18 @@ export function contrast(a: string, b: string): number {
   return (x + 0.05) / (y + 0.05);
 }
 
+/** hover and press colours of the accent, worked out from the palette (see paletteVars) */
+export function accentStates(p: Palette): { "--c-acc-hover": string; "--c-acc-press": string } {
+  // a press reads as "pushed in" when the colour gets deeper, on light and dark pages alike. Deeper is toward black
+  // as long as the label still reads at 4.5:1; only an accent whose label is dark and that cannot go deeper turns lighter.
+  const a = p.accent;
+  const deep = (pct: number) => mixOk("#000000", a.bg, pct);
+  const ok = (c: string) => contrast(a.ink, c) >= 4.5;
+  if (ok(deep(18))) return { "--c-acc-hover": deep(8), "--c-acc-press": deep(18) };
+  if (ok(deep(10))) return { "--c-acc-hover": deep(5), "--c-acc-press": deep(10) };
+  return { "--c-acc-hover": mixOk("#ffffff", a.bg, 8), "--c-acc-press": mixOk("#ffffff", a.bg, 18) };
+}
+
 export function checkPalette(p: Palette): string[] {
   const out: string[] = [];
   const need = (label: string, fg: string, bg: string, min: number) => {
@@ -368,6 +384,7 @@ export function checkPalette(p: Palette): string[] {
   need(tr("正文/底色"), p.dominant.ink, p.dominant.bg, 7);
   need(tr("结构区文字"), p.secondary.ink, p.secondary.bg, 4.5);
   need(tr("强调色按钮文字"), p.accent.ink, p.accent.bg, 4.5);
+  need(tr("按下的强调色按钮文字"), p.accent.ink, accentStates(p)["--c-acc-press"], 4.5);
   need(tr("强调色/底色（非文字）"), p.accent.bg, p.dominant.bg, 3);
   const t = textRoles(p);
   for (const [label, fg, bg] of [[tr("次要文字"), t.t2, p.dominant.surface], [tr("弱文字"), t.t3, p.dominant.surface], [tr("弱文字/底色"), t.t3, p.dominant.bg], [tr("强调文字"), t.accent, p.dominant.surface], [tr("结构区次要文字"), t.onSec2, p.secondary.bg], [tr("深色浮层次要文字"), t.inv2, p.dominant.ink]] as const) need(label, fg, bg, 4.5);

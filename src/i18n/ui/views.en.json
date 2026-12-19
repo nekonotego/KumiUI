@@ -846,5 +846,22 @@
   "账号邮箱": "Account email",
   "方案": "Plan",
   "备注（只给自己看）": "Note (only for you)",
-  "先写一句你要什么页面，或点下面的一个例子。": "Write a line about the page you want first, or pick an example below."
+  "先写一句你要什么页面，或点下面的一个例子。": "Write a line about the page you want first, or pick an example below.",
+  "安静": "Quiet",
+  "清脆": "Crisp",
+  "有弹性": "Springy",
+  "不移动，只变深一档。适合表格、后台、诊所。": "No movement, only a shade darker. For tables, back offices, clinics.",
+  "下沉 1 像素、变深，马上弹回。适合工具和大多数官网。": "Sinks 1 pixel and darkens, then comes straight back. For tools and most websites.",
+  "轻轻缩一下，松开时稍微过头再回来。适合面向普通人的应用、甜品店、儿童、健身。": "Gives a little, and on release goes slightly past and settles back. For consumer apps, sweet shops, kids, fitness.",
+  "安静的工具配色": "A calm tool palette",
+  "暖色的店铺配色": "A warm shop palette",
+  "深色配色": "A dark palette",
+  "手感对照": "How a press feels",
+  "同样的控件，三种手感、三套配色。按住看变化，松开看它怎么回来。": "The same controls in three feels and three palettes. Hold one down to see the change, let go to see how it comes back.",
+  "看菜单": "See the menu",
+  "评审的选择和理由": "What the reviewer picked, and why",
+  "{palette}的 {component}：{feel}": "{component} in {palette}: {feel}",
+  "还没有评审。": "No review yet.",
+  "理由变成的规则": "Rules the reasons turned into",
+  "来自：{reason}": "From: {reason}"
 }

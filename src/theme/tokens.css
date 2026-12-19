@@ -36,12 +36,20 @@
   --ease: cubic-bezier(.2, 0, 0, 1);       /* things arriving, and the default: fast start, soft landing */
   --ease-exit: cubic-bezier(.4, 0, 1, 1);  /* things leaving: start slow, go quickly */
   --ease-move: cubic-bezier(.4, 0, .2, 1); /* something already on screen travelling to a new place */
+  --ease-spring: cubic-bezier(.34, 1.56, .64, 1); /* a pressed control coming back with a small overshoot (the springy feel only) */
   /* how far things travel: a hover nudge, a menu or tooltip, a panel or page block arriving */
   --dist-1: 4px;
   --dist-2: 8px;
   --dist-3: 16px;
-  /* pressing a button: it gives a little (surface.ts turns it off at the quiet level) */
-  --k-press: scale(.97);
+  /* feel: what a press does (surface.ts sets one of three per motion level: quiet / crisp / springy).
+     --k-press moves the control while held, --k-press-shade is how much darker or lighter it gets,
+     --k-release-* is how it comes back. Under reduced motion only the shade is left, and it gets stronger. */
+  --k-feel: crisp;
+  --k-press: translateY(1px);
+  --k-press-card: translateY(1px); /* a card-sized choice gives less than a button */
+  --k-press-shade: 14%;
+  --k-release-dur: var(--dur-1);
+  --k-release-ease: var(--ease);
   /* press-and-hold to confirm: long enough to be deliberate, the same at every motion level */
   --dur-hold: 1000ms;
   --k-motion: standard;

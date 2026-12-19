@@ -1,0 +1,152 @@
+{
+ "about": "手感对照的评审记录。每条是一次选择和一句理由；problems 是评审指出的问题和怎么处理的；rules 是理由变成的规则。帧图在 frames/，由 scripts/adv/feel-frames.ts 生成。",
+ "picks": [
+  {
+   "palette": "ledger",
+   "component": "Button",
+   "feel": "crisp",
+   "reason": "按住时下沉一点、颜色变深，看得出按到了，又不跳，适合天天点的后台。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "ledger",
+   "component": "Switch",
+   "feel": "quiet",
+   "reason": "三种效果在截图里几乎一样，换来换去只多了动作，没多信息，安静的最稳。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "ledger",
+   "component": "ChoiceGroup",
+   "feel": "quiet",
+   "reason": "卡片按住变灰已经够明显，有弹性的缩小在报表里显得卡片在晃。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "ledger",
+   "component": "Quantity",
+   "feel": "crisp",
+   "reason": "减号圆钮下沉加变深，点一下就知道按到了，数字跟着变，干脆。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "lib-moss-sand",
+   "component": "Button",
+   "feel": "springy",
+   "reason": "按下时按钮小一圈，在店铺页上有一点手感，暖色底上不显得吵。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "lib-moss-sand",
+   "component": "Switch",
+   "feel": "crisp",
+   "reason": "店铺页很少用开关，回弹在截图里看不出来，清脆的就够了。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "lib-moss-sand",
+   "component": "ChoiceGroup",
+   "feel": "crisp",
+   "reason": "整张卡片缩小会让旁边的文字跟着晃，下沉 1 像素更稳。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "lib-moss-sand",
+   "component": "Quantity",
+   "feel": "springy",
+   "reason": "购物车加减是开心的动作，减号轻轻一缩一弹，和店铺的气质对得上。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "nightdesk",
+   "component": "Button",
+   "feel": "crisp",
+   "reason": "深色工具里要快，下沉一下就回来。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "nightdesk",
+   "component": "Switch",
+   "feel": "quiet",
+   "reason": "深底上回弹看不清，反而光圈更抢眼，不动最干净。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "nightdesk",
+   "component": "ChoiceGroup",
+   "feel": "quiet",
+   "reason": "黄边框在黑底上已经很显眼，再加动作就太多了。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  },
+  {
+   "palette": "nightdesk",
+   "component": "Quantity",
+   "feel": "crisp",
+   "reason": "按住时圆钮下沉，在暗底上能看出来，又不拖。",
+   "judge": "独立评审：另一个 Claude 会话，只看帧图，没看过制作过程",
+   "at": "2026-12-20"
+  }
+ ],
+ "problems": [
+  {
+   "what": "深色配色里，强调色按钮和数量按钮按住时变浅，像被禁用",
+   "done": "按下的强调色改成更深（标签仍够 4.5:1 时），只有加深后标签读不清的才变浅（palettes.ts accentStates）"
+  },
+  {
+   "what": "开关按住时多出一个偏移的半透明圆",
+   "done": "光圈改小到 4px、以旋钮为中心"
+  },
+  {
+   "what": "开关关闭时旋钮和轨道分不清，像禁用",
+   "done": "关闭的轨道加深一档（n-400），旋钮加一层细阴影"
+  },
+  {
+   "what": "取消勾选后卡片仍有一圈外框，像选中",
+   "done": "外框只在键盘聚焦时出现（:has(input:focus-visible)）"
+  },
+  {
+   "what": "深色页面上未勾选的方框是刺眼的白块",
+   "done": "配色带上 color-scheme，深色配色里原生勾选框也是深色"
+  },
+  {
+   "what": "卡片大小的选项整张缩小，看起来像没对齐",
+   "done": "有弹性的手感里，卡片只下沉 1 像素，不再缩小"
+  },
+  {
+   "what": "有弹性的回弹在截图里看不出来",
+   "done": "不改：缩放上限 0.96–1.05，回弹幅度天然很小；它的差别主要在按下时给得更多、回来更慢"
+  },
+  {
+   "what": "数量到最小值时减号太淡，深色上几乎看不见",
+   "done": "停用的图标按钮从 35–40% 提到 50% 不透明，仍看得出是停用"
+  }
+ ],
+ "rules": [
+  {
+   "rule": "卡片大小的选项不缩放，只下沉",
+   "from": "整张卡片缩小会让旁边的文字跟着晃",
+   "where": "surface.ts feelVars --k-press-card"
+  },
+  {
+   "rule": "按下变深，不变浅（深色页面也一样）",
+   "from": "深色主题里按下像被高亮，而不是被压下",
+   "where": "palettes.ts accentStates，checkPalette 检查按下的标签对比度"
+  },
+  {
+   "rule": "工具和深色后台默认安静或清脆；店铺的按钮和购物车加减可以有弹性",
+   "from": "十二个选择里，有弹性只出现在暖色店铺的按钮和数量上",
+   "where": "surface.ts FEEL_OF（按动效档位）"
+  }
+ ]
+}

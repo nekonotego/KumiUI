@@ -31,6 +31,7 @@ import { MotionRoot } from "./components/motion";
 import { Editor } from "./editor/Editor";
 import { Review } from "./views/Review";
 import { TasteView } from "./views/TasteView";
+import { Forge } from "./views/Forge";
 import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
@@ -60,9 +61,9 @@ const tr = trIn("app");
 // translated examples are still read by the recipes (their keywords cover English and Japanese words)
 const EXAMPLES = [tr("AI 助手应用"), tr("排班日程"), tr("团队工作台（交互动效）"), tr("我想看看自己的钱花到哪里去了"), tr("管客户和销售管道"), tr("量化策略回测面板"), tr("做一个产品官网，带价格和常见问题"), tr("导入数据的分步页面"), tr("记账 + 客户 + 量化，做成一个工作台"), tr("看销售转化漏斗"), tr("电商订单后台"), tr("SaaS 订阅指标"), tr("客服工单"), tr("项目任务看板"), tr("库存和补货")];
 const PRODUCT = tr("我的工作台");
-type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt" | "ops";
+type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt" | "ops" | "forge";
 // every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
-const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台") };
+const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台"), forge: tr("组件工坊") };
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
 const HOME_TITLE = tr("说需求，出页面");
@@ -84,7 +85,7 @@ const NAV: View[] = ["home", "page", "projects", "gate", "gallery", "pricing"];
 const FRONT: View[] = NAV;
 const BACK: { label: string; views: View[] }[] = [
   { label: tr("细调这一页"), views: ["edit", "studio", "palette", "import"] },
-  { label: tr("规则和评审"), views: ["review", "taste", "packs", "lint"] },
+  { label: tr("规则和评审"), views: ["review", "taste", "forge", "packs", "lint"] },
   { label: tr("给开发者"), views: ["usage", "spec", "a2ui", "prompt"] },
   { label: tr("运营（只给运行这个服务的人）"), views: ["ops"] },
 ];
@@ -433,7 +434,7 @@ export function App() {
     e.currentTarget.open = false;
     e.currentTarget.querySelector("summary")?.focus();
   };
-  const product = PRODUCT_VIEWS.includes(view) || view === "ops"; // the operator view is about the service, not a page: no generator around it
+  const product = PRODUCT_VIEWS.includes(view) || view === "ops" || view === "forge"; // the operator view is about the service, not a page: no generator around it
   const usedText = used.length ? paren(used.join(" + ")) : "";
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
@@ -750,6 +751,7 @@ export function App() {
         />
       )}
       {view === "taste" && <TasteView taste={taste} onChange={setTaste} />}
+      {view === "forge" && <Forge />}
       {view === "packs" && <PacksView />}
       {view === "ops" && <OperatorView />}
       {view === "gate" && <GateView />}

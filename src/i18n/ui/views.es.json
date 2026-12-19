@@ -846,5 +846,22 @@
   "账号邮箱": "Correo de la cuenta",
   "方案": "Plan",
   "备注（只给自己看）": "Nota (solo para ti)",
-  "先写一句你要什么页面，或点下面的一个例子。": "Escribe primero una frase sobre la página que quieres, o elige un ejemplo de abajo."
+  "先写一句你要什么页面，或点下面的一个例子。": "Escribe primero una frase sobre la página que quieres, o elige un ejemplo de abajo.",
+  "安静": "Tranquilo",
+  "清脆": "Nítido",
+  "有弹性": "Elástico",
+  "不移动，只变深一档。适合表格、后台、诊所。": "Sin movimiento, solo un tono más oscuro. Para tablas, paneles internos, clínicas.",
+  "下沉 1 像素、变深，马上弹回。适合工具和大多数官网。": "Se hunde 1 píxel y se oscurece, y vuelve enseguida. Para herramientas y la mayoría de sitios.",
+  "轻轻缩一下，松开时稍微过头再回来。适合面向普通人的应用、甜品店、儿童、健身。": "Cede un poco y al soltar se pasa ligeramente y vuelve. Para apps de consumo, pastelerías, niños, fitness.",
+  "安静的工具配色": "Una paleta tranquila de herramienta",
+  "暖色的店铺配色": "Una paleta cálida de tienda",
+  "深色配色": "Una paleta oscura",
+  "手感对照": "Cómo se siente al pulsar",
+  "同样的控件，三种手感、三套配色。按住看变化，松开看它怎么回来。": "Los mismos controles con tres sensaciones y tres paletas. Mantén pulsado para ver el cambio y suelta para ver cómo vuelve.",
+  "看菜单": "Ver la carta",
+  "评审的选择和理由": "Lo que eligió el revisor y por qué",
+  "{palette}的 {component}：{feel}": "{component} en {palette}: {feel}",
+  "还没有评审。": "Aún no hay revisión.",
+  "理由变成的规则": "Reglas que salieron de los motivos",
+  "来自：{reason}": "Viene de: {reason}"
 }

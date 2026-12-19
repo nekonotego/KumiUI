@@ -160,5 +160,6 @@
   "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed.",
   "回去补内容": "Go back and add details",
   "细调（工作台）": "Fine-tune (workshop)",
-  "页面上还没有：{list}。": "Not on the page yet: {list}."
+  "页面上还没有：{list}。": "Not on the page yet: {list}.",
+  "组件工坊": "Component forge"
 }

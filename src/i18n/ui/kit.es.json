@@ -407,5 +407,6 @@
   "都已保存": "Todo guardado",
   "放弃更改": "Descartar los cambios",
   "保存": "Guardar",
-  "这是演示：这里还没有接支付服务，没有真的扣款。": "Esto es una demostración: aquí no hay ningún servicio de pago conectado y no se ha cobrado nada."
+  "这是演示：这里还没有接支付服务，没有真的扣款。": "Esto es una demostración: aquí no hay ningún servicio de pago conectado y no se ha cobrado nada.",
+  "按下的强调色按钮文字": "Texto del botón de acento al pulsarlo"
 }

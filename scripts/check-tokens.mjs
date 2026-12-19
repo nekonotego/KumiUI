@@ -40,7 +40,7 @@ for (const f of FILES) {
       if (/^(transition|animation)(-duration|-timing-function)?$/.test(prop) && !/infinite/.test(val)) {
         const lit = [...val.matchAll(/(?<![\w.(-])(\d*\.?\d+)(ms|s)\b/g)].filter((t) => Number(t[1]) !== 0);
         if (lit.length) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（时长用 var(--dur-1/2/3)）`);
-        if (/cubic-bezier|\bease(-in|-out|-in-out)?\b|\blinear\b/.test(val.replace(/var\(--ease(-exit|-move)?\)/g, ""))) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（曲线用 var(--ease) / var(--ease-exit) / var(--ease-move)）`);
+        if (/cubic-bezier|\bease(-in|-out|-in-out)?\b|\blinear\b/.test(val.replace(/var\(--k-release-ease(, var\(--ease\))?\)/g, "").replace(/var\(--ease(-exit|-move|-spring)?\)/g, ""))) bad.push(`${f}:${i + 1 + off} ${prop}: ${val}（曲线用 var(--ease) / var(--ease-exit) / var(--ease-move) / var(--ease-spring)）`);
       }
       // motion bounds: a control never grows or shrinks by more than a few percent (0.96–1.05), and nothing travels
       // further than 24px on its way in. Bigger moves read as decoration, not as a state change.

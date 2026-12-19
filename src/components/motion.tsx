@@ -7,8 +7,8 @@
  *  - animate transform + opacity only, never width/height/padding
  *  - prefers-reduced-motion → instant (MotionConfig reducedMotion="user")
  */
-import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
-import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useSpring } from "motion/react";
+import { createContext, useContext, useEffect, useId, useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
+import { AnimatePresence, MotionConfig, animate, motion, useMotionValue, useReducedMotion, useSpring } from "motion/react";
 import { useStateBinding } from "@json-render/react";
 import { Icon } from "./icons";
 import { Frame } from "./shared";
@@ -33,6 +33,14 @@ const LEVEL_DUR: Record<MotionLevelName, number> = { quiet: 0.12, standard: 0.18
  * The level is read from the --k-motion custom property of the element we sit in, so one rule covers the app,
  * the editor and thumbnails without threading a prop through every component.
  */
+const LevelCtx = createContext<MotionLevelName>("standard");
+/** true where nothing may move on its own or under the pointer: the quiet level, or the OS asking for less motion.
+ *  framer's reducedMotion only makes movement instant (a hover lift still jumps), so a lift asks this first. */
+export function useCalm(): boolean {
+  const os = useReducedMotion();
+  return useContext(LevelCtx) === "quiet" || !!os;
+}
+
 export function MotionRoot({ children }: { children: ReactNode }) {
   const ref = useRef<HTMLSpanElement>(null);
   const [level, setLevel] = useState<MotionLevelName>("standard");
@@ -51,7 +59,9 @@ export function MotionRoot({ children }: { children: ReactNode }) {
   }, []);
   return (
     <span ref={ref} data-motion={level} style={{ display: "contents" }}>
-      <MotionConfig reducedMotion={level === "quiet" ? "always" : "user"} transition={{ ...EASE, duration: LEVEL_DUR[level] }}>{children}</MotionConfig>
+      <LevelCtx.Provider value={level}>
+        <MotionConfig reducedMotion={level === "quiet" ? "always" : "user"} transition={{ ...EASE, duration: LEVEL_DUR[level] }}>{children}</MotionConfig>
+      </LevelCtx.Provider>
     </span>
   );
 }

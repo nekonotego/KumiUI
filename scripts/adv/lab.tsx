@@ -1,7 +1,7 @@
 /**
  * Test bench for the component attack (scripts/adv/attack-components.ts): renders one spec from the URL hash
  * (#s=… share format) exactly as given — no sample data rebinding — inside the same theme wrapper the app uses.
- * Hash extras: &pal=<palette id, built-in or library>&sur=<style preset id>&den=compact. Re-renders on every hash change, so the
+ * Hash extras: &pal=<palette id, built-in or library>&sur=<style preset id>&feel=quiet|crisp|springy&den=compact. Re-renders on every hash change, so the
  * attack can walk hundreds of pages without reloading.
  * Dev only: served by `vite scripts/adv`, never part of the build.
  */
@@ -17,7 +17,7 @@ import { getRegistries } from "../../src/registry";
 import { paletteById, paletteVars } from "../../src/theme/palettes";
 import "../../src/theme/library";
 import "../../src/theme/fonts";
-import { PRESETS, surfaceVars } from "../../src/theme/surface";
+import { PRESETS, FEELS, surfaceVars, type Feel } from "../../src/theme/surface";
 import { MotionRoot } from "../../src/components/motion";
 import { decodeShare } from "../../src/lib/share";
 
@@ -34,7 +34,7 @@ async function show() {
   if (!sh) { root.render(<p>没有页面</p>); document.body.dataset.ready = "1"; return; }
   const pal = paletteById(q.get("pal") ?? "");
   const pre = PRESETS.find((p) => p.id === q.get("sur")) ?? PRESETS[0];
-  const style = { ...paletteVars(pal), ...surfaceVars(pre.material, pre.motion, pre.surface) } as React.CSSProperties;
+  const style = { ...paletteVars(pal), ...surfaceVars(pre.material, pre.motion, pre.surface, FEELS.find((f) => f === q.get("feel")) as Feel | undefined) } as React.CSSProperties;
   const { registry } = getRegistries();
   window.scrollTo(0, 0);
   root.render(

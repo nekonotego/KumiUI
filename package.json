@@ -42,6 +42,7 @@
     "pack:check": "tsx scripts/pack/check.ts",
     "test:business": "tsx scripts/test/business.test.mts",
     "test:states": "tsx scripts/adv/states.ts",
+    "test:press": "tsx scripts/adv/press.ts",
     "test:gate": "tsx scripts/test/gate.test.mts",
     "build:cli": "node scripts/cli/build.mjs",
     "test:bookmarklet": "tsx scripts/test/bookmarklet.test.mts",
