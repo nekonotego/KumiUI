@@ -396,7 +396,7 @@ export const commerce: Recipe<{ ds: DatasetProfile; time: string; amt: string; s
   icon: "cart",
   kind: "commerce",
   // one order's page ("订单详情") belongs to the order-detail recipe; this one is the whole shop
-  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|店铺主页|店铺首页|店铺页面|门店|实体店|shop page|storefront|detalles? del pedido)).*(电商|订单|店铺|商城|销售额|\bgmv\b|\bshop|\border|e-?commerce|\bEC\b|注文|pedidos?|tienda online|comercio electr[oó]nico)/i,  // word boundaries: "ec" inside "project" is not e-commerce
+  keywords: /^(?!.*(订单详情|订单页|单个订单|发货详情|order detail|order page|注文詳細|店铺主页|店铺首页|店铺页面|门店|实体店|shop page|storefront|detalles? del pedido)).*(电商|订单|店铺|商城|销售额|销售报表|销售周报|门店销售|\bgmv\b|sales (?:report|dashboard)|weekly sales|売上|ventas (?:semanales|por tienda)|\bshop|\border|e-?commerce|\bEC\b|注文|pedidos?|tienda online|comercio electr[oó]nico)/i,  // word boundaries: "ec" inside "project" is not e-commerce
   select(ps) {
     const ORDERISH = /已完成|已发货|待发货|待付款|退款|paid|shipped|fulfilled|refund|発送|返品/i;
     const ds = ps.find((p) => has(p, "date") && has(p, "currency") && has(p, "status") && (!!named(p, /order|订单|注文/) || (p.fields.find((f) => f.kind === "status")?.values ?? []).some((v) => ORDERISH.test(v))));
@@ -1016,4 +1016,37 @@ export const cart: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];
+// ───────────────────────── 后台：成员、权限、操作记录 ─────────────────────────
+export const admin: Recipe<{ users: DatasetProfile; role?: string; status?: string; seen?: string; email?: string; name: string; log?: DatasetProfile }> = {
+  id: "admin",
+  label: tr("后台"),
+  icon: "security",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(后台|用户管理|成员管理|权限|角色|审计|操作日志|admin|user management|permissions?|roles?|audit|管理画面|権限|監査ログ|administraci[oó]n|permisos|roles de usuario|auditor[ií]a)/i,
+  select(ps) {
+    const users = ps.find((p) => named(p, /member|user|成员|用户/) && p.fields.some((f) => /role|角色/i.test(f.name)));
+    if (!users) return null;
+    const log = ps.find((p) => named(p, /audit|log|日志/) && has(p, "date"));
+    return { users, role: named(users, /role|角色/), status: named(users, /status|状态/), seen: named(users, /seen|last|最近/), email: named(users, /mail|邮箱/), name: named(users, /^name$|名字|姓名/) ?? pick(users, "person") ?? users.fields[0].name, log };
+  },
+  build(b, s) {
+    const src = s.users.name;
+    const kids: string[] = [];
+    kids.push(b.row([12, b.el("FilterBar", { search: true, placeholder: tr("搜索名字、邮箱") })]));
+    const table = b.el("DataTable", {
+      title: tr("成员"),
+      source: src,
+      columns: [{ field: s.name, label: tr("名字") }, s.email && { field: s.email, label: tr("邮箱") }, s.role && { field: s.role, label: tr("角色") }, s.status && { field: s.status, label: tr("状态") }, s.seen && { field: s.seen, label: tr("最近登录"), format: "date" }].filter(Boolean),
+      pageSize: 10,
+    });
+    kids.push(s.role ? b.row([8, table], [4, b.el("BarList", { title: tr("按角色"), source: src, category: s.role, agg: "count", value: s.name, format: "integer" })]) : b.row([12, table]));
+    if (s.log) {
+      const date = pick(s.log, "date")!;
+      kids.push(b.row([12, b.el("Timeline", { title: tr("操作记录"), source: s.log.name, date, label: pick(s.log, "text", /action|操作/) ?? s.log.fields[1].name, limit: 10 })]));
+    }
+    return b.el("Page", { title: tr("成员和权限"), subtitle: tr("{n} 位成员", { n: s.users.rows }), actions: [{ label: tr("邀请成员"), primary: true }] }, kids);
+  },
+};
+
+export const recipes: Recipe[] = [admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];

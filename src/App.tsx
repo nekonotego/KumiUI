@@ -5,7 +5,9 @@
  * The taste profile (设定) is applied everywhere: palettes, density, banned components, rule levels, AI prompt.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { schemaHours, schemaType } from "./theme/trades";
+import { schemaHours, schemaType, tradesOf } from "./theme/trades";
+import { findComplaints } from "./engine/vocab";
+import { isUndo, restyle, type Look } from "./engine/restyle";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
 import { compose } from "./engine/compose";
@@ -21,7 +23,7 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { TYPE_PAIRS, ensureFonts, typeById } from "./theme/type";
+import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
 import { judgeLocal } from "./engine/judge";
@@ -33,6 +35,7 @@ import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
 import type { Facts } from "./engine/intake";
+import { placeholderTexts, wantsSite } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
 import { PacksView } from "./views/PacksView";
@@ -202,7 +205,11 @@ export function App() {
 
   // an example opened from the home page keeps the look it was shown in (palette, type voice, first screen);
   // the next request the person writes goes back to the automatic choice
+  // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
+  const asked = useRef("");
+  const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => {
+    asked.current = text; prevLook.current = [];
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true; }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
     setIntent(text);
@@ -213,7 +220,15 @@ export function App() {
       setPath(tr("对照样例"));
       return;
     }
+    // a complaint about how a page looks, with no page yet and nothing else asked for, is not a request for a page
+    if (!facts && !look && findComplaints(text).length && text.trim().length <= 40 && !wantsSite(text) && !tradesOf(text).length && !recipes.some((x) => x.id !== "ai-app" && x.keywords.test(text))) {
+      toast(tr("这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。"));
+      return;
+    }
     const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}) });
+    // nothing in the request named a kind of page: say the page on screen is a guess from the sample data, not what was heard
+    if (!facts && r.used.length && r.used.every((u) => u.why === trIn("engine")("未识别到意图，按数据形状推断")) && samples === sampleData) // i18n-skip
+      setTimeout(() => toast(tr("没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。")), 300);
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
     h.reset(s);
@@ -261,6 +276,30 @@ export function App() {
     brand ||
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
   const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...basePalette, type: voice, fonts: typeById(voice).fonts } : basePalette), [basePalette, voice]);
+  const lookNow = (): Look => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId });
+  const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
+  /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
+  const answerComplaint = (text: string): boolean => {
+    if (isUndo(text)) {
+      const last = prevLook.current.pop();
+      if (!last) { toast(tr("没有可以改回去的：还没按你的意见改过这一页。")); setIntent(asked.current); return true; }
+      applyLook(last); setIntent(asked.current);
+      toast(tr("改回去了。")); return true;
+    }
+    const said = findComplaints(text);
+    if (!said.length) return false;
+    const before = lookNow();
+    const fs = facesFor(tradesOf(asked.current)[0]);
+    const r = restyle(said, before, fs.map((t) => t.id), fs.filter((t) => t.kind === "wide" || t.kind === "slab").map((t) => t.id));
+    const DONE = { material: tr("去掉了玻璃和透明效果"), surface: tr("卡片改成平的，不加阴影和描边"), motion: tr("动效调到最安静"), density: tr("放宽了间距"), type: tr("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }), palette: tr("配色换回这个行业的默认配色") };
+    const LEFT = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。"), directions: tr("想整个换个样子，可以在“工作室”的“方向”里看三种差别很大的方案。"), palette: tr("想换配色，在右上角的配色菜单里挑一套。") };
+    const heard = said.map((c) => tr(c.zh)).join(SEP);
+    if (r.done.length) { prevLook.current.push(before); applyLook(r.next); }
+    const what = r.done.length ? tr("按“{heard}”改了：{list}。", { heard, list: r.done.map((k) => DONE[k]).join(SEP) }) : tr("“{heard}”对应的设置已经是这样了。", { heard });
+    toast(what + r.left.map((k) => LEFT[k]).join("") + (r.done.length ? tr("说“改回去”可以撤销。") : ""));
+    setIntent(asked.current);
+    return true;
+  };
   useEffect(() => { const t = (palette as { type?: string }).type; if (t) ensureFonts(t); }, [palette]);
   const density = densityOverride ?? eff.density;
   // the finished website as one file (src/lib/exportHtml.ts)
@@ -293,10 +332,12 @@ export function App() {
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
       const kb = Math.round(r.bytes / 1024);
-      toast(r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
+      // a page still holding a marked gap is not ready to go online: say so before anything else
+      const gaps = placeholderTexts().filter((t) => root.textContent?.includes(t)).length;
+      toast((gaps ? tr("注意：页面里还有待填的空位（名字或特点），填好再放到网上。") : "") + (r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
         : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
-        : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }));
+        : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb })));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
     setExporting(false);
   };
@@ -406,6 +447,8 @@ export function App() {
           className="tb-cmd"
           onSubmit={(e) => {
             e.preventDefault();
+            // with a page on screen, "太土" or "改回去" is about that page: change its look, keep its content
+            if (view === "page" && Object.keys(spec.elements).length && answerComplaint(intent)) return;
             run(intent);
             if (view === "home" || view === "make") setView("page");
           }}

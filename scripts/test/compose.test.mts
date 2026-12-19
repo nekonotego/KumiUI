@@ -5,6 +5,7 @@
 import "../../src/packs";
 import { compose } from "../../src/engine/compose";
 import { findComplaints } from "../../src/engine/vocab";
+import { isUndo, restyle } from "../../src/engine/restyle";
 import { schemaHours, schemaType } from "../../src/theme/trades";
 import { lint } from "../../src/engine/lint";
 import { samples } from "../../src/data/samples";
@@ -12,7 +13,7 @@ import { choosePalette, palettes } from "../../src/theme/palettes";
 import { LIBRARY, tradesOf } from "../../src/theme/library";
 import { defs } from "../../src/catalog/defs";
 import { briefFor, listPalettes } from "../../src/engine/brief";
-import { parseOffers, understand } from "../../src/engine/intake";
+import { askedCards, parseOffers, readFacts, understand } from "../../src/engine/intake";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
@@ -119,6 +120,42 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(schemaHours("月〜土 9:30–18:30") === "Mo-Sa 09:30-18:30" && schemaHours("周二至周日 10:00-19:00") === "Tu-Su 10:00-19:00" && schemaHours("每天 8:00-20:00") === "Mo-Su 08:00-20:00", "Japanese and Chinese hours → schema.org");
   ok(schemaHours("Wed–Mon 8:00–20:00, closed Tuesday") === undefined && schemaHours("平日 9:00-18:00 土日祝休み") === undefined && schemaHours("by appointment") === undefined, "anything else is left out, never guessed");
   ok(schemaType("一家牙科诊所的网站") === "Dentist" && schemaType("湖边民宿的网站") === "LodgingBusiness" && schemaType("a website for my plumbing business") === "LocalBusiness", "schema.org type from the request, LocalBusiness when unsure");
+}
+// a complaint about the page on screen changes its look, not its content; what only a person can decide is named
+{
+  const base = { material: "frosted", surface: "raised", motion: "expressive", density: "compact", type: "plex", palette: "pal-x" } as const;
+  const r1 = restyle(findComplaints("太土了"), { ...base }, ["playfair", "maru"]);
+  ok(r1.next.material === "solid" && r1.next.surface === "flat" && r1.next.motion === "expressive" && r1.done.join() === "material,surface", "“太土” → solid, flat; motion untouched");
+  const r2 = restyle(findComplaints("能不能高级一点"), { ...base }, ["playfair", "maru"]);
+  ok(r2.next.motion === "quiet" && r2.next.density === "comfortable" && r2.next.type === "playfair" && r2.next.material === "solid", "“高级一点” → restraint: solid, quiet, more space, the trade's face");
+  const r3 = restyle(findComplaints("字体很廉价"), { ...base, type: "playfair" }, ["playfair", "maru"]);
+  ok(r3.next.type === "maru" && r3.done.join() === "type", "“字体很廉价” on the trade's first face → its second");
+  const r4 = restyle(findComplaints("颜色不协调"), { ...base }, []);
+  ok(r4.next.palette === null && r4.done.join() === "palette", "“颜色不协调” with a palette the person picked → the trade's own");
+  ok(restyle(findComplaints("颜色不协调"), { ...base, palette: null }, []).left.join() === "palette", "… and with the trade's own already: left to the person");
+  const r5 = restyle(findComplaints("字太多，太乱"), { ...base, density: "comfortable" }, []);
+  ok(r5.left.includes("wordy") && r5.left.includes("messy") && r5.done.length === 0, "“字太多，太乱” → named for the person, nothing guessed");
+  ok(restyle(findComplaints("太土"), { ...base, material: "solid", surface: "flat" }, []).done.length === 0, "already flat and solid: nothing to change, said so");
+  { const r = restyle(findComplaints("太土"), { ...base, material: "solid", surface: "flat", type: "anton" }, ["anton", "playfair"], ["anton"]);
+    ok(r.next.type === "playfair" && r.left.includes("directions"), "already flat: a quieter face, and a whole different direction offered"); }
+  ok(restyle(findComplaints("もっと上品に"), { ...base, type: "anton" }, ["anton", "playfair"], ["anton"]).next.type === "playfair", "classier never picks a loud face");
+  ok(restyle(findComplaints("太挤了"), { ...base, density: "comfortable" }, []).left.includes("messy"), "already roomy: fewer things is left to the person");
+  // things heard in one sentence of a request (the fifty-person run)
+  { const f = readFacts("我开了一家咖啡店叫“小满咖啡”，手冲 38 元，拿铁 32 元");
+    ok(f.offers?.length === 2 && f.offers[0].name === "手冲" && f.offers[0].price === "38 元", "prices written into the request become the menu"); }
+  ok(readFacts("ラーメン屋のサイト。メニュー：醤油ラーメン 900円、味噌ラーメン 950円。11:00〜22:00、水曜定休").hours === "11:00〜22:00、水曜定休", "the closed day after the hours stays with them");
+  ok(readFacts("美容室のサイト。カット 5,500円（税込）、カラー 7,700円（税込）").offers?.[0].price === "5,500円（税込）", "a price with a thousands comma and a tax note is one price");
+  ok(readFacts("民宿网站，大床房 480 元/晚，家庭房 680 元/晚").offers?.[1].price === "680 元/晚", "a price per night keeps its unit");
+  ok(readFacts("website for my yoga studio called \"Breathe In Breathe Out Community Wellness and Movement Collective of the Upper West Side\"").name === "Breathe In Breathe Out Community Wellness and Movement", "a long quoted name is cut between words");
+  ok(readFacts("Página web para mi panadería, en Calle Mayor 5, Madrid").address?.startsWith("Calle Mayor") === true, "\"en\" is not part of an address");
+  ok(askedCards("做一个落地页，包含标题、主按钮和三张特性卡片") === 3 && askedCards("a landing page with three feature cards") === 3 && askedCards("咖啡店网站") === undefined, "feature cards asked for by number");
+  { const r = compose("帮我做一个关于“智能睡眠平台”的落地页，三张特性卡片", {}, {});
+    const types = Object.values(r.spec.elements).map((e) => (e as { type: string }).type);
+    const text = JSON.stringify(r.spec.elements);
+    ok(r.used[0]?.recipe === "business" && types.includes("FeatureList") && !/KumiUI|先过检查/.test(text), "a product landing page is the person's, never this product's own copy"); }
+  ok(compose("量化交易看板：持仓、收益曲线、风险指标", samples, {}).used[0]?.recipe === "quant", "the scene named first wins");
+  ok(compose("一个后台：用户管理、权限、审计日志", samples, {}).used[0]?.recipe === "admin", "users, roles and an audit log have a scene");
+  ok(isUndo("算了你先改回去") && isUndo("改回去") && isUndo("元に戻して") && isUndo("undo") && !isUndo("改回去以前的蓝色配色再加个按钮"), "“改回去” is undo; a longer request is not");
 }
 // complaints in plain words become changes someone can make and check; ordinary requests are not complaints
 {

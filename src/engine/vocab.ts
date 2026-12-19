@@ -268,7 +268,7 @@ export const COMPLAINTS: readonly Complaint[] = [
   { id: "cramped", zh: "太挤", en: "cramped", said: /太挤|好挤|挤在一起|透不过气|cramped|crowded|too tight|窮屈|詰まって|apretad|amontonad/i,
     changes: ["More space between sections", "More distance between a heading and the text under it", "Longer line height in body text"],
     settings: ["density: spacious"], checks: ["tight-leading", "edge-tight", "tap-comfort"] },
-  { id: "ai-look", zh: "太像AI做的", en: "looks AI-made", said: /太像\s*ai|像\s*ai\s*做的|一眼\s*ai|ai\s*味|ai感|looks? (ai|a\.i\.)|ai[- ]generated look|generic|template-y|aiっぽい|ai感|ai臭|parece (hecho )?(por|con) (la )?ia/i,
+  { id: "ai-look", zh: "太像AI做的", en: "looks AI-made", said: /太像\s*ai|像\s*ai\s*做的|一眼\s*ai|ai\s*味|ai感|looks? (?:too |so |very )?(?:ai|a\.i\.)|ai[- ](?:made|generated|ish)|made by (?:an )?ai|generic|template-y|aiっぽい|ai感|ai臭|parece (hecho )?(por|con) (la )?ia/i,
     changes: ["Break rows of equal-width boxes; give space by importance", "Drop pill labels above headings, gradient text and emoji headings", "Pick one of three looks that are far apart instead of the default"],
     settings: ["Studio step 方向 (three directions)", "a type voice for the trade"], checks: ["icon-card-row", "pill-eyebrow", "gradient-text", "emoji-heading", "all-centered", "default-font"] },
   { id: "cheap-type", zh: "字体很廉价", en: "cheap-looking type", said: /字体(很|太|好)?(廉价|丑|土|low)|字(很|太)丑|cheap (font|type)|ugly font|fonts? look cheap|フォントが(安っぽい|ダサい)|tipograf[ií]a (barata|fea)/i,

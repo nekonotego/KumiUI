@@ -222,6 +222,32 @@ function tickets(): Row[] {
   });
 }
 
+function members(): Row[] {
+  const r = rng(53);
+  const names = [...PEOPLE, tr("周宁"), tr("吴凡"), tr("郑可"), tr("孙越"), tr("钱多多"), tr("冯悦"), tr("何川"), tr("许晴")];
+  const roles = [tr("管理员"), tr("编辑"), tr("只读"), tr("财务")];
+  const st = [tr("正常"), tr("正常"), tr("正常"), tr("已停用"), tr("待激活")];
+  return names.map((n, i) => ({
+    user_id: `U-${1200 + i}`,
+    name: n,
+    email: `user${1200 + i}@example.com`,
+    role: roles[i === 0 ? 0 : Math.floor(r() * r() * 4)],
+    status: st[Math.floor(r() * 5)],
+    last_seen: day("2026-12-01", Math.floor(r() * 16)),
+  }));
+}
+
+function auditLog(): Row[] {
+  const r = rng(59);
+  const acts = [tr("登录"), tr("修改了角色"), tr("导出了数据"), tr("停用了账号"), tr("重置了密码"), tr("创建了 API 密钥")];
+  return Array.from({ length: 40 }, (_, i) => ({
+    at: day("2026-12-01", Math.floor(i * 0.4)),
+    actor: PEOPLE[Math.floor(r() * 4)],
+    action: acts[Math.floor(r() * r() * acts.length)],
+    target: `U-${1200 + Math.floor(r() * 12)}`,
+  }));
+}
+
 function tasks(): Row[] {
   const r = rng(43);
   const projects = [tr("官网改版"), tr("支付接入"), tr("数据看板")];
@@ -278,4 +304,6 @@ export const samples: Record<string, Row[]> = {
   inventory: local("inventory", inventory()),
   order_events: orderEvents(),
   customer_events: customerEvents(),
+  members: members(),
+  audit_log: auditLog(),
 };

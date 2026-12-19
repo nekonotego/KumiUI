@@ -328,7 +328,7 @@
   "按数据形状自动挑组件和布局，配色按 60/30/10 分配，可以在编辑器里继续改。": "Los componentes y la disposición se eligen según la forma de los datos, los colores siguen el 60/30/10, y puedes seguir editando en el editor.",
   "团队工作台": "Espacio de equipo",
   "每个块都能操作：拖、甩、扫、点": "Todos los bloques son interactivos: arrastra, desliza, repasa, pulsa",
-  "邀请成员": "Invitar miembros",
+  "邀请成员": "Invitar a alguien",
   "新建": "Nuevo",
   "AI 助手": "Asistente con IA",
   "助手": "Asistente",
@@ -574,5 +574,14 @@
   "最近一个月": "Último mes",
   "5 星": "5 estrellas",
   "3 星以下": "3 estrellas o menos",
-  "购物车": "Carrito"
+  "购物车": "Carrito",
+  "后台": "Administración",
+  "搜索名字、邮箱": "Buscar nombre o correo",
+  "成员": "Miembros",
+  "角色": "Rol",
+  "最近登录": "Último acceso",
+  "按角色": "Por rol",
+  "操作记录": "Registro de actividad",
+  "成员和权限": "Miembros y permisos",
+  "{n} 位成员": "{n} miembros"
 }

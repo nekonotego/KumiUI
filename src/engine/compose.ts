@@ -58,7 +58,10 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   const used: ComposeResult["used"] = [];
   const skipped: ComposeResult["skipped"] = [];
 
-  const asked = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(words));
+  // the scene the request names first wins ("量化交易看板…风险指标" is a quant page, not a task board or a metrics page);
+  // the person's own words are looked at before the translated keywords
+  const at = (r: Recipe): number => { const m = r.keywords.exec(intent) ?? r.keywords.exec(words); return m ? m.index + (m[0] ? 0 : 0) + (r.keywords.test(intent) ? 0 : 10000) : Infinity; };
+  const asked = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(words) || r.keywords.test(intent)).sort((x, y) => at(x) - at(y));
   const candidates: Recipe[] = asked.length ? asked : recipes.filter((r) => !r.needsIntent); // no keyword → let the data decide
 
   const b = new SpecBuilder();

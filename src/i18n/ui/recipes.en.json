@@ -328,7 +328,7 @@
   "按数据形状自动挑组件和布局，配色按 60/30/10 分配，可以在编辑器里继续改。": "Components and layout are picked from the shape of the data, colors follow 60/30/10, and you can keep editing in the editor.",
   "团队工作台": "Team workspace",
   "每个块都能操作：拖、甩、扫、点": "Every block is interactive: drag, swipe, scan, click",
-  "邀请成员": "Invite members",
+  "邀请成员": "Invite a member",
   "新建": "New",
   "AI 助手": "AI assistant",
   "助手": "Assistant",
@@ -574,5 +574,14 @@
   "最近一个月": "Last month",
   "5 星": "5 stars",
   "3 星以下": "3 stars or fewer",
-  "购物车": "Cart"
+  "购物车": "Cart",
+  "后台": "Admin",
+  "搜索名字、邮箱": "Search names, emails",
+  "成员": "Members",
+  "角色": "Role",
+  "最近登录": "Last sign-in",
+  "按角色": "By role",
+  "操作记录": "Activity log",
+  "成员和权限": "Members and permissions",
+  "{n} 位成员": "{n} members"
 }

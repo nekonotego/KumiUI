@@ -54,7 +54,8 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
   if (!f || typeof f !== "object") return {};
   const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, 24);
   return {
-    name: clean(f.name, 40), about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
+    name: ((n) => n && n.length > 60 && / /.test(n.slice(0, 60)) ? n.slice(0, 60).replace(/\s+\S*$/, "") : n?.slice(0, 60))(clean(f.name, 120)), // a long name is cut between words, never inside one
+    about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
     phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
     trade: f.trade, goal: (["visit", "book", "contact", "buy"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
     images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200), ...(clean(x.of, 60) ? { of: clean(x.of, 60) } : {}) })),
@@ -69,7 +70,7 @@ export function parseOffers(text: string): Offer[] {
   for (const l of text.split(/\n|；|;/).map((x) => x.trim()).filter(Boolean).slice(0, 40)) {
     const head = /^(?:[【\[［](.{1,24})[】\]］]|(.{1,24})[:：])$/.exec(l);
     if (head) { group = (head[1] ?? head[2]).trim(); continue; }
-    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|EUR|USD|JPY|起|~|〜)*)\s*$/i.exec(l);
+    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i.exec(l);
     const o: Offer = m && m[1].trim() ? { name: m[1].trim().slice(0, 60), price: m[2].trim().slice(0, 24) } : { name: l.slice(0, 60) };
     if (group) o.group = group;
     if (out.push(o) >= 24) break;
@@ -78,7 +79,7 @@ export function parseOffers(text: string): Offer[] {
 }
 
 // i18n-skip-start
-const PRICE_END = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|eur(?:os?)?|usd|yen))\s*(?:起|~|〜|\+)?\s*$/i;
+const PRICE_END = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|eur(?:os?)?|usd|yen))\s*(?:起|~|〜|\+)?(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?\s*$/i;
 const CLOCK = "(?:\\d{1,2}\\s?[:：.]\\s?\\d{2}|\\d{1,2}\\s?(?:am|pm|h)\\b|[上下]午\\s?\\d{1,2}|\\d{1,2}\\s?[点時时])";
 const HOURS = new RegExp(CLOCK, "i");
 const RANGE = new RegExp(CLOCK + "\\s?(?:[-–—~〜至到]|to|a)\\s?" + CLOCK, "i");
@@ -139,7 +140,7 @@ const GOAL_WORDS: [Goal, RegExp][] = [
   ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in|visitar|horario)\b|c[oó]mo llegar/i],
 ];
 const WORK_WORDS = /后台|管理|看板|工单|库存|报表|ダッシュボード|管理画面|\b(?:admin|back ?office|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
-const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|(?:una|la|mi|nuestra) web\b/i;
+const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产品页|宣传页|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
 // i18n-skip-end
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
@@ -148,14 +149,20 @@ export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
 export function readFacts(text: string): Facts {
   const t = text ?? "";
   // a name: in quotes, after "called" / 叫 / 店名は / se llama, or set off by commas right after the kind of place ("my bakery, Crumb & Co, open…")
-  const quoted = /[「『“"《]([^」』”"》]{2,30})[」』”"》]/.exec(t)?.[1]
+  const quoted = /[「『“"《]([^」』”"》]{2,120})[」』”"》]/.exec(t)?.[1]
     ?? /(?:店名(?:は|[是叫]做?)?|名叫做?|叫做?|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
     ?? /\b(?:my|our|a|an|the|mi|nuestr[oa])\s+(?:[\w'-]+\s+){0,3}?[\w'-]+,\s*([A-ZÀ-Þ][\w&'’.\- ]{1,30}?)\s*(?=,|$)/.exec(t)?.[1]?.trim();
   // hours and an address written into the request are read the way a pasted description is, clause by clause
-  const said = factsFromText(t.split(/[,，、;；。\n]/).map((x) => x.trim()).filter(Boolean).join("\n")).facts;
+  const clauses = t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]/).map((x) => x.trim()).filter(Boolean); // "5,500円" is one number
+  const said = factsFromText(clauses.join("\n")).facts;
+  // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
+  const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "") })).filter((o) => o.name);
+  // the closed day is often its own clause right after the hours ("11:00〜22:00、水曜定休")
+  const closed = clauses.find((c) => /定休|休み|休息|休业|休業|閉店|closed|cerrado/i.test(c) && !/\d{1,2}[:：]\d{2}/.test(c) && c.length <= 24);
+  const hours = said.hours && closed && !said.hours.includes(closed) ? `${said.hours}${/[\u3040-\u9fff]/.test(closed) ? "、" : ", "}${closed}` : said.hours;
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
-  return tidyFacts({ name: quoted, phone: phone ?? said.phone, email, ...(said.hours ? { hours: said.hours } : {}), ...(said.address && said.address !== quoted ? { address: said.address } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  return tidyFacts({ name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(offers.length >= 2 ? { offers } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
 export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string }
@@ -222,11 +229,25 @@ export const missingLabel = (k: FactKey): string => MISSING_NOTE[k];
  * One public website from the person's facts. Sections exist only for facts that were given.
  * Returns the root key and what is still missing.
  */
+/** how many feature cards the request asks for by number, if it does ("三张特性卡片", "three feature cards", "3つの特徴") */
+// i18n-skip-start
+const NUM: Record<string, number> = { 两: 2, 二: 2, 三: 3, 四: 4, 五: 5, 六: 6, two: 2, three: 3, four: 4, five: 5, six: 6, dos: 2, tres: 3, cuatro: 4, cinco: 5, seis: 6 };
+export function askedCards(text: string): number | undefined {
+  const m = /(\d|[两二三四五六]|two|three|four|five|six|dos|tres|cuatro|cinco|seis)\s*(?:张|个|條|条|つの|項目の?)?\s*(?:特性|特点|卖点|亮点|功能|特徴|機能|(?:key\s+)?features?|benefits?|caracter[ií]sticas?|ventajas?)/i.exec(text ?? "")
+    ?? /(?:features?|caracter[ií]sticas?)\s*(?:cards?|tarjetas?)?\s*[x×(（]?\s*(\d)/i.exec(text ?? "");
+  if (!m) return undefined;
+  const n = /\d/.test(m[1]) ? Number(m[1]) : NUM[m[1].toLowerCase()];
+  return n >= 2 && n <= 6 ? n : undefined;
+}
+// i18n-skip-end
+/** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
+export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。")];
+
 export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string): { key: string; missing: FactKey[] } {
   const f = mergeFacts(text, given);
   const u = understand(text, given);
   const local = isLocal(f.trade);
-  const name = f.name ?? tr("店名写在这里"); // the request is not a name: a page headed "A website for my bakery" would be worse than a plain placeholder
+  const name = f.name ?? (local ? tr("店名写在这里") : tr("名字写在这里")); // the request is not a name: a page headed "A website for my bakery" would be worse than a plain placeholder
   const goal: Goal = f.goal ?? (local ? "visit" : "contact");
   const nav: { label: string; href?: string }[] = [];
   const kids: string[] = [];
@@ -263,7 +284,15 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   at.photos = kids.length;
   if (pics.length > inHero) kids.push(b.el("Section", { id: "photos", tone: "wide" }, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.slice(inHero).map((x) => ({ src: x.src, alt: x.alt, ...(works ? { caption: x.alt } : {}) })) })])]));
   at.offers = kids.length;
-  if (f.offers?.length) {
+  // a product (not a place) lists what it does, not a price list: lines with no price become features; cards asked for
+  // by number ("三张特性卡片") with nothing to put in them are left as gaps marked to be filled, never written for the person
+  const asFeatures = !local && (f.offers?.length ?? 0) >= 3 && f.offers!.every((o) => !o.price); // FeatureList shows one lead and two or more beside it
+  const feats = asFeatures ? f.offers!.slice(0, 7).map((o) => ({ title: o.name, body: o.note ?? "" })) : (askedCards(text) ?? 0) >= 3 ? Array.from({ length: askedCards(text)! }, (_, i) => ({ title: tr("第 {n} 个特点：写在这里", { n: i + 1 }), body: tr("用一句话写它替用户做了什么。") })) : [];
+  if (feats.length >= 3) {
+    nav.push({ label: tr("能做什么"), href: "#offers" });
+    kids.push(b.el("Section", { id: "offers", title: tr("能做什么") }, [b.row([12, b.el("FeatureList", { lead: feats[0], items: feats.slice(1) })])]));
+  }
+  if (f.offers?.length && !asFeatures) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name));
