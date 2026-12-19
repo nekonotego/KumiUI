@@ -237,7 +237,7 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
 }
 
 const INTAKE = "kumi.intake";
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go }) {
+export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
@@ -326,7 +326,11 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
     setPhotoNote(bad ? tr("有 {n} 个文件不是能用的图片，没有放进去。", { n: bad }) : files.length > room ? tr("最多放 {n} 张，多出来的没有放进去。", { n: MAX_PHOTOS }) : "");
   };
   const [emptyNote, setEmptyNote] = useState(false);
-  const begin = (t: string) => { const x = t.trim(); setEmptyNote(!x); if (!x) { document.getElementById("start-in")?.focus(); return; } setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
+  const begin = (t: string) => { const x = t.trim(); setEmptyNote(!x); if (!x) { document.getElementById("start-in")?.focus(); return; }
+    // an address in the sentence: the person already has a page, and the rest of the sentence is what is wrong with it
+    const at = x.match(/https?:\/\/[^\s，。、]+/i);
+    if (at && p.onCheck) { p.onCheck(at[0].replace(/[),.;!?」』]+$/, ""), x.replace(at[0], " ").replace(/\s+/g, " ").trim()); return; }
+    setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
 
   return (
     <div className="start" ref={reveal}>
@@ -334,16 +338,16 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
         <div className="start-top-in">
           <div className="start-top-text k-site">
             <p className="start-eyebrow">{tr("给小店老板，和替客户做网站的人")}</p>
-            <h1 id="start-h">{tr("说出你要的页面。先确认听懂了，再做。")}</h1>
-            <p>{tr("写一句你要什么。KumiUI 先告诉你它听到了什么、还差什么，再只用你给的内容拼出页面。你拿到的是：可以预览和修改的页面，以及能交给 Claude Code、Cursor 写成代码的页面定义和设计说明。")}</p>
+            <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
+            <p>{tr("AI 或 vibe coding 做出来的网页，贴上网址，写一句哪里不对，KumiUI 按一套设计规范找出原因、告诉你怎么改。还没有网页的话，说你要什么，它先确认听懂了，再只用你给的内容拼出页面。")}</p>
             <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
-              <label htmlFor="start-in">{tr("你要什么页面？")}</label>
+              <label htmlFor="start-in">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
               <div className="start-ask-row">
-                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")}
+                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间。或者：https://你的网站 看起来很廉价，按钮按了没感觉")}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
                 <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
               </div>
-              <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或点下面的一个例子。") : ""}</p>
+              <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
             </form>
             <ul className="start-eg" aria-label={tr("例子")}>
               {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}

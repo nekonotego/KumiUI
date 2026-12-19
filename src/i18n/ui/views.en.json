@@ -867,5 +867,16 @@
   "第一批新组件": "First batch of new components",
   "每个组件都过了工坊的全部检查。评审从三种版式里挑了默认的一种，下面是它的理由和随后改掉的问题。": "Each component passed every check in the forge. The reviewer picked the default from three layouts; below are its reasons and the problems fixed afterwards.",
   "{component}：默认用 {look}": "{component}: {look} by default",
-  "改掉了：{list}": "Fixed: {list}"
+  "改掉了：{list}": "Fixed: {list}",
+  "网页不协调、不好看？把问题写出来。": "Your page looks off? Say what's wrong.",
+  "AI 或 vibe coding 做出来的网页，贴上网址，写一句哪里不对，KumiUI 按一套设计规范找出原因、告诉你怎么改。还没有网页的话，说你要什么，它先确认听懂了，再只用你给的内容拼出页面。": "A page made with AI or by vibe coding: paste its address and say in one line what is wrong. KumiUI finds the cause against one set of design rules and tells you how to fix it. No page yet? Say what you need; it first checks it understood you, then builds the page from what you give it, and nothing else.",
+  "你要什么页面？或者贴上网址，写哪里不对": "What page do you need? Or paste an address and say what is wrong",
+  "例如：一家咖啡店的官网，要能看到价目和营业时间。或者：https://你的网站 看起来很廉价，按钮按了没感觉": "For example: a café's website with prices and opening hours. Or: https://your-site looks cheap, buttons feel dead",
+  "先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。": "Write a line about the page you need, or paste your address; or pick an example below.",
+  "哪里不对？（可选）": "What is wrong? (optional)",
+  "例如：看起来很廉价，按钮按了没感觉": "For example: looks cheap, buttons feel dead",
+  "你说的问题": "What you said is wrong",
+  "检查里有 {n} 处和这句话有关，先改这些：": "{n} findings match what you said; fix these first:",
+  "这次检查没找到和这句话直接对应的问题。“土”“不高级”这类感觉常常来自配色、字体和留白，检查只能找到其中一部分；可以让 KumiUI 按同样的内容重新排一版来对比。": "This check found nothing that matches what you said directly. Feelings like “tacky” or “not refined” often come from colours, type and spacing, and a check only finds part of that; you can have KumiUI lay out the same content again and compare.",
+  "这句话没有对上已知的说法，下面是全部检查结果。": "That did not match anything we know how to read, so here is the whole result."
 }

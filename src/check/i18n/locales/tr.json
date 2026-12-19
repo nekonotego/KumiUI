@@ -251,7 +251,10 @@
       "Bir sağlık sitesi “Japonya’nın 1 numarası” ya da “en ileri” gibi üstünlük ifadeleri kullanıyor",
       "Japonya’nın sağlık reklamı yönergeleri başka kliniklerle kıyaslamayı ve en iyi olduğunu söylemeyi yasaklar. Somut bilgiler verin"
     ],
-    "cn-med-claim": ["Tıbbi bir sayfa iyileşme oranı veriyor, iyileşme vaat ediyor ya da en iyisi olduğunu söylüyor", "Çin Reklam Kanunu (md. 16) tıbbi reklamların sonuç garanti etmesini, iyileşme veya başarı oranı vermesini ve başkalarıyla karşılaştırma yapmasını yasaklar. İddiayı kaldırın; neyin, kim tarafından tedavi edildiğini ve nasıl randevu alınacağını yazın"],
+    "cn-med-claim": [
+      "Tıbbi bir sayfa iyileşme oranı veriyor, iyileşme vaat ediyor ya da en iyisi olduğunu söylüyor",
+      "Çin Reklam Kanunu (md. 16) tıbbi reklamların sonuç garanti etmesini, iyileşme veya başarı oranı vermesini ve başkalarıyla karşılaştırma yapmasını yasaklar. İddiayı kaldırın; neyin, kim tarafından tedavi edildiğini ve nasıl randevu alınacağını yazın"
+    ],
     "jp-med-guarantee": [
       "Bir sağlık sitesi sonuç vaat ediyor (“kesinlikle güvenli”, “iyileşeceksiniz”)",
       "Hiçbir tedavi garanti değildir; yönergeler bunu yanıltıcı reklam sayar. Vaadi kaldırın, riskleri ve yan etkileri yazın"
@@ -616,7 +619,10 @@
       "Üzerine gelindiğinde bir öğe {x} katına büyütülüyor ({n} yerde); büyütme herhangi bir durum bildirmiyor",
       "Ölçeği 0,96–1,05 arasında tutun veya bunun yerine kenarlığı, gölgeyi ya da arka planı değiştirin"
     ],
-    "incoherent": ["Aynı sayfada köşeler, gölgeler, yazı boyutları veya vurgu renkleri sürekli değişiyor ({what})", "Sayfa başına tek bir karar seti: iki-üç köşe yarıçapı, bir-iki gölge, altı-dokuz yazı boyutu, tek vurgu rengi. Sürekli değişen değerler sayfayı parçalardan yapılmış gibi gösterir."],
+    "incoherent": [
+      "Aynı sayfada köşeler, gölgeler, yazı boyutları veya vurgu renkleri sürekli değişiyor ({what})",
+      "Sayfa başına tek bir karar seti: iki-üç köşe yarıçapı, bir-iki gölge, altı-dokuz yazı boyutu, tek vurgu rengi. Sürekli değişen değerler sayfayı parçalardan yapılmış gibi gösterir."
+    ],
     "nested-cards": [
       "{n} kart başka bir kartın içinde (kutu içinde kutu)",
       "İç ya da dış kutunun kenarlığını ve gölgesini kaldırın; boşluk ve başlıklarla gruplayın"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Rapor dili veya iç jargon: {word}",
       "Ziyaretçilerinizin kullandığı kelimeleri seçin ve ne elde edeceklerini söyleyin"
+    ],
+    "dead-press": [
+      "{of} düğmenin {n} tanesi basılınca hiç değişmiyor",
+      "Basışa bir karşılık verin: bir ton koyu ya da 1px aşağı. Böylece basıldığı anlaşılır; renk değişimini hareketi kapatanlar da görür."
     ]
   }
 }

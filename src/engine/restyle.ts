@@ -49,6 +49,8 @@ export function restyle(said: readonly Complaint[], cur: Look, faces: readonly s
     else if (c.id === "clashing") { if (next.palette) { next.palette = null; done.add("palette"); } else left.add("palette"); }
     else if (c.id === "messy") { air(); left.add("messy"); }
     else if (c.id === "wordy") left.add("wordy");
+    // a press that gives nothing back: the quiet level has no movement at all, so step up to the crisp feel
+    else if (c.id === "dead-press") { if (next.motion === "quiet") { next.motion = "standard"; done.add("motion"); } }
   }
   return { next, done: [...done], left: [...left] };
 }

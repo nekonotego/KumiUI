@@ -251,7 +251,10 @@
       "Un sitio médico usa superlativos como «n.º 1 de Japón» o «lo más avanzado»",
       "Las directrices japonesas de publicidad médica prohíben compararse con otras clínicas o decir que se es el mejor. Da hechos concretos"
     ],
-    "cn-med-claim": ["Una página médica da una tasa de curación, promete curar o dice ser la mejor", "La Ley de Publicidad de China (art. 16) no permite que la publicidad médica garantice resultados, dé tasas de curación o de éxito, ni se compare con otros. Quita la afirmación y di qué se trata, quién lo hace y cómo pedir cita"],
+    "cn-med-claim": [
+      "Una página médica da una tasa de curación, promete curar o dice ser la mejor",
+      "La Ley de Publicidad de China (art. 16) no permite que la publicidad médica garantice resultados, dé tasas de curación o de éxito, ni se compare con otros. Quita la afirmación y di qué se trata, quién lo hace y cómo pedir cita"
+    ],
     "jp-med-guarantee": [
       "Un sitio médico promete resultados («totalmente seguro», «se curará»)",
       "Ningún tratamiento está garantizado; las directrices lo consideran publicidad engañosa. Quita la promesa e indica riesgos y efectos secundarios"
@@ -616,7 +619,10 @@
       "Al pasar el cursor un elemento se amplía a {x}× ({n} casos); ampliarlo no indica ningún estado",
       "Mantén la escala entre 0,96 y 1,05, o cambia el borde, la sombra o el fondo"
     ],
-    "incoherent": ["Las esquinas, sombras, tamaños de letra o colores de acento cambian todo el tiempo en una misma página ({what})", "Una sola serie de decisiones por página: dos o tres radios de esquina, una o dos sombras, de seis a nueve tamaños de letra, un color de acento. Los valores que cambian sin parar hacen que la página parezca armada con piezas sueltas."],
+    "incoherent": [
+      "Las esquinas, sombras, tamaños de letra o colores de acento cambian todo el tiempo en una misma página ({what})",
+      "Una sola serie de decisiones por página: dos o tres radios de esquina, una o dos sombras, de seis a nueve tamaños de letra, un color de acento. Los valores que cambian sin parar hacen que la página parezca armada con piezas sueltas."
+    ],
     "nested-cards": [
       "{n} tarjetas están dentro de otra tarjeta (una caja dentro de otra)",
       "Quita el borde y la sombra de la caja interior o de la exterior, y agrupa con espacio y títulos"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Lenguaje de informe o jerga interna: {word}",
       "Usa las palabras de tus visitantes y di qué obtienen"
+    ],
+    "dead-press": [
+      "{n} de {of} botones no cambian nada al pulsarlos",
+      "Da alguna respuesta al pulsar: un tono más oscuro o hundirse 1px. Así se sabe que se pulsó; un cambio de color también lo ven quienes reducen el movimiento."
     ]
   }
 }

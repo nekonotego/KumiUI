@@ -11,6 +11,7 @@ import { STYLE } from "../check/report";
 import { askToken, authHeaders } from "../lib/api";
 import { AccountBar, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
+import { findComplaints } from "../engine/vocab";
 
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
 type Report = { summary: { errors: number; warns: number; notes: number }; top: Finding[]; findings: Finding[]; skipped: string[]; good: string[] };
@@ -137,10 +138,14 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   );
 }
 
-export function GateView() {
+export function GateView({ init }: { init?: { url: string; said: string; n: number } | null } = {}) {
   const acct = useAccount();
-  const [url, setUrl] = useState("");
+  const [url, setUrl] = useState(init?.url ?? "");
   const [way, setWay] = useState<"url" | "file" | "paste">("url"); // one way in at a time
+  // what the person said is wrong with the page, in their own words (optional): the result puts the findings that
+  // match it first (engine/vocab.ts COMPLAINTS → the checks each complaint maps to)
+  const [said, setSaid] = useState(init?.said ?? "");
+  useEffect(() => { if (init) { setWay("url"); setUrl(init.url); setSaid(init.said); } }, [init?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   // a real result to look at before checking anything: the check run on examples/business/cafe-bad.html, saved by hand
   const [sample, setSample] = useState(false);
   const showSample = async () => { try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); setErr(""); setShowAfter(false); setRes(await r.json()); setSample(true); } catch { setErr(trv("示例结果没有读到。")); } };
@@ -163,7 +168,7 @@ export function GateView() {
   useEffect(() => { if (settled) (verdictRef.current ?? errRef.current)?.focus(); }, [settled]);
   const [showAfter, setShowAfter] = useState(false);
   const fileRef = useRef<HTMLInputElement>(null);
-  const ids = { url: useId(), file: useId(), paste: useId(), lang: useId(), fix: useId(), prompt: useId() };
+  const ids = { url: useId(), file: useId(), paste: useId(), lang: useId(), fix: useId(), prompt: useId(), said: useId() };
 
   const onFile = async (f?: File | null) => {
     if (!f) return;
@@ -223,6 +228,10 @@ export function GateView() {
           <label htmlFor={ids.paste}>{t.paste}</label>
           <textarea id={ids.paste} rows={6} value={content} spellCheck={false} placeholder="<!doctype html> …" onChange={(e) => { setContent(e.target.value); setUrl(""); if (!fileRef.current?.files?.length) setName(e.target.value.trim().startsWith("{") || e.target.value.trim().startsWith("[") ? "page.json" : "page.html"); }} />
         </div>
+        <div className="gt-row">
+          <label htmlFor={ids.said}>{trv("哪里不对？（可选）")}</label>
+          <textarea id={ids.said} rows={2} value={said} placeholder={trv("例如：看起来很廉价，按钮按了没感觉")} onChange={(e) => setSaid(e.target.value)} />
+        </div>
         <div className="gt-opts">
           <span className="gt-row gt-inline">
             <label htmlFor={ids.lang}>{t.lang}</label>
@@ -256,6 +265,24 @@ export function GateView() {
             <span>{t.counts(s.errors, s.warns, s.notes)}{f ? ` · ${t.after(f.after.errors, f.after.warns)}` : ""}</span>
           </p>
 
+          {said.trim() ? (() => {
+            const cs = findComplaints(said), want = new Set(cs.flatMap((c) => c.checks));
+            const hit = res.report.findings.filter((x) => want.has(x.id));
+            return (
+              <section className="gt-said" aria-labelledby="gt-said-h">
+                <h2 id="gt-said-h">{trv("你说的问题")}</h2>
+                <p className="gt-said-q">“{said.trim()}”</p>
+                {hit.length ? (
+                  <>
+                    <p>{trv("检查里有 {n} 处和这句话有关，先改这些：", { n: hit.length })}</p>
+                    <ul className="gt-top">{hit.map((x) => <li key={x.id + x.where}>{x.what}<div className="gt-muted">{x.fix}</div></li>)}</ul>
+                  </>
+                ) : cs.length ? (
+                  <p>{trv("这次检查没找到和这句话直接对应的问题。“土”“不高级”这类感觉常常来自配色、字体和留白，检查只能找到其中一部分；可以让 KumiUI 按同样的内容重新排一版来对比。")}</p>
+                ) : <p>{trv("这句话没有对上已知的说法，下面是全部检查结果。")}</p>}
+              </section>
+            );
+          })() : null}
           {res.report.top.length ? (
             <>
               <h2>{t.top}</h2>

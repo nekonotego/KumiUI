@@ -1622,3 +1622,8 @@
 .k-cookie .k-linkbtn { color: inherit; }
 .k-cookie :is(.k-cookie-act, .k-linkbtn) { margin-left: auto; }
 .k-chip[aria-pressed=false] { color: var(--text-1); border-color: var(--n-300); }
+/* a phone zooms in on any field whose text is under 16px: on phones every field is set at 16px (md, or lg on the compact scale) */
+@media (max-width: 640px) {
+  .k-theme :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: var(--fs-md); }
+  .k-theme[data-density=compact] :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: var(--fs-lg); }
+}

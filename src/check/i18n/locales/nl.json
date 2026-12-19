@@ -251,7 +251,10 @@
       "Een medische site gebruikt overtreffende trappen als ‘nr. 1 van Japan’ of ‘het meest geavanceerd’",
       "De Japanse richtlijnen voor medische reclame verbieden zich met andere praktijken te vergelijken of zich de beste te noemen. Geef concrete feiten"
     ],
-    "cn-med-claim": ["Een medische pagina noemt een genezingspercentage, belooft genezing of zegt de beste te zijn", "De Chinese reclamewet (art. 16) verbiedt medische reclame resultaten te garanderen, genezings- of slagingspercentages te noemen of zich met anderen te vergelijken. Haal de bewering weg en zeg wat er behandeld wordt, door wie en hoe je een afspraak maakt"],
+    "cn-med-claim": [
+      "Een medische pagina noemt een genezingspercentage, belooft genezing of zegt de beste te zijn",
+      "De Chinese reclamewet (art. 16) verbiedt medische reclame resultaten te garanderen, genezings- of slagingspercentages te noemen of zich met anderen te vergelijken. Haal de bewering weg en zeg wat er behandeld wordt, door wie en hoe je een afspraak maakt"
+    ],
     "jp-med-guarantee": [
       "Een medische site belooft resultaten (‘volkomen veilig’, ‘u wordt genezen’)",
       "Geen behandeling is gegarandeerd; de richtlijnen zien dit als misleidende reclame. Haal de belofte weg en noem risico’s en bijwerkingen"
@@ -616,7 +619,10 @@
       "Bij hover wordt een element vergroot tot {x}× ({n} plekken); vergroten zegt niets over een toestand",
       "Houd de schaal tussen 0,96 en 1,05, of verander de rand, schaduw of achtergrond"
     ],
-    "incoherent": ["Hoeken, schaduwen, tekstgroottes of accentkleuren wisselen steeds op één pagina ({what})", "Eén set keuzes per pagina: twee of drie hoekradii, één of twee schaduwen, zes tot negen tekstgroottes, één accentkleur. Steeds wisselende waarden laten een pagina eruitzien als losse onderdelen."],
+    "incoherent": [
+      "Hoeken, schaduwen, tekstgroottes of accentkleuren wisselen steeds op één pagina ({what})",
+      "Eén set keuzes per pagina: twee of drie hoekradii, één of twee schaduwen, zes tot negen tekstgroottes, één accentkleur. Steeds wisselende waarden laten een pagina eruitzien als losse onderdelen."
+    ],
     "nested-cards": [
       "{n} kaarten staan in een andere kaart (een doos in een doos)",
       "Haal rand en schaduw van de binnenste of buitenste doos weg en groepeer met witruimte en koppen"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Rapporttaal of intern jargon: {word}",
       "Gebruik de woorden van je bezoekers en zeg wat ze krijgen"
+    ],
+    "dead-press": [
+      "{n} van de {of} knoppen veranderen niet als je erop drukt",
+      "Geef een druk een antwoord: een tint donkerder of 1px omlaag. Dan weet je dat je raak drukte; een kleurverandering zien ook mensen die beweging uitzetten."
     ]
   }
 }

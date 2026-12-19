@@ -929,3 +929,8 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .fg-batch li { display: flex; flex-direction: column; gap: 4px; max-width: 48em; font-size: var(--fs-sm); color: var(--text-2); }
 .fg-batch li b { color: var(--text-1); }
 .fg-batch li small { font-size: var(--fs-xs); color: var(--text-3); }
+/* the person's own words about their page, and the findings that match them (GateView) */
+.gt-said { display: flex; flex-direction: column; gap: 8px; padding: 16px; border-radius: var(--radius); background: var(--n-50); border: 1px solid var(--n-200); }
+.gt-said h2 { margin: 0; }
+.gt-said p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); max-width: 40em; }
+.gt-said .gt-said-q { font-size: var(--fs-md); color: var(--text-1); }

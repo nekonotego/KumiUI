@@ -251,7 +251,10 @@
       "Um site médico usa superlativos como “nº 1 do Japão” ou “o mais avançado”",
       "As diretrizes japonesas de publicidade médica proíbem comparar-se a outras clínicas ou dizer-se o melhor. Informe fatos concretos"
     ],
-    "cn-med-claim": ["Uma página médica informa taxa de cura, promete cura ou diz ser a melhor", "A Lei de Publicidade da China (art. 16) proíbe que anúncios médicos garantam resultados, informem taxas de cura ou de sucesso ou se comparem com outros. Remova a afirmação e diga o que é tratado, por quem e como marcar"],
+    "cn-med-claim": [
+      "Uma página médica informa taxa de cura, promete cura ou diz ser a melhor",
+      "A Lei de Publicidade da China (art. 16) proíbe que anúncios médicos garantam resultados, informem taxas de cura ou de sucesso ou se comparem com outros. Remova a afirmação e diga o que é tratado, por quem e como marcar"
+    ],
     "jp-med-guarantee": [
       "Um site médico promete resultados (“totalmente seguro”, “vai curar”)",
       "Nenhum tratamento é garantido; as diretrizes tratam isso como propaganda enganosa. Tire a promessa e informe riscos e efeitos colaterais"
@@ -616,7 +619,10 @@
       "Ao passar o mouse, um elemento é ampliado para {x}× ({n} casos); ampliar não indica nenhum estado",
       "Mantenha a escala entre 0,96 e 1,05, ou mude a borda, a sombra ou o fundo"
     ],
-    "incoherent": ["Cantos, sombras, tamanhos de texto ou cores de destaque mudam o tempo todo na mesma página ({what})", "Uma só série de decisões por página: dois ou três raios de canto, uma ou duas sombras, seis a nove tamanhos de texto, uma cor de destaque. Valores que mudam o tempo todo fazem a página parecer montada com peças soltas."],
+    "incoherent": [
+      "Cantos, sombras, tamanhos de texto ou cores de destaque mudam o tempo todo na mesma página ({what})",
+      "Uma só série de decisões por página: dois ou três raios de canto, uma ou duas sombras, seis a nove tamanhos de texto, uma cor de destaque. Valores que mudam o tempo todo fazem a página parecer montada com peças soltas."
+    ],
     "nested-cards": [
       "{n} cartões estão dentro de outro cartão (uma caixa dentro da outra)",
       "Tire a borda e a sombra da caixa de dentro ou de fora e agrupe com espaço e títulos"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Linguagem de relatório ou jargão interno: {word}",
       "Use as palavras dos seus visitantes e diga o que eles ganham"
+    ],
+    "dead-press": [
+      "{n} de {of} botões não mudam nada ao serem pressionados",
+      "Dê uma resposta ao toque: um tom mais escuro ou afundar 1px. Assim a pessoa sabe que acertou; uma mudança de cor também aparece para quem reduz o movimento."
     ]
   }
 }

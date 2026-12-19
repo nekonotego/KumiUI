@@ -255,10 +255,10 @@ export function explain(term: Term): string {
 export interface Complaint { id: string; zh: string; en: string; said: RegExp; changes: string[]; settings: string[]; checks: string[] }
 // i18n-skip-start
 export const COMPLAINTS: readonly Complaint[] = [
-  { id: "messy", zh: "太乱", en: "messy", said: /太乱|好乱|很乱|乱七八糟|杂乱|messy|cluttered|busy|ごちゃごちゃ|散らかって|desordenad|recargad/i,
+  { id: "messy", zh: "太乱", en: "messy", said: /太乱|好乱|很乱|有点乱|乱糟糟|乱七八糟|杂乱|messy|cluttered|busy|ごちゃごちゃ|散らかって|desordenad|recargad/i,
     changes: ["Remove information that appears twice", "Show only what the current task needs; put secondary options behind Tabs, a Sheet or a Menu", "Fewer sections, each with one job"],
     settings: ["density: calm"], checks: ["repeat-text", "nested-cards", "icon-card-row"] },
-  { id: "tacky", zh: "太土", en: "tacky", said: /太土|好土|很土|有点土|土土的|土气|俗气|廉价感|tacky|cheesy|dated|ダサい|野暮った|anticuad|hortera/i,
+  { id: "tacky", zh: "太土", en: "tacky", said: /太土|好土|很土|有点土|土土的|土气|俗气|廉价感|看起来(很|有点|太)?(廉价|便宜)|looks? cheap|cheap-looking|安っぽい|tacky|cheesy|dated|ダサい|野暮った|anticuad|hortera/i,
     changes: ["Remove gradients, heavy shadows, decorative icons and extra borders", "Keep one accent colour, used only for the main action"],
     settings: ["material: solid", "surface: flat"], checks: ["gradient-hero", "gradient-text", "glow", "nested-cards", "purple"] },
   // "高级一点" is the complaint a model misreads most: it hears gradients, glow and glass; people mean restraint
@@ -283,6 +283,10 @@ export const COMPLAINTS: readonly Complaint[] = [
   { id: "hard-to-read", zh: "看不清", en: "hard to read", said: /看不清|看不清楚|字太小|太淡|hard to read|can'?t read|too small|too faint|読みにくい|見えにくい|文字が小さい|dif[ií]cil de leer/i,
     changes: ["Body text at 16px on a public page", "Text contrast of at least 4.5:1", "Lines of at most about 40 Chinese or Japanese characters"],
     settings: [], checks: ["body-small", "tiny-text", "color-contrast", "long-lines-cjk", "long-lines"] },
+  // a control that gives nothing back when pressed: the feel (surface.ts feelVars), not the colours
+  { id: "dead-press", zh: "按了没感觉", en: "no feel when pressed", said: /按了?(下去)?没(有)?(感觉|反应|手感)|没(有)?手感|手感(不好|很差|太硬)|按钮.{0,4}(很?硬|死板)|feels? dead|no feedback|nothing happens when (i )?(click|press|tap)|押しても(反応|手応え)|押した感じがない|手応えがない|no se siente al pulsar|no responde al pulsar/i,
+    changes: ["Give every control a press: a shade deeper, and on most pages a 1px sink that comes straight back", "Keep the change in colour when motion is turned off"],
+    settings: ["feel: crisp (motion: standard)"], checks: ["dead-press"] },
 ];
 // i18n-skip-end
 /** the complaints a sentence contains ("还是有点土，而且太挤了" → tacky, cramped) */

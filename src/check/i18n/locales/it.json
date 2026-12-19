@@ -251,7 +251,10 @@
       "Un sito medico usa superlativi come “n. 1 in Giappone” o “il più avanzato”",
       "Le linee guida giapponesi sulla pubblicità medica vietano di confrontarsi con altre cliniche o di dichiararsi i migliori. Riporta fatti concreti"
     ],
-    "cn-med-claim": ["Una pagina medica indica un tasso di guarigione, promette la guarigione o dice di essere la migliore", "La legge cinese sulla pubblicità (art. 16) vieta alla pubblicità medica di garantire risultati, indicare tassi di guarigione o di successo, o confrontarsi con altri. Togli l’affermazione e scrivi cosa si cura, chi lo fa e come prenotare"],
+    "cn-med-claim": [
+      "Una pagina medica indica un tasso di guarigione, promette la guarigione o dice di essere la migliore",
+      "La legge cinese sulla pubblicità (art. 16) vieta alla pubblicità medica di garantire risultati, indicare tassi di guarigione o di successo, o confrontarsi con altri. Togli l’affermazione e scrivi cosa si cura, chi lo fa e come prenotare"
+    ],
     "jp-med-guarantee": [
       "Un sito medico promette risultati (“assolutamente sicuro”, “guarirai”)",
       "Nessuna cura è garantita; le linee guida considerano queste promesse pubblicità ingannevole. Togli la promessa e indica rischi ed effetti collaterali"
@@ -616,7 +619,10 @@
       "Al passaggio del mouse un elemento viene ingrandito a {x}× ({n} casi); l’ingrandimento non comunica alcuno stato",
       "Mantieni la scala tra 0,96 e 1,05, oppure cambia bordo, ombra o sfondo"
     ],
-    "incoherent": ["Angoli, ombre, dimensioni del testo o colori d’accento cambiano di continuo nella stessa pagina ({what})", "Una sola serie di scelte per pagina: due o tre raggi d’angolo, una o due ombre, da sei a nove dimensioni del testo, un colore d’accento. Valori che cambiano di continuo fanno sembrare la pagina messa insieme a pezzi."],
+    "incoherent": [
+      "Angoli, ombre, dimensioni del testo o colori d’accento cambiano di continuo nella stessa pagina ({what})",
+      "Una sola serie di scelte per pagina: due o tre raggi d’angolo, una o due ombre, da sei a nove dimensioni del testo, un colore d’accento. Valori che cambiano di continuo fanno sembrare la pagina messa insieme a pezzi."
+    ],
     "nested-cards": [
       "{n} schede stanno dentro un’altra scheda (una scatola nella scatola)",
       "Togli bordo e ombra alla scatola interna o a quella esterna e raggruppa con spazi e titoli"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Linguaggio da report o gergo interno: {word}",
       "Usa le parole dei tuoi visitatori e di’ cosa ottengono"
+    ],
+    "dead-press": [
+      "{n} pulsanti su {of} non cambiano quando vengono premuti",
+      "Dai una risposta alla pressione: una tonalità più scura o un abbassamento di 1px. Così si capisce di aver premuto; un cambio di colore lo vede anche chi riduce le animazioni."
     ]
   }
 }

@@ -251,7 +251,10 @@
       "Un site médical emploie des superlatifs comme « n° 1 au Japon » ou « le plus avancé »",
       "Les directives japonaises sur la publicité médicale interdisent de se comparer aux autres cliniques ou de se dire le meilleur. Donnez des faits concrets"
     ],
-    "cn-med-claim": ["Une page médicale annonce un taux de guérison, promet une guérison ou se dit la meilleure", "La loi chinoise sur la publicité (art. 16) interdit aux publicités médicales de garantir un résultat, d’annoncer un taux de guérison ou de réussite, ou de se comparer aux autres. Retirez l’affirmation et indiquez ce qui est soigné, par qui et comment prendre rendez-vous"],
+    "cn-med-claim": [
+      "Une page médicale annonce un taux de guérison, promet une guérison ou se dit la meilleure",
+      "La loi chinoise sur la publicité (art. 16) interdit aux publicités médicales de garantir un résultat, d’annoncer un taux de guérison ou de réussite, ou de se comparer aux autres. Retirez l’affirmation et indiquez ce qui est soigné, par qui et comment prendre rendez-vous"
+    ],
     "jp-med-guarantee": [
       "Un site médical promet des résultats (« totalement sûr », « vous serez guéri »)",
       "Aucun traitement n’est garanti ; les directives y voient une publicité trompeuse. Retirez la promesse et indiquez les risques et effets secondaires"
@@ -616,7 +619,10 @@
       "Au survol, un élément est agrandi à {x}× ({n} endroits) ; l’agrandissement n’indique aucun état",
       "Gardez l’échelle entre 0,96 et 1,05, ou changez plutôt la bordure, l’ombre ou le fond"
     ],
-    "incoherent": ["Coins, ombres, tailles de texte ou couleurs d’accent changent sans cesse sur une même page ({what})", "Une seule série de choix par page : deux ou trois rayons d’angle, une ou deux ombres, six à neuf tailles de texte, une couleur d’accent. Des valeurs qui changent sans cesse donnent une page faite de morceaux."],
+    "incoherent": [
+      "Coins, ombres, tailles de texte ou couleurs d’accent changent sans cesse sur une même page ({what})",
+      "Une seule série de choix par page : deux ou trois rayons d’angle, une ou deux ombres, six à neuf tailles de texte, une couleur d’accent. Des valeurs qui changent sans cesse donnent une page faite de morceaux."
+    ],
     "nested-cards": [
       "{n} cartes sont posées dans une autre carte (une boîte dans une boîte)",
       "Retirez la bordure et l’ombre de la boîte intérieure ou extérieure, et regroupez avec de l’espace et des titres"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Jargon de rapport ou interne : {word}",
       "Employez les mots de vos visiteurs et dites ce qu’ils obtiennent"
+    ],
+    "dead-press": [
+      "{n} boutons sur {of} ne changent pas quand on appuie",
+      "Donnez une réponse à l'appui : une teinte plus foncée ou un enfoncement de 1px. On sait alors qu'on a appuyé ; un changement de couleur reste visible pour qui réduit les animations."
     ]
   }
 }

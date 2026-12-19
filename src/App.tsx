@@ -434,6 +434,8 @@ export function App() {
     e.currentTarget.open = false;
     e.currentTarget.querySelector("summary")?.focus();
   };
+  // the front door can hand the check page an address and what the person said was wrong with it
+  const [gateInit, setGateInit] = useState<{ url: string; said: string; n: number } | null>(null);
   const product = PRODUCT_VIEWS.includes(view) || view === "ops" || view === "forge"; // the operator view is about the service, not a page: no generator around it
   const usedText = used.length ? paren(used.join(" + ")) : "";
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
@@ -590,6 +592,7 @@ export function App() {
           density={density}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
           onRun={(x, f, look, tool) => { run(x, false, f, look, tool); setView("page"); window.scrollTo({ top: 0 }); }}
+          onCheck={(url, said) => { setGateInit({ url, said, n: Date.now() }); setView("gate"); window.scrollTo({ top: 0 }); }}
         />
       )}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
@@ -754,7 +757,7 @@ export function App() {
       {view === "forge" && <Forge />}
       {view === "packs" && <PacksView />}
       {view === "ops" && <OperatorView />}
-      {view === "gate" && <GateView />}
+      {view === "gate" && <GateView init={gateInit} />}
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}
       {view === "prompt" && <pre className="pg-pre">{prompt}</pre>}

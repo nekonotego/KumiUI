@@ -51,7 +51,7 @@ export type PageReport = {
 const ev = (pg: PageLike, src: string, arg?: unknown) => pg.evaluate(`(${src})(${arg === undefined ? "" : JSON.stringify(arg)})`);
 const sleep = (pg: PageLike, ms: number) => pg.waitForTimeout(ms);
 const WORDISH = /[\p{L}\p{N}_]/u;
-const LOOK = new Set(["gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "nested-cards", "incoherent", "purple", "all-centered", "default-font"]);
+const LOOK = new Set(["gradient-hero", "gradient-text", "glow", "glass-card", "pill-eyebrow", "icon-card-row", "nested-cards", "incoherent", "dead-press", "purple", "all-centered", "default-font"]);
 
 /**
  * The same problem on three buttons is one finding with three places, not the same sentence three times: a reader

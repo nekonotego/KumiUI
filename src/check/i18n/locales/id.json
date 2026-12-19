@@ -251,7 +251,10 @@
       "Situs medis memakai kata superlatif seperti “nomor 1 di Jepang” atau “paling canggih”",
       "Pedoman iklan medis Jepang melarang membandingkan diri dengan klinik lain atau mengaku terbaik. Sampaikan fakta konkret"
     ],
-    "cn-med-claim": ["Halaman medis menyebut tingkat kesembuhan, menjanjikan kesembuhan, atau mengaku terbaik", "Undang-Undang Periklanan Tiongkok (Pasal 16) melarang iklan medis menjamin hasil, menyebut tingkat kesembuhan atau keberhasilan, atau membandingkan diri dengan pihak lain. Hapus klaim itu dan tulis apa yang ditangani, oleh siapa, dan cara membuat janji"],
+    "cn-med-claim": [
+      "Halaman medis menyebut tingkat kesembuhan, menjanjikan kesembuhan, atau mengaku terbaik",
+      "Undang-Undang Periklanan Tiongkok (Pasal 16) melarang iklan medis menjamin hasil, menyebut tingkat kesembuhan atau keberhasilan, atau membandingkan diri dengan pihak lain. Hapus klaim itu dan tulis apa yang ditangani, oleh siapa, dan cara membuat janji"
+    ],
     "jp-med-guarantee": [
       "Situs medis menjanjikan hasil (“benar-benar aman”, “pasti sembuh”)",
       "Tidak ada pengobatan yang dijamin; pedoman menganggapnya iklan menyesatkan. Hapus janji itu dan sebutkan risiko serta efek samping"
@@ -616,7 +619,10 @@
       "Saat kursor di atasnya, elemen diperbesar menjadi {x}× ({n} tempat); pembesaran tidak menyampaikan keadaan apa pun",
       "Jaga skala di antara 0,96 dan 1,05, atau ubah garis tepi, bayangan, atau latar"
     ],
-    "incoherent": ["Sudut, bayangan, ukuran teks, atau warna aksen terus berganti di satu halaman ({what})", "Satu set keputusan per halaman: dua atau tiga radius sudut, satu atau dua bayangan, enam sampai sembilan ukuran teks, satu warna aksen. Nilai yang terus berganti membuat halaman tampak disusun dari potongan."],
+    "incoherent": [
+      "Sudut, bayangan, ukuran teks, atau warna aksen terus berganti di satu halaman ({what})",
+      "Satu set keputusan per halaman: dua atau tiga radius sudut, satu atau dua bayangan, enam sampai sembilan ukuran teks, satu warna aksen. Nilai yang terus berganti membuat halaman tampak disusun dari potongan."
+    ],
     "nested-cards": [
       "{n} kartu berada di dalam kartu lain (kotak di dalam kotak)",
       "Hapus garis tepi dan bayangan kotak dalam atau luar, lalu kelompokkan dengan jarak dan judul"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Bahasa laporan atau istilah internal: {word}",
       "Pakai kata-kata pengunjung dan katakan apa yang mereka dapat"
+    ],
+    "dead-press": [
+      "{n} dari {of} tombol tidak berubah sama sekali saat ditekan",
+      "Beri tanggapan saat ditekan: warna satu tingkat lebih gelap, atau turun 1px. Orang jadi tahu tombolnya kena; perubahan warna juga terlihat oleh yang mematikan animasi."
     ]
   }
 }

@@ -130,6 +130,8 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(r2.next.motion === "quiet" && r2.next.density === "comfortable" && r2.next.type === "playfair" && r2.next.material === "solid", "“高级一点” → restraint: solid, quiet, more space, the trade's face");
   const r3 = restyle(findComplaints("字体很廉价"), { ...base, type: "playfair" }, ["playfair", "maru"]);
   ok(r3.next.type === "maru" && r3.done.join() === "type", "“字体很廉价” on the trade's first face → its second");
+  const rDead = restyle(findComplaints("按钮按了没感觉"), { ...base, motion: "quiet" }, []);
+  ok(rDead.next.motion === "standard" && rDead.done.join() === "motion" && findComplaints("buttons feel dead")[0]?.id === "dead-press" && findComplaints("押しても反応がない")[0]?.id === "dead-press", "“按了没感觉” on the quiet level → the crisp feel (standard motion); English and Japanese heard too");
   const r4 = restyle(findComplaints("颜色不协调"), { ...base }, []);
   ok(r4.next.palette === null && r4.done.join() === "palette", "“颜色不协调” with a palette the person picked → the trade's own");
   ok(restyle(findComplaints("颜色不协调"), { ...base, palette: null }, []).left.join() === "palette", "… and with the trade's own already: left to the person");

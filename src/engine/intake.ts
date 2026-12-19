@@ -144,7 +144,7 @@ const GOAL_WORDS: [Goal, RegExp][] = [
   ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in|visitar|horario)\b|c[oó]mo llegar/i],
 ];
 const WORK_WORDS = /后台|管理|看板|工单|库存|报表|ダッシュボード|管理画面|\b(?:admin|back ?office|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
-const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产品页|宣传页|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
+const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产品页|宣传页|介绍页|介紹頁|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
 // i18n-skip-end
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);

@@ -251,7 +251,10 @@
       "Eine medizinische Website nutzt Superlative wie „Nr. 1 in Japan“ oder „modernste“",
       "Japans Richtlinien für medizinische Werbung verbieten Vergleiche mit anderen Praxen und Selbstdarstellung als „die Besten“. Stattdessen konkrete Fakten nennen"
     ],
-    "cn-med-claim": ["Eine medizinische Seite nennt eine Heilungsrate, verspricht Heilung oder behauptet, die beste zu sein", "Chinas Werbegesetz (Art. 16) verbietet medizinischer Werbung, Ergebnisse zu garantieren, Heilungs- oder Erfolgsraten zu nennen oder sich mit anderen zu vergleichen. Die Aussage entfernen und sagen, was behandelt wird, von wem und wie man einen Termin bekommt"],
+    "cn-med-claim": [
+      "Eine medizinische Seite nennt eine Heilungsrate, verspricht Heilung oder behauptet, die beste zu sein",
+      "Chinas Werbegesetz (Art. 16) verbietet medizinischer Werbung, Ergebnisse zu garantieren, Heilungs- oder Erfolgsraten zu nennen oder sich mit anderen zu vergleichen. Die Aussage entfernen und sagen, was behandelt wird, von wem und wie man einen Termin bekommt"
+    ],
     "jp-med-guarantee": [
       "Eine medizinische Website verspricht Ergebnisse („absolut sicher“, „wird geheilt“)",
       "Keine Behandlung ist garantiert; die Richtlinien werten das als irreführende Werbung. Versprechen entfernen und Risiken und Nebenwirkungen nennen"
@@ -616,7 +619,10 @@
       "Beim Überfahren wird ein Element auf das {x}-Fache vergrößert ({n} Stellen); die Vergrößerung sagt nichts über einen Zustand aus",
       "Skalierung zwischen 0,96 und 1,05 halten oder stattdessen Rahmen, Schatten oder Hintergrund ändern"
     ],
-    "incoherent": ["Ecken, Schatten, Schriftgrößen oder Akzentfarben wechseln auf einer Seite ständig ({what})", "Pro Seite eine Entscheidung je Merkmal: zwei bis drei Eckenradien, ein bis zwei Schatten, sechs bis neun Schriftgrößen, eine Akzentfarbe. Ständig wechselnde Werte lassen eine Seite zusammengestückelt wirken."],
+    "incoherent": [
+      "Ecken, Schatten, Schriftgrößen oder Akzentfarben wechseln auf einer Seite ständig ({what})",
+      "Pro Seite eine Entscheidung je Merkmal: zwei bis drei Eckenradien, ein bis zwei Schatten, sechs bis neun Schriftgrößen, eine Akzentfarbe. Ständig wechselnde Werte lassen eine Seite zusammengestückelt wirken."
+    ],
     "nested-cards": [
       "{n} Karten liegen in einer anderen Karte (Kasten im Kasten)",
       "Entferne Rahmen und Schatten der inneren oder äußeren Box und gliedere mit Abstand und Überschriften"
@@ -632,6 +638,10 @@
     "jargon-copy": [
       "Berichtsdeutsch oder interner Fachjargon: {word}",
       "Nimm die Wörter deiner Besucher und sag, was sie bekommen"
+    ],
+    "dead-press": [
+      "{n} von {of} Schaltflächen zeigen beim Drücken keine Veränderung",
+      "Gib dem Drücken eine Antwort: eine Stufe dunkler oder 1px tiefer. So merkt man, dass man getroffen hat; eine Farbänderung sehen auch Menschen, die Bewegung abschalten."
     ]
   }
 }
