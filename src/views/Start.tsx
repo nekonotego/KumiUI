@@ -236,18 +236,21 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
   );
 }
 
+const INTAKE = "kumi.intake";
 export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go }) {
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
   const pageStyle = useMemo(() => ({ ...p.themeStyle, "--font-display": "var(--font-ui)" }) as CSSProperties, [p.themeStyle]); // the same look as the rest of this page: one page, one palette
   const reveal = useReveal();
-  const [text, setText] = useState("");
-  const [asked, setAsked] = useState("");
-  const [facts, setFacts] = useState<Facts>({});
-  const [offerText, setOfferText] = useState("");
+  // what the person wrote and answered is kept for this tab, so "back to fill in" from the page finds it again
+  const kept = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(INTAKE) ?? "null") as { text: string; asked: string; facts: Facts; offerText: string; kind: "site" | "tool" | null; peopleText?: string } | null; } catch { return null; } }, []);
+  const [text, setText] = useState(kept?.text ?? "");
+  const [asked, setAsked] = useState(kept?.asked ?? "");
+  const [facts, setFacts] = useState<Facts>(kept?.facts ?? {});
+  const [offerText, setOfferText] = useState(kept?.offerText ?? "");
   // the person can overrule what kind of page was heard: a public website, or a page to work in (a back office)
-  const [kind, setKind] = useState<"site" | "tool" | null>(null);
+  const [kind, setKind] = useState<"site" | "tool" | null>(kept?.kind ?? null);
 
   const heardRef = useRef<HTMLHeadingElement>(null);
   // after "Start", reading continues at what was heard (keyboard and screen-reader users land there too)
@@ -283,7 +286,13 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   };
   const val = (k: Question["key"]): string => (k === "offers" ? offerText : String((facts as Record<string, unknown>)[k] ?? ""));
   // a description they already have, sorted into the fields (engine/intake.ts factsFromText); a field they filled is left alone
-  const [peopleText, setPeopleText] = useState("");
+  const [peopleText, setPeopleText] = useState(kept?.peopleText ?? "");
+  useEffect(() => {
+    if (!asked) return;
+    const keep = (f: Facts) => sessionStorage.setItem(INTAKE, JSON.stringify({ text, asked, facts: f, offerText, kind, peopleText }));
+    // photos can be more than a tab keeps; then keep everything else
+    try { keep(facts); } catch { try { keep({ ...facts, images: [] }); } catch { /* storage blocked */ } }
+  }, [text, asked, facts, offerText, kind, peopleText]);
   const [paste, setPaste] = useState(""), [pasteNote, setPasteNote] = useState("");
   const sortPaste = () => {
     const { facts: got, rest } = factsFromText(paste); const filled: string[] = []; const next: Facts = { ...facts };
@@ -316,7 +325,8 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
     if (got.length) setFacts((x) => ({ ...x, images: [...(x.images ?? []), ...got].slice(0, MAX_PHOTOS) }));
     setPhotoNote(bad ? tr("有 {n} 个文件不是能用的图片，没有放进去。", { n: bad }) : files.length > room ? tr("最多放 {n} 张，多出来的没有放进去。", { n: MAX_PHOTOS }) : "");
   };
-  const begin = (t: string) => { const x = t.trim(); if (!x) return; setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
+  const [emptyNote, setEmptyNote] = useState(false);
+  const begin = (t: string) => { const x = t.trim(); setEmptyNote(!x); if (!x) { document.getElementById("start-in")?.focus(); return; } setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
 
   return (
     <div className="start" ref={reveal}>
@@ -329,10 +339,11 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
               <label htmlFor="start-in">{tr("你要什么页面？")}</label>
               <div className="start-ask-row">
-                <textarea id="start-in" rows={2} value={text} onChange={(e) => setText(e.target.value)} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")}
+                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
                 <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
               </div>
+              <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或点下面的一个例子。") : ""}</p>
             </form>
             <ul className="start-eg" aria-label={tr("例子")}>
               {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}

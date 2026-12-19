@@ -157,5 +157,8 @@
   "，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。": " y arrastra el archivo descargado; obtienes una dirección al momento. Para conservarla, regístrate y reclámala como indica esa página.",
   "或者": "O bien",
   "：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。": ": cambia el nombre del archivo a index.html, ponlo en una carpeta y arrastra la carpeta. Si no te registras, el sitio se borra al cabo de un rato.",
-  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Si ya tienes alojamiento: sube este archivo; no hace falta nada más."
+  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Si ya tienes alojamiento: sube este archivo; no hace falta nada más.",
+  "回去补内容": "Volver y completar",
+  "细调（工作台）": "Ajustar (taller)",
+  "页面上还没有：{list}。": "Aún no está en la página: {list}."
 }

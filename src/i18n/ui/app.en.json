@@ -157,5 +157,8 @@
   "，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。": " and drag the downloaded file in; you get an address right away. To keep it, sign up and claim it as that page explains.",
   "或者": "Or",
   "：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。": ": rename the file to index.html, put it in a folder, and drag the folder in. Without signing up, the site is deleted after a while.",
-  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed."
+  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed.",
+  "回去补内容": "Go back and add details",
+  "细调（工作台）": "Fine-tune (workshop)",
+  "页面上还没有：{list}。": "Not on the page yet: {list}."
 }

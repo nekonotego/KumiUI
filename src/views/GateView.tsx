@@ -27,6 +27,7 @@ const UI = {
     bmH: "No install: the bookmark check", bm1: "In Chrome, Edge or Safari on a computer, drag the button below to your bookmarks bar (no bookmarks bar? Ctrl+Shift+B, or ⌘+Shift+B on a Mac).", bm2: "Open the page you want to check (your own site, Wix, a Lovable page, anything).", bm3: "Click “KumiUI check” in the bookmarks bar. The result appears on the right; click “Copy the fix request for your AI” and paste it into the AI you use.",
     bmBtn: "KumiUI check", bmDrag: "Drag to the bookmarks bar", bmCopy: "Can't drag? Copy the bookmark", bmCopied: "Copied. Create a bookmark named “KumiUI check” and paste this as its address.", bmNote: "The check runs in your browser; the page is not uploaded. A few sites' security settings block it; check those by entering the address above. Bookmarks are awkward on phones, so use a computer.",
     url: "Address", or: "or", file: "Page file", paste: "Or paste it here", lang: "Report language", fixLabel: "Also fix what can be fixed automatically (uploaded files only)", run: "Check", running: "Checking…",
+    noServer: "This copy of KumiUI has no checking server behind it (for example the demo opened in Claude). Here, use the bookmark check below: it runs in your own browser. Or run npm run server and open http://localhost:8787.",
     busy: (fixing: boolean) => `Checking${fixing ? " and fixing" : ""}: about ${fixing ? "40–90" : "20–60"} seconds`, tooBig: "File too large (2 MB limit)", signIn: "Please sign in first", failed: (n: number) => `Something went wrong (${n})`,
     result: "Result",
     counts: (e: number, w: number, n: number) => `${e} must-fix · ${w} should-fix · ${n} notes`, after: (e: number, w: number) => `After the automatic fixes: ${e} must-fix · ${w} should-fix`,
@@ -41,6 +42,7 @@ const UI = {
     bmH: "不用安装：书签检查", bm1: "用电脑上的 Chrome、Edge 或 Safari，把下面的按钮拖到书签栏（看不到书签栏：Chrome 和 Edge 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B）。", bm2: "打开你想检查的网页（自己的店铺网站、Wix、Lovable 做的页面都可以）。", bm3: "点一下书签栏里的“KumiUI 检查”。右边会出现检查结果，点“复制给 AI 的修改要求”，贴给你用的 AI 就行。",
     bmBtn: "KumiUI 检查", bmDrag: "拖到书签栏", bmCopy: "拖不动：复制书签内容", bmCopied: "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。", bmNote: "检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址填到上面的网址栏里检查。手机浏览器不方便用书签，请在电脑上用。",
     url: "网址", or: "或者", file: "页面文件", paste: "或者粘贴进来", lang: "报告语言", fixLabel: "顺便修好能自动修的（只对上传的文件）", run: "开始检查", running: "检查中…",
+    noServer: "这一份 KumiUI 后面没有检查用的服务器（例如在 Claude 上打开的演示版）。在这里请用下面的“书签检查”，它在你自己的浏览器里跑；或者运行 npm run server，再打开 http://localhost:8787。",
     busy: (fixing: boolean) => `正在检查${fixing ? "并修复" : ""}：大约要 ${fixing ? "40–90" : "20–60"} 秒`, tooBig: "文件太大（上限 2 MB）", signIn: "请先登录", failed: (n: number) => `出错了（${n}）`,
     result: "检查结果",
     counts: (e: number, w: number, n: number) => `${e} 条必须改 · ${w} 条应该改 · ${n} 条提示`, after: (e: number, w: number) => `自动修复之后：${e} 条必须改 · ${w} 条应该改`,
@@ -55,6 +57,7 @@ const UI = {
     bmH: "インストール不要：ブックマークでチェック", bm1: "パソコンの Chrome・Edge・Safari で、下のボタンをブックマークバーへドラッグします（バーが見えない場合：Ctrl+Shift+B、Mac は ⌘+Shift+B）。", bm2: "チェックしたいページを開きます（自分のお店のサイト、Wix、Lovable のページなど）。", bm3: "ブックマークバーの「KumiUI チェック」をクリック。右側に結果が出るので「AI への修正依頼をコピー」を押し、お使いの AI に貼り付けます。",
     bmBtn: "KumiUI チェック", bmDrag: "ブックマークバーへドラッグ", bmCopy: "ドラッグできない場合：内容をコピー", bmCopied: "コピーしました。ブックマークを新規作成し、名前を「KumiUI チェック」、URL 欄にこれを貼り付けてください。", bmNote: "チェックはブラウザ内で行われ、ページの内容は送信されません。一部のサイトはセキュリティ設定で読み込めないため、その場合は上の URL 欄に入れてチェックしてください。スマホではブックマークが使いにくいので、パソコンでお使いください。",
     url: "URL", or: "または", file: "ページのファイル", paste: "または貼り付け", lang: "レポートの言語", fixLabel: "自動で直せる箇所も直す（アップロードしたファイルのみ）", run: "チェック開始", running: "チェック中…",
+    noServer: "この KumiUI にはチェック用のサーバーがありません（Claude で開いたデモ版など）。ここでは下の「ブックマークでチェック」を使ってください。自分のブラウザーの中で動きます。または npm run server を実行して http://localhost:8787 を開いてください。",
     busy: (fixing: boolean) => `チェック${fixing ? "と修正" : ""}中：約 ${fixing ? "40〜90" : "20〜60"} 秒`, tooBig: "ファイルが大きすぎます（上限 2 MB）", signIn: "先にログインしてください", failed: (n: number) => `エラーが発生しました（${n}）`,
     result: "チェック結果",
     counts: (e: number, w: number, n: number) => `要修正 ${e} 件 · 修正推奨 ${w} 件 · ヒント ${n} 件`, after: (e: number, w: number) => `自動修正後：要修正 ${e} 件 · 修正推奨 ${w} 件`,
@@ -68,6 +71,7 @@ const UI = {
     bmH: "Sin instalar nada: revisión con un marcador", bm1: "En Chrome, Edge o Safari en una computadora u ordenador, arrastra el botón de abajo a la barra de marcadores (¿no la ves? Ctrl+Mayús+B, o ⌘+Mayús+B en Mac).", bm2: "Abre la página que quieres revisar (la web de tu negocio, una página de Wix o de Lovable, la que sea).", bm3: "Pulsa «Revisión KumiUI» en la barra de marcadores. El resultado aparece a la derecha; pulsa «Copiar la petición para la IA» y pégala en la IA que uses.",
     bmBtn: "Revisión KumiUI", bmDrag: "Arrastra a la barra de marcadores", bmCopy: "¿No se deja arrastrar? Copia el marcador", bmCopied: "Copiado. Crea un marcador llamado «Revisión KumiUI» y pega esto como dirección.", bmNote: "La revisión se hace en tu navegador y el contenido de la página no se envía a ningún sitio. Algunos sitios no permiten cargar la herramienta por su configuración de seguridad; en ese caso escribe la dirección en el campo de arriba. En el móvil los marcadores son incómodos: usa una computadora u ordenador.",
     url: "Dirección", or: "o", file: "Archivo de la página", paste: "O pégalo aquí", lang: "Idioma del informe", fixLabel: "Corregir también lo que se pueda corregir automáticamente (solo archivos subidos)", run: "Revisar", running: "Revisando…",
+    noServer: "Esta copia de KumiUI no tiene un servidor de revisión detrás (por ejemplo, la demo abierta en Claude). Aquí usa la revisión con marcador de abajo: funciona en tu propio navegador. O ejecuta npm run server y abre http://localhost:8787.",
     busy: (fixing: boolean) => `Revisando${fixing ? " y corrigiendo" : ""}: tarda entre ${fixing ? "40 y 90" : "20 y 60"} segundos`, tooBig: "El archivo es demasiado grande (máximo 2 MB)", signIn: "Inicia sesión primero", failed: (n: number) => `Algo ha fallado (${n})`,
     result: "Resultado de la revisión",
     counts: (e: number, w: number, n: number) => `${e} que hay que corregir · ${w} que conviene corregir · ${n} notas`, after: (e: number, w: number) => `Después de la corrección automática: ${e} que hay que corregir · ${w} que conviene corregir`,
@@ -177,12 +181,14 @@ export function GateView() {
       const need = r.status === 401 ? (await r.clone().json().catch(() => ({}))).need : null;
       if (need === "signin") { await acct.reload(); throw new Error(t.signIn); }
       if (need === "token" && askToken()) r = await send();
+      // a static host answers with its own page (or 404 / 405 / 501): there is no checking server here
+      if (!(r.headers.get("content-type") ?? "").includes("json")) throw new Error(t.noServer);
       const j = await r.json().catch(() => ({ error: t.failed(r.status) }));
       if (!r.ok) throw new Error(j.error ?? t.failed(r.status));
       setRes(j);
       if (acct.on) void acct.reload();
     } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+      setErr(e instanceof TypeError ? t.noServer : e instanceof Error ? e.message : String(e)); // TypeError: the request never reached a server
     } finally { setBusy(false); setSettled((n) => n + 1); }
   };
 

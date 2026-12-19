@@ -906,3 +906,5 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .tb-online { position: relative; font-size: var(--fs-sm); }
 .tb-online > summary { cursor: pointer; padding: 8px 4px; color: var(--text-2); }
 .tb-online > ol { position: absolute; inset-inline-end: 0; top: 100%; z-index: 30; width: min(420px, 90vw); margin: 4px 0 0; padding: 12px 12px 12px 32px; display: grid; gap: 8px; background: var(--n-0, #fff); border: 1px solid var(--n-200); border-radius: var(--radius); box-shadow: var(--shadow-2, 0 8px 24px rgb(0 0 0 / .12)); color: var(--text-1); line-height: 1.6; }
+.start-empty { min-height: 0; margin: 4px 0 0; font-size: var(--fs-sm); color: var(--inv-1); }
+.start-empty:empty { display: none; }

@@ -101,6 +101,15 @@ const SEP = isLatin(UI_LANG) ? "; " : UI_LANG === "ja" ? "、" : "；";
 const LIST = isLatin(UI_LANG) ? ", " : "、";
 const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
 
+/** the page being made in this tab, kept across a reload (sessionStorage: this tab only, gone when it closes).
+ *  A reload used to put the example page back and lose the person's own. */
+const SESSION = "kumi.session";
+type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[] };
+const readSession = (): Session | null => {
+  try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
+};
+const saved = typeof window !== "undefined" ? readSession() : null;
+
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
 }
@@ -133,9 +142,9 @@ export function App() {
     [storage],
   );
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
-  const [intent, setIntent] = useState(EXAMPLES[0]);
-  const [made, setMade] = useState(false); // a page was made in this visit: "this page" joins the front menu
-  const [gaps, setGaps] = useState<FactKey[]>([]); // what the person has not given yet, in their words
+  const [intent, setIntent] = useState(saved?.asked || EXAMPLES[0]);
+  const [made, setMade] = useState(!!saved); // a page was made in this visit: "this page" joins the front menu
+  const [gaps, setGaps] = useState<FactKey[]>(saved?.gaps ?? []); // what the person has not given yet, in their words
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setViewState] = useState<View>(viewFromUrl);
   // the address bar follows the view (?view=…, keeping ?lang= and the rest), so Back, reload and shared links work;
@@ -157,8 +166,8 @@ export function App() {
     addEventListener("popstate", onPop);
     return () => removeEventListener("popstate", onPop);
   }, []);
-  const [paletteId, setPaletteId] = useState<string | null>(null);
-  const [voice, setVoice] = useState<string | null>(null);
+  const [paletteId, setPaletteId] = useState<string | null>(saved?.palette ?? null);
+  const [voice, setVoice] = useState<string | null>(saved?.voice ?? null);
   const fromExample = useRef(false);
   const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
   const stored = <T extends string>(k: string, d: T): T => {
@@ -188,8 +197,17 @@ export function App() {
   const [path, setPath] = useState<string>(tr("规则组装"));
   const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
   const [dataName, setDataName] = useState<string | null>(null);
-  const initial = useMemo(() => applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste()), []);
+  const initial = useMemo(() => (saved ? withData(saved.spec, sampleData) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
   const h = useHistory(initial);
+  // keep the page being made, so a reload or a slip of the back button does not lose it
+  useEffect(() => {
+    if (!made) return;
+    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps }));
+    try { keep(h.spec); } catch {
+      // the person's photos can be larger than the tab may keep: keep the page without them rather than nothing
+      try { keep(JSON.parse(JSON.stringify(lean(h.spec), (k, v) => (k === "src" && typeof v === "string" && v.startsWith("data:") ? "" : v)))); } catch { /* storage blocked */ }
+    }
+  }, [h.spec, made, paletteId, voice, gaps]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
   const [editSel, setEditSel] = useState<string | null>(null);
@@ -223,7 +241,7 @@ export function App() {
   // an example opened from the home page keeps the look it was shown in (palette, type voice, first screen);
   // the next request the person writes goes back to the automatic choice
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
-  const asked = useRef("");
+  const asked = useRef(saved?.asked ?? "");
   const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => {
     asked.current = text; prevLook.current = []; setGaps([]);
@@ -537,8 +555,9 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub">
           <span>
-            {gaps.length ? tr("页面上还没有：{list}。到“开始”补上，或在“编辑”里直接写。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
-            <button type="button" className="k-btn sm" onClick={() => setView("edit")}>{tr("编辑")}</button>
+            {gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {siteOf(spec) ? <button type="button" className="k-btn sm primary" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
+            <button type="button" className="k-btn sm" onClick={() => setView("edit")}>{tr("细调（工作台）")}</button>
           </span>
           {siteOf(spec) ? (
             <span className="tb-export">
