@@ -616,6 +616,7 @@
       "Al passaggio del mouse un elemento viene ingrandito a {x}× ({n} casi); l’ingrandimento non comunica alcuno stato",
       "Mantieni la scala tra 0,96 e 1,05, oppure cambia bordo, ombra o sfondo"
     ],
+    "incoherent": ["Angoli, ombre, dimensioni del testo o colori d’accento cambiano di continuo nella stessa pagina ({what})", "Una sola serie di scelte per pagina: due o tre raggi d’angolo, una o due ombre, da sei a nove dimensioni del testo, un colore d’accento. Valori che cambiano di continuo fanno sembrare la pagina messa insieme a pezzi."],
     "nested-cards": [
       "{n} schede stanno dentro un’altra scheda (una scatola nella scatola)",
       "Togli bordo e ombra alla scatola interna o a quella esterna e raggruppa con spazi e titoli"

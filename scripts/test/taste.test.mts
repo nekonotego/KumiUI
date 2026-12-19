@@ -7,17 +7,18 @@ import { copyFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const NEW = ["nested-cards", "repeat-text", "input-zoom", "jargon-copy"];
+const NEW = ["nested-cards", "repeat-text", "input-zoom", "jargon-copy", "incoherent"];
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
 const browser = await launch();
 const ids = async (f: string) => (await checkPage(f, { browser, lang: "en" } as any)).findings.map((x: any) => x.id as string);
 
 const bad = await ids("examples/check/taste-rules.html");
-for (const id of NEW) ok(bad.includes(id), `taste-rules.html: ${id} is found`);
+for (const id of NEW.filter((x) => x !== "incoherent")) ok(bad.includes(id), `taste-rules.html: ${id} is found`);
+ok((await ids("examples/check/incoherent.html")).includes("incoherent"), "incoherent.html: corners, shadows, sizes and accents that keep changing are found");
 for (const page of ["examples/business/cafe-good.html", "examples/business/clinic-good.html", "examples/personas/p12-good-store.html"]) {
   const got = (await ids(page)).filter((x) => NEW.includes(x));
-  ok(got.length === 0, `${page}: none of the four on a correctly built page${got.length ? ` (got ${got.join(", ")})` : ""}`);
+  ok(got.length === 0, `${page}: none of these on a correctly built page${got.length ? ` (got ${got.join(", ")})` : ""}`);
 }
 // the small inputs are fixed by machine; the others need a person and stay
 const dir = mkdtempSync(join(tmpdir(), "kumi-taste-"));

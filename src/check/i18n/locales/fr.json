@@ -616,6 +616,7 @@
       "Au survol, un élément est agrandi à {x}× ({n} endroits) ; l’agrandissement n’indique aucun état",
       "Gardez l’échelle entre 0,96 et 1,05, ou changez plutôt la bordure, l’ombre ou le fond"
     ],
+    "incoherent": ["Coins, ombres, tailles de texte ou couleurs d’accent changent sans cesse sur une même page ({what})", "Une seule série de choix par page : deux ou trois rayons d’angle, une ou deux ombres, six à neuf tailles de texte, une couleur d’accent. Des valeurs qui changent sans cesse donnent une page faite de morceaux."],
     "nested-cards": [
       "{n} cartes sont posées dans une autre carte (une boîte dans une boîte)",
       "Retirez la bordure et l’ombre de la boîte intérieure ou extérieure, et regroupez avec de l’espace et des titres"

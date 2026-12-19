@@ -616,6 +616,7 @@
       "Po najechaniu element jest powiększany do {x}× (miejsc: {n}); powiększenie nie informuje o żadnym stanie",
       "Utrzymuj skalę w zakresie 0,96–1,05 albo zmieniaj obramowanie, cień lub tło"
     ],
+    "incoherent": ["Narożniki, cienie, rozmiary tekstu lub kolory akcentu ciągle się zmieniają na jednej stronie ({what})", "Jeden zestaw decyzji na stronę: dwa–trzy promienie narożników, jeden–dwa cienie, sześć–dziewięć rozmiarów tekstu, jeden kolor akcentu. Ciągle zmieniające się wartości sprawiają, że strona wygląda na poskładaną z części."],
     "nested-cards": [
       "{n} kart leży wewnątrz innej karty (pudełko w pudełku)",
       "Usuń obramowanie i cień z wewnętrznego albo zewnętrznego pudełka i grupuj odstępami i nagłówkami"

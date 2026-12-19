@@ -616,6 +616,7 @@
       "Khi rê chuột, phần tử được phóng to {x} lần ({n} chỗ); việc phóng to không cho biết trạng thái nào",
       "Giữ tỉ lệ trong khoảng 0,96–1,05, hoặc đổi viền, bóng hay nền"
     ],
+    "incoherent": ["Góc bo, bóng, cỡ chữ hoặc màu nhấn liên tục thay đổi trên cùng một trang ({what})", "Mỗi trang chỉ một bộ quyết định: hai–ba độ bo góc, một–hai kiểu bóng, sáu–chín cỡ chữ, một màu nhấn. Giá trị thay đổi liên tục khiến trang trông như ghép từ nhiều mảnh."],
     "nested-cards": [
       "{n} thẻ nằm bên trong một thẻ khác (hộp trong hộp)",
       "Bỏ viền và bóng của hộp trong hoặc hộp ngoài, nhóm bằng khoảng trắng và tiêu đề"

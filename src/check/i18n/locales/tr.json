@@ -616,6 +616,7 @@
       "Üzerine gelindiğinde bir öğe {x} katına büyütülüyor ({n} yerde); büyütme herhangi bir durum bildirmiyor",
       "Ölçeği 0,96–1,05 arasında tutun veya bunun yerine kenarlığı, gölgeyi ya da arka planı değiştirin"
     ],
+    "incoherent": ["Aynı sayfada köşeler, gölgeler, yazı boyutları veya vurgu renkleri sürekli değişiyor ({what})", "Sayfa başına tek bir karar seti: iki-üç köşe yarıçapı, bir-iki gölge, altı-dokuz yazı boyutu, tek vurgu rengi. Sürekli değişen değerler sayfayı parçalardan yapılmış gibi gösterir."],
     "nested-cards": [
       "{n} kart başka bir kartın içinde (kutu içinde kutu)",
       "İç ya da dış kutunun kenarlığını ve gölgesini kaldırın; boşluk ve başlıklarla gruplayın"

@@ -616,6 +616,7 @@
       "Ao passar o mouse, um elemento é ampliado para {x}× ({n} casos); ampliar não indica nenhum estado",
       "Mantenha a escala entre 0,96 e 1,05, ou mude a borda, a sombra ou o fundo"
     ],
+    "incoherent": ["Cantos, sombras, tamanhos de texto ou cores de destaque mudam o tempo todo na mesma página ({what})", "Uma só série de decisões por página: dois ou três raios de canto, uma ou duas sombras, seis a nove tamanhos de texto, uma cor de destaque. Valores que mudam o tempo todo fazem a página parecer montada com peças soltas."],
     "nested-cards": [
       "{n} cartões estão dentro de outro cartão (uma caixa dentro da outra)",
       "Tire a borda e a sombra da caixa de dentro ou de fora e agrupe com espaço e títulos"

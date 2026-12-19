@@ -616,6 +616,7 @@
       "Al pasar el cursor un elemento se amplía a {x}× ({n} casos); ampliarlo no indica ningún estado",
       "Mantén la escala entre 0,96 y 1,05, o cambia el borde, la sombra o el fondo"
     ],
+    "incoherent": ["Las esquinas, sombras, tamaños de letra o colores de acento cambian todo el tiempo en una misma página ({what})", "Una sola serie de decisiones por página: dos o tres radios de esquina, una o dos sombras, de seis a nueve tamaños de letra, un color de acento. Los valores que cambian sin parar hacen que la página parezca armada con piezas sueltas."],
     "nested-cards": [
       "{n} tarjetas están dentro de otra tarjeta (una caja dentro de otra)",
       "Quita el borde y la sombra de la caja interior o de la exterior, y agrupa con espacio y títulos"
