@@ -123,7 +123,11 @@ export function pairFor(trades: string[], looks: string[]): TypePair {
   const list = BY_TRADE[trades[0] ?? ""] ?? ["public", "hanken", "figtree"];
   // loud pages take the heavier face, earthy and photographic ones the serif when the trade offers one
   const want = looks.some((l) => l === "flat-loud" || l === "single-field") ? ["wide", "grotesk-soft", "neo-grotesk"] : looks.some((l) => l === "earth" || l === "photographic-neutral") ? ["serif", "slab"] : [];
-  const pick = list.map(typeById).find((t) => want.includes(t.kind)) ?? typeById(list[(looks.join("").length + (trades[0]?.length ?? 0)) % list.length]);
+  // a shop people walk into opens quietly unless its look is a loud one: the poster face is a choice, not a default
+  // (a ramen shop that wants it says so, or picks it under "Directions")
+  const PLACES = ["cafe", "bakery", "restaurant", "hotel", "clinic", "wellness", "law", "wedding", "retail", "studio", "workshop"];
+  const pool = PLACES.includes(trades[0] ?? "") && !want.includes("wide") ? list.filter((id) => typeById(id).kind !== "wide") : list;
+  const pick = pool.map(typeById).find((t) => want.includes(t.kind)) ?? typeById(pool[(looks.join("").length + (trades[0]?.length ?? 0)) % pool.length]);
   return pick;
 }
 

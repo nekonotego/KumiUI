@@ -151,5 +151,11 @@
   "页面里的数字是示例数据，连上你的数据后换成真的。": "Las cifras de esta página son de ejemplo; conecta tus datos para ver las reales.",
   "想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。": "Para un aspecto totalmente distinto, mira las tres opciones muy diferentes en «Taller → Personalizar», paso «Dirección».",
   "运营后台": "Operación",
-  "运营（只给运行这个服务的人）": "Operación (solo para quien gestiona este servicio)"
+  "运营（只给运行这个服务的人）": "Operación (solo para quien gestiona este servicio)",
+  "怎么放到网上": "Cómo publicarla",
+  "最快：打开": "Lo más rápido: abre",
+  "，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。": " y arrastra el archivo descargado; obtienes una dirección al momento. Para conservarla, regístrate y reclámala como indica esa página.",
+  "或者": "O bien",
+  "：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。": ": cambia el nombre del archivo a index.html, ponlo en una carpeta y arrastra la carpeta. Si no te registras, el sitio se borra al cabo de un rato.",
+  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Si ya tienes alojamiento: sube este archivo; no hace falta nada más."
 }

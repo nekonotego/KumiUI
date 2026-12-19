@@ -549,6 +549,15 @@ export function App() {
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
               <button type="button" className="k-btn" onClick={exportCode}>{tr("下载 React 代码")}</button>
+              {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in */}
+              <details className="tb-online">
+                <summary>{tr("怎么放到网上")}</summary>
+                <ol>
+                  <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。")}</li>
+                  <li>{tr("或者")} <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>{tr("：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。")}</li>
+                  <li>{tr("已经有网站空间：把这个文件上传上去就行，不需要别的文件。")}</li>
+                </ol>
+              </details>
             </span>
           ) : null}
         </div>

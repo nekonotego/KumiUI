@@ -50,6 +50,8 @@ ok(html.startsWith("<!doctype html>") && /<title>[^<]+<\/title>/.test(html) && /
 ok(!/<script(?![^>]*type="application\/ld\+json")/i.test(html), "no script that runs in the file (structured data only)");
 ok(!/(src|href)="(\.\/|\/|https?:\/\/localhost)/.test(html) && !/url\(["']?(\.\/|\/assets)/.test(html.replace(/<style>[\s\S]*?<\/style>/, (s) => s.replace(/@font-face\{[^}]*\}/g, ""))), "nothing in the page points at a file beside it");
 ok(html.length < 4_000_000, `the file is ${Math.round(html.length / 1024)} KB`);
+{ const css = (html.match(/<style>([\s\S]*?)<\/style>/)?.[1] ?? "").replace(/@font-face\{[^}]*\}/g, "");
+  ok(!/\.tb-nav|\.start-heard|\.op-stats|\.tb-pop/.test(css) && css.length < 300_000, `only the styles the page can use go in, not the app around it (${Math.round(css.length / 1024)} KB of rules)`); }
 const o1 = await offline(cafe);
 ok(o1.asked.length === 0, `opened offline it asks the network for nothing (${o1.asked.slice(0, 2).join(", ")})`);
 ok(o1.h1.length > 0 && o1.imgs === 4 && o1.brokenImgs === 0, `the name and all ${o1.imgs} of the four pictures are there, none broken`);

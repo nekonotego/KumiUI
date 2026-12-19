@@ -151,5 +151,11 @@
   "页面里的数字是示例数据，连上你的数据后换成真的。": "The figures on this page are sample data; connect your data to see real ones.",
   "想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。": "For a whole different look, see the three far-apart options under “Workshop → Customize”, step “Directions”.",
   "运营后台": "Operator",
-  "运营（只给运行这个服务的人）": "Operations (only for whoever runs this service)"
+  "运营（只给运行这个服务的人）": "Operations (only for whoever runs this service)",
+  "怎么放到网上": "How to put it online",
+  "最快：打开": "Quickest: open",
+  "，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。": " and drag the downloaded file in; you get an address right away. To keep it, sign up and claim it as that page explains.",
+  "或者": "Or",
+  "：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。": ": rename the file to index.html, put it in a folder, and drag the folder in. Without signing up, the site is deleted after a while.",
+  "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed."
 }

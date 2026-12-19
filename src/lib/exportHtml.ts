@@ -17,7 +17,24 @@ export interface ExportResult { html: string; notes: string[]; bytes: number }
 /** the font faces this page really uses, as @font-face rules with the font inside */
 async function fonts(root: HTMLElement): Promise<string> {
   const used = new Set<string>();
-  for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")].slice(0, 4000)) for (const f of getComputedStyle(el).fontFamily.split(",")) used.add(fam(f));
+  // the characters each family really draws on this page: a Chinese or Japanese face comes in about a hundred
+  // pieces by character range, and the browser may have loaded pieces for text outside this page (the app around it)
+  const chars = new Map<string, Set<number>>();
+  for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")].slice(0, 4000)) {
+    const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("") + (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.placeholder + el.value : "");
+    for (const f of getComputedStyle(el).fontFamily.split(",")) {
+      const k = fam(f); used.add(k);
+      if (!own) continue;
+      const set = chars.get(k) ?? new Set<number>(); for (const ch of own) set.add(ch.codePointAt(0)!); chars.set(k, set);
+    }
+  }
+  const needed = (family: string, range: string): boolean => {
+    if (!range) return true;
+    const cps = chars.get(family); if (!cps?.size) return false;
+    const spans = range.split(",").map((x) => x.trim().replace(/^u\+/i, "")).map((x) => { const [a, b] = x.includes("-") ? x.split("-") : x.includes("?") ? [x.replace(/\?/g, "0"), x.replace(/\?/g, "f")] : [x, x]; return [parseInt(a, 16), parseInt(b, 16)] as const; });
+    for (const c of cps) if (spans.some(([a, b]) => c >= a && c <= b)) return true;
+    return false;
+  };
   const loaded = new Set<string>();
   document.fonts.forEach((f) => { if (f.status === "loaded") loaded.add(`${fam(f.family)}|${f.weight}|${f.style}|${f.unicodeRange.replace(/\s/g, "").toLowerCase()}`); });
   const out: string[] = []; let bytes = 0;
@@ -27,7 +44,7 @@ async function fonts(root: HTMLElement): Promise<string> {
       if (!(r instanceof CSSFontFaceRule)) continue;
       const st = r.style, family = fam(st.getPropertyValue("font-family"));
       const key = `${family}|${st.getPropertyValue("font-weight") || "400"}|${st.getPropertyValue("font-style") || "normal"}|${(st.getPropertyValue("unicode-range") || "U+0-10FFFF").replace(/\s/g, "").toLowerCase()}`;
-      if (!used.has(family) || !loaded.has(key)) continue;
+      if (!used.has(family) || !loaded.has(key) || !needed(family, st.getPropertyValue("unicode-range"))) continue;
       const m = st.getPropertyValue("src").match(/url\(["']?([^"')]+\.woff2)["']?\)/);
       if (!m || bytes > 900_000) continue;
       const d = await fetchData(new URL(m[1], sheet.href ?? location.href).href);
@@ -40,12 +57,43 @@ async function fonts(root: HTMLElement): Promise<string> {
 }
 
 /** every style rule of this document except font files (those are added by fonts()) */
-function styles(): string {
+/** the style rules this page can use: a rule is kept when one of its selectors matches the page, an element inside
+ *  it, or the document itself (custom properties on :root). The rest of the app's styles (the editor, the front
+ *  door, the workshop) stay behind; they were most of a downloaded file. Pseudo-classes are dropped before matching
+ *  (":hover", "::before", ":focus-visible" match nothing at rest), which can only keep more, never less. */
+function styles(root: HTMLElement): string {
+  const doc = document.documentElement, body = document.body;
+  const seen = new Map<string, boolean>();
+  const near = (el: Element) => el === doc || el === body || el === root || root.contains(el);
+  const hits = (sel: string): boolean => {
+    try { return [...document.querySelectorAll(sel)].some(near); } catch { return false; }
+  };
+  const bare = (sel: string) => { let x = sel, y = ""; while (x !== y) { y = x; x = x.replace(/::?[\w-]+(\([^()]*\))?/g, ""); } return x.replace(/\s+([>+~])\s*$/, "").trim() || "*"; };
+  const fits = (selectorText: string): boolean => {
+    const hit = seen.get(selectorText); if (hit !== undefined) return hit;
+    // split on commas outside brackets
+    const parts: string[] = []; let depth = 0, cur = "";
+    for (const ch of selectorText) { if (ch === "(" || ch === "[") depth++; if (ch === ")" || ch === "]") depth--; if (ch === "," && !depth) { parts.push(cur); cur = ""; } else cur += ch; }
+    parts.push(cur);
+    const ok = parts.some((p0) => { const p1 = p0.trim(); return hits(p1) || hits(bare(p1)); });
+    seen.set(selectorText, ok); return ok;
+  };
+  const walk = (rules: CSSRuleList): string[] => {
+    const out: string[] = [];
+    for (const r of [...rules]) {
+      if (r instanceof CSSFontFaceRule) continue;
+      if (r instanceof CSSStyleRule) { if (fits(r.selectorText)) out.push(r.cssText); continue; }
+      if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule) {
+        const inner = walk(r.cssRules); if (inner.length) out.push(`${r instanceof CSSMediaRule ? "@media " + r.conditionText : "@supports " + r.conditionText}{${inner.join("\n")}}`);
+        continue;
+      }
+      if (typeof CSSLayerBlockRule !== "undefined" && r instanceof CSSLayerBlockRule) { const inner = walk(r.cssRules); if (inner.length) out.push(`@layer ${r.name}{${inner.join("\n")}}`); continue; }
+      out.push(r.cssText); // @keyframes, @property, @layer statements, @import: small, and their use is not worth tracing
+    }
+    return out;
+  };
   const out: string[] = [];
-  for (const sheet of [...document.styleSheets]) {
-    let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; }
-    for (const r of [...rules]) if (!(r instanceof CSSFontFaceRule)) out.push(r.cssText);
-  }
+  for (const sheet of [...document.styleSheets]) { let rules: CSSRuleList; try { rules = sheet.cssRules; } catch { continue; } out.push(...walk(rules)); }
   return out.join("\n");
 }
 
@@ -65,7 +113,7 @@ function placeData(p: NonNullable<ExportOptions["place"]>): string {
 
 export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<ExportResult> {
   const notes: string[] = [];
-  const css = styles(), faces = await fonts(root);
+  const css = styles(root), faces = await fonts(root);
   const page = root.cloneNode(true) as HTMLElement;
   page.querySelectorAll("script, [data-export-skip]").forEach((x) => x.remove());
 
