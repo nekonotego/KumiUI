@@ -154,6 +154,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const text = JSON.stringify(r.spec.elements);
     ok(r.used[0]?.recipe === "business" && types.includes("FeatureList") && !/KumiUI|先过检查/.test(text), "a product landing page is the person's, never this product's own copy"); }
   ok(compose("量化交易看板：持仓、收益曲线、风险指标", samples, {}).used[0]?.recipe === "quant", "the scene named first wins");
+  { const withLink = JSON.stringify(compose("Landing para una app de meditación llamada Calma, con un botón para descargar: https://apps.example.com/calma", {}, {}).spec.elements);
+    const without = compose("Landing para una app de meditación llamada Calma, con un botón para descargar", {}, {});
+    const heroOf = (r: any) => Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any;
+    ok(withLink.includes("https://apps.example.com/calma") && heroOf(without).props.actions.length === 0 && without.missing?.includes("link") === true, "a download button goes to the link given, and with no link there is no button but a question"); }
   ok(compose("一个后台：用户管理、权限、审计日志", samples, {}).used[0]?.recipe === "admin", "users, roles and an audit log have a scene");
   ok(isUndo("算了你先改回去") && isUndo("改回去") && isUndo("元に戻して") && isUndo("undo") && !isUndo("改回去以前的蓝色配色再加个按钮"), "“改回去” is undo; a longer request is not");
 }

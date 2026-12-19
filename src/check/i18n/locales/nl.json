@@ -251,6 +251,7 @@
       "Een medische site gebruikt overtreffende trappen als ‘nr. 1 van Japan’ of ‘het meest geavanceerd’",
       "De Japanse richtlijnen voor medische reclame verbieden zich met andere praktijken te vergelijken of zich de beste te noemen. Geef concrete feiten"
     ],
+    "cn-med-claim": ["Een medische pagina noemt een genezingspercentage, belooft genezing of zegt de beste te zijn", "De Chinese reclamewet (art. 16) verbiedt medische reclame resultaten te garanderen, genezings- of slagingspercentages te noemen of zich met anderen te vergelijken. Haal de bewering weg en zeg wat er behandeld wordt, door wie en hoe je een afspraak maakt"],
     "jp-med-guarantee": [
       "Een medische site belooft resultaten (‘volkomen veilig’, ‘u wordt genezen’)",
       "Geen behandeling is gegarandeerd; de richtlijnen zien dit als misleidende reclame. Haal de belofte weg en noem risico’s en bijwerkingen"

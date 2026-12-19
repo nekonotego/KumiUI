@@ -251,6 +251,7 @@
       "Um site médico usa superlativos como “nº 1 do Japão” ou “o mais avançado”",
       "As diretrizes japonesas de publicidade médica proíbem comparar-se a outras clínicas ou dizer-se o melhor. Informe fatos concretos"
     ],
+    "cn-med-claim": ["Uma página médica informa taxa de cura, promete cura ou diz ser a melhor", "A Lei de Publicidade da China (art. 16) proíbe que anúncios médicos garantam resultados, informem taxas de cura ou de sucesso ou se comparem com outros. Remova a afirmação e diga o que é tratado, por quem e como marcar"],
     "jp-med-guarantee": [
       "Um site médico promete resultados (“totalmente seguro”, “vai curar”)",
       "Nenhum tratamento é garantido; as diretrizes tratam isso como propaganda enganosa. Tire a promessa e informe riscos e efeitos colaterais"

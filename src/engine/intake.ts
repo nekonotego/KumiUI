@@ -17,7 +17,7 @@ import { HERO_PICS } from "../catalog/heroLayouts";
 import { trIn } from "../i18n/ui";
 const tr = trIn("engine");
 
-export type Goal = "visit" | "book" | "contact" | "buy";
+export type Goal = "visit" | "book" | "contact" | "buy" | "get";
 export interface Offer { name: string; price?: string; note?: string; /** the heading it stands under ("Coffee", "Food"), when the list was written with headings */ group?: string }
 export interface Facts {
   name?: string;
@@ -31,12 +31,14 @@ export interface Facts {
   address?: string;
   phone?: string;
   email?: string;
+  /** where the main button of a product leads (the store page, the sign-up page); only a link the person gave */
+  link?: string;
   /** `of`: the offer this picture shows (its name), when the person said so; such a picture is shown with that offer, not in the first screen */
   images?: { src: string; alt: string; of?: string }[];
   /** the people a visitor will meet: name, what they do, one more line */
   people?: { name: string; role?: string; note?: string }[];
 }
-export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone";
+export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone" | "link";
 
 const clean = (s: unknown, max: number): string | undefined => { const v = typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : ""; return v || undefined; };
 /** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
@@ -57,7 +59,8 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
     name: ((n) => n && n.length > 60 && / /.test(n.slice(0, 60)) ? n.slice(0, 60).replace(/\s+\S*$/, "") : n?.slice(0, 60))(clean(f.name, 120)), // a long name is cut between words, never inside one
     about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
     phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
-    trade: f.trade, goal: (["visit", "book", "contact", "buy"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
+    link: /^https?:\/\/[^\s<>"]{3,300}$/i.test(clean(f.link, 300) ?? "") ? clean(f.link, 300) : undefined,
+    trade: f.trade, goal: (["visit", "book", "contact", "buy", "get"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
     images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200), ...(clean(x.of, 60) ? { of: clean(x.of, 60) } : {}) })),
     people: ((p) => (p.length ? p : undefined))((Array.isArray(f.people) ? f.people : []).map((x) => ({ name: clean(x?.name, 40) ?? "", role: clean(x?.role, 60), note: clean(x?.note, 120) })).filter((x) => x.name).slice(0, 12)),
   };
@@ -134,6 +137,7 @@ export function factsFromText(text: string): { facts: Facts; rest: string[] } {
 
 // i18n-skip-start
 const GOAL_WORDS: [Goal, RegExp][] = [
+  ["get", /下载|试用|免费试|注册|ダウンロード|無料体験|無料トライアル|\b(?:download|free trial|try it|sign ?up|install|descargar|prueba gratis|registrarse)\b/i],
   ["book", /预约|预定|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment|cita)s?\b/i],
   ["buy", /购买|下单|网店|购物车|買う|購入|\b(?:buy|shop online|order online|checkout|cart|comprar|carrito|venta online)\b/i],
   ["contact", /联系|咨询|询价|留言|问い合わせ|相談|\b(?:contact|contacto|contactar|presupuesto|enquir\w+|inquir\w+|quote|get in touch)\b/i],
@@ -162,7 +166,8 @@ export function readFacts(text: string): Facts {
   const hours = said.hours && closed && !said.hours.includes(closed) ? `${said.hours}${/[\u3040-\u9fff]/.test(closed) ? "、" : ", "}${closed}` : said.hours;
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
-  return tidyFacts({ name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(offers.length >= 2 ? { offers } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  const link = /https?:\/\/[^\s<>"，。、）)]+/i.exec(t)?.[0];
+  return tidyFacts({ link, name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(offers.length >= 2 ? { offers } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
 export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string }
@@ -181,7 +186,7 @@ const TRADE_LABEL: Record<Trade, string> = {
   retail: tr("零售门店"), "consumer-product": tr("消费品牌、网店"), agency: tr("营销或广告公司"), studio: tr("设计、摄影工作室"), workshop: tr("手作工坊"), devtool: tr("开发者工具"), ai: tr("AI 产品"), fintech: tr("金融、支付"),
   saas: tr("SaaS 产品"), hardware: tr("硬件产品"), game: tr("游戏"),
 };
-const GOAL_LABEL: Record<Goal, string> = { visit: tr("到店里来"), book: tr("预约"), contact: tr("留下联系方式或来问价"), buy: tr("直接买") };
+const GOAL_LABEL: Record<Goal, string> = { visit: tr("到店里来"), book: tr("预约"), contact: tr("留下联系方式或来问价"), buy: tr("直接买"), get: tr("下载或开始试用") };
 /** places people go to: hours and an address matter there, and not for a product */
 const LOCAL: Trade[] = ["cafe", "bakery", "restaurant", "hotel", "clinic", "wellness", "law", "wedding", "retail", "studio", "workshop"];
 export const tradeLabel = (t: Trade): string => TRADE_LABEL[t];
@@ -216,12 +221,13 @@ export function understand(text: string, given?: Facts): Understanding {
   if (!f.offers?.length) q.push({ key: "offers", kind: "lines", ask: tr("卖什么、做什么？一行一项，后面可以写价格"), why: tr("会排成价目表；不填就没有这一块"), placeholder: tr("手冲咖啡 650 円\n拿铁 580 円") });
   if (local && !f.hours) q.push({ key: "hours", kind: "text", ask: tr("营业时间？"), why: tr("照你写的原样显示"), placeholder: tr("例如：周三至周一 8:00–20:00，周二休息") });
   if (local && !f.address) q.push({ key: "address", kind: "text", ask: tr("地址？"), why: tr("会带一个打开地图的链接"), placeholder: tr("例如：东京都世田谷区三轩茶屋 2-14-3") });
+  if (f.goal === "get" && !f.link) q.push({ key: "link", kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" });
   if (!f.phone && (local || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
   return { site, heard, questions: q, missing: q.map((x) => x.key) };
 }
 
 const MISSING_NOTE: Record<FactKey, string> = {
-  name: tr("名字"), about: tr("一句话介绍"), trade: tr("行业"), goal: tr("访客最该做的事"), offers: tr("卖什么、多少钱"), hours: tr("营业时间"), address: tr("地址"), phone: tr("电话"),
+  name: tr("名字"), about: tr("一句话介绍"), trade: tr("行业"), goal: tr("访客最该做的事"), offers: tr("卖什么、多少钱"), hours: tr("营业时间"), address: tr("地址"), phone: tr("电话"), link: tr("下载或试用的链接"),
 };
 export const missingLabel = (k: FactKey): string => MISSING_NOTE[k];
 
@@ -253,11 +259,12 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const kids: string[] = [];
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first
 
-  const primary = goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const primary = goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
-  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = target ? [{ label: primary, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
+  if (goal === "get") target = null; // the button leaves the page: it goes to the link given, or is not there
+  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = goal === "get" ? (f.link ? [{ label: primary, primary: true, href: f.link }] : []) : target ? [{ label: primary, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   // a picture the person tied to something they sell is shown with it (two or more make a row of picture cards); the rest
   // are pictures of the place and go to the first screen and the photo section as before
@@ -331,8 +338,9 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   // the main thing to do, once more at the foot of the page, for someone who read all the way down — unless the page
   // already ends on it (the form, or when and where): then the band only repeats the first screen right after the action
   const last = [...order].reverse().find((n) => slice(n).length);
-  if (target && body.length >= 2 && last !== "contact" && last !== "visit") kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
+  const out = goal === "get" && f.link; // the main button leaves the page
+  if ((target || out) && body.length >= 2 && last !== "contact" && last !== "visit") kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
-  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: primary, ctaHref: "#" + target } : {}) }, kids);
+  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: primary, ctaHref: "#" + target } : out ? { cta: primary, ctaHref: f.link } : {}) }, kids);
   return { key, missing: u.missing };
 }

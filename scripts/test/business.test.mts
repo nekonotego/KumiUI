@@ -47,6 +47,9 @@ ok(law(F("ランチ 1,000円（税抜）", { lang: "ja" })) === "jp-tax-excluded
 ok(law(F("ランチ 1,100円（税込）／本体価格 1,000円", { lang: "ja" })) === "", "日本：税込も書いてあれば問題なし");
 ok(law(F("Lunch $10 + tax", { lang: "en" })) === "", "日本以外のページには日本の法令を当てない");
 ok(law(F("当クリニックは地域No.1。絶対安全な治療。患者様の声", { lang: "ja", types: ["Dentist"] })) === "jp-med-guarantee,jp-med-superlative,jp-med-testimonial", "日本の医療機関：最上級・保証・体験談");
+ok(law(F("歯科医院です。地域No.1の実績、痛くない治療を絶対保証します。", { lang: "ja", types: ["Dentist"] })).includes("jp-med-guarantee"), "「絶対保証」は保証表現");
+ok(law(F("本诊所治愈率100%，全市最好的医生，欢迎来门诊就诊。我们是一家专业的牙科诊所，提供各种治疗服务。", { lang: "zh" })) === "cn-med-claim", "中国：医疗广告不能写治愈率、自称最好");
+ok(law(F("本诊所提供一般牙科和儿童牙科，周六也看诊。医生都有执业资格，欢迎预约来门诊就诊。", { lang: "zh" })) === "", "中国：普通诊所页面不报");
 ok(law(F("当店は地域No.1のラーメン屋です。お客様の声", { lang: "ja" })) === "", "医療機関でなければ医療広告の規則は当てない");
 
 // other report languages: a complete shop page is clean, an incomplete one gets the same findings as in zh / en / ja

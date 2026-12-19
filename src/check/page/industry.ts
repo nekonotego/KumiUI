@@ -32,17 +32,26 @@ const MEDICAL_TYPE = /^(Dentist|MedicalClinic|Physician|Hospital|MedicalBusiness
 const MEDICAL_WORD = /(診療科|診療時間|診療案内|外来|歯科医院|クリニック|医院|病院|院長|診察|門诊|诊所|牙科|医院|clinic|dental|dentist|physician)/i;
 /** Japan, 医療広告ガイドライン: wording a clinic's site may not use (superlatives, guarantees, testimonials, before/after) */
 const MED_SUPERLATIVE = /(日本一|地域一番|業界一|No\.?\s?1|ナンバーワン|最高の(治療|技術|医療)|最先端の(治療|医療)|唯一の)/i;
-const MED_GUARANTEE = /(絶対(に)?(安全|治る|成功)|必ず(治|成功|効果)|100\s?%\s?(安全|成功|効果)|痛みは?(一切|全く)ありません)/;
+const MED_GUARANTEE = /(絶対(に)?(安全|治る|成功|保証)|(効果|治療|結果)を?(完全|絶対)?保証(します|いたします)|必ず(治|成功|効果)|100\s?%\s?(安全|成功|効果)|痛みは?(一切|全く)ありません)/;
 const MED_TESTIMONIAL = /(患者様の(声|体験談)|体験談|口コミ(紹介)?|お客様の声)/;
 const MED_BEFORE_AFTER = /(ビフォー?・?アフター|before\s*(&|and|\/)\s*after|症例写真|術前術後)/i;
 /** Japan, 消費税法 総額表示: a price shown to consumers must include tax; "税抜" alone is not allowed */
 const TAX_EX = /(\d[\d,]*\s?円?\s?[（(]?\s?(税抜|税別|本体価格|\+\s?税|＋\s?税)|(税抜|税別)(価格)?\s?[:：]?\s?[¥￥]?\d)/;
 const TAX_IN = /(税込|税込み|内税|うち消費税|総額)/;
+/** China, 广告法 第十六条: a medical advertisement may not promise a cure, state a cure or success rate, or rank itself */
+const CN_MED_CLAIM = /(治愈率|有效率|成功率\s?\d|保证治愈|包治|根治|药到病除|无效退款|不(会)?复发|(全(市|省|国)|本市|业内)(最好|第一|最强|顶尖)|最好的(医生|医院|诊所|治疗|牙医)|第一(家|名)(医院|诊所))/;
+const CN_MEDICAL = /(诊所|医院|牙科|门诊|医生|口腔|治疗|就诊|看诊|体检)/g;
+const chinese = (f: Facts) => /^zh(-cn|-hans)?$/i.test(f.lang ?? "") || (!/[\u3040-\u30ff]/.test(f.text) && (f.text.match(/[\u4e00-\u9fff]/g) ?? []).length >= 20);
 const japanese = (f: Facts) => /^ja/i.test(f.lang ?? "") || /[\u3040-\u30ff]{6,}/.test(f.text);
 
 /** checks that come from the law of the place, not from the kind of page: run on any consumer page */
 export function lawFindings(f: Facts): RawFinding[] {
-  if (!f || !japanese(f)) return [];
+  if (!f) return [];
+  if (chinese(f) && !japanese(f)) {
+    const medical = f.types.some((t) => MEDICAL_TYPE.test(t)) || (f.text.match(CN_MEDICAL) ?? []).length >= 2;
+    return medical && CN_MED_CLAIM.test(f.text) ? [{ id: "cn-med-claim", level: "error", where: "page" }] : [];
+  }
+  if (!japanese(f)) return [];
   const out: RawFinding[] = [];
   const b2b = /(法人|事業者|業務用|業者|卸売?|BtoB|B2B|取引先)[^\n]{0,8}(様|向け|専用|限定)|会員制卸|業務用卸/.test(f.text);
   if (TAX_EX.test(f.text) && !TAX_IN.test(f.text) && !b2b) out.push({ id: "jp-tax-excluded", level: "error", where: "page" });
@@ -111,6 +120,7 @@ export function businessFindings(f: Facts): RawFinding[] {
 /** wording, merged into the check's message table (assets.MSG) */
 export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]>> = {
   zh: {
+    "cn-med-claim": ["医疗机构的页面写了治愈率、“保证治愈”或“全市最好”这类说法", "中国《广告法》第十六条不允许医疗广告保证疗效、说明治愈率或有效率、和其他机构比较。删掉这些说法，写清楚能看什么、谁来看、怎么预约"],
     "jp-tax-excluded": ["价格只写了税前（税抜），没有写含税总额", "日本的消费税法规定，面向消费者的价格要写含税总额（総額表示），例如“1,100円（税込）”。只写税抜价格不合规"],
     "jp-med-superlative": ["医疗机构的页面用了“日本一”“No.1”“最先端”这类最高级说法", "日本的医疗广告指南禁止和其他医院比较、自称最好。改成具体的事实（设备名称、诊疗内容）"],
     "jp-med-guarantee": ["医疗机构的页面写了“绝对安全”“一定治好”这类保证", "医学上不存在绝对安全或一定有效，按医疗广告指南属于虚假广告。删掉保证，写清楚风险和副作用"],
@@ -128,6 +138,7 @@ export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]
     "biz-ld-no-hours": ["结构化数据里没有营业时间", "在 LocalBusiness 里加 openingHoursSpecification，搜索结果里才会显示“营业中”"],
   },
   en: {
+    "cn-med-claim": ["A medical page states a cure rate, promises a cure or claims to be the best", "China's Advertising Law (Art. 16) does not allow medical ads to guarantee results, state cure or success rates, or compare with others. Remove the claim and say what is treated, by whom and how to book"],
     "jp-tax-excluded": ["Prices are shown before tax only (税抜), without the tax-inclusive total", "Japan's Consumption Tax Act requires consumer prices to show the total including tax (総額表示), e.g. “¥1,100 (tax incl.)”"],
     "jp-med-superlative": ["A medical site uses superlatives such as “No. 1 in Japan” or “most advanced”", "Japan's medical advertising guidelines forbid comparing with other clinics or claiming to be the best. State concrete facts instead"],
     "jp-med-guarantee": ["A medical site promises results (“absolutely safe”, “will be cured”)", "No treatment is guaranteed; the guidelines treat this as false advertising. Remove the promise and state risks and side effects"],
@@ -145,6 +156,7 @@ export const BIZ_MSG: Record<"zh" | "en" | "ja", Record<string, [string, string]
     "biz-ld-no-hours": ["Structured data has no opening hours", "Add openingHoursSpecification to the LocalBusiness so search results can show “Open now”"],
   },
   ja: {
+    "cn-med-claim": ["医療機関のページに治癒率、「必ず治る」「市内で一番」などの表現がある", "中国の広告法第16条では、医療広告で効果を保証すること、治癒率・有効率を示すこと、他院と比べることが禁じられています。表現を削り、診療内容・担当医・予約方法を書いてください"],
     "jp-tax-excluded": ["価格が税抜のみで、税込の総額が書かれていない", "消費者向けの価格は消費税込みの総額表示が義務です（例：「1,100円（税込）」）。税抜のみの表示は消費税法に反します"],
     "jp-med-superlative": ["医療機関のページに「日本一」「No.1」「最先端」などの最上級表現がある", "医療広告ガイドラインでは他院との比較や最上級表現（比較優良広告）は禁止です。設備名や診療内容など具体的な事実に置き換える"],
     "jp-med-guarantee": ["医療機関のページに「絶対安全」「必ず治る」などの保証表現がある", "医学上ありえない表現として虚偽広告にあたります。保証表現を削り、リスクや副作用を書く"],

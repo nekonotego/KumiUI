@@ -251,6 +251,7 @@
       "Strona medyczna używa superlatywów, np. „nr 1 w Japonii” albo „najnowocześniejszy”",
       "Japońskie wytyczne reklamy medycznej zakazują porównań z innymi placówkami i nazywania się najlepszym. Podaj konkretne fakty"
     ],
+    "cn-med-claim": ["Strona medyczna podaje wskaźnik wyleczeń, obiecuje wyleczenie lub twierdzi, że jest najlepsza", "Chińska ustawa o reklamie (art. 16) zabrania reklamom medycznym gwarantowania efektów, podawania wskaźników wyleczeń lub skuteczności i porównywania się z innymi. Usuń to twierdzenie i napisz, co jest leczone, przez kogo i jak się umówić"],
     "jp-med-guarantee": [
       "Strona medyczna obiecuje wyniki („całkowicie bezpieczne”, „zostaniesz wyleczony”)",
       "Żadne leczenie nie jest gwarantowane; wytyczne traktują to jako reklamę wprowadzającą w błąd. Usuń obietnicę i podaj ryzyko oraz skutki uboczne"

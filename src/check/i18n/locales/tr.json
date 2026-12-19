@@ -251,6 +251,7 @@
       "Bir sağlık sitesi “Japonya’nın 1 numarası” ya da “en ileri” gibi üstünlük ifadeleri kullanıyor",
       "Japonya’nın sağlık reklamı yönergeleri başka kliniklerle kıyaslamayı ve en iyi olduğunu söylemeyi yasaklar. Somut bilgiler verin"
     ],
+    "cn-med-claim": ["Tıbbi bir sayfa iyileşme oranı veriyor, iyileşme vaat ediyor ya da en iyisi olduğunu söylüyor", "Çin Reklam Kanunu (md. 16) tıbbi reklamların sonuç garanti etmesini, iyileşme veya başarı oranı vermesini ve başkalarıyla karşılaştırma yapmasını yasaklar. İddiayı kaldırın; neyin, kim tarafından tedavi edildiğini ve nasıl randevu alınacağını yazın"],
     "jp-med-guarantee": [
       "Bir sağlık sitesi sonuç vaat ediyor (“kesinlikle güvenli”, “iyileşeceksiniz”)",
       "Hiçbir tedavi garanti değildir; yönergeler bunu yanıltıcı reklam sayar. Vaadi kaldırın, riskleri ve yan etkileri yazın"

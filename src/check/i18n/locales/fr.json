@@ -251,6 +251,7 @@
       "Un site médical emploie des superlatifs comme « n° 1 au Japon » ou « le plus avancé »",
       "Les directives japonaises sur la publicité médicale interdisent de se comparer aux autres cliniques ou de se dire le meilleur. Donnez des faits concrets"
     ],
+    "cn-med-claim": ["Une page médicale annonce un taux de guérison, promet une guérison ou se dit la meilleure", "La loi chinoise sur la publicité (art. 16) interdit aux publicités médicales de garantir un résultat, d’annoncer un taux de guérison ou de réussite, ou de se comparer aux autres. Retirez l’affirmation et indiquez ce qui est soigné, par qui et comment prendre rendez-vous"],
     "jp-med-guarantee": [
       "Un site médical promet des résultats (« totalement sûr », « vous serez guéri »)",
       "Aucun traitement n’est garanti ; les directives y voient une publicité trompeuse. Retirez la promesse et indiquez les risques et effets secondaires"

@@ -304,5 +304,12 @@
   "第 {n} 个特点：写在这里": "Point {n}: write it here",
   "用一句话写它替用户做了什么。": "In one sentence, what it does for the person using it.",
   "能做什么": "What it does",
-  "注意：页面里还有标着“写在这里”的空位，填好再放到网上。": "Note: the page still has gaps marked “write it here”. Fill them before putting it online."
+  "注意：页面里还有标着“写在这里”的空位，填好再放到网上。": "Note: the page still has gaps marked “write it here”. Fill them before putting it online.",
+  "下载或开始试用": "Download it or start a trial",
+  "下载或试用的链接": "the download or trial link",
+  "下载或试用的链接？": "Link for downloading or trying it?",
+  "最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的": "The main button goes here. Without it there is no button rather than one that does nothing.",
+  "免费试用": "Try it free",
+  "注册": "Sign up",
+  "下载": "Download"
 }

@@ -304,5 +304,12 @@
   "第 {n} 个特点：写在这里": "Punto {n}: escríbelo aquí",
   "用一句话写它替用户做了什么。": "En una frase, qué hace por quien lo usa.",
   "能做什么": "Qué hace",
-  "注意：页面里还有标着“写在这里”的空位，填好再放到网上。": "Ojo: la página aún tiene huecos marcados «escríbelo aquí». Rellénalos antes de publicarla."
+  "注意：页面里还有标着“写在这里”的空位，填好再放到网上。": "Ojo: la página aún tiene huecos marcados «escríbelo aquí». Rellénalos antes de publicarla.",
+  "下载或开始试用": "Descargarla o empezar a probarla",
+  "下载或试用的链接": "el enlace de descarga o prueba",
+  "下载或试用的链接？": "¿Enlace para descargarla o probarla?",
+  "最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的": "El botón principal lleva aquí. Sin enlace no hay botón, en vez de uno que no hace nada.",
+  "免费试用": "Pruébala gratis",
+  "注册": "Regístrate",
+  "下载": "Descargar"
 }
