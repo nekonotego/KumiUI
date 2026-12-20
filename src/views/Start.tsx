@@ -15,6 +15,7 @@ import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
+import { BRAND } from "../theme/brand";
 import { demoSpec } from "./Gallery";
 import { ZH } from "./galleryCopy";
 import { defs } from "../catalog/defs";
@@ -185,8 +186,8 @@ function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
   const u = useMemo(() => understand(eg), [eg]);
   const page = useMemo(() => { const d = DEMOS[0]; const r = compose(d.intent, datasets, { facts: d.facts }); return { n: Object.keys(r.spec.elements).length, errors: lint(r.spec).filter((x) => x.severity === "error").length, warns: lint(r.spec).filter((x) => x.severity === "warn").length }; }, [datasets]);
   return (
-    <section className="start-steps" aria-labelledby="start-s" data-reveal>
-      <h2 id="start-s" className="k-site">{tr("一句话是怎么变成页面的")}</h2>
+    <section className="start-steps k-site" aria-labelledby="start-s" data-reveal>
+      <h2 id="start-s">{tr("一句话是怎么变成页面的")}</h2>
       <p className="start-steps-eg">{tr("例子：")}<q>{eg}</q></p>
       <ol>
         <li><b>{tr("听")}</b><span>{tr("先把听到的列出来，听错了在动手之前就能改。")}</span>
@@ -241,7 +242,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
-  const pageStyle = useMemo(() => ({ ...p.themeStyle, "--font-display": "var(--font-ui)" }) as CSSProperties, [p.themeStyle]); // the same look as the rest of this page: one page, one palette
+  const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(BRAND) }) as CSSProperties, [p.themeStyle]); // our own look, whatever palette the page being made wears: one front door, one palette
   const reveal = useReveal();
   // what the person wrote and answered is kept for this tab, so "back to fill in" from the page finds it again
   const kept = useMemo(() => { try { return JSON.parse(sessionStorage.getItem(INTAKE) ?? "null") as { text: string; asked: string; facts: Facts; offerText: string; kind: "site" | "tool" | null; peopleText?: string } | null; } catch { return null; } }, []);
@@ -337,9 +338,12 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
       <section className="start-top" aria-labelledby="start-h">
         <div className="start-top-in">
           <div className="start-top-text k-site">
-            <p className="start-eyebrow">{tr("给小店老板，和替客户做网站的人")}</p>
-            <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
-            <p>{tr("AI 或 vibe coding 做出来的网页，贴上网址，写一句哪里不对，KumiUI 按一套设计规范找出原因、告诉你怎么改。还没有网页的话，说你要什么，它先确认听懂了，再只用你给的内容拼出页面。")}</p>
+            <div className="start-top-l">
+              <p className="start-eyebrow">{tr("给小店老板，和替客户做网站的人")}</p>
+              <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
+            </div>
+            <div className="start-top-r">
+            <p className="start-lead">{tr("AI 或 vibe coding 做出来的网页，贴上网址，写一句哪里不对，KumiUI 按一套设计规范找出原因、告诉你怎么改。还没有网页的话，说你要什么，它先确认听懂了，再只用你给的内容拼出页面。")}</p>
             <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
               <label htmlFor="start-in">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
               <div className="start-ask-row">
@@ -352,8 +356,9 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <ul className="start-eg" aria-label={tr("例子")}>
               {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}
             </ul>
+            </div>
           </div>
-          <Stage datasets={p.datasets} />
+          <div className="start-lattice"><Stage datasets={p.datasets} /></div>
         </div>
       </section>
 

@@ -449,11 +449,10 @@ export function App() {
       <a className="skip-link" href="#main">{SHELL.skip}</a>
       <header className="tb">
         <button className="tb-brand" onClick={() => setView("home")} aria-label={`${BRAND} · ${VIEW_LABEL.home}`}>
-          <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden>
-            <rect x="1" y="1" width="9" height="9" rx="2" fill="currentColor" />
-            <rect x="12" y="1" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
-            <rect x="1" y="12" width="9" height="9" rx="2" fill="currentColor" opacity=".35" />
-            <rect x="12" y="12" width="9" height="9" rx="4.5" style={{ fill: "var(--c-acc)" }} />
+          <svg className="tb-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden>{/* one kumiko cell: the pieces of a lattice fitted together without nails */}
+            <rect x="1.5" y="1.5" width="21" height="21" rx="2" />
+            <path d="M12 1.5 1.5 12 12 22.5 22.5 12Z M1.5 1.5 22.5 22.5 M22.5 1.5 1.5 22.5" />
+            <rect className="tb-mark-key" x="9" y="9" width="6" height="6" transform="rotate(45 12 12)" />
           </svg>
           <b>{SHELL.brand}</b>
           {project ? <span className="tb-proj">/ {project.name}</span> : null}

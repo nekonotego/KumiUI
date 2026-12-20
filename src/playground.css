@@ -934,3 +934,149 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .gt-said h2 { margin: 0; }
 .gt-said p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); max-width: 40em; }
 .gt-said .gt-said-q { font-size: var(--fs-md); color: var(--text-1); }
+
+/* ═════════ the brand pass: KumiUI's own look (tokens.css --brand-*, theme/brand.ts) ═════════
+   Indigo (藍) ground for the top bar and the front door's first screen, the live page shown inside a kumiko lattice
+   (組子: pieces fitted together without nails, which is what the product does with components), one yellow (黄蘗)
+   for the main action on indigo, washi-stone paper everywhere else. Bricolage Grotesque / heavy Noto Sans for headings. */
+
+/* the top bar: on indigo, the inks inverted for everything inside it, menus included */
+.tb {
+  --text-1: var(--inv-1); --text-2: var(--inv-2); --text-3: #959db0;
+  --n-0: var(--brand-ai-2); --n-50: #18213a; --n-100: #263052; --n-200: #313c5f; --n-800: #2c3758; --n-900: var(--brand-kihada);
+  --input: #6a7398; --c-acc: var(--brand-kihada); --c-acc-ink: var(--brand-ai);
+  background: var(--brand-ai); border-bottom-color: var(--brand-ai-2); color: var(--text-1);
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: rgb(18 26 46 / .94); } }
+@media (prefers-reduced-transparency: reduce) { .tb { background: var(--brand-ai); } }
+.tb-brand b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; }
+.tb-mark rect, .tb-mark path { fill: none; stroke: var(--brand-wood); stroke-width: 1.4; }
+.tb-mark .tb-mark-key { fill: var(--brand-kihada); stroke: none; }
+.tb-nav > button[aria-current], .tb-more > summary[aria-current] { background: transparent; box-shadow: inset 0 -2px 0 var(--brand-kihada); border-radius: 0; }
+.tb-nav > button:active, .tb-more > summary:active, .tb-pop button:active { background: var(--n-200); }
+.tb-go { background: var(--brand-kihada); color: var(--c-acc-ink) !important; font-weight: 600; }
+.tb-go:hover { background: var(--brand-kihada-press); }
+.tb-go:active { background: var(--brand-kihada-press); transform: translateY(1px); }
+.tb-cmd input::placeholder { color: var(--text-3); }
+
+/* app buttons outside a page answer a press too: a shade deeper, never paler */
+:where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
+:where(.start, .gt, .pr, .pj, .fg, .gl) .k-btn.primary:not(:disabled):active { background: color-mix(in oklab, var(--c-acc) 80%, black); }
+@media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:active, .tb-go:active { transform: none; } }
+
+/* headings across the front door */
+.start h2, .start-head h2 { font-family: var(--font-brand); font-weight: 800; letter-spacing: -0.02em; }
+
+/* first screen: indigo, headline left, the ask on the right, the live page below in its lattice */
+.start > .start-top {
+  --c-acc: var(--brand-kihada); --c-acc-ink: var(--brand-ai); --c-acc-hover: var(--brand-kihada-press); --c-acc-press: var(--brand-kihada-press);
+  background: var(--brand-ai); position: relative;
+}
+.start-top-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; align-items: start; padding-block: 88px 0; }
+.start-top-text { max-width: none; text-align: start; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
+.start-top .start-eyebrow { padding: 0; border: 0; border-radius: 0; margin: 0 0 24px; font-size: var(--fs-sm); letter-spacing: 0; color: var(--inv-2); }
+.start-top-text h1 { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; color: var(--inv-1); text-wrap: balance; max-width: 10em; }
+:lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { letter-spacing: -0.01em; line-height: 1.1; max-width: 8em; }
+.start-top-text .start-lead { margin: 0; max-width: 32em; color: var(--inv-2); font-size: var(--fs-md); line-height: 1.75; text-wrap: pretty; }
+.start-top .start-ask { margin-top: 24px; width: 100%; max-width: none; }
+.start-top .start-ask > label { color: var(--inv-1); font-size: var(--fs-sm); }
+.start-top .start-ask-row { position: relative; display: block; }
+.start-top .start-ask textarea { display: block; min-height: 128px; padding: 16px 16px 64px; border: 0; border-radius: 8px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-md); line-height: 1.6; box-shadow: 0 0 0 1px var(--brand-wood); resize: vertical; }
+.start-top .start-ask textarea:focus { outline: 2px solid var(--brand-kihada); outline-offset: 2px; }
+.start-top .start-ask .k-btn.primary { position: absolute; right: 8px; bottom: 8px; height: 44px; min-width: 112px; padding: 0 24px; border-radius: 6px; font-size: var(--fs-md); font-weight: 700; }
+.start-top .start-ask .k-btn.primary:hover { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); }
+.start-top .start-ask .k-btn.primary:active { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); transform: translateY(1px); }
+.start-top .start-eg { justify-content: flex-start; gap: 4px 20px; margin-top: 16px; }
+.start-top .start-eg button { padding: 4px 0; min-height: 32px; border: 0; border-radius: 0; background: transparent; color: var(--inv-2); font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: var(--brand-wood); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.start-top .start-eg button:hover { background: transparent; color: var(--inv-1); text-decoration-color: var(--brand-kihada); }
+.start-top .start-eg button:active { color: var(--inv-1); text-decoration-thickness: 2px; }
+.start-top .start-eg button:focus-visible, .start-top :focus-visible { outline-color: var(--brand-kihada); }
+
+/* the lattice: the live page sits in a frame of kumiko cells */
+.start-lattice {
+  position: relative; z-index: 1; margin-bottom: -128px; padding: 20px; border-radius: 10px;
+  background-color: var(--brand-ai-2);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23c9a86b' stroke-opacity='.5' stroke-width='1'%3E%3Cpath d='M0 0H40V40 M20 0 0 20 20 40 40 20Z M0 0 40 40 M40 0 0 40'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 40px 40px; background-position: center;
+  box-shadow: 0 48px 96px -48px rgb(0 0 0 / .55), 0 0 0 1px rgb(201 168 107 / .35);
+}
+.start-top .start-lattice .start-stage { max-width: none; margin: 0; border: 0; border-radius: 6px; box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
+.start-top .start-stage-bar { background: var(--n-0); border-bottom: 1px solid var(--n-200); }
+.start-top .start-stage-bar button[aria-selected=true] { background: var(--brand-ai); color: var(--inv-1); }
+.start-top .start-stage-bar button:not([aria-selected=true]):hover { background: var(--n-100); }
+.start-top .start-stage-bar button:active { background: var(--n-200); }
+.start-top .start-stage-bar button[aria-selected=true]:active { background: var(--brand-ai-2); }
+.start > .start-top + section { padding-top: 200px; }
+
+/* section heads: left, heading and its note side by side */
+.start-head { max-width: none; margin: 0 0 48px; text-align: start; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px 48px; align-items: end; }
+.start-head h2 { font-size: var(--fs-2xl); line-height: 1.1; margin: 0; }
+.start-head p { margin: 0; max-width: 36em; }
+
+/* the wall: pictures of pages, no card around them */
+.start-wall > ul { gap: 48px 24px; }
+.start-wall li { border: 0; border-radius: 0; background: transparent; overflow: visible; transition: none; }
+.start-wall li:hover { transform: none; box-shadow: none; }
+.start-wall-shot { height: 440px; border-radius: 6px; border: 1px solid var(--n-200); transition: border-color var(--dur-1) var(--ease); }
+.start-wall li:hover .start-wall-shot { border-color: var(--n-900); }
+.start-wall-cap { padding: 16px 0 0; border-top: 0; align-items: flex-start; }
+.start-wall-cap b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 700; margin-bottom: 4px; }
+
+/* for developers: a dark panel, like the terminal the command goes into */
+.start-take {
+  --text-1: var(--inv-1); --text-2: var(--inv-2); --n-0: var(--brand-ai-2); --n-100: var(--brand-ai-2); --n-300: #4a5478; --n-400: #6a7398;
+  --c-surface: var(--brand-ai-2); --input: #6a7398; --c-acc: var(--brand-kihada);
+  background: var(--brand-ai); border: 0; border-radius: 10px; color: var(--text-1); padding: 40px;
+}
+.start-take h2 { font-family: var(--font-brand); font-weight: 800; color: var(--text-1); }
+.start-take-box pre { box-shadow: inset 0 0 0 1px #313c5f; }
+.start-take .k-btn:not(:disabled):active { background: #313c5f; }
+
+/* the four steps: one verb each, set large; a sequence, so they are numbered */
+.start-steps h2 { font-size: var(--fs-2xl); }
+.start-steps > ol { gap: 0; margin-top: 16px; }
+.start-steps > ol > li { padding: 0 24px 8px; border: 0; border-inline-start: 1px solid var(--n-300); border-radius: 0; background: transparent; }
+.start-steps > ol > li:first-child { border-inline-start: 0; padding-inline-start: 0; }
+.start-steps > ol > li > b { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; color: var(--text-1); }
+.start-steps > ol > li > b::before { content: counter(st); display: block; margin-bottom: 16px; font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--text-3); }
+html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(--fs-2xl); }
+.start-steps-q li { border-radius: 6px; }
+
+/* live components: no second frame around a component's own card */
+.start-bento-grid { gap: 40px 24px; }
+.start-bento-grid figure { border: 0; border-radius: 0; background: transparent; overflow: visible; }
+.start-bento-grid figcaption { padding: 0 0 12px; border-bottom: 0; font-size: var(--fs-sm); letter-spacing: 0; color: var(--text-2); }
+.start-bento-in { padding: 0; }
+
+@media (max-width: 1000px) {
+  .start-top-text { grid-template-columns: minmax(0, 1fr); gap: 24px; }
+  .start-head { grid-template-columns: minmax(0, 1fr); }
+  .start-steps > ol > li:nth-child(odd) { border-inline-start: 0; padding-inline-start: 0; }
+  .start-steps > ol > li { padding-bottom: 32px; }
+}
+@media (max-width: 640px) {
+  .start-top-in { padding-top: 48px; gap: 40px; }
+  .start-lattice { padding: 8px; margin-bottom: -64px; }
+  .start-top .start-lattice .start-stage { margin: 0; }
+  .start > .start-top + section { padding-top: 112px; }
+  .start-steps > ol > li { border-inline-start: 0; padding-inline-start: 0; }
+  .start-take { padding: 24px 16px; }
+}
+@media (prefers-reduced-motion: reduce) { .start-top .start-ask .k-btn.primary:active { transform: none; } }
+.start-top-text { align-items: start; }
+/* a heading in Chinese or Japanese breaks at its own punctuation, never inside a word */
+:lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { word-break: keep-all; overflow-wrap: anywhere; max-width: none; }
+/* the home page's own KumiUI part: headings in the brand face; the slider's own title repeats the band's, so it is kept for screen readers only */
+.start-page :is(h2, h3).k-section-title, .start-page .k-band .k-section-title { font-family: var(--font-brand); font-weight: 800; }
+.start-page .k-compare > .k-frame-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+@media (max-width: 640px) {
+  .start-top .start-ask textarea { padding-bottom: 16px; min-height: 112px; }
+  .start-top .start-ask .k-btn.primary { position: static; width: 100%; margin-top: 8px; }
+}
+/* every screen's title in the brand face (pages being made keep their own fonts: they sit in .k-theme) */
+#main h1:not(.k-sr):not(.k-theme *) { font-family: var(--font-brand); font-weight: 800; letter-spacing: -0.02em; }
+#main h2:not(.k-theme *):not(.start-page *) { font-family: var(--font-brand); letter-spacing: -0.01em; }
+@media (max-width: 640px) {
+  .start-top .start-ask .k-btn.primary { justify-content: center; }
+  .start-top .start-eg button { min-height: 44px; }
+}

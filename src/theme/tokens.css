@@ -54,33 +54,33 @@
   --dur-hold: 1000ms;
   --k-motion: standard;
   /* ---- neutral ramp: warm paper + ink, no pure white/black ---- */
-  --n-0: #fdfcfa;
-  --n-50: #f6f5f1;
-  --n-100: #eeece6;
-  --n-200: #e0ddd5;
-  --n-300: #c9c5bb;
-  --n-400: #a19d93;
-  --n-500: #7a766d;
-  --n-600: #5c5952;
-  --n-700: #403e39;
-  --n-800: #2b2a27;
-  --n-900: #1d1c1a;
+  --n-0: #fcfcfa;
+  --n-50: #f1f2ee;
+  --n-100: #e7e9e3;
+  --n-200: #d7dad2;
+  --n-300: #bcc1b9;
+  --n-400: #90968f;
+  --n-500: #6a706e;
+  --n-600: #4e5463;
+  --n-700: #343b4e;
+  --n-800: #212a40;
+  --n-900: #121a2e;
 
   /* ---- 60/30/10 roles (fallback = ledger palette) ---- */
-  --c-dom: #f3f4f2;
-  --c-surface: #fbfbfa;
-  --c-ink: #1b1d1c;
-  --c-sec: #dde3df;
-  --c-sec-ink: #1b1d1c;
-  --c-sec-tint: #e8ece9;
-  --c-acc: #1f5f5b;
+  --c-dom: #f1f2ee;
+  --c-surface: #fcfcfa;
+  --c-ink: #121a2e;
+  --c-sec: #dde1e9;
+  --c-sec-ink: #121a2e;
+  --c-sec-tint: #e8ebf1;
+  --c-acc: #26398a;
   --c-acc-ink: #ffffff;
-  --c-acc-weak: #e3eeec;
+  --c-acc-weak: #e4e8f5;
   --font-display: var(--font-ui);
 
   /* ---- one accent, deep teal ink (not indigo/purple) ---- */
-  --accent-ink: #1f5f5b;
-  --accent-ink-weak: #e3eeec;
+  --accent-ink: #26398a;
+  --accent-ink-weak: #e4e8f5;
 
   /* ---- semantic colors: only for meaning, never decoration ---- */
   --pos: #2e6b45;
@@ -105,14 +105,14 @@
   --fs-2xl: 24px;
 
   /* ---- text: 3 colors + 1 accent per surface (exact values per palette come from palettes.ts textRoles) ---- */
-  --text-1: #1b1d1c;
-  --text-2: #444644;
-  --text-3: #606261;
-  --text-accent: #1f5f5b;
-  --on-sec-1: #1b1d1c;
-  --on-sec-2: #4e5150;
-  --inv-1: #fbfbfa;
-  --inv-2: #b0b1b0;
+  --text-1: #121a2e;
+  --text-2: #3d4456;
+  --text-3: #545b6b;
+  --text-accent: #26398a;
+  --on-sec-1: #121a2e;
+  --on-sec-2: #444b5c;
+  --inv-1: #f1f2ee;
+  --inv-2: #b4bbcb;
   --on-status: #ffffff;
 
   /* ---- spacing: 4px base; padding/margin/gap use only these (2px allowed as a hairline nudge) ---- */
@@ -130,7 +130,14 @@
   --ctl-h: 32px;
 
   /* ---- shape: small radius, hairline borders, no decorative shadow ---- */
-  --radius: 5px;
+  --radius: 6px;
+  /* the app's own brand (top bar, front door): indigo ground, cypress lattice, one yellow for the main action */
+  --brand-ai: #121a2e;
+  --brand-ai-2: #1b2540;
+  --brand-wood: #c9a86b;
+  --brand-kihada: #f2c14e;
+  --brand-kihada-press: #dba834;
+  --font-brand: "Bricolage Grotesque Variable", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", sans-serif;
   --hairline: 1px solid var(--n-200);
 
   /* ---- shadcn variable contract, remapped onto the tokens above ---- */
@@ -150,7 +157,7 @@
   --accent-foreground: var(--n-900);
   --destructive: var(--neg);
   --border: var(--n-200);
-  --input: #8a857a; /* form-control borders: 3:1 against the page and cards (WCAG 1.4.11) */
+  --input: #80867f; /* form-control borders: 3:1 against the page and cards (WCAG 1.4.11) */
   --ring: var(--accent-ink);
 }
 

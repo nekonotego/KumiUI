@@ -30,3 +30,13 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "zilla-slab": () => Promise.all([import("@fontsource/zilla-slab/400.css"), import("@fontsource/zilla-slab/600.css")]),
 };
 setFontLoader((face) => LOADERS[face]?.());
+
+// the app's own brand face (top bar, front door headings): Bricolage Grotesque for Latin, a heavy Noto Sans for
+// Chinese and Japanese. Latin comes with the app; the Chinese or Japanese pieces load only for those interfaces,
+// and the browser fetches only the character ranges the page draws.
+import "@fontsource-variable/bricolage-grotesque/wght.css";
+import { UI_LANG } from "../i18n/ui";
+if (typeof document !== "undefined") {
+  if (UI_LANG === "ja") void import("@fontsource/noto-sans-jp/900.css");
+  else if (UI_LANG !== "en" && UI_LANG !== "es") void import("@fontsource/noto-sans-sc/900.css");
+}
