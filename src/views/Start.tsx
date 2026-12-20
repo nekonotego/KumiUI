@@ -339,7 +339,6 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
         <div className="start-top-in">
           <div className="start-top-text k-site">
             <div className="start-top-l">
-              <p className="start-eyebrow">{tr("给小店老板，和替客户做网站的人")}</p>
               <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
             </div>
             <div className="start-top-r">

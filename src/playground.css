@@ -938,7 +938,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 /* ═════════ the brand pass: KumiUI's own look (tokens.css --brand-*, theme/brand.ts) ═════════
    Indigo (藍) ground for the top bar and the front door's first screen, the live page shown inside a kumiko lattice
    (組子: pieces fitted together without nails, which is what the product does with components), one yellow (黄蘗)
-   for the main action on indigo, washi-stone paper everywhere else. Bricolage Grotesque / heavy Noto Sans for headings. */
+   for the main action on indigo, washi-stone paper everywhere else. Mona Sans (wide for display, normal for text) and a medium Noto Sans for Chinese and Japanese: large, never heavy. */
 
 /* the top bar: on indigo, the inks inverted for everything inside it, menus included */
 .tb {
@@ -949,7 +949,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: rgb(18 26 46 / .94); } }
 @media (prefers-reduced-transparency: reduce) { .tb { background: var(--brand-ai); } }
-.tb-brand b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 700; letter-spacing: -0.01em; }
+.tb-brand b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; }
 .tb-mark rect, .tb-mark path { fill: none; stroke: var(--brand-wood); stroke-width: 1.4; }
 .tb-mark .tb-mark-key { fill: var(--brand-kihada); stroke: none; }
 .tb-nav > button[aria-current], .tb-more > summary[aria-current] { background: transparent; box-shadow: inset 0 -2px 0 var(--brand-kihada); border-radius: 0; }
@@ -965,7 +965,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 @media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:active, .tb-go:active { transform: none; } }
 
 /* headings across the front door */
-.start h2, .start-head h2 { font-family: var(--font-brand); font-weight: 800; letter-spacing: -0.02em; }
+.start h2, .start-head h2 { font-family: var(--font-brand); font-weight: 500; letter-spacing: -0.02em; }
 
 /* first screen: indigo, headline left, the ask on the right, the live page below in its lattice */
 .start > .start-top {
@@ -975,7 +975,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-top-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; align-items: start; padding-block: 88px 0; }
 .start-top-text { max-width: none; text-align: start; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
 .start-top .start-eyebrow { padding: 0; border: 0; border-radius: 0; margin: 0 0 24px; font-size: var(--fs-sm); letter-spacing: 0; color: var(--inv-2); }
-.start-top-text h1 { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1.02; font-weight: 800; letter-spacing: -0.035em; color: var(--inv-1); text-wrap: balance; max-width: 10em; }
+.start-top-text h1 { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1.02; font-weight: 500; letter-spacing: -0.02em; color: var(--inv-1); text-wrap: balance; max-width: 10em; }
 :lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { letter-spacing: -0.01em; line-height: 1.1; max-width: 8em; }
 .start-top-text .start-lead { margin: 0; max-width: 32em; color: var(--inv-2); font-size: var(--fs-md); line-height: 1.75; text-wrap: pretty; }
 .start-top .start-ask { margin-top: 24px; width: 100%; max-width: none; }
@@ -983,7 +983,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-top .start-ask-row { position: relative; display: block; }
 .start-top .start-ask textarea { display: block; min-height: 128px; padding: 16px 16px 64px; border: 0; border-radius: 8px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-md); line-height: 1.6; box-shadow: 0 0 0 1px var(--brand-wood); resize: vertical; }
 .start-top .start-ask textarea:focus { outline: 2px solid var(--brand-kihada); outline-offset: 2px; }
-.start-top .start-ask .k-btn.primary { position: absolute; right: 8px; bottom: 8px; height: 44px; min-width: 112px; padding: 0 24px; border-radius: 6px; font-size: var(--fs-md); font-weight: 700; }
+.start-top .start-ask .k-btn.primary { position: absolute; right: 8px; bottom: 8px; height: 44px; min-width: 112px; padding: 0 24px; border-radius: 6px; font-size: var(--fs-md); font-weight: 600; }
 .start-top .start-ask .k-btn.primary:hover { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); }
 .start-top .start-ask .k-btn.primary:active { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); transform: translateY(1px); }
 .start-top .start-eg { justify-content: flex-start; gap: 4px 20px; margin-top: 16px; }
@@ -1020,7 +1020,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-wall-shot { height: 440px; border-radius: 6px; border: 1px solid var(--n-200); transition: border-color var(--dur-1) var(--ease); }
 .start-wall li:hover .start-wall-shot { border-color: var(--n-900); }
 .start-wall-cap { padding: 16px 0 0; border-top: 0; align-items: flex-start; }
-.start-wall-cap b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 700; margin-bottom: 4px; }
+.start-wall-cap b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 500; margin-bottom: 4px; }
 
 /* for developers: a dark panel, like the terminal the command goes into */
 .start-take {
@@ -1028,7 +1028,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
   --c-surface: var(--brand-ai-2); --input: #6a7398; --c-acc: var(--brand-kihada);
   background: var(--brand-ai); border: 0; border-radius: 10px; color: var(--text-1); padding: 40px;
 }
-.start-take h2 { font-family: var(--font-brand); font-weight: 800; color: var(--text-1); }
+.start-take h2 { font-family: var(--font-brand); font-weight: 500; color: var(--text-1); }
 .start-take-box pre { box-shadow: inset 0 0 0 1px #313c5f; }
 .start-take .k-btn:not(:disabled):active { background: #313c5f; }
 
@@ -1037,7 +1037,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-steps > ol { gap: 0; margin-top: 16px; }
 .start-steps > ol > li { padding: 0 24px 8px; border: 0; border-inline-start: 1px solid var(--n-300); border-radius: 0; background: transparent; }
 .start-steps > ol > li:first-child { border-inline-start: 0; padding-inline-start: 0; }
-.start-steps > ol > li > b { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1; font-weight: 800; letter-spacing: -0.02em; color: var(--text-1); }
+.start-steps > ol > li > b { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1; font-weight: 500; letter-spacing: -0.02em; color: var(--text-1); }
 .start-steps > ol > li > b::before { content: counter(st); display: block; margin-bottom: 16px; font-family: var(--font-ui); font-size: var(--fs-sm); font-weight: 500; letter-spacing: 0; color: var(--text-3); }
 html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(--fs-2xl); }
 .start-steps-q li { border-radius: 6px; }
@@ -1067,16 +1067,25 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 /* a heading in Chinese or Japanese breaks at its own punctuation, never inside a word */
 :lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { word-break: keep-all; overflow-wrap: anywhere; max-width: none; }
 /* the home page's own KumiUI part: headings in the brand face; the slider's own title repeats the band's, so it is kept for screen readers only */
-.start-page :is(h2, h3).k-section-title, .start-page .k-band .k-section-title { font-family: var(--font-brand); font-weight: 800; }
+.start-page :is(h2, h3).k-section-title, .start-page .k-band .k-section-title { font-family: var(--font-brand); font-weight: 500; }
 .start-page .k-compare > .k-frame-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 @media (max-width: 640px) {
   .start-top .start-ask textarea { padding-bottom: 16px; min-height: 112px; }
   .start-top .start-ask .k-btn.primary { position: static; width: 100%; margin-top: 8px; }
 }
 /* every screen's title in the brand face (pages being made keep their own fonts: they sit in .k-theme) */
-#main h1:not(.k-sr):not(.k-theme *) { font-family: var(--font-brand); font-weight: 800; letter-spacing: -0.02em; }
+#main h1:not(.k-sr):not(.k-theme *) { font-family: var(--font-brand); font-weight: 500; letter-spacing: -0.02em; }
 #main h2:not(.k-theme *):not(.start-page *) { font-family: var(--font-brand); letter-spacing: -0.01em; }
 @media (max-width: 640px) {
   .start-top .start-ask .k-btn.primary { justify-content: center; }
   .start-top .start-eg button { min-height: 44px; }
 }
+
+/* type, after the Impeccable and taste-skill rules: one family in two widths; display set wide and large at a
+   medium weight with mild tracking (never black, never tighter than -0.02em); text at the ordinary width */
+:is(.start-top-text h1, .start h2, .start-head h2, .start-steps > ol > li > b, .start-take h2, #main h1, .start-page .k-section-title) { font-stretch: 115%; }
+:lang(zh) :is(.start-top-text h1, .start h2, .start-steps > ol > li > b), :lang(ja) :is(.start-top-text h1, .start h2, .start-steps > ol > li > b) { letter-spacing: 0; }
+.start-top-text h1 { line-height: 1.04; }
+:lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { line-height: 1.16; }
+/* numbers in prose are set in the text face with tabular figures, not in a monospace costume */
+.start .num { font-family: var(--font-brand); font-variant-numeric: tabular-nums; }

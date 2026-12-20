@@ -4,8 +4,8 @@
  */
 import type { Palette } from "./palettes";
 
-const BRAND_FONT = `"Bricolage Grotesque Variable", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", sans-serif`;
-const PLEX = `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+const BRAND_FONT = `"Mona Sans Variable", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", sans-serif`;
+const PLEX = `"Mona Sans Variable", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
 
 export const BRAND: Palette = {
   id: "kumi-brand",

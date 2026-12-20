@@ -9,6 +9,7 @@
  * on .k-theme, following the 60/30/10 roles: --c-dom (60) / --c-sec (30) / --c-acc (10).
  */
 @import "tailwindcss";
+@import "@fontsource-variable/mona-sans/wdth.css"; /* the app's own face (weight and width axes); IBM Plex below stays for palettes that name it */
 @import "@fontsource/ibm-plex-sans/400.css";
 @import "@fontsource/ibm-plex-sans/500.css";
 @import "@fontsource/ibm-plex-sans/600.css";
@@ -93,7 +94,7 @@
   --series-3: #b8925a;
 
   /* ---- type ---- */
-  --font-ui: "IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
+  --font-ui: "Mona Sans Variable", "PingFang SC", "Hiragino Sans", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif;
   --font-num: "IBM Plex Mono", ui-monospace, "SF Mono", Menlo, monospace;
   /* type scale A (tool pages): body 14px. 6 steps only; components may not use any other size.
      xs 12 meta/axis · sm 14 body/table · md 16 lead/nav · lg 18 card heading · xl 20 stat value · 2xl 24 page title */
@@ -137,7 +138,7 @@
   --brand-wood: #c9a86b;
   --brand-kihada: #f2c14e;
   --brand-kihada-press: #dba834;
-  --font-brand: "Bricolage Grotesque Variable", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", sans-serif;
+  --font-brand: "Mona Sans Variable", "Noto Sans SC", "Noto Sans JP", "PingFang SC", "Hiragino Sans", sans-serif;
   --hairline: 1px solid var(--n-200);
 
   /* ---- shadcn variable contract, remapped onto the tokens above ---- */

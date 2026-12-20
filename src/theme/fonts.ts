@@ -31,12 +31,11 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
 };
 setFontLoader((face) => LOADERS[face]?.());
 
-// the app's own brand face (top bar, front door headings): Bricolage Grotesque for Latin, a heavy Noto Sans for
-// Chinese and Japanese. Latin comes with the app; the Chinese or Japanese pieces load only for those interfaces,
-// and the browser fetches only the character ranges the page draws.
-import "@fontsource-variable/bricolage-grotesque/wght.css";
+// the app's own headings: Mona Sans (in tokens.css) for Latin, Noto Sans at a medium weight for Chinese and Japanese.
+// Display type is set large, not heavy: the black weights read as a generated poster. The Chinese or Japanese pieces
+// load only for those interfaces, and the browser fetches only the character ranges the page draws.
 import { UI_LANG } from "../i18n/ui";
 if (typeof document !== "undefined") {
-  if (UI_LANG === "ja") void import("@fontsource/noto-sans-jp/900.css");
-  else if (UI_LANG !== "en" && UI_LANG !== "es") void import("@fontsource/noto-sans-sc/900.css");
+  if (UI_LANG === "ja") void import("@fontsource/noto-sans-jp/500.css");
+  else if (UI_LANG !== "en" && UI_LANG !== "es") void import("@fontsource/noto-sans-sc/500.css");
 }
