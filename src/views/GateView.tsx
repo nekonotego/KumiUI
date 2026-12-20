@@ -206,7 +206,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
   return (
     <div className="gt">
       <h1 className="gt-h1" tabIndex={-1}>{t.h1}</h1>
-      <p className="pg-note">{t.intro}</p>
+      {/* no paragraph restating the form below it: the fields say what goes in */}
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
       {acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (

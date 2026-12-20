@@ -34,7 +34,7 @@ export interface Palette {
   radius: number;
 }
 
-const PLEX = `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
+const PLEX = `"Mona Sans Variable", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
 const PUBLIC = `"Public Sans", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
 const FIG = `"Figtree", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHei", sans-serif`;
 const ATK = `"Atkinson Hyperlegible Next", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif`;

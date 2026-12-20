@@ -14,7 +14,7 @@ export const BRAND: Palette = {
   fits: ["marketing"],
   note: "",
   dominant: { bg: "#f1f2ee", surface: "#fcfcfa", ink: "#121a2e" },
-  secondary: { bg: "#121a2e", ink: "#f1f2ee", tint: "#e8ebf1" },
+  secondary: { bg: "#e7e9e3", ink: "#121a2e", tint: "#e8ebf1" }, // bands stay on the paper family: no dark slab under a light page
   accent: { bg: "#26398a", ink: "#ffffff" }, // the yellow stays on the indigo hero only: on paper it would not reach 3:1
   semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#85600f" },
   fonts: { display: BRAND_FONT, ui: PLEX, num: `"IBM Plex Mono", ui-monospace, Menlo, monospace` },

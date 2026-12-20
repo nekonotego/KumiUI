@@ -10,9 +10,9 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   manrope: () => import("@fontsource-variable/manrope/wght.css"),
   archivo: () => import("@fontsource-variable/archivo/wght.css"),
   "bricolage-grotesque": () => import("@fontsource-variable/bricolage-grotesque/wght.css"),
-  fraunces: () => import("@fontsource-variable/fraunces/wght.css"),
-  newsreader: () => import("@fontsource-variable/newsreader/wght.css"),
-  playfair: () => Promise.all([import("@fontsource-variable/playfair-display/wght.css"), import("@fontsource-variable/playfair-display/wght-italic.css")]),
+  "young-serif": () => import("@fontsource/young-serif/400.css"),
+  literata: () => import("@fontsource-variable/literata/wght.css"),
+  besley: () => Promise.all([import("@fontsource-variable/besley/wght.css"), import("@fontsource-variable/besley/wght-italic.css")]),
   anton: () => import("@fontsource/anton/400.css"),
   marcellus: () => import("@fontsource/marcellus/400.css"),
   // Chinese and Japanese display faces: the stylesheet lists a hundred small files by character range, and the browser

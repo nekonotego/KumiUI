@@ -123,12 +123,11 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
     return { label: d?.label ?? x.label!, intent, facts: d?.facts, look: x.demo != null ? LOOKS[x.demo] : undefined, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
-      <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2>
-        <p>{tr("下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片。六张用了配色库里六套不同的配色、字体和首屏排法，都可以换。")}</p></div>
+      <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2></div>
       <ul>{cards.map((c) => (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
-          <div className="start-wall-cap"><div><b>{c.label}</b><span>{tr("配色：{name}", { name: c.palette })}</span></div>
+          <div className="start-wall-cap"><div><b>{c.label}</b></div>
             <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
     </section>
@@ -144,7 +143,7 @@ function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<strin
   return (
     <section className="start-bento" aria-labelledby="start-b" data-reveal>
       <div className="start-head k-site"><h2 id="start-b">{tr("页面是用这些拼的，每一个都能直接用")}</h2>
-        <p>{tr("目录里现在有 {n} 个组件，下面是其中 {m} 个，都是活的：可以点、可以填、可以用键盘操作。", { n: total, m: tiles.length })}</p></div>
+</div>
       <div className="start-bento-grid">{tiles.map((t) => (
         <figure key={t.type} style={{ "--span": t.span } as CSSProperties}>
           <figcaption>{t.title}</figcaption>
@@ -168,14 +167,12 @@ function TakeAway() {
     <section className="start-take" aria-labelledby="start-take-h">
       <div>
         <h2 id="start-take-h">{tr("会写代码？把示例装进你自己的 React 项目")}</h2>
-        <p>{tr("一条命令，得到一个组件文件和一个样式文件：纯 React 加 CSS，运行时不依赖 KumiUI，样式都关在一个类名里，不会动你项目里别的地方。示例照片换成了灰色占位图，表单和按钮留给你接。")}</p>
       </div>
       <div className="start-take-box">
         <label htmlFor="start-take-pick">{tr("哪个示例")}</label>
         <select id="start-take-pick" value={pick} onChange={(e) => { setPick(e.target.value); setCopied(false); }}>{items.map((i) => <option key={i.name} value={i.name}>{i.title}</option>)}</select>
         <pre tabIndex={0} role="region" aria-label={tr("安装命令")}><code>{cmd}</code></pre>
         <button type="button" className="k-btn" onClick={() => { void navigator.clipboard?.writeText(cmd).then(() => setCopied(true)).catch(() => {}); }}>{copied ? tr("已复制") : tr("复制命令")}</button>
-        <small>{tr("你自己做出来的页面，在页面视图里点“下载 React 代码”。")}</small>
       </div>
     </section>
   );
@@ -190,13 +187,13 @@ function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
       <h2 id="start-s">{tr("一句话是怎么变成页面的")}</h2>
       <p className="start-steps-eg">{tr("例子：")}<q>{eg}</q></p>
       <ol>
-        <li><b>{tr("听")}</b><span>{tr("先把听到的列出来，听错了在动手之前就能改。")}</span>
+        <li><b>{tr("听")}</b>
           <dl className="start-heard">{u.heard.slice(0, 4).map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>)}</dl></li>
-        <li><b>{tr("问")}</b><span>{tr("只问会改变页面的问题；请求里说过的不再问。")}</span>
+        <li><b>{tr("问")}</b>
           <ul className="start-steps-q">{u.questions.slice(0, 4).map((q) => <li key={q.key}>{q.ask}</li>)}</ul></li>
-        <li><b>{tr("拼")}</b><span>{tr("用目录里的组件拼出来，内容只来自你。")}</span>
+        <li><b>{tr("拼")}</b>
           <p className="start-steps-n"><b className="num">{page.n}</b>{tr("个元素组成了上面那个咖啡店页面")}</p></li>
-        <li><b>{tr("查")}</b><span>{tr("页面定义先过规则检查；浏览器里的检查另外跑。")}</span>
+        <li><b>{tr("查")}</b>
           <p className="start-steps-n"><b className="num">{page.errors}</b>{tr("个错误，{n} 条提醒", { n: page.warns })}</p></li>
       </ol>
     </section>
@@ -215,7 +212,6 @@ function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
     <section className="start-free" aria-labelledby="start-f" data-reveal>
       <div className="start-free-ctl k-site">
         <h2 id="start-f">{tr("内容是你的，样子也由你定")}</h2>
-        <p>{tr("同一份内容，换配色、换首屏的排法、换疏密，页面立刻跟着变。配色的文字对比度事先都算过；整页在浏览器里的检查用“检查网页”来跑。")}</p>
         <fieldset><legend>{tr("配色")}</legend>
           <div className="start-swatches">{pals.map((x, i) => (
             <label key={x.id} data-on={i === pal || undefined}><input type="radio" name="free-pal" checked={i === pal} onChange={() => setPal(i)} />
@@ -342,9 +338,9 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
               <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
             </div>
             <div className="start-top-r">
-            <p className="start-lead">{tr("AI 或 vibe coding 做出来的网页，贴上网址，写一句哪里不对，KumiUI 按一套设计规范找出原因、告诉你怎么改。还没有网页的话，说你要什么，它先确认听懂了，再只用你给的内容拼出页面。")}</p>
+
             <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
-              <label htmlFor="start-in">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
+              <label htmlFor="start-in" className="k-sr">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
               <div className="start-ask-row">
                 <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间。或者：https://你的网站 看起来很廉价，按钮按了没感觉")}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
@@ -475,12 +471,6 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
         </MotionRoot>
       </div>
 
-      <section className="start-more" aria-label={tr("其他入口")}>
-        <button type="button" className="k-btn" onClick={() => p.onGo("gate")}>{tr("我已经有网页，只想检查")}</button>
-        <button type="button" className="k-btn" onClick={() => p.onGo("gallery")}>{tr("看全部组件")}</button>
-        <button type="button" className="k-btn" onClick={() => p.onGo("projects")}>{tr("我保存的页面")}</button>
-        <button type="button" className="k-btn" onClick={() => p.onGo("pricing")}>{tr("价格")}</button>
-      </section>
     </div>
   );
 }

@@ -36,10 +36,12 @@ const CJK = `"Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", "Microsoft YaHe
 const CJK_SERIF = `"Songti SC", "Noto Serif CJK SC", serif`;
 const sans = (f: string) => `"${f}", ${CJK}`;
 const serif = (f: string) => `"${f}", ${CJK_SERIF}`;
-const PLEX = sans("IBM Plex Sans"), PUBLIC = sans("Public Sans"), FIG = sans("Figtree"), ATK = `"Atkinson Hyperlegible Next", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif`;
+// the faces Impeccable and taste-skill name as training-data defaults (IBM Plex, Fraunces, Newsreader, Playfair) are
+// swapped for faces with the same job; the ids stay so saved looks and palettes keep working
+const PLEX = sans("Mona Sans Variable"), PUBLIC = sans("Public Sans"), FIG = sans("Figtree"), ATK = `"Atkinson Hyperlegible Next", "Hiragino Sans", "PingFang SC", "Noto Sans CJK SC", sans-serif`;
 
 export const TYPE_PAIRS: TypePair[] = [
-  { id: "plex", name: "IBM Plex Sans", kind: "neo-grotesk", moods: ["technical", "trusted", "precise"], fonts: { display: PLEX, ui: PLEX, num: PLEX }, load: [] },
+  { id: "plex", name: "Mona Sans", kind: "neo-grotesk", moods: ["technical", "trusted", "precise"], fonts: { display: PLEX, ui: PLEX, num: PLEX }, load: [] },
   { id: "public", name: "Public Sans", kind: "neo-grotesk", moods: ["calm", "trusted"], fonts: { display: PUBLIC, ui: PUBLIC, num: PUBLIC }, load: [] },
   { id: "figtree", name: "Figtree", kind: "geometric", moods: ["friendly", "calm"], fonts: { display: FIG, ui: FIG, num: FIG }, load: [] },
   { id: "atkinson", name: "Atkinson Hyperlegible", kind: "humanist", moods: ["trusted", "calm"], fonts: { display: ATK, ui: ATK, num: ATK }, load: [] },
@@ -49,22 +51,22 @@ export const TYPE_PAIRS: TypePair[] = [
   { id: "manrope", name: "Manrope", kind: "geometric", moods: ["precise", "friendly"], fonts: { display: sans("Manrope Variable"), ui: sans("Manrope Variable"), num: sans("Manrope Variable") }, load: ["manrope"] },
   { id: "archivo", name: "Archivo", kind: "wide", moods: ["bold", "technical"], fonts: { display: sans("Archivo Variable"), ui: sans("Archivo Variable"), num: sans("Archivo Variable") }, load: ["archivo"] },
   { id: "bricolage", name: "Bricolage Grotesque + Figtree", kind: "grotesk-soft", moods: ["friendly", "playful", "warm"], fonts: { display: sans("Bricolage Grotesque Variable"), ui: FIG, num: FIG }, load: ["bricolage-grotesque"] },
-  { id: "fraunces", name: "Fraunces + Figtree", kind: "serif", moods: ["warm", "friendly", "classic"], fonts: { display: serif("Fraunces Variable"), ui: FIG, num: FIG }, load: ["fraunces"] },
-  { id: "newsreader", name: "Newsreader + Hanken Grotesk", kind: "serif", moods: ["trusted", "refined", "calm"], fonts: { display: serif("Newsreader Variable"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["newsreader", "hanken-grotesk"] },
+  { id: "fraunces", name: "Young Serif + Figtree", kind: "serif", moods: ["warm", "friendly", "classic"], fonts: { display: serif("Young Serif"), ui: FIG, num: FIG }, load: ["young-serif"] },
+  { id: "newsreader", name: "Literata + Hanken Grotesk", kind: "serif", moods: ["trusted", "refined", "calm"], fonts: { display: serif("Literata Variable"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["literata", "hanken-grotesk"] },
   { id: "zilla", name: "Zilla Slab + Public Sans", kind: "slab", moods: ["warm", "trusted", "bold"], fonts: { display: serif("Zilla Slab"), ui: PUBLIC, num: PUBLIC }, load: ["zilla-slab"] },
 ];
-TYPE_PAIRS.find((t) => t.id === "archivo")!.voice = { weight: 800, tracking: "-0.045em", leading: 0.95 };
+TYPE_PAIRS.find((t) => t.id === "archivo")!.voice = { weight: 800, tracking: "-0.03em", leading: 0.95 }; // never tighter than -0.04em (Impeccable floor)
 // a heavy gothic for the characters, so a wide black name stays wide and black in Chinese and Japanese
 Object.assign(TYPE_PAIRS.find((t) => t.id === "archivo")!, { cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 900 } });
 TYPE_PAIRS.find((t) => t.id === "archivo")!.load.push("noto-sans-sc-900", "noto-sans-jp-900");
 // a quiet medium weight with a little less size: clinics and services that should read as calm, not shouting
 Object.assign(TYPE_PAIRS.find((t) => t.id === "hanken")!, { voice: { weight: 500, tracking: "-0.025em", leading: 1.02, size: [76, 40] }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } });
 TYPE_PAIRS.find((t) => t.id === "hanken")!.load.push("noto-sans-sc-500", "noto-sans-jp-500");
-TYPE_PAIRS.find((t) => t.id === "fraunces")!.voice = { weight: 500, tracking: "-0.03em", leading: 1 };
+TYPE_PAIRS.find((t) => t.id === "fraunces")!.voice = { weight: 400, tracking: "-0.02em", leading: 1.04 }; // Young Serif has one weight
 TYPE_PAIRS.find((t) => t.id === "zilla")!.voice = { weight: 600, tracking: "-0.02em", leading: 1.02 };
 TYPE_PAIRS.push(
   // a high-contrast serif, light in weight, with its italic under it: cafés, small hotels, florists
-  { id: "playfair", name: "Playfair Display + Figtree", kind: "serif", moods: ["refined", "warm", "classic"], fonts: { display: serif("Playfair Display Variable"), ui: FIG, num: FIG }, load: ["playfair", "shippori-mincho", "noto-serif-sc"],
+  { id: "playfair", name: "Besley + Figtree", kind: "serif", moods: ["refined", "warm", "classic"], fonts: { display: serif("Besley Variable"), ui: FIG, num: FIG }, load: ["besley", "shippori-mincho", "noto-serif-sc"],
     voice: { weight: 500, tracking: "-0.02em", leading: 1.02, size: [96, 44], lead: "italic" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
   // a tall condensed face in capitals, as large as the screen allows: burgers, bars, street food
   { id: "poster", name: "Anton + Public Sans", kind: "wide", moods: ["bold", "playful"], fonts: { display: sans("Anton"), ui: PUBLIC, num: PUBLIC }, load: ["anton", "dela-gothic-one", "zcool-qingke-huangyou"],

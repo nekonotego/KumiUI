@@ -936,28 +936,9 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .gt-said .gt-said-q { font-size: var(--fs-md); color: var(--text-1); }
 
 /* ═════════ the brand pass: KumiUI's own look (tokens.css --brand-*, theme/brand.ts) ═════════
-   Indigo (藍) ground for the top bar and the front door's first screen, the live page shown inside a kumiko lattice
-   (組子: pieces fitted together without nails, which is what the product does with components), one yellow (黄蘗)
-   for the main action on indigo, washi-stone paper everywhere else. Mona Sans (wide for display, normal for text) and a medium Noto Sans for Chinese and Japanese: large, never heavy. */
-
-/* the top bar: on indigo, the inks inverted for everything inside it, menus included */
-.tb {
-  --text-1: var(--inv-1); --text-2: var(--inv-2); --text-3: #959db0;
-  --n-0: var(--brand-ai-2); --n-50: #18213a; --n-100: #263052; --n-200: #313c5f; --n-800: #2c3758; --n-900: var(--brand-kihada);
-  --input: #6a7398; --c-acc: var(--brand-kihada); --c-acc-ink: var(--brand-ai);
-  background: var(--brand-ai); border-bottom-color: var(--brand-ai-2); color: var(--text-1);
-}
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: rgb(18 26 46 / .94); } }
-@media (prefers-reduced-transparency: reduce) { .tb { background: var(--brand-ai); } }
-.tb-brand b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; }
-.tb-mark rect, .tb-mark path { fill: none; stroke: var(--brand-wood); stroke-width: 1.4; }
-.tb-mark .tb-mark-key { fill: var(--brand-kihada); stroke: none; }
-.tb-nav > button[aria-current], .tb-more > summary[aria-current] { background: transparent; box-shadow: inset 0 -2px 0 var(--brand-kihada); border-radius: 0; }
-.tb-nav > button:active, .tb-more > summary:active, .tb-pop button:active { background: var(--n-200); }
-.tb-go { background: var(--brand-kihada); color: var(--c-acc-ink) !important; font-weight: 600; }
-.tb-go:hover { background: var(--brand-kihada-press); }
-.tb-go:active { background: var(--brand-kihada-press); transform: translateY(1px); }
-.tb-cmd input::placeholder { color: var(--text-3); }
+   One ground from the top bar down: washi-stone paper, indigo (藍) as the ink and the main action, the live page shown
+   inside a kumiko lattice (組子: pieces fitted together without nails, which is what the product does with components).
+   No dark band under a light page, so no seam between the bar and what follows. Mona Sans (wide for display, normal for text) and a medium Noto Sans for Chinese and Japanese: large, never heavy. */
 
 /* app buttons outside a page answer a press too: a shade deeper, never paler */
 :where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
@@ -966,47 +947,6 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 
 /* headings across the front door */
 .start h2, .start-head h2 { font-family: var(--font-brand); font-weight: 500; letter-spacing: -0.02em; }
-
-/* first screen: indigo, headline left, the ask on the right, the live page below in its lattice */
-.start > .start-top {
-  --c-acc: var(--brand-kihada); --c-acc-ink: var(--brand-ai); --c-acc-hover: var(--brand-kihada-press); --c-acc-press: var(--brand-kihada-press);
-  background: var(--brand-ai); position: relative;
-}
-.start-top-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 64px; align-items: start; padding-block: 88px 0; }
-.start-top-text { max-width: none; text-align: start; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
-.start-top .start-eyebrow { padding: 0; border: 0; border-radius: 0; margin: 0 0 24px; font-size: var(--fs-sm); letter-spacing: 0; color: var(--inv-2); }
-.start-top-text h1 { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1.02; font-weight: 500; letter-spacing: -0.02em; color: var(--inv-1); text-wrap: balance; max-width: 10em; }
-:lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { letter-spacing: -0.01em; line-height: 1.1; max-width: 8em; }
-.start-top-text .start-lead { margin: 0; max-width: 32em; color: var(--inv-2); font-size: var(--fs-md); line-height: 1.75; text-wrap: pretty; }
-.start-top .start-ask { margin-top: 24px; width: 100%; max-width: none; }
-.start-top .start-ask > label { color: var(--inv-1); font-size: var(--fs-sm); }
-.start-top .start-ask-row { position: relative; display: block; }
-.start-top .start-ask textarea { display: block; min-height: 128px; padding: 16px 16px 64px; border: 0; border-radius: 8px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-md); line-height: 1.6; box-shadow: 0 0 0 1px var(--brand-wood); resize: vertical; }
-.start-top .start-ask textarea:focus { outline: 2px solid var(--brand-kihada); outline-offset: 2px; }
-.start-top .start-ask .k-btn.primary { position: absolute; right: 8px; bottom: 8px; height: 44px; min-width: 112px; padding: 0 24px; border-radius: 6px; font-size: var(--fs-md); font-weight: 600; }
-.start-top .start-ask .k-btn.primary:hover { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); }
-.start-top .start-ask .k-btn.primary:active { background: var(--brand-kihada-press); border-color: var(--brand-kihada-press); transform: translateY(1px); }
-.start-top .start-eg { justify-content: flex-start; gap: 4px 20px; margin-top: 16px; }
-.start-top .start-eg button { padding: 4px 0; min-height: 32px; border: 0; border-radius: 0; background: transparent; color: var(--inv-2); font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: var(--brand-wood); text-underline-offset: 4px; text-decoration-thickness: 1px; }
-.start-top .start-eg button:hover { background: transparent; color: var(--inv-1); text-decoration-color: var(--brand-kihada); }
-.start-top .start-eg button:active { color: var(--inv-1); text-decoration-thickness: 2px; }
-.start-top .start-eg button:focus-visible, .start-top :focus-visible { outline-color: var(--brand-kihada); }
-
-/* the lattice: the live page sits in a frame of kumiko cells */
-.start-lattice {
-  position: relative; z-index: 1; margin-bottom: -128px; padding: 20px; border-radius: 10px;
-  background-color: var(--brand-ai-2);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23c9a86b' stroke-opacity='.5' stroke-width='1'%3E%3Cpath d='M0 0H40V40 M20 0 0 20 20 40 40 20Z M0 0 40 40 M40 0 0 40'/%3E%3C/g%3E%3C/svg%3E");
-  background-size: 40px 40px; background-position: center;
-  box-shadow: 0 48px 96px -48px rgb(0 0 0 / .55), 0 0 0 1px rgb(201 168 107 / .35);
-}
-.start-top .start-lattice .start-stage { max-width: none; margin: 0; border: 0; border-radius: 6px; box-shadow: 0 0 0 1px rgb(0 0 0 / .2); }
-.start-top .start-stage-bar { background: var(--n-0); border-bottom: 1px solid var(--n-200); }
-.start-top .start-stage-bar button[aria-selected=true] { background: var(--brand-ai); color: var(--inv-1); }
-.start-top .start-stage-bar button:not([aria-selected=true]):hover { background: var(--n-100); }
-.start-top .start-stage-bar button:active { background: var(--n-200); }
-.start-top .start-stage-bar button[aria-selected=true]:active { background: var(--brand-ai-2); }
-.start > .start-top + section { padding-top: 200px; }
 
 /* section heads: left, heading and its note side by side */
 .start-head { max-width: none; margin: 0 0 48px; text-align: start; display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 6fr); gap: 16px 48px; align-items: end; }
@@ -1062,7 +1002,6 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
   .start-steps > ol > li { border-inline-start: 0; padding-inline-start: 0; }
   .start-take { padding: 24px 16px; }
 }
-@media (prefers-reduced-motion: reduce) { .start-top .start-ask .k-btn.primary:active { transform: none; } }
 .start-top-text { align-items: start; }
 /* a heading in Chinese or Japanese breaks at its own punctuation, never inside a word */
 :lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { word-break: keep-all; overflow-wrap: anywhere; max-width: none; }
@@ -1089,3 +1028,72 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 :lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { line-height: 1.16; }
 /* numbers in prose are set in the text face with tabular figures, not in a monospace costume */
 .start .num { font-family: var(--font-brand); font-variant-numeric: tabular-nums; }
+
+/* ═════════ one ground: the top bar sits on the page, a hairline only once the page has moved under it ═════════ */
+.tb { background: var(--n-50); border-bottom: 1px solid transparent; gap: 24px; }
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: rgb(241 242 238 / .92); } }
+@media (prefers-reduced-transparency: reduce) { .tb { background: var(--n-50); } }
+@keyframes tb-edge { from { border-bottom-color: transparent; } to { border-bottom-color: var(--n-200); } }
+@supports (animation-timeline: scroll()) { .tb { animation: tb-edge var(--ease) both; animation-timeline: scroll(root); animation-range: 0 64px; } }
+@supports not (animation-timeline: scroll()) { .tb { border-bottom-color: var(--n-200); } }
+.tb-brand b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 600; font-stretch: 112%; letter-spacing: -0.01em; }
+.tb-mark rect, .tb-mark path { fill: none; stroke: var(--text-1); stroke-width: 1.4; }
+.tb-mark .tb-mark-key { fill: var(--brand-wood); stroke: none; }
+.tb-nav { margin-inline-start: auto; gap: 0; }
+.tb-nav > button, .tb-more > summary { color: var(--text-2); border-radius: var(--radius); }
+.tb-nav > button:hover, .tb-more > summary:hover { background: transparent; color: var(--text-1); }
+.tb-nav > button[aria-current], .tb-more > summary[aria-current] { background: transparent; color: var(--text-1); font-weight: 500; box-shadow: none; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 8px; }
+.tb-nav > button:active, .tb-more > summary:active { background: var(--n-100); }
+.tb-more > summary { color: var(--text-3); }
+.tb-go { background: var(--c-acc); color: var(--c-acc-ink) !important; font-weight: 500; }
+.tb-go:hover { background: color-mix(in oklab, var(--c-acc) 88%, black); }
+.tb-go:active { background: color-mix(in oklab, var(--c-acc) 78%, black); transform: translateY(1px); }
+@media (prefers-reduced-motion: reduce) { .tb-go:active { transform: none; } }
+@media (max-width: 900px) { .tb-nav { margin-inline-start: 0; } }
+
+/* the first screen: the same paper, the headline in ink, the ask box, the live page in its lattice */
+.start > .start-top { background: transparent; }
+.start-top-in { display: grid; grid-template-columns: minmax(0, 1fr); gap: 56px; align-items: start; padding-block: 96px 0; }
+.start-top-text { max-width: none; text-align: start; display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 48px; align-items: end; }
+.start-top-text h1 { font-family: var(--font-brand); font-size: var(--fs-3xl); line-height: 1.04; font-weight: 500; font-stretch: 115%; letter-spacing: -0.02em; color: var(--text-1); text-wrap: balance; max-width: 10em; }
+:lang(zh) .start-top-text h1, :lang(ja) .start-top-text h1 { letter-spacing: 0; line-height: 1.16; word-break: keep-all; overflow-wrap: anywhere; max-width: none; }
+.start-top .start-ask { margin: 0; width: 100%; max-width: none; }
+.start-top .start-ask-row { position: relative; display: block; }
+.start-top .start-ask textarea { display: block; min-height: 136px; padding: 16px 16px 64px; border: 1px solid var(--input); border-radius: 8px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-md); line-height: 1.6; resize: vertical; }
+.start-top .start-ask textarea:focus { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-top .start-ask .k-btn.primary { position: absolute; right: 8px; bottom: 8px; height: 44px; min-width: 104px; padding: 0 20px; border-radius: 6px; font-size: var(--fs-md); font-weight: 500; }
+.start-top .start-ask .k-btn.primary:hover { background: color-mix(in oklab, var(--c-acc) 88%, black); }
+.start-top .start-ask .k-btn.primary:active { background: color-mix(in oklab, var(--c-acc) 78%, black); transform: translateY(1px); }
+.start-top .start-eg { justify-content: flex-start; gap: 4px 20px; margin-top: 16px; }
+.start-top .start-eg button { padding: 4px 0; min-height: 32px; border: 0; border-radius: 0; background: transparent; color: var(--text-2); font-size: var(--fs-sm); text-decoration: underline; text-decoration-color: var(--n-300); text-underline-offset: 4px; text-decoration-thickness: 1px; }
+.start-top .start-eg button:hover { background: transparent; color: var(--text-1); text-decoration-color: var(--text-1); }
+.start-top .start-eg button:active { color: var(--text-1); text-decoration-thickness: 2px; }
+.start-top .start-empty { color: var(--text-1); }
+.start-lattice {
+  position: relative; z-index: 1; margin-bottom: 0; padding: 16px; border-radius: 10px;
+  background-color: var(--n-100);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='40' height='40'%3E%3Cg fill='none' stroke='%23a8875a' stroke-opacity='.45' stroke-width='1'%3E%3Cpath d='M0 0H40V40 M20 0 0 20 20 40 40 20Z M0 0 40 40 M40 0 0 40'/%3E%3C/g%3E%3C/svg%3E");
+  background-size: 40px 40px; background-position: center; box-shadow: none;
+}
+.start-top .start-lattice .start-stage { max-width: none; margin: 0; border: 1px solid var(--n-300); border-radius: 6px; box-shadow: 0 24px 48px -32px rgb(18 26 46 / .35); }
+.start-top .start-stage-bar { background: var(--n-0); border-bottom: 1px solid var(--n-200); }
+.start-top .start-stage-bar button[aria-selected=true] { background: var(--text-1); color: var(--inv-1); }
+.start-top .start-stage-bar button:not([aria-selected=true]):hover { background: var(--n-100); }
+.start-top .start-stage-bar button:active { background: var(--n-200); }
+.start > .start-top + section { padding-top: 120px; }
+.start-wall-cap { align-items: center; }
+@media (max-width: 640px) {
+  .start-top-in { padding-top: 40px; gap: 32px; }
+  .start-lattice { padding: 8px; }
+  .start > .start-top + section { padding-top: 72px; }
+  .start-top .start-ask textarea { padding-bottom: 16px; min-height: 112px; }
+  .start-top .start-ask .k-btn.primary { position: static; width: 100%; margin-top: 8px; justify-content: center; }
+  .start-top .start-eg button { min-height: 44px; }
+}
+@media (max-width: 1000px) { .start-top-text { grid-template-columns: minmax(0, 1fr); gap: 24px; } }
+@media (prefers-reduced-motion: reduce) { .start-top .start-ask .k-btn.primary:active { transform: none; } }
+/* the check page: one column in the middle like the front door, the form without a box around it */
+.gt { max-width: 800px; margin-inline: auto; padding: 64px 24px 72px; }
+.gt-h1 { font-size: var(--fs-2xl); margin-bottom: 24px; }
+.gt-form { padding: 0; border: 0; background: transparent; gap: 16px; }
+.gt-bm { border: 0; background: transparent; padding-inline: 0; }

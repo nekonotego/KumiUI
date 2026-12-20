@@ -458,7 +458,8 @@ export function App() {
           {project ? <span className="tb-proj">/ {project.name}</span> : null}
         </button>
         <nav className="tb-nav" aria-label={SHELL.nav}>
-          {NAV.filter((v) => v !== "page" || made || view === "page").map((v) => (
+          {/* the name is the way home; the rest in the order a person reaches for them */}
+          {(["page", "gate", "gallery", "pricing", "projects"] as View[]).filter((v) => v !== "page" || made || view === "page").map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {v === "page" ? tr("这一页") : VIEW_LABEL[v]}
             </button>

@@ -129,7 +129,7 @@ export function brandPalette(t: Taste): Palette | null {
     secondary: { bg: b.secondary, ink: secDark ? "#f2f2f0" : b.ink, tint: mix(b.secondary, b.dominant, 0.9) },
     accent: { bg: accent, ink: isDark(accent) ? "#ffffff" : "#16181a" },
     semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#8a6413" },
-    fonts: { display: `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", sans-serif`, ui: `"IBM Plex Sans", "Hiragino Sans", "PingFang SC", sans-serif`, num: `"IBM Plex Mono", ui-monospace, monospace` },
+    fonts: { display: `"Mona Sans Variable", "Hiragino Sans", "PingFang SC", sans-serif`, ui: `"Mona Sans Variable", "Hiragino Sans", "PingFang SC", sans-serif`, num: `"IBM Plex Mono", ui-monospace, monospace` },
     radius: 5,
   };
   // auto-fix: darken the accent until it reads on the background (non-text 3:1) and carries white text
