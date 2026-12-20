@@ -120,6 +120,17 @@ t("layout", "Sidebar", "侧栏", use("AppSidebar", "Shell"), "Collapses to a 64p
 t("layout", "Bottom Navigation", "底部导航", use("TabBar", "Dock"), "");
 // ── patterns ──
 t("pattern", "Shopping Cart", "购物车", use("Cart"), "Quantities, remove with Undo, promo code, free-shipping progress, totals.");
+// the forge's components (src/components/forge1.tsx, forge2.tsx): what people call them when they ask
+t("pattern", "Product Card", "商品卡", use("ProductCard"), "Its own photo, name, price and folded details; add to cart answers in place.");
+t("pattern", "Filter Gallery", "筛选图集", use("FilterGallery"), "Category chips; what stays moves to its new place.");
+t("feedback", "Cookie Banner", "Cookie 提示", use("CookieNotice"), "Accept and decline carry the same weight; the choice is said back and can be changed.");
+t("pattern", "Coupon Code", "优惠码", use("CouponCode"), "Copy with a confirmation; selected for copying by hand when the browser refuses.");
+t("pattern", "Per-seat Pricing", "按人数算价", use("SeatPrice"), "The total is worked out from the price given; nothing is made up.");
+t("look", "Blur-up Image", "模糊渐清图片", use("BlurPhoto"), "Arrives soft, sharpens once loaded; the frame keeps its shape.");
+t("pattern", "Product Hotspots", "商品标注点", use("ProductHotspots"), "Points on the person's own photo, each with a note and a line to it.");
+t("form", "Size Picker", "尺寸选择", use("SizePicker"), "Each size with its own price, shown at once.");
+t("pattern", "Delivery Cut-off", "截单时间", use("DeliveryCutoff"), "Order-by and arrival day from the cut-off and shipping days the shop gave; nothing without a cut-off.");
+t("pattern", "Product Zoom", "放大看细节", use("ProductZoom"), "Opened by a button, moved by pointer, finger or arrow keys; never a hover zoom.");
 t("pattern", "Checkout", "结账", use("Checkout"), "Shows loading, then a receipt or a decline that says nothing was charged.");
 t("pattern", "Command Palette", "命令面板", use("CommandMenu"), "");
 t("pattern", "Drag and Drop", "拖放", use("Kanban", "SortableList", "Upload"), "Every drag also works from the keyboard.");
@@ -210,6 +221,16 @@ t("table", "Virtual List", "虚拟列表", later, "DataTable pages its rows inst
 // i18n-skip-start
 /** other ways people say it (short forms, synonyms) */
 const ALSO: Record<string, string[]> = {
+  "product-card": ["商品卡片", "商品展示", "加入购物车", "add to cart", "product tile", "商品カード", "カートに入れる", "tarjeta de producto", "añadir al carrito"],
+  "filter-gallery": ["分类图集", "作品集筛选", "按类别筛选", "filterable gallery", "portfolio filter", "絞り込みギャラリー", "galería filtrable"],
+  "cookie-banner": ["cookie 同意", "cookie consent", "cookie notice", "クッキー同意", "aviso de cookies", "cookies"],
+  "coupon-code": ["折扣码", "优惠券", "promo code", "discount code", "クーポンコード", "クーポン", "código de descuento", "cupón"],
+  "per-seat-pricing": ["按人收费", "团体价", "price per person", "price per seat", "per seat", "人数で料金", "precio por persona"],
+  "blur-up-image": ["blur-up", "图片加载效果", "lqip", "ぼかし読み込み"],
+  "product-hotspots": ["标注点", "图上标注", "hotspots", "hotspot", "ホットスポット", "puntos de interés"],
+  "size-picker": ["选尺寸", "选规格", "杯型", "大中小杯", "size selector", "choose a size", "サイズ選択", "サイズを選", "elegir talla", "elegir tamaño"],
+  "delivery-cut-off": ["截单", "几点前下单", "当天发货", "order cutoff", "order by", "ships today", "締め切り時間", "当日発送", "hora límite", "envío hoy"],
+  "product-zoom": ["放大镜", "放大查看", "看细节", "loupe", "magnifier", "zoom in on", "ルーペ", "拡大して見", "lupa", "ver de cerca"],
   "masonry-layout": ["masonry", "瀑布流"], mention: ["@提及", "@mention", "mentions", "メンション"], "character-counter": ["字数", "character count", "char count"], "password-strength": ["密码要求", "password rules", "new password", "新密码"],
   "cohort-table": ["留存", "retention", "cohort", "リテンション"], "product-tour": ["新手引导", "引导", "onboarding tour", "walkthrough", "coach marks", "オンボーディング"], "unsaved-changes": ["未保存", "unsaved", "dirty state"],
   "undo-pattern": ["undo", "撤销", "撤回"], "bento-grid": ["bento", "便当布局"], glassmorphism: ["毛玻璃", "磨砂玻璃", "frosted glass"], "bottom-sheet": ["底部弹层", "底部弹窗", "底部抽屉"],

@@ -445,5 +445,6 @@
   "收起": "Cerrar",
   "放大看": "Ver de cerca",
   "今天不寄出": "Hoy no hay envíos",
-  "拖动、移动鼠标或按方向键看别处": "Arrastra, mueve el puntero o usa las flechas para mirar otras partes"
+  "拖动、移动鼠标或按方向键看别处": "Arrastra, mueve el puntero o usa las flechas para mirar otras partes",
+  "截单时间还没填（例如 15:00）。": "Aún no hay hora límite (por ejemplo, 15:00)."
 }

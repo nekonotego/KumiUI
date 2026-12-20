@@ -26,6 +26,43 @@ export interface ComposeResult {
 /** A component that shows measurements is added empty when the request only named it: its demo figures are for the
  *  gallery, and on a person's page they would read as their own numbers. The empty state says what data it needs. */
 const NO_INVENTED_FIGURES: Record<string, Record<string, unknown>> = { CohortGrid: { cohorts: [] }, Rating: { counts: [0, 0, 0, 0, 0] } };
+/** What a request itself says about a named component: a cut-off time, a code, sizes with prices. Only what is
+ *  written there is taken; anything else stays a gap. */
+// i18n-skip-start
+function factsFor(t: string, text: string): Record<string, unknown> {
+  if (t === "DeliveryCutoff") {
+    const m = /(\d{1,2})[:：](\d{2})\s*(?:前|之前|以前|まで|までに|before|by)/i.exec(text) ?? /(?:before|by|until)\s*(\d{1,2})[:：](\d{2})/i.exec(text);
+    return m && +m[1] < 24 ? { cutoff: `${m[1].padStart(2, "0")}:${m[2]}` } : {};
+  }
+  if (t === "CouponCode") {
+    const m = /(?:优惠码|折扣码|优惠券|promo code|discount code|coupon(?: code)?|クーポン(?:コード)?|código(?: de descuento)?)\s*(?:是|为|：|:|=)?\s*([A-Z0-9][A-Z0-9_-]{3,19})\b/i.exec(text);
+    return m ? { code: m[1].toUpperCase() } : {};
+  }
+  if (t === "SizePicker") {
+    const sizes = [...text.matchAll(/(?:^|[\s，,、;；:：(（])(XS|S|M|L|XL|小杯|中杯|大杯|小|中|大)\s*[:：]?\s*[¥￥$€]?\s*(\d{2,6})(?=\s*(?:円|元|日元|yen|[，,、;；)）]|$|\s))/gi)]
+      .map((m) => ({ label: m[1].toUpperCase(), price: Number(m[2]) })).filter((x, i, a) => a.findIndex((y) => y.label === x.label) === i);
+    const cur = /円|日元|yen|¥|￥/i.test(text) ? "JPY" : /元|人民币|rmb/i.test(text) ? "CNY" : /\$/.test(text) ? "USD" : /€/.test(text) ? "EUR" : null;
+    return sizes.length >= 2 ? { sizes, currency: cur } : {};
+  }
+  return {};
+}
+// i18n-skip-end
+/** The same for facts and pictures: a product, a price, a code, a cut-off time or a photo named in a request is the
+ *  person's to give. Their gallery demos (our own photos, made-up prices) never reach a person's page: each starts
+ *  as a marked gap (placeholderTexts() warns about these on download) or as its empty state. */
+const NO_INVENTED_FACTS = (): Record<string, Record<string, unknown>> => ({
+  ProductCard: { name: tr("商品名写在这里"), price: null, currency: null, detail: null, image: null, imageAlt: null, details: [] },
+  FilterGallery: { title: tr("按类别看"), items: [] },
+  CookieNotice: { text: tr("这里写网站用 Cookie 做什么。"), more: null, href: null },
+  CouponCode: { code: tr("优惠码写在这里"), title: null, detail: null, until: null },
+  SeatPrice: { title: tr("按人数算价格"), unitPrice: null, currency: null, min: null, max: null, value: null },
+  BlurPhoto: { src: null, alt: null, caption: null },
+  ProductHotspots: { image: null, alt: null, title: null, spots: [] },
+  SizePicker: { title: tr("选尺寸"), sizes: [] },
+  DeliveryCutoff: { cutoff: "", note: null },
+  ProductZoom: { src: null, alt: null },
+  Gallery: { images: [] },
+});
 
 export interface ComposeOptions {
   product?: string; only?: string;
@@ -100,7 +137,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
     for (const t of named) {
       const span = Math.min(12, Math.max(defs[t].meta.span?.ideal ?? 6, defs[t].meta.span?.min ?? 3));
       if (sum + span > 12 && cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); cells = []; sum = 0; }
-      cells.push([span, b.el(t, { ...defaultProps(t, datasets as never), ...NO_INVENTED_FIGURES[t] })]); sum += span;
+      cells.push([span, b.el(t, { ...defaultProps(t, datasets as never), ...NO_INVENTED_FIGURES[t], ...NO_INVENTED_FACTS()[t], ...factsFor(t, intent) })]); sum += span;
     }
     // a row always adds up to 12: the last block takes what is left
     if (cells.length) { cells[cells.length - 1][0] += 12 - sum; out.push(b.row(...cells)); }

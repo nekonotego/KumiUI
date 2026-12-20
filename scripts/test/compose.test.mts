@@ -121,6 +121,20 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(schemaHours("Wed–Mon 8:00–20:00, closed Tuesday") === undefined && schemaHours("平日 9:00-18:00 土日祝休み") === undefined && schemaHours("by appointment") === undefined, "anything else is left out, never guessed");
   ok(schemaType("一家牙科诊所的网站") === "Dentist" && schemaType("湖边民宿的网站") === "LodgingBusiness" && schemaType("a website for my plumbing business") === "LocalBusiness", "schema.org type from the request, LocalBusiness when unsure");
 }
+// the forge's components are reached by name, and never carry their gallery demo onto a person's page
+{
+  const all = (q: string) => Object.values(compose(q, samples as any).spec.elements) as { type: string; props: Record<string, unknown> }[];
+  const els = all("咖啡店官网，拿铁有大中小杯可以选尺寸，下午 15:00 前下单当天发货，商品可以放大看细节，优惠码 SPRING10");
+  const by = (t: string) => els.find((e) => e.type === t);
+  ok(!!by("SizePicker") && !!by("DeliveryCutoff") && !!by("ProductZoom") && !!by("CouponCode"), "sizes, a cut-off, a closer look and a code named in a request are each added");
+  ok(by("DeliveryCutoff")?.props.cutoff === "15:00" && by("CouponCode")?.props.code === "SPRING10", "the cut-off time and the code are read from the request");
+  ok(!JSON.stringify(els).includes("demo/") && !JSON.stringify(els).includes("compare/"), "no gallery photo reaches the page");
+  ok((by("SizePicker")?.props.sizes as unknown[]).length === 0 && by("ProductZoom")?.props.src == null, "sizes nobody listed and a photo nobody gave stay empty");
+  const sized = all("奶茶店网站，要能选尺寸：S 480 円，M 560 円，L 640 円").find((e) => e.type === "SizePicker");
+  ok(JSON.stringify(sized?.props.sizes) === JSON.stringify([{ label: "S", price: 480 }, { label: "M", price: 560 }, { label: "L", price: 640 }]) && sized?.props.currency === "JPY", "sizes and prices written in the request are used as written");
+  const card = all("花店网站，要商品卡").find((e) => e.type === "ProductCard");
+  ok(card?.props.price == null && card?.props.image == null && typeof card?.props.name === "string" && !String(card?.props.name).includes("咖啡豆"), "a product card someone only named has no made-up product, price or photo");
+}
 // a complaint about the page on screen changes its look, not its content; what only a person can decide is named
 {
   const base = { material: "frosted", surface: "raised", motion: "expressive", density: "compact", type: "plex", palette: "pal-x" } as const;

@@ -445,5 +445,6 @@
   "收起": "Close",
   "放大看": "Look closer",
   "今天不寄出": "No shipping today",
-  "拖动、移动鼠标或按方向键看别处": "Drag, move the pointer or use the arrow keys to look around"
+  "拖动、移动鼠标或按方向键看别处": "Drag, move the pointer or use the arrow keys to look around",
+  "截单时间还没填（例如 15:00）。": "No cut-off time yet (for example 15:00)."
 }

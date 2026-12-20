@@ -253,7 +253,7 @@ export function askedCards(text: string): number | undefined {
 }
 // i18n-skip-end
 /** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
-export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。")];
+export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。")];
 
 export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string): { key: string; missing: FactKey[] } {
   const f = mergeFacts(text, given);

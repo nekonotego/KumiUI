@@ -126,7 +126,8 @@ export function DeliveryCutoff({ props }: Ctx<{ cutoff: string; shipDays?: numbe
   const days = new Set(list(props.shipDays).filter((d) => Number.isInteger(d) && d >= 0 && d <= 6));
   const ship = days.size ? days : new Set([1, 2, 3, 4, 5]);
   const lead = clamp(Math.round(typeof props.leadDays === "number" ? props.leadDays : 1), 0, 14);
-  if (cut === null) return null;
+  // without a cut-off time nothing can be worked out: the gap is shown, never a made-up time
+  if (cut === null) return <p className="k-empty-note">{tr("截单时间还没填（例如 15:00）。")}</p>;
   // the next moment an order still goes out: today before the cut-off, else the next shipping day's cut-off
   const out = new Date(now); out.setSeconds(0, 0);
   const mins = now.getHours() * 60 + now.getMinutes();
