@@ -888,5 +888,13 @@
   "改回去": "Undo",
   "按下去，有手感": "Press it, feel it",
   "一家店，{n} 种样子": "One shop, {n} looks",
-  "用“{name}”打开这家店": "Open this shop in “{name}”"
+  "用“{name}”打开这家店": "Open this shop in “{name}”",
+  "按流派看": "Browse by family",
+  "全部": "All",
+  "参考": "Sources",
+  "极简与结构": "Minimal and structural",
+  "深度与质感": "Depth and surface",
+  "复古数字": "Retro-digital",
+  "手作与表现": "Hand-made and expressive",
+  "历史流派": "Historical movements"
 }

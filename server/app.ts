@@ -14,6 +14,7 @@ import { LIBRARY } from "../src/theme/library";
 import { palettes } from "../src/theme/palettes";
 import { TYPE_PAIRS } from "../src/theme/type";
 import { STYLES } from "../src/theme/styles";
+import { refForPack, FAMILY_NAMES } from "../src/theme/styleRefs";
 import { editBlock, critique } from "../src/engine/ai";
 import { describeConfig, fromEnv, makeCallModel } from "../src/engine/providers";
 import { evaluate } from "../src/engine/evaluator";
@@ -503,7 +504,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const m = model();
     if (!m.call) return c.json({ path: "no-model", model: null }, 200);
     const choices = {
-      styles: STYLES.map((x) => ({ id: x.id, name: x.en, recipe: x.recipe, fits: x.fits })),
+      styles: STYLES.map((x) => { const r = refForPack(x.id); return { id: x.id, name: x.en, recipe: x.recipe, fits: x.fits, ...(r ? { family: FAMILY_NAMES[r.family], ...(r.caveat ? { guard: r.caveat } : {}) } : {}) }; }),
       palettes: [...palettes, ...LIBRARY].filter((p) => p.fits.includes("marketing") || p.fits.includes("commerce")).map((p) => ({ id: p.id, name: p.name, mode: p.mode, note: p.note })),
       types: TYPE_PAIRS.map((t) => ({ id: t.id, name: t.name, kind: t.kind, moods: [...t.moods] })),
     };

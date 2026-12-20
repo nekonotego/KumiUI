@@ -137,6 +137,63 @@ export const STYLES: StylePack[] = [
     plan: { tone: { offers: "plain", team: "plain", visit: "plain" }, look: { offers: "lines", team: "names", visit: "stack" } }, fits: ["law", "clinic", "studio", "agency", "saas"],
     recipe: "几乎全白；一种字体做完所有事，只靠字重和留白分层级；边线是很淡的发丝线；没有卡片、没有阴影、没有色块；只有一个黑色按钮。", // i18n-skip: read by the model only
     signature: [tr("发丝线"), tr("只有一个按钮")] },
+  // the second set: the "-morphism" family (soft UI, real materials, Aero gloss), the design system people know by name
+  // (Material), and the historic movements (Memphis, Art Deco, Bauhaus, Pop Art), plus the technical drawing look.
+  // Each one's sources, traits and accessibility guard are in styleRefs.ts.
+  { id: "neu", name: tr("新拟态"), en: "Neumorphism", type: "manrope",
+    palette: pal("neu", "Soft UI", "light", ["#e3e8ef", "#e3e8ef", "#1d2738"], ["#2b3950", "#f2f5fa", "#d5dce6"], ["#2f4fcf", "#ffffff"], 20),
+    material: "solid", surface: "soft", motion: "standard", density: "comfortable", hero: ["centred", "split", "product"],
+    plan: { tone: { offers: "plain", visit: "plain" }, look: { offers: "tiles", team: "columns", visit: "row" } }, fits: ["saas", "wellness", "clinic", "ai", "consumer-product"],
+    recipe: "整页一种灰蓝色，卡片和按钮与页面同色，靠一道左上的亮影和一道右下的暗影浮起来；按下时两道影子变成内凹；主按钮用实心蓝；每个可以点的东西都带一道至少 3:1 的细边和清楚的焦点框，因为这个风格的影子本身几乎没有对比度。", // i18n-skip: read by the model only
+    signature: [tr("双影浮起"), tr("按下内凹"), tr("3:1 细边")] },
+  { id: "skeuo", name: tr("拟物"), en: "Skeuomorphism", type: "zilla",
+    palette: pal("skeuo", "Leather and paper", "light", ["#e8dcc6", "#f7efdf", "#2a1f15"], ["#4a3221", "#f6ead4", "#e8dfcb"], ["#8a2d1a", "#ffffff"], 10),
+    material: "solid", surface: "raised", motion: "standard", density: "comfortable", hero: ["photo", "place", "split"],
+    plan: { tone: { offers: "plain", visit: "deep" }, look: { offers: "lines", team: "rows", visit: "split" } }, fits: ["bakery", "cafe", "restaurant", "workshop", "retail"],
+    recipe: "纸张底带细纤维；深色版块像缝了线的皮革（虚线缝线压在边缘内侧）；卡片是一张有厚度的纸，光从上方来：上缘一道亮线、底部接触阴影；按钮由上亮下暗的渐变做出凸起，按下时渐变反过来、外影变内影；标题用 Zilla Slab。", // i18n-skip: read by the model only
+    signature: [tr("皮革缝线"), tr("顶光按钮"), tr("有厚度的纸")] },
+  { id: "aero", name: "Frutiger Aero", en: "Frutiger Aero", type: "nunito",
+    palette: pal("aero", "Aero", "light", ["#e4f4fd", "#ffffff", "#0b2a45"], ["#0a5aa3", "#ffffff", "#d2ecfb"], ["#0b7a3b", "#ffffff"], 20),
+    material: "glass", surface: "soft", motion: "standard", density: "comfortable", hero: ["product", "centred", "photo"],
+    plan: { tone: { offers: "plain", visit: "plain" }, look: { offers: "tiles", team: "columns", visit: "row" } }, fits: ["wellness", "saas", "consumer-product", "hotel"],
+    recipe: "从天空蓝渐到草地绿的底，飘着几颗透明气泡；卡片是白色毛玻璃，带一道白色内边；按钮像果冻：饱满的渐变上压一层上半部的白色高光；字用圆润的人文无衬线；整体明亮、乐观、贴近自然。", // i18n-skip: read by the model only
+    signature: [tr("天空到草地"), tr("气泡"), tr("果冻按钮")] },
+  { id: "memphis", name: tr("孟菲斯"), en: "Memphis", type: "bricolage",
+    palette: pal("memphis", "Memphis", "light", ["#fff5e6", "#ffffff", "#161616"], ["#161616", "#fff5e6", "#ffe0ea"], ["#c2185b", "#ffffff"], 0),
+    material: "solid", surface: "outline", motion: "expressive", density: "comfortable", hero: ["word", "statement", "collage"],
+    plan: { tone: { offers: "wash", visit: "tint" }, look: { offers: "columns", team: "columns", visit: "row" } }, fits: ["consumer-product", "game", "retail", "bakery", "studio"],
+    recipe: "奶油底上散着撞色的几何碎片：波浪线、三角、圆点、斜条纹（都在不放字的底层）；卡片是 3px 黑边的色块，彼此撞色（粉、黄、青）；标题用 Bricolage Grotesque 特粗；整页像 80 年代的米兰家具海报。", // i18n-skip: read by the model only
+    signature: [tr("波浪线"), tr("撞色几何"), tr("黑边色块")] },
+  { id: "deco", name: tr("装饰艺术"), en: "Art Deco", type: "poiret",
+    palette: pal("deco", "Deco", "dark", ["#0f1519", "#151d22", "#f1e6c8"], ["#1b282e", "#f1e6c8", "#172126"], ["#caa24b", "#0f1519"], 0, true),
+    material: "solid", surface: "outline", motion: "quiet", density: "comfortable", hero: ["statement", "photo", "editorial"],
+    plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "centred", team: "names", visit: "split" } }, fits: ["hotel", "restaurant", "wedding", "law"],
+    recipe: "墨绿近黑的底，首屏后面一道从下方放射的金色光芒；店名用 Poiret One 全大写、字距很宽、居中对称；版块之间是双金线，卡片四角是阶梯切角；金色只用于线和按钮。", // i18n-skip: read by the model only
+    signature: [tr("放射光芒"), tr("双金线"), tr("阶梯切角")] },
+  { id: "bauhaus", name: tr("包豪斯"), en: "Bauhaus", type: "jost",
+    palette: pal("bauhaus", "Bauhaus", "light", ["#f1ece2", "#ffffff", "#141414"], ["#1d3fb8", "#ffffff", "#e8e1d2"], ["#c62a1a", "#ffffff"], 0),
+    material: "solid", surface: "flat", motion: "standard", density: "comfortable", hero: ["word", "statement", "split"],
+    plan: { tone: { offers: "plain", visit: "deep" }, look: { offers: "columns", team: "columns", visit: "row" } }, fits: ["studio", "agency", "workshop", "school", "devtool"],
+    recipe: "米色底；首屏一组几何构成：红色正圆、蓝色正方、黄色三角，压在网格上；标题用 Jost（像 Futura）粗体；版块用红黄蓝黑的整块色带分开；除了正圆没有圆角，不用阴影。", // i18n-skip: read by the model only
+    signature: [tr("圆方三角"), tr("三原色块"), tr("非对称构成")] },
+  { id: "material", name: "Material 3", en: "Material Design 3", type: "roboto-flex",
+    palette: pal("material", "Material", "light", ["#fbf8fe", "#ffffff", "#1b1b21"], ["#2e4a85", "#ffffff", "#e3e8f8"], ["#3550b9", "#ffffff"], 16),
+    material: "solid", surface: "soft", motion: "standard", density: "comfortable", hero: ["split", "product", "centred"],
+    plan: { tone: { offers: "tint", visit: "plain" }, look: { offers: "tiles", team: "columns", visit: "row" } }, fits: ["saas", "clinic", "ai", "school"],
+    recipe: "淡紫白的底；层级靠色调而不是阴影：卡片是主色调的浅色面，越重要越深一级；按钮是全圆角的胶囊，主按钮实心、次按钮浅色调；圆角 16–28px；字用 Roboto Flex。", // i18n-skip: read by the model only
+    signature: [tr("色调分层"), tr("胶囊按钮"), tr("大圆角面")] },
+  { id: "blueprint", name: tr("技术蓝图"), en: "Technical grid", type: "plex-mono",
+    palette: pal("blueprint", "Blueprint", "light", ["#f3f5f7", "#ffffff", "#0d1b2a"], ["#0d1b2a", "#f3f5f7", "#e4e9ef"], ["#1d58c9", "#ffffff"], 0),
+    material: "solid", surface: "outline", motion: "quiet", density: "compact", hero: ["statement", "split"],
+    plan: { tone: { offers: "plain", visit: "plain" }, look: { offers: "lines", team: "rows", visit: "row" } }, fits: ["devtool", "saas", "ai", "agency", "workshop"],
+    recipe: "浅灰底铺一层细网格；所有框是 1px 虚线，四角有十字角标；版块标题前有 [01] 这样的方括号编号和等宽大写标签；按钮是方的；像一张工程图纸。", // i18n-skip: read by the model only
+    signature: [tr("十字角标"), tr("虚线框"), tr("方括号编号")] },
+  { id: "pop", name: tr("波普网点"), en: "Pop Art halftone", type: "poster",
+    palette: pal("pop", "Pop", "light", ["#ffd84a", "#ffffff", "#111111"], ["#111111", "#ffd84a", "#fff1b8"], ["#d62839", "#ffffff"], 4),
+    material: "solid", surface: "outline", motion: "expressive", density: "comfortable", hero: ["word", "statement", "collage"],
+    plan: { tone: { offers: "wash", visit: "deep" }, look: { offers: "large", team: "columns", visit: "row" } }, fits: ["restaurant", "game", "retail", "consumer-product"],
+    recipe: "黄底铺一层本戴网点；标题用 Anton 粗压缩体，白字黑边，背后错一块红色；卡片是漫画格：3px 黑边加硬投影；照片加网点叠印；底色是平涂的亮黄，不用米色。", // i18n-skip: read by the model only
+    signature: [tr("本戴网点"), tr("漫画格"), tr("红色错版")] },
 ];
 
 // the packs' palettes are found by id like any library palette (paletteById), and each is checked like any other
@@ -159,3 +216,20 @@ export function withStyle(spec: Spec, id: string | null): Spec {
   return { ...spec, elements: els };
 }
 export const styleOf = (spec: Spec): string | undefined => { const e = Object.values(spec.elements).find((x) => x.type === "Site"); const v = e?.props.kstyle; return typeof v === "string" ? v : undefined; };
+
+/** a page already made, moved into another pack: the pack's id, and its section tones and layouts where the page has
+ *  those sections (the person's words and pictures stay exactly as they are) */
+export function restyle(spec: Spec, pack: StylePack): Spec {
+  const els = { ...withStyle(spec, pack.id).elements };
+  const tone = pack.plan.tone ?? {}, look = pack.plan.look ?? {};
+  for (const [k, e] of Object.entries(els)) {
+    const props = { ...e.props } as Record<string, unknown>;
+    if (e.type === "Section" && typeof props.id === "string" && props.id in tone && props.tone !== "wide" && props.tone !== "band") {
+      const t = (tone as Record<string, string>)[props.id]; if (t === "plain") delete props.tone; else props.tone = t; }
+    if (e.type === "PriceMenu" && look.offers) props.look = look.offers;
+    if (e.type === "PeopleList" && look.team) props.look = look.team;
+    if (e.type === "StoreLocation" && look.visit) props.look = look.visit;
+    els[k] = { ...e, props };
+  }
+  return { ...spec, elements: els };
+}

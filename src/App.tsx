@@ -1,3 +1,4 @@
+import { flushSync } from "react-dom";
 /**
  * Playground (v0.3)
  *   生成   rules first (instant) → if the score is under YOUR threshold and a model is connected → model
@@ -23,7 +24,7 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { styleById, withStyle } from "./theme/styles";
+import { STYLES, restyle as restyleTo, styleById, styleOf, withStyle } from "./theme/styles";
 import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
@@ -245,6 +246,13 @@ export function App() {
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef(saved?.asked ?? "");
   const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
+  // another style for the page on screen: the page morphs into it (View Transitions) unless the person asked for less motion
+  const switchStyle = (id: string) => {
+    const pack = styleById(id); if (!pack) return;
+    const go = () => flushSync(() => { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); h.push(restyleTo(spec, pack)); });
+    const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
+    if (vt && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
+  };
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => {
     asked.current = text; prevLook.current = []; setGaps([]);
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
@@ -589,6 +597,14 @@ export function App() {
             {gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) ? <button type="button" className="k-btn sm primary" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm" onClick={() => setView("edit")}>{tr("细调（工作台）")}</button>
+            {siteOf(spec) ? (
+              <label className="tb-style">{tr("风格")}
+                <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
+                  {styleOf(spec) ? null : <option value="">{tr("自动")}</option>}
+                  {STYLES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+                </select>
+              </label>
+            ) : null}
           </span>
           {siteOf(spec) ? (
             <span className="tb-export">

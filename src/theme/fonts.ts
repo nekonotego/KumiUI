@@ -38,6 +38,11 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "rubik-mono-one": () => import("@fontsource/rubik-mono-one/400.css"),
   fredoka: () => import("@fontsource-variable/fredoka/wght.css"),
   gloock: () => import("@fontsource/gloock/400.css"),
+  "poiret-one": () => import("@fontsource/poiret-one/400.css"),
+  jost: () => import("@fontsource-variable/jost/wght.css"),
+  "roboto-flex": () => import("@fontsource-variable/roboto-flex/wght.css"),
+  nunito: () => import("@fontsource-variable/nunito/wght.css"),
+  "plex-mono": () => Promise.all([import("@fontsource/ibm-plex-mono/400.css"), import("@fontsource/ibm-plex-mono/500.css")]),
   "zilla-slab": () => Promise.all([import("@fontsource/zilla-slab/400.css"), import("@fontsource/zilla-slab/600.css")]),
 };
 setFontLoader((face) => LOADERS[face]?.());

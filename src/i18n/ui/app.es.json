@@ -165,5 +165,7 @@
   "{model} 正在设计这个页面…": "{model} está diseñando esta página…",
   "{model} 设计，规则检查通过": "Diseñada por {model}, pasó las comprobaciones",
   "：{why}": ": {why}",
-  "模型的设计没通过检查，用的是规则拼的页面（{log}）": "El diseño del modelo no pasó las comprobaciones; esta es la página que armaron las reglas ({log})"
+  "模型的设计没通过检查，用的是规则拼的页面（{log}）": "El diseño del modelo no pasó las comprobaciones; esta es la página que armaron las reglas ({log})",
+  "风格": "Estilo",
+  "自动": "Automático"
 }

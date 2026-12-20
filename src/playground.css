@@ -1157,3 +1157,10 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-fit { width: 100%; } .start-fit .thumb { border: 0; border-radius: 0; }
 .start-style-shot { height: auto; display: block; }
 .start-style-shot .thumb *, .start-style-shot .thumb *::before, .start-style-shot .thumb *::after { animation: none !important; transition: none !important; }
+.start-style-fams { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 32px; }
+.start-style-fams .k-btn[aria-pressed=true] { background: var(--brand-ai, var(--c-acc)); color: var(--inv-1); border-color: transparent; }
+.start-style-src { grid-column: 1 / -1; display: block; color: var(--text-2); font-size: var(--fs-xs); }
+.start-style-src a { display: inline-block; margin-left: 12px; padding-block: 4px; color: var(--text-2); text-decoration: underline; text-underline-offset: 2px; }
+.tb-style { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
+.tb-style select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--c-input, var(--n-300)); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; }
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-3); animation-timing-function: var(--ease-move); }

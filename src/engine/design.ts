@@ -18,7 +18,7 @@ import type { CallModel } from "./providers";
 
 export interface DesignChoices {
   /** whole looks (src/theme/styles.ts): ground, type, edges, depth, signature details; the plan's first choice */
-  styles?: { id: string; name: string; recipe: string; fits: string[] }[];
+  styles?: { id: string; name: string; recipe: string; fits: string[]; family?: string; guard?: string }[];
   palettes: { id: string; name: string; mode: string; note?: string }[];
   types: { id: string; name: string; kind: string; moods: string[] }[];
 }
@@ -93,7 +93,7 @@ THE OWNER'S MATERIAL (fixed):
 ${JSON.stringify(facts, null, 1)}
 SECTIONS THIS PAGE WILL HAVE: ${present.join(", ") || "(only the first screen)"}
 FIRST SCREENS and how many photos each needs: ${HERO_LAYOUTS.map((h) => `${h}:${HERO_PICS[h]}`).join(", ")} (the owner gave ${f.images?.length ?? 0})
-${choices.styles?.length ? `STYLES (id: name: recipe; suits):\n${choices.styles.map((x) => `${x.id}: ${x.name}: ${x.recipe}; suits ${x.fits.join("/")}`).join("\n")}\n` : ""}PALETTES: ${choices.palettes.map((p) => `${p.id} (${p.name}, ${p.mode}${p.note ? ", " + p.note : ""})`).join("; ")}
+${choices.styles?.length ? `STYLES (id: name: recipe; suits):\n${choices.styles.map((x) => `${x.id}: ${x.name}${x.family ? ` (${x.family})` : ""}: ${x.recipe}; suits ${x.fits.join("/")}${x.guard ? `; guard: ${x.guard}` : ""}`).join("\n")}\n` : ""}PALETTES: ${choices.palettes.map((p) => `${p.id} (${p.name}, ${p.mode}${p.note ? ", " + p.note : ""})`).join("; ")}
 TYPE VOICES: ${choices.types.map((t) => `${t.id} (${t.name}, ${t.kind}, ${t.moods.join("/")})`).join("; ")}`;
 }
 

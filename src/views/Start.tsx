@@ -19,6 +19,7 @@ import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
 import { BRAND } from "../theme/brand";
+import { refForPack, type StyleFamily } from "../theme/styleRefs";
 import { STYLES, styleVars, withStyle, type StylePack } from "../theme/styles";
 import { HERO_PICS } from "../catalog/heroLayouts";
 import { demoSpec } from "./Gallery";
@@ -162,6 +163,8 @@ function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<strin
   );
 }
 
+const FAMILIES: StyleFamily[] = ["minimal", "depth", "retro-digital", "hand-made", "historical"];
+const familyName = (f: StyleFamily) => ({ minimal: tr("极简与结构"), depth: tr("深度与质感"), "retro-digital": tr("复古数字"), "hand-made": tr("手作与表现"), historical: tr("历史流派") })[f];
 /** one shop in every style pack: the same words and photos, a whole different look each time (src/theme/styles.ts) */
 function styledShop(pack: StylePack, datasets: Record<string, Row[]>, d = DEMOS[0]) {
   const pics = d.facts.images?.length ?? 0;
@@ -179,15 +182,21 @@ function FitThumb({ spec, style }: { spec: Parameters<typeof Thumb>[0]["spec"]; 
 }
 function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
   const d = DEMOS[0];
-  const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ...styledShop(s, datasets) })), [datasets]);
+  const [fam, setFam] = useState<StyleFamily | "all">("all");
+  const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ref: refForPack(s.id), ...styledShop(s, datasets) })), [datasets]);
+  const fams = FAMILIES.filter((f) => shots.some((x) => x.ref?.family === f));
   return (
     <section className="start-styles" aria-labelledby="start-st" data-reveal>
       <div className="start-head k-site"><h2 id="start-st">{tr("一家店，{n} 种样子", { n: STYLES.length })}</h2></div>
-      <ul className="start-styles-grid">{shots.map((x) => (
+      <div className="start-style-fams" role="group" aria-label={tr("按流派看")}>
+        {(["all", ...fams] as const).map((f) => <button key={f} type="button" className="k-btn" aria-pressed={fam === f} onClick={() => setFam(f)}>{f === "all" ? tr("全部") : familyName(f)}</button>)}
+      </div>
+      <ul className="start-styles-grid">{shots.filter((x) => fam === "all" || x.ref?.family === fam).map((x) => (
         <li key={x.pack.id}>
           <div className="start-wall-shot start-style-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={x.spec} style={x.style} /></div>
           <div className="start-style-cap">
             <b>{x.pack.name}</b><span>{x.pack.signature.join(" · ")}</span>
+            {x.ref ? <small className="start-style-src">{familyName(x.ref.family)} · {tr("参考")}{" "}{x.ref.sources.filter((u) => u.startsWith("https://")).slice(0, 2).map((u, k) => <a key={u} href={u} target="_blank" rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, "")}</a>)}</small> : null}
             <button type="button" className="k-btn" onClick={() => onOpen(d.intent, d.facts, { palette: x.pack.palette.id, type: x.pack.type, hero: x.hero, style: x.pack.id })} aria-label={tr("用“{name}”打开这家店", { name: x.pack.name })}>{tr("打开")}</button>
           </div>
         </li>))}</ul>
