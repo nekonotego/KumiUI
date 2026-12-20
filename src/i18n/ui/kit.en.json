@@ -432,5 +432,18 @@
   "减少人数": "Fewer",
   "增加人数": "More",
   "合计": "Total",
-  "价格还没填": "No price given yet"
+  "价格还没填": "No price given yet",
+  "这里放一张你的照片。": "Put one of your photos here.",
+  "这里放一张你的商品照片，再标出要介绍的地方。": "Put a photo of your product here, then mark the parts to point out.",
+  "还没有尺寸。": "No sizes yet.",
+  "今天 {time} 前下单，{date} 送到": "Order by {time} today and it arrives {date}",
+  "还剩 {h} 小时 {m} 分": "{h} h {m} min left",
+  "现在下单，{out} 寄出，{date} 送到": "Order now: it ships {out} and arrives {date}",
+  "今天的寄出时间（{time}）已过": "Today's shipping time ({time}) has passed",
+  "这里放一张你的商品照片。": "Put a photo of your product here.",
+  "放大的照片：用方向键移动，Esc 关闭": "Enlarged photo: move with the arrow keys, Esc to close",
+  "收起": "Close",
+  "放大看": "Look closer",
+  "今天不寄出": "No shipping today",
+  "拖动、移动鼠标或按方向键看别处": "Drag, move the pointer or use the arrow keys to look around"
 }

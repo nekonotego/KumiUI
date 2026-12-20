@@ -13,6 +13,7 @@ import { samples } from "../data/samples";
 import { demoSpec } from "./Gallery";
 import picks from "../../harness/taste/feel-picks.json";
 import batch1 from "../../harness/taste/forge1-picks.json";
+import batch2 from "../../harness/taste/forge2-picks.json";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
@@ -36,9 +37,9 @@ type Pick = { palette: string; component: string; feel: Feel; reason: string; ju
 export function Forge() {
   const { registry } = getRegistries();
   const specs = useMemo(() => PARTS.map((t) => demoSpec(t, samples as any)), []);
-  const specsFor = useMemo(() => Object.fromEntries(["ProductCard", "CouponCode", "SeatPrice"].map((t) => [t, demoSpec(t, samples as any)])), []);
+  const specsFor = useMemo(() => Object.fromEntries(["ProductCard", "SizePicker", "DeliveryCutoff", "CouponCode", "SeatPrice", "ProductZoom"].map((t) => [t, demoSpec(t, samples as any)])), []);
   const list = (picks as { picks: Pick[] }).picks;
-  const rules = (picks as { rules?: { rule: string; from: string }[] }).rules ?? [];
+  const rules = [picks, batch1, batch2].flatMap((x) => (x as { rules?: { rule: string; from: string }[] }).rules ?? []);
   return (
     <div className="fg">
       <header className="fg-head">
@@ -75,10 +76,10 @@ export function Forge() {
         );
       })}
       <section className="fg-pal" aria-labelledby="fg-batch1">
-        <h3 id="fg-batch1">{tr("第一批新组件")}</h3>
+        <h3 id="fg-batch1">{tr("工坊做出的新组件")}</h3>
         <p className="fg-note">{tr("每个组件都过了工坊的全部检查。评审从三种版式里挑了默认的一种，下面是它的理由和随后改掉的问题。")}</p>
         <div className="fg-row">
-          {(["ProductCard", "CouponCode", "SeatPrice"] as const).map((t) => {
+          {(["ProductCard", "SizePicker", "DeliveryCutoff", "CouponCode", "SeatPrice", "ProductZoom"] as const).map((t) => {
             const spec = specsFor[t];
             return (
               <div key={t} className="fg-cell k-theme" style={{ ...paletteVars(paletteById("lib-moss-sand")), ...surfaceVars("solid", "standard", "flat") } as CSSProperties} data-astryx-theme="stone" data-density="comfortable">
@@ -92,7 +93,7 @@ export function Forge() {
           })}
         </div>
         <ul className="fg-batch">
-          {batch1.components.map((c) => (
+          {[...batch1.components, ...batch2.components].map((c) => (
             <li key={c.component}><b>{tr("{component}：默认用 {look}", { component: c.component, look: c.default })}</b><span>{c.reason}</span>{c.fixed.length ? <small>{tr("改掉了：{list}", { list: c.fixed.join("；") })}</small> : null}</li>
           ))}
         </ul>

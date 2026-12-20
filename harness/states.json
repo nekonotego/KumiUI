@@ -215,6 +215,36 @@
   "noHover": [],
   "noPress": 0
  },
+ "BlurPhoto": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ProductHotspots": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "SizePicker": {
+  "controls": 3,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 3
+ },
+ "DeliveryCutoff": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
+ "ProductZoom": {
+  "controls": 1,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "Toast": {
   "controls": 1,
   "noFocus": [],

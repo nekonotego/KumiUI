@@ -111,10 +111,10 @@ export function DataTable({ props }: { props: Props }) {
                 {pageIndex + 1} / {table.getPageCount()}
               </span>
               <span>
-                <button disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
+                <button type="button" disabled={!table.getCanPreviousPage()} onClick={() => table.previousPage()}>
                   {tr("上一页")}
                 </button>
-                <button disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
+                <button type="button" disabled={!table.getCanNextPage()} onClick={() => table.nextPage()}>
                   {tr("下一页")}
                 </button>
               </span>

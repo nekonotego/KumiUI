@@ -878,5 +878,6 @@
   "你说的问题": "Lo que dijiste que falla",
   "检查里有 {n} 处和这句话有关，先改这些：": "{n} hallazgos coinciden con lo que dijiste; empieza por estos:",
   "这次检查没找到和这句话直接对应的问题。“土”“不高级”这类感觉常常来自配色、字体和留白，检查只能找到其中一部分；可以让 KumiUI 按同样的内容重新排一版来对比。": "Esta revisión no encontró nada que coincida directamente con lo que dijiste. Sensaciones como «anticuado» o «poco elegante» suelen venir de los colores, la tipografía y los espacios, y una revisión solo encuentra parte; puedes pedir a KumiUI que vuelva a maquetar el mismo contenido y comparar.",
-  "这句话没有对上已知的说法，下面是全部检查结果。": "Eso no coincide con nada que sepamos interpretar, así que aquí está el resultado completo."
+  "这句话没有对上已知的说法，下面是全部检查结果。": "Eso no coincide con nada que sepamos interpretar, así que aquí está el resultado completo.",
+  "工坊做出的新组件": "Componentes nuevos del taller"
 }

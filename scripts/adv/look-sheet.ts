@@ -32,7 +32,7 @@ export function looks(type: string): string[] {
 
 async function main() {
   const browser = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
-  const page = await browser.newPage({ viewport: { width: 1280, height: 900 }, deviceScaleFactor: 1 });
+  const page = await browser.newPage({ viewport: { width: 1280, height: 1200 }, deviceScaleFactor: 1 });
   await page.goto(BASE);
   let n = 0;
   for (const type of ONLY) {
@@ -48,14 +48,14 @@ async function main() {
       await page.waitForTimeout(700);
       const box = async () => page.evaluate(() => {
         const r = (document.querySelector(".pg-preview > span > *") as HTMLElement).getBoundingClientRect();
-        return { x: Math.max(0, r.left - 12), y: Math.max(0, r.top - 12), width: Math.min(r.width + 24, 1260), height: Math.min(r.height + 24, 640) };
+        return { x: Math.max(0, r.left - 12), y: Math.max(0, r.top - 12), width: Math.min(r.width + 24, 1260), height: Math.min(r.height + 24, 1100) };
       });
       const a = `/tmp/look-${type}-${look}-${pal}-a.png`, b = `/tmp/look-${type}-${look}-${pal}-b.png`;
       await page.screenshot({ path: a, clip: await box() });
       // the main action if there is one (a filled button), else a choice not yet picked, else the first control
       const main = page.locator(".pg-preview .k-btn.primary, .pg-preview [data-slot=button][data-variant=default]").first();
       const off = page.locator(".pg-preview [aria-pressed=false]").first();
-      const target = (await main.count()) ? main : (await off.count()) ? off : page.locator(`.pg-preview ${PRESSABLE.split(", ").join(", .pg-preview ")}`).first();
+      const target = (await main.count()) ? main : (await off.count()) ? off : page.locator(`.pg-preview :is(${PRESSABLE})`).first();
       if (await target.count()) { await target.click({ timeout: 2000 }).catch(() => {}); await page.mouse.move(2, 2); await page.waitForTimeout(700); }
       await page.screenshot({ path: b, clip: await box() });
       const row = `/tmp/look-row-${type}-${look}-${pal}.png`;

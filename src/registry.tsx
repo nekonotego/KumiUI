@@ -17,6 +17,7 @@ import { AxDateRange, AxEmptyState, AxMetadata, AxSegmented } from "./components
 import { BulkList, ChoiceGroup, CodeInput, ConfirmAction, Menu, Pagination, ProgressBar, Quantity, RangeSlider, Rating, SearchBox, Sheet, TagInput } from "./components/controls";
 import { Cart, Checkout, EditableList, Gallery, Toast } from "./components/controls2";
 import { CookieNotice, CouponCode, FilterGallery, ProductCard, SeatPrice } from "./components/forge1";
+import { BlurPhoto, DeliveryCutoff, ProductHotspots, ProductZoom, SizePicker } from "./components/forge2";
 import { CohortGrid, Masonry, MentionInput, PasswordField, Tour, UnsavedBar } from "./components/controls3";
 import { CursorArea, GlowCard, GradientHeadline, MagneticButton, ParallaxBand, RevealList } from "./components/showcase";
 import { EditFrame } from "./editor/EditFrame";
@@ -32,7 +33,7 @@ export const components: Record<string, ComponentType<any>> = {
   Form, Breadcrumb, CompareTable, BookingSlots, RecordHeader, FileList, PeopleList,
   BulkList, ConfirmAction, Sheet, Menu, ChoiceGroup, RangeSlider, Quantity, SearchBox, Pagination, ProgressBar, CodeInput, TagInput, Rating,
   CohortGrid, Masonry, MentionInput, PasswordField, Tour, UnsavedBar,
-  Toast, EditableList, Cart, Checkout, Gallery, ProductCard, FilterGallery, CookieNotice, CouponCode, SeatPrice, GradientHeadline, GlowCard, MagneticButton, CursorArea, RevealList, ParallaxBand,
+  Toast, EditableList, Cart, Checkout, Gallery, ProductCard, FilterGallery, CookieNotice, CouponCode, SeatPrice, BlurPhoto, ProductHotspots, SizePicker, DeliveryCutoff, ProductZoom, GradientHeadline, GlowCard, MagneticButton, CursorArea, RevealList, ParallaxBand,
   FilterBar, StatGroup, LineChart, BarList, MonthGrid, Heatmap, ProgressList, DataTable, Kanban, Timeline, KeyValue,
   Upload, TabBar, CoverFlow, TiltCard, PlanPicker, Accordion, Stepper, CommandMenu,
   SortableList, SwipeDeck, CompareSlider, Dock, Ticker, GoalRing, LiveFeed, Inbox, ExpandGrid, SettingsList,

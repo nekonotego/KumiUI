@@ -432,5 +432,18 @@
   "减少人数": "Menos",
   "增加人数": "Más",
   "合计": "Total",
-  "价格还没填": "Aún no hay precio"
+  "价格还没填": "Aún no hay precio",
+  "这里放一张你的照片。": "Pon aquí una de tus fotos.",
+  "这里放一张你的商品照片，再标出要介绍的地方。": "Pon aquí una foto de tu producto y marca las partes que quieres mostrar.",
+  "还没有尺寸。": "Aún no hay tallas.",
+  "今天 {time} 前下单，{date} 送到": "Pide hoy antes de las {time} y llega el {date}",
+  "还剩 {h} 小时 {m} 分": "Quedan {h} h {m} min",
+  "现在下单，{out} 寄出，{date} 送到": "Pide ahora: sale el {out} y llega el {date}",
+  "今天的寄出时间（{time}）已过": "La hora de envío de hoy ({time}) ya pasó",
+  "这里放一张你的商品照片。": "Pon aquí una foto de tu producto.",
+  "放大的照片：用方向键移动，Esc 关闭": "Foto ampliada: muévela con las flechas, Esc para cerrar",
+  "收起": "Cerrar",
+  "放大看": "Ver de cerca",
+  "今天不寄出": "Hoy no hay envíos",
+  "拖动、移动鼠标或按方向键看别处": "Arrastra, mueve el puntero o usa las flechas para mirar otras partes"
 }

@@ -22,8 +22,8 @@ const OVERRIDES = {
   "308": C("SortableList"), "317": C("SortableList", "DataTable"), "328": C("ExpandGrid"), "336": C("Sheet"), "339": C("CoverFlow"), "423": C("PlanPicker"), "424": C("Accordion"), "426": C("StatGroup"), "433": C("ChoiceGroup", "Switch"),
   "435": C("Toast"), "436": C("ConfirmAction"), "442": C("ProductCard"), "443": C("Checkout"), "444": C("Stepper", "Checkout"), "445": C("Cart"), "446": C("Rating"), "449": C("Pagination"),
   "462": C("ConfirmAction"), "467": C("MentionInput"), "470": C("BulkList", "Toast"), "472": C("ProgressList"), "473": C("TagInput"), "474": N("玻璃用在内容卡片上，检查会报 glass-card"), "103": C("Breadcrumb"), "239": C("CommandSnippet"), "272": C("CommandSnippet"), "216": C("Hero"), "419": C("Hero"), "233": C("PromptBox"), "252": C("Alert"),
-  "441": C("ProductCard"), "225": C("CookieNotice"), "288": C("ProductCard"), "292": C("FilterGallery"), "298": C("CouponCode"),
-  "265": L("送达时间和截单倒计时"), "278": C("SeatPrice"), "305": C("Sheet", "ChoiceGroup"), "356": L("图片放大镜"), "452": C("PromptBox"), "453": C("AgentRun"), "454": C("AgentRun"), "455": C("AgentRun", "ConfirmAction"),
+  "441": C("ProductCard"), "258": C("BlurPhoto"), "203": C("ProductHotspots"), "313": C("SizePicker"), "265": C("DeliveryCutoff"), "356": C("ProductZoom"), "225": C("CookieNotice"), "288": C("ProductCard"), "292": C("FilterGallery"), "298": C("CouponCode"),
+  "278": C("SeatPrice"), "305": C("Sheet", "ChoiceGroup"), "356": C("ProductZoom"), "452": C("PromptBox"), "453": C("AgentRun"), "454": C("AgentRun"), "455": C("AgentRun", "ConfirmAction"),
 };
 
 function verdict([id, name, cat, tags]) {

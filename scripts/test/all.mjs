@@ -10,7 +10,7 @@ const quick = process.argv.includes("--quick");
 const SLOW = new Set(["test:audit", "test:attack", "test:language"]);
 const SUITES = ["test:tokens", "test:ui-i18n", "test:i18n", "test:es", "test:library", "test:security", "test:accounts", "test:sources", "test:a2ui", "test:custom", "test:judge",
   "test:check", "test:fix", "test:taste", "test:gate", "test:bookmarklet", "test:batch", "test:wcag22", "test:motion", "test:edge", "test:launch", "test:site", "test:business", "test:personas",
-  "test:states", "test:press", "test:controls", "test:contrast", "test:export", "test:inbox", "test:react", "harness", "test:attack", "test:language", "test:audit"].filter((s) => !(quick && SLOW.has(s)));
+  "test:states", "test:press", "test:tap", "test:controls", "test:contrast", "test:export", "test:inbox", "test:react", "harness", "test:attack", "test:language", "test:audit"].filter((s) => !(quick && SLOW.has(s)));
 
 const run = (cmd, args) => spawnSync(cmd, args, { encoding: "utf8", maxBuffer: 64 << 20 });
 const up = async (port) => { for (let i = 0; i < 60; i++) { try { await fetch(`http://localhost:${port}/`); return true; } catch { await new Promise((r) => setTimeout(r, 500)); } } return false; };

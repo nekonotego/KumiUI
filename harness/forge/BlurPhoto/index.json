@@ -1,0 +1,13 @@
+{
+ "frames": [
+  "rest",
+  "held 40ms",
+  "held",
+  "+40ms",
+  "+120ms",
+  "+240ms",
+  "+400ms"
+ ],
+ "rows": {},
+ "distinct": {}
+}

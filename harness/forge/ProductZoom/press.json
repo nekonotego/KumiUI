@@ -1,0 +1,36 @@
+{
+ "ProductZoom": {
+  "standard": {
+   "controls": 1,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 1
+   }
+  },
+  "quiet": {
+   "controls": 1,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 1
+   }
+  },
+  "reduced": {
+   "controls": 1,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 1
+   }
+  },
+  "touch": {
+   "controls": 1,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 1
+   }
+  }
+ }
+}

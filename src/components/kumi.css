@@ -96,7 +96,9 @@
 .k-table-detail dt { font-size: var(--fs-xs); color: var(--text-3); }
 .k-table-detail dd { margin: 0; font-size: var(--fs-sm); color: var(--text-1); overflow-wrap: anywhere; }
 .k-pager { display: flex; justify-content: space-between; align-items: center; padding: var(--sp-2) var(--pad); border-top: var(--hairline); font-size: var(--fs-xs); color: var(--text-3); }
-.k-pager button { padding: 2px 8px; border: 1px solid var(--n-200); border-radius: var(--radius); margin-left: 4px; }
+.k-pager button { min-height: 32px; padding: 4px 12px; border: 1px solid var(--n-200); border-radius: var(--radius); margin-left: 8px; }
+/* a finger needs more room than a pointer (the comparison found these too small and too close on phones) */
+@media (max-width: 640px) { .k-pager button { min-height: 44px; min-width: 44px; } }
 .k-pager button:disabled { opacity: .4; }
 .k-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; margin-right: 8px; vertical-align: 1px; background: var(--n-400); }
 .k-dot.pos { background: var(--pos); } .k-dot.neg { background: var(--neg); } .k-dot.acc { background: var(--accent-ink); }
@@ -1627,3 +1629,97 @@
   .k-theme :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: var(--fs-md); }
   .k-theme[data-density=compact] :is(input:not([type=checkbox], [type=radio], [type=range], [type=color]), select, textarea) { font-size: var(--fs-lg); }
 }
+
+/* phones: a finger is wider than a pointer. Controls that sit close to other controls get 44px to aim at
+   (found by sweeping every component at 390px for targets under 32px within 8px of another one) */
+@media (max-width: 640px) {
+  .k-theme :is(.k-iconbtn, .k-chip, .k-tag-add, .k-tag button, .k-period button, .astryx-segmented-control-item) { min-height: 44px; min-width: 44px; }
+  .k-theme :is(.k-tags-box input, .k-prompt-bar select) { min-height: 44px; }
+  .k-theme .k-range-track { height: 44px; }
+  .k-theme .k-range-track input { height: 44px; }
+  .k-theme .k-run-main { min-height: 44px; }
+  .k-theme .k-footer a { display: inline-block; padding: 12px 0; }
+}
+
+/* ── second forge batch (src/components/forge2.tsx) ── */
+.k-empty-note { margin: 0; padding: 16px; border: 1px dashed var(--n-300); border-radius: var(--radius); font-size: var(--fs-sm); color: var(--text-2); }
+
+/* BlurPhoto: arrives soft, sharpens once loaded; the frame keeps its shape so nothing below it jumps */
+.k-blur { margin: 0; max-width: 720px; display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.k-blur-frame { overflow: hidden; background: var(--c-acc-weak); }
+.k-blur-frame img { display: block; width: 100%; height: 100%; object-fit: cover; filter: blur(16px); transform: scale(1.04); opacity: .6; transition: filter var(--dur-3) var(--ease), transform var(--dur-3) var(--ease), opacity var(--dur-2) var(--ease); }
+.k-blur[data-loaded] .k-blur-frame img { filter: none; transform: none; opacity: 1; }
+.k-blur[data-look=framed] .k-blur-frame { border-radius: var(--radius); }
+.k-blur[data-look=captioned] .k-blur-frame { border-radius: var(--radius) var(--radius) 0 0; }
+.k-blur[data-look=captioned] figcaption { margin-top: -8px; padding: 12px 16px; border: 1px solid var(--n-200); border-top: 0; border-radius: 0 0 var(--radius) var(--radius); }
+.k-blur figcaption { font-size: var(--fs-sm); color: var(--text-2); }
+@media (prefers-reduced-motion: reduce) { .k-blur-frame img { transition: none; transform: none; } }
+
+/* ProductHotspots */
+.k-spots { margin: 0; max-width: 640px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.k-spots-title { font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); }
+.k-spots-stage { position: relative; }
+.k-spots-stage img { display: block; width: 100%; border-radius: var(--radius); }
+.k-spot { position: absolute; width: 0; height: 0; }
+.k-spot > button { position: absolute; left: -16px; top: -16px; width: 32px; height: 32px; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--c-surface); background: var(--c-acc); color: var(--c-acc-ink); font-size: var(--fs-xs); font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .3); transition: transform var(--k-release-dur, var(--dur-1)) var(--k-release-ease, var(--ease)), background-color var(--dur-1) var(--ease); }
+.k-spot > button:active { transform: var(--k-press, none); background: var(--c-acc-press, var(--c-acc)); }
+.k-spots[data-look=dots] .k-spot > button { left: -12px; top: -12px; width: 24px; height: 24px; }
+.k-spot[data-open] > button { background: var(--c-acc-press, var(--c-acc)); }
+/* the note sits beside the point, joined to it by a short line */
+.k-spot-note { position: absolute; left: 28px; top: -20px; z-index: 2; width: max-content; max-width: 220px; display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font-size: var(--fs-sm); box-shadow: 0 8px 24px -12px rgb(0 0 0 / .45); animation: k-fade var(--dur-2) var(--ease); }
+.k-spot-note::before { content: ""; position: absolute; left: -12px; top: 20px; width: 12px; border-top: 2px solid var(--c-surface); filter: drop-shadow(0 1px 1px rgb(0 0 0 / .4)); }
+.k-spot-note span { color: var(--text-1); overflow-wrap: anywhere; }
+.k-spot[data-right] .k-spot-note { left: auto; right: 28px; }
+.k-spot[data-right] .k-spot-note::before { left: auto; right: -12px; }
+.k-spot-note[hidden] { display: none; }
+.k-spots-list { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); color: var(--text-1); }
+.k-spots-list li { display: flex; flex-direction: column; gap: 4px; }
+.k-spots-list span { color: var(--text-2); }
+.k-spots-list[data-hidden-visually] { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+@media (prefers-reduced-motion: reduce) { .k-spot-note { animation: none; } .k-spot > button:active { transform: none; } }
+
+/* SizePicker */
+.k-size { margin: 0; padding: 0; border: 0; max-width: 480px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.k-size legend { margin-bottom: 12px; padding: 0; font-size: var(--fs-md); font-weight: 600; color: var(--text-1); }
+.k-size-opts { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 8px; }
+.k-size-opt { position: relative; box-shadow: inset 0 0 0 1px transparent; display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 64px; min-height: 44px; padding: 8px 12px; border: 1px solid var(--n-300); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); cursor: pointer; transition: transform var(--k-release-dur, var(--dur-1)) var(--k-release-ease, var(--ease)); }
+.k-size-opt input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.k-size-opt:has(input:checked) { border-color: var(--c-acc); box-shadow: inset 0 0 0 1px var(--c-acc); background: var(--c-acc-weak); }
+.k-size-opt:has(input:focus-visible) { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.k-size-opt:active { transform: var(--k-press-card, none); }
+.k-size-label { font-size: var(--fs-md); font-weight: 600; }
+.k-size-opt small { font-size: var(--fs-xs); color: var(--text-2); }
+.k-size-cup { width: 36px; height: 52px; }
+.k-size-price { font-size: var(--fs-sm); color: var(--text-1); }
+.k-size-cup path { fill: var(--n-200); stroke: var(--n-400); stroke-width: 1.5; transition: fill var(--dur-2) var(--ease); }
+.k-size-opt:has(input:checked) .k-size-cup path { fill: var(--c-acc); stroke: var(--c-acc); }
+.k-size[data-look=chips] .k-size-opt { flex-direction: row; border-radius: 999px; }
+.k-size[data-look=list] .k-size-opts { flex-direction: column; align-items: stretch; gap: 0; }
+.k-size[data-look=list] .k-size-opt { flex-direction: row; justify-content: flex-start; gap: 12px; padding: 12px 16px; border-radius: 0; border-width: 0 0 1px; background: transparent; }
+.k-size[data-look=list] .k-size-opt:has(input:checked) { background: var(--c-acc-weak); }
+.k-size[data-look=list] .k-size-price { margin-left: auto; }
+@media (prefers-reduced-motion: reduce) { .k-size-opt:active { transform: none; } }
+
+/* DeliveryCutoff */
+.k-ship { display: flex; align-items: flex-start; gap: 12px; color: var(--text-1); }
+.k-ship svg { flex: none; margin-top: 2px; color: var(--text-accent); }
+.k-ship p { margin: 0; display: flex; flex-direction: column; gap: 4px; font-size: var(--fs-sm); }
+.k-ship p span { color: var(--text-2); }
+.k-ship p small { font-size: var(--fs-xs); color: var(--text-2); }
+.k-ship[data-look=banner] { padding: 12px 16px; border-radius: var(--radius); background: var(--c-sec); color: var(--on-sec-1); }
+.k-ship[data-look=banner] :is(p, b) { color: var(--on-sec-1); }
+.k-ship[data-look=banner] :is(svg, p span, p small) { color: var(--on-sec-2); }
+.k-ship[data-look=card] { padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--c-surface); }
+
+/* ProductZoom: twice the size by background, never by scaling */
+.k-zoom { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: 520px; }
+.k-zoom-frame { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius); }
+.k-zoom-frame img { display: block; width: 100%; }
+.k-zoom-stage { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 200%; background-color: var(--c-surface); cursor: crosshair; touch-action: none; }
+.k-zoom-hint { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
+.k-zoom-stage:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+.k-zoom[data-look=lens] .k-zoom-stage { inset: auto 12px 12px auto; width: 45%; aspect-ratio: 1; border-radius: 50%; background-size: 300%; border: 3px solid var(--c-surface); box-shadow: 0 0 0 2px var(--c-acc), 0 8px 24px -12px rgb(0 0 0 / .5); }
+.k-zoom[data-look=sheet] .k-btn { align-self: stretch; justify-content: center; }
+@media (max-width: 640px) { .k-zoom .k-btn { min-height: 44px; } }
+.k-spot-mark { position: absolute; width: 28px; height: 28px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--c-surface); background: var(--c-acc); color: var(--c-acc-ink); font-size: var(--fs-xs); font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
+.k-spots[data-look=list] .k-spots-list { padding-left: 24px; }

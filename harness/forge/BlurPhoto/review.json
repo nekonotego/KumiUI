@@ -1,0 +1,47 @@
+{
+ "component": "BlurPhoto",
+ "at": "2026-12-20T11:18:56.296Z",
+ "gates": [
+  {
+   "name": "类型",
+   "ok": true,
+   "note": "通过"
+  },
+  {
+   "name": "设计规范",
+   "ok": true,
+   "note": "设计规范检查通过（25 个文件）：字号、文字颜色、间距、动效时长和缩放都在阶梯上；应用自己的界面对比度合格。"
+  },
+  {
+   "name": "敌意数据（空、一行、600 行、超长、超大、一半空值；1440 和 390 宽）",
+   "ok": true,
+   "note": "没有崩溃、乱码、横向滚动或严重无障碍问题",
+   "file": "attack.json"
+  },
+  {
+   "name": "悬停和键盘焦点",
+   "ok": true,
+   "note": "0 个控件；焦点看不出 0，悬停没反应 0",
+   "file": "states.json"
+  },
+  {
+   "name": "按压（标准、安静档、减少动效、没有悬停）",
+   "ok": true,
+   "note": "按下有反应：standard 0/0，quiet 0/0，reduced 0/0，touch 0/0",
+   "file": "press.json"
+  },
+  {
+   "name": "网页检查（AI 痕迹、不一致、无障碍；三套配色）",
+   "ok": true,
+   "note": "没有 AI 痕迹、不一致或严重无障碍问题",
+   "file": "page-check.json"
+  },
+  {
+   "name": "按压帧图",
+   "ok": true,
+   "note": "三种手感按住时的差别（最小像素差）：",
+   "file": "BlurPhoto.png"
+  }
+ ],
+ "distinct": {}
+}

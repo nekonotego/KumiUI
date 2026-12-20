@@ -369,6 +369,31 @@ const own = {
     description: "Per-seat price: choose how many and the total follows, worked out from the given price.",
     meta: { group: "site", useWhen: "pricing by people or seats (a class, a team plan, a tour)", avoidWhen: "fixed plans (use PlanPicker); a cart (use Cart)", span: { min: 3, ideal: 4 } },
   },
+  BlurPhoto: {
+    props: z.object({ src: z.string().nullish().describe("only a photo the person gave"), alt: z.string().nullish(), caption: z.string().nullish(), ratio: z.enum(["1/1", "4/3", "3/2", "16/9", "3/4"]).nullish(), look: z.enum(["framed", "edge", "captioned"]).nullish() }),
+    description: "A photo that arrives soft and sharpens once loaded; its frame keeps the shape so the page does not jump.",
+    meta: { group: "site", useWhen: "a large photo the person gave, near the top of a page", avoidWhen: "small thumbnails; several photos (use Gallery)", span: { min: 4, ideal: 6 } },
+  },
+  ProductHotspots: {
+    props: z.object({ image: z.string().nullish().describe("only a photo the person gave"), alt: z.string().nullish(), title: z.string().nullish(), spots: z.array(z.object({ x: z.number().describe("0-100, from the left"), y: z.number().describe("0-100, from the top"), label: z.string(), text: z.string().nullish() })).max(8), look: z.enum(["dots", "numbers", "list"]).nullish() }),
+    description: "Points on a product photo; pressing one opens its note beside it, with a line to the point.",
+    meta: { group: "site", useWhen: "a product whose parts are worth pointing out (materials, details)", avoidWhen: "no photo of the person's own", span: { min: 4, ideal: 6 } },
+  },
+  SizePicker: {
+    props: z.object({ title: z.string(), sizes: z.array(z.object({ label: z.string(), name: z.string().nullish(), amount: z.string().nullish(), price: z.number().nullish() })).max(6), currency: z.string().nullish(), value: z.string().nullish(), look: z.enum(["cups", "chips", "list"]).nullish() }),
+    description: "Sizes as choices (cups that grow, chips or a list); the price of the chosen size follows.",
+    meta: { group: "site", useWhen: "a drink, a cake, clothing: one item in a few sizes", avoidWhen: "many variants at once (use a table)", span: { min: 3, ideal: 4 } },
+  },
+  DeliveryCutoff: {
+    props: z.object({ cutoff: z.string().describe("HH:MM the shop gave"), shipDays: z.array(z.number().int().min(0).max(6)).max(7).nullish().describe("0 = Sunday"), leadDays: z.number().int().nullish(), note: z.string().nullish(), look: z.enum(["line", "banner", "card"]).nullish() }),
+    description: "Order by the cut-off and when it arrives, worked out from the cut-off time and shipping days the shop gave.",
+    meta: { group: "site", useWhen: "a shop that ships and has a daily cut-off", avoidWhen: "no cut-off time given (it shows nothing)", span: { min: 4, ideal: 6 } },
+  },
+  ProductZoom: {
+    props: z.object({ src: z.string().nullish().describe("only a photo the person gave"), alt: z.string().nullish(), look: z.enum(["inline", "lens", "sheet"]).nullish() }),
+    description: "A closer look at a product photo: a button opens it at twice the size, moved by pointer, finger or arrow keys.",
+    meta: { group: "site", useWhen: "a product whose texture or detail matters (jewellery, fabric, coffee beans)", avoidWhen: "photos without fine detail", span: { min: 4, ideal: 6 } },
+  },
   Toast: {
     props: z.object({ label: z.string(), message: z.string(), tone: z.enum(["pos", "neg"]).nullish(), undo: z.boolean().nullish(), icon: icon.nullish() }),
     description: "Button that confirms what it did with a short message in the corner of the page; messages stack, pause while pointed at, and can offer Undo.",

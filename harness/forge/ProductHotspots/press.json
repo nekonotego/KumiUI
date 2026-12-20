@@ -1,0 +1,36 @@
+{
+ "ProductHotspots": {
+  "standard": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 3
+   }
+  },
+  "quiet": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 3
+   }
+  },
+  "reduced": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "shade": 3
+   }
+  },
+  "touch": {
+   "controls": 3,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {
+    "move+shade": 3
+   }
+  }
+ }
+}

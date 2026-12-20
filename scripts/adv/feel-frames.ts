@@ -52,7 +52,7 @@ async function main() {
       await page.waitForTimeout(500);
       const box = await page.evaluate((sel) => {
         // the main action if there is one (a filled button), else the first control
-        const e = (document.querySelector(".pg-preview .k-btn.primary, .pg-preview [data-slot=button][data-variant=default]") ?? document.querySelector(`.pg-preview ${sel.split(", ").join(", .pg-preview ")}`)) as HTMLElement | null;
+        const e = (document.querySelector(".pg-preview .k-btn.primary, .pg-preview [data-slot=button][data-variant=default]") ?? document.querySelector(`.pg-preview :is(${sel})`)) as HTMLElement | null;
         if (!e) return null;
         e.scrollIntoView({ block: "center" });
         const r = e.getBoundingClientRect();
