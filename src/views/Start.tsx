@@ -10,7 +10,10 @@ import { factsFromText, missingLabel, parseOffers, parsePeople, understand, want
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
-import { ensureFonts, typeById } from "../theme/type";
+import { ensureFonts, facesFor, typeById } from "../theme/type";
+import { surfaceVars, feelVars, type Feel } from "../theme/surface";
+import { restyle, type Look } from "../engine/restyle";
+import { findComplaints } from "../engine/vocab";
 import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
@@ -24,6 +27,7 @@ import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
 import { isLatin, UI_LANG, trIn } from "../i18n/ui";
 const tr = trIn("views");
+const trApp = trIn("app"); // the words the page view uses when it changes a page on a complaint
 
 type Go = (v: "gate" | "pricing" | "gallery" | "projects") => void;
 const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("牙科诊所的网站，可以在线预约"), tr("摄影工作室的作品集网站"), tr("电商订单后台"), tr("客服工单，要搜索和分页"), tr("SaaS 订阅指标")];
@@ -69,7 +73,7 @@ const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
 const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("咖啡店"), demo: 0 }, { label: tr("民宿"), demo: 4 }, { label: tr("花店"), demo: 3 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
 // what the wall of examples shows: five sites with pictures and two back-office pages
-const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { demo: 1 }];
+const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { demo: 1 }]; // tests and the registry build open these by position
 // catalog components shown live on this page: [type, columns of 12]
 const BENTO: [string, number][] = [["Cart", 5], ["BookingSlots", 4], ["Rating", 3], ["DataTable", 7], ["LineChart", 5], ["Kanban", 6], ["ChatThread", 3], ["GoalRing", 3], ["WeekCalendar", 7], ["PlanPicker", 5], ["Inbox", 4], ["Checklist", 4], ["Timeline", 4]];
 
@@ -124,7 +128,7 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
       <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2></div>
-      <ul>{cards.map((c) => (
+      <ul className="start-strip" tabIndex={0} role="region" aria-label={tr("示例页面")}>{cards.map((c) => (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
           <div className="start-wall-cap"><div><b>{c.label}</b></div>
@@ -134,20 +138,22 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
   );
 }
 
-/** live catalog components in tiles of different sizes: they work here exactly as they do on a page */
+/** live catalog components, under the feel the person picks: they work here exactly as they do on a page */
 function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<string, Row[]>; themeStyle: CSSProperties; density: string; onGo: Go }) {
-  const tiles = useMemo(() => BENTO.map(([type, span]) => ({ type, span, spec: demoSpec(type, datasets), title: ZH[type]?.title ?? type })), [datasets]);
+  const [feel, setFeel] = useState<Feel>("crisp");
+  const tiles = useMemo(() => FEEL_TILES.map(([type, span]) => ({ type, span, spec: demoSpec(type, datasets), title: ZH[type]?.title ?? type })), [datasets]);
   const total = useMemo(() => Object.keys(defs).length, []);
-  // one light working palette for every tile, whatever theme the app itself is set to
-  const tileStyle = useMemo(() => ({ ...themeStyle, ...paletteVars(choosePalette("tool", "")) }) as CSSProperties, [themeStyle]);
+  const tileStyle = useMemo(() => ({ ...themeStyle, ...paletteVars(ALL_PALETTES.find((x) => x.id === LOOKS[0].palette) ?? choosePalette("marketing", "")), ...surfaceVars("solid", FEEL_MOTION[feel], "flat", feel), ...feelVars(feel) }) as CSSProperties, [themeStyle, feel]);
   return (
     <section className="start-bento" aria-labelledby="start-b" data-reveal>
-      <div className="start-head k-site"><h2 id="start-b">{tr("页面是用这些拼的，每一个都能直接用")}</h2>
-</div>
+      <div className="start-head k-site"><h2 id="start-b">{tr("按下去，有手感")}</h2>
+        <fieldset className="start-feel"><legend className="k-sr">{tr("手感对照")}</legend>
+          {FEEL_PICK.map(([f, label]) => <label key={f} data-on={f === feel || undefined}><input type="radio" name="start-feel" checked={f === feel} onChange={() => setFeel(f)} /><span>{label}</span></label>)}
+        </fieldset></div>
       <div className="start-bento-grid">{tiles.map((t) => (
         <figure key={t.type} style={{ "--span": t.span } as CSSProperties}>
           <figcaption>{t.title}</figcaption>
-          <div className="start-bento-in"><Live spec={t.spec} style={tileStyle} density={density} ratio={0} min={340} /></div>
+          <div className="start-bento-in"><Live spec={t.spec} style={tileStyle} density={density} ratio={0} min={440} /></div>
         </figure>))}</div>
       <p className="start-bento-more"><button type="button" className="k-btn primary lp-big" onClick={() => onGo("gallery")}>{tr("看全部 {n} 个组件", { n: total })}</button></p>
     </section>
@@ -192,46 +198,61 @@ function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
         <li><b>{tr("问")}</b>
           <ul className="start-steps-q">{u.questions.slice(0, 4).map((q) => <li key={q.key}>{q.ask}</li>)}</ul></li>
         <li><b>{tr("拼")}</b>
-          <p className="start-steps-n"><b className="num">{page.n}</b>{tr("个元素组成了上面那个咖啡店页面")}</p></li>
+          <p className="start-steps-n">{page.n} {tr("个元素组成了上面那个咖啡店页面")}</p></li>
         <li><b>{tr("查")}</b>
-          <p className="start-steps-n"><b className="num">{page.errors}</b>{tr("个错误，{n} 条提醒", { n: page.warns })}</p></li>
+          <p className="start-steps-n">{page.errors} {tr("个错误，{n} 条提醒", { n: page.warns })}</p></li>
       </ol>
     </section>
   );
 }
 
-/** "the same page, your call": palette, first screen and density changed live on one page */
-function Freedom({ datasets }: { datasets: Record<string, Row[]> }) {
-  const d = DEMOS[2]; // a business the stage above does not show
-  const pals = useMemo<Palette[]>(() => { const first = choosePalette("marketing", d.intent); return [first, ...paletteOptions("marketing", d.intent, first.id, 3)]; }, [d.intent]);
-  const [pal, setPal] = useState(0);
-  const [hero, setHero] = useState<string>(FREE_HEROES[0]);
-  const [dense, setDense] = useState(false);
-  const spec = useMemo(() => compose(d.intent, datasets, { facts: d.facts, hero }).spec, [d, datasets, hero]);
+/** "say what is wrong": a real example page in a loud, generated-looking start, and the complaints a person would type;
+ * each one runs the same restyle the page view runs (engine/restyle.ts), so what changes here is what would change there */
+// shown in the person's language; heard by the Chinese words the complaint table already knows
+// i18n-skip-next
+const SAY: [string, string][] = [[tr("太土了"), "太土了"], [tr("高级一点"), "高级一点"], [tr("太挤了"), "太挤了"], [tr("颜色不搭"), "颜色不搭"]];
+const LOUD: Look = { material: "glass", surface: "raised", motion: "expressive", density: "compact", type: "poster", palette: "lib-graphite-safety-orange" }; // a loud, dark, glassy start: what a generated page often looks like
+function SayIt({ datasets }: { datasets: Record<string, Row[]> }) {
+  const d = DEMOS[3]; // the florist: a shop the first screen does not show
+  const spec = useMemo(() => compose(d.intent, datasets, { facts: d.facts }).spec, [d, datasets]);
+  const [look, setLook] = useState<Look>(LOUD);
+  const [hist, setHist] = useState<Look[]>([]);
+  const [note, setNote] = useState("");
+  const faces = useMemo(() => facesFor("retail"), []);
+  const pal = useMemo(() => {
+    const base = (look.palette && ALL_PALETTES.find((x) => x.id === look.palette)) || ALL_PALETTES.find((x) => x.id === LOOKS[3].palette) || choosePalette("marketing", d.intent);
+    return look.type ? { ...base, type: look.type, fonts: typeById(look.type).fonts } : base;
+  }, [look, d.intent]);
+  useEffect(() => { if (look.type) ensureFonts(look.type); }, [look.type]);
+  const DONE: Record<string, string> = { material: trApp("去掉了玻璃和透明效果"), surface: trApp("卡片改成平的，不加阴影和描边"), motion: trApp("动效调到最安静"), density: trApp("放宽了间距"), type: trApp("换了一套适合这个行业的字体（{name}）", { name: typeById(look.type).name }), palette: trApp("配色换回这个行业的默认配色") }; // i18n-skip: translated through trApp (the app dictionary)
+  const undo = () => { const last = hist[hist.length - 1]; if (last) { setLook(last); setHist(hist.slice(0, -1)); setNote(trApp("改回去了。")); } }; // i18n-skip: translated through trApp (the app dictionary)
+  const say = (t: string, heard: string) => {
+    const r = restyle(findComplaints(heard), look, faces.map((x) => x.id), faces.filter((x) => x.kind === "wide" || x.kind === "slab").map((x) => x.id));
+    if (!r.done.length) { setNote(trApp("“{heard}”对应的设置已经是这样了。", { heard: t })); return; } // i18n-skip: translated through trApp (the app dictionary)
+    setHist([...hist, look]); setLook(r.next);
+    setNote(trApp("按“{heard}”改了：{list}。", { heard: t, list: r.done.map((k) => k === "type" ? trApp("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }) : DONE[k]).join(LIST) })); // i18n-skip: translated through trApp (the app dictionary)
+  };
+  const style = useMemo(() => ({ ...paletteVars(pal), ...surfaceVars(look.material, look.motion, look.surface) }) as CSSProperties, [pal, look]);
   return (
-    <section className="start-free" aria-labelledby="start-f" data-reveal>
-      <div className="start-free-ctl k-site">
-        <h2 id="start-f">{tr("内容是你的，样子也由你定")}</h2>
-        <fieldset><legend>{tr("配色")}</legend>
-          <div className="start-swatches">{pals.map((x, i) => (
-            <label key={x.id} data-on={i === pal || undefined}><input type="radio" name="free-pal" checked={i === pal} onChange={() => setPal(i)} />
-              <i style={{ background: x.dominant.bg }} /><i style={{ background: x.secondary.bg }} /><i style={{ background: x.accent.bg }} /><span>{x.name}</span></label>))}</div>
-        </fieldset>
-        <fieldset><legend>{tr("首屏的排法")}</legend>
-          <div className="start-chips">{FREE_HEROES.map((h) => <label key={h} data-on={h === hero || undefined}><input type="radio" name="free-hero" checked={h === hero} onChange={() => setHero(h)} /><span>{HERO_NAME[h]}</span></label>)}</div>
-        </fieldset>
-        <fieldset><legend>{tr("疏密")}</legend>
-          <div className="start-chips">{[false, true].map((c) => <label key={String(c)} data-on={c === dense || undefined}><input type="radio" name="free-den" checked={c === dense} onChange={() => setDense(c)} /><span>{c ? tr("紧凑") : tr("宽松")}</span></label>)}</div>
-        </fieldset>
+    <section className="start-say k-site" aria-labelledby="start-say-h" data-reveal>
+      <div className="start-say-ctl">
+        <h2 id="start-say-h">{tr("哪里不好看，就说哪里")}</h2>
+        <ul className="start-say-chips" aria-label={tr("例子")}>
+          {SAY.map(([label, heard]) => <li key={heard}><button type="button" onClick={() => say(label, heard)}>{label}</button></li>)}
+          <li><button type="button" className="start-say-undo" disabled={!hist.length} onClick={undo}>{tr("改回去")}</button></li>
+        </ul>
+        <p className="start-say-note" role="status">{note}</p>
       </div>
-      <div>
-        <div className="start-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div><Live spec={spec} style={paletteVars(pals[pal]) as CSSProperties} density={dense ? "compact" : "comfortable"} /></div>
-        {/* says what the last choice changed; re-keyed so it arrives again on every change */}
-        <p className="start-free-now" role="status" key={`${pal}-${hero}-${dense}`}>{tr("现在是：")}<b>{pals[pal].name}</b>{" · "}<b>{HERO_NAME[hero as keyof typeof HERO_NAME]}</b>{" · "}<b>{dense ? tr("紧凑") : tr("宽松")}</b></p>
-      </div>
+      <div className="start-stage start-say-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div>
+        <div className="start-say-page" key={JSON.stringify(look)}><Live spec={spec} style={style} density={look.density} ratio={0.8} /></div></div>
     </section>
   );
 }
+
+/** the components' feel: the same live controls under the three feels; press and hold to feel the difference */
+const FEEL_PICK: [Feel, string][] = [["quiet", tr("安静")], ["crisp", tr("清脆")], ["springy", tr("有弹性")]];
+const FEEL_MOTION: Record<Feel, "quiet" | "standard" | "expressive"> = { quiet: "quiet", crisp: "standard", springy: "expressive" };
+const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], ["CouponCode", 4], ["BookingSlots", 5], ["DeliveryCutoff", 3], ["Cart", 4]];
 
 const INTAKE = "kumi.intake";
 export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
@@ -459,7 +480,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
 
       <Steps datasets={p.datasets} />
 
-      <Freedom datasets={p.datasets} />
+      <SayIt datasets={p.datasets} />
 
       <Bento datasets={p.datasets} themeStyle={p.themeStyle} density={p.density} onGo={p.onGo} />
 

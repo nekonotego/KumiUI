@@ -319,5 +319,8 @@
   "这里写网站用 Cookie 做什么。": "Say here what the site uses cookies for.",
   "优惠码写在这里": "Code goes here",
   "按人数算价格": "Price by headcount",
-  "选尺寸": "Choose a size"
+  "选尺寸": "Choose a size",
+  "设计方案里有 {n} 项不存在或不合用，已去掉：{list}": "{n} items in the design plan did not exist or did not fit and were removed: {list}",
+  "模型设计，第 {n} 次通过检查": "Designed by the model, passed the checks on attempt {n}",
+  "模型设计第 {n} 次没通过检查：{n2} 个错误": "Model design attempt {n} did not pass the checks: {n2} errors"
 }

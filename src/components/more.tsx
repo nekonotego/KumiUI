@@ -434,13 +434,13 @@ export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
 }
 
 /* ─────────────── PeopleList ─────────────── */
-export function PeopleList({ props }: Ctx<{ title: string; people: { name: string; role?: string | null; note?: string | null; available?: boolean | null }[] }>) {
+export function PeopleList({ props }: Ctx<{ title: string; people: { name: string; role?: string | null; note?: string | null; available?: boolean | null }[]; look?: "rows" | "columns" | "names" | null }>) {
   const people = (props.people ?? []).filter((p) => p && p.name);
   const initial = (n: string) => [...n.trim()][0]?.toUpperCase() ?? "?";
   return (
     <Frame title={props.title}>
       {people.length ? (
-        <ul className="k-people">
+        <ul className="k-people" data-look={props.look ?? undefined}>
           {people.map((p, i) => (
             <li key={`${p.name}-${i}`}>
               <span className="k-people-av" aria-hidden>{initial(p.name)}</span>

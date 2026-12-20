@@ -161,5 +161,9 @@
   "回去补内容": "Go back and add details",
   "细调（工作台）": "Fine-tune (workshop)",
   "页面上还没有：{list}。": "Not on the page yet: {list}.",
-  "组件工坊": "Component forge"
+  "组件工坊": "Component forge",
+  "{model} 正在设计这个页面…": "{model} is designing this page…",
+  "{model} 设计，规则检查通过": "Designed by {model}, passed the rule checks",
+  "：{why}": ": {why}",
+  "模型的设计没通过检查，用的是规则拼的页面（{log}）": "The model's design did not pass the checks; this is the page the rules put together ({log})"
 }

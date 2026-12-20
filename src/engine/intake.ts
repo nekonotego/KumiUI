@@ -255,7 +255,17 @@ export function askedCards(text: string): number | undefined {
 /** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
 export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。")];
 
-export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string): { key: string; missing: FactKey[] } {
+/** the parts of a business site that can be arranged, and how each can be set (a model's design plan, or the rules' default) */
+export type SectionId = "photos" | "offers" | "team" | "visit" | "contact";
+export type SectionTone = "plain" | "tint" | "wash" | "deep";
+export interface SitePlan {
+  order?: SectionId[];
+  tone?: Partial<Record<SectionId, SectionTone>>;
+  look?: { offers?: "lines" | "columns" | "large"; team?: "rows" | "columns" | "names"; visit?: "row" | "stack" | "split" };
+}
+export const SECTION_IDS: readonly SectionId[] = ["photos", "offers", "team", "visit", "contact"];
+
+export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string, plan?: SitePlan): { key: string; missing: FactKey[] } {
   const f = mergeFacts(text, given);
   const u = understand(text, given);
   const local = isLocal(f.trade);
@@ -310,17 +320,17 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name));
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
-      ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
+      ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), look: plan?.look?.offers ?? (plain.length <= 4 && new Set(plain.map((o) => o.group ?? "")).size === 1 ? "large" : undefined), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
     kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x)) ? tr("服务和价格") : tr("价目") }, offerKids));
   }
   at.team = kids.length;
-  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.some((x) => x === "clinic" || x === "wellness") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
+  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.some((x) => x === "clinic" || x === "wellness") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
   at.visit = kids.length;
   if (facts.length && layout !== "place") {
     // the link names what is really there: no "opening hours" in the menu when no hours were given
     nav.push({ label: f.hours && (f.address || f.phone) ? tr("营业时间和地址") : f.hours ? tr("营业时间") : f.address ? tr("地址") : tr("电话"), href: "#visit" });
     // when and where in one place, on the band: hours as the owner wrote them, the address with a map link, a phone that dials
-    const loc = b.el("StoreLocation", { title: tr("怎么来"), ...(f.hours ? { hours: f.hours } : {}), ...(f.address ? { address: f.address } : {}), ...(f.phone ? { phone: f.phone } : {}) });
+    const loc = b.el("StoreLocation", { title: tr("怎么来"), ...(plan?.look?.visit ? { look: plan.look.visit } : {}), ...(f.hours ? { hours: f.hours } : {}), ...(f.address ? { address: f.address } : {}), ...(f.phone ? { phone: f.phone } : {}) });
     kids.push(b.el("Section", { id: "visit", title: tr("来之前"), tone: "band" }, [b.row([12, loc])]));
   }
   at.contact = kids.length;
@@ -338,9 +348,23 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   // shows the place, then the rooms; a studio shows the work, then what it costs; everyone else, what they do and then where
   const food = trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant");
   const care = trades.some((x) => x === "clinic" || x === "wellness"); // who will see you matters before what it costs
-  const order = food ? ["offers", "photos", "team", "visit", "contact"] : trades.includes("hotel") || works ? ["photos", "offers", "team", "visit", "contact"] : care ? ["team", "offers", "photos", "visit", "contact"] : ["offers", "photos", "team", "visit", "contact"];
+  const byTrade: SectionId[] = food ? ["offers", "photos", "team", "visit", "contact"] : trades.includes("hotel") || works ? ["photos", "offers", "team", "visit", "contact"] : care ? ["team", "offers", "photos", "visit", "contact"] : ["offers", "photos", "team", "visit", "contact"];
+  // a design plan may put the sections in another order; any it leaves out keep their place after the ones it names
+  const planned = (plan?.order ?? []).filter((x, i, a) => SECTION_IDS.includes(x) && a.indexOf(x) === i);
+  const order: SectionId[] = planned.length ? [...planned, ...byTrade.filter((x) => !planned.includes(x))] : byTrade;
   const names = ["photos", "offers", "team", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
   const body = order.flatMap(slice); kids.splice(1, kids.length - 1, ...body);
+  // the page reads in movements: each section takes the tone the plan gives it, or, by default, every second one steps to a
+  // light tone of the palette (pictures edge to edge and the when-and-where band keep their own)
+  let n = 0;
+  for (const id of order) for (const k of slice(id)) {
+    const e = b.elements[k]; if (e?.type !== "Section") continue;
+    const own = e.props.tone === "wide" || e.props.tone === "band";
+    const want = plan?.tone?.[id];
+    if (want && !(own && id === "photos")) { if (want === "plain") delete e.props.tone; else e.props.tone = want; }
+    else if (!own && !plan?.tone) { if (n % 2 === 1 && id !== "contact") e.props.tone = "tint"; }
+    n++;
+  }
   // the main thing to do, once more at the foot of the page, for someone who read all the way down — unless the page
   // already ends on it (the form, or when and where): then the band only repeats the first screen right after the action
   const last = [...order].reverse().find((n) => slice(n).length);

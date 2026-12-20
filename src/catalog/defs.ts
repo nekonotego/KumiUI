@@ -272,7 +272,7 @@ const own = {
     meta: { group: "detail", useWhen: "attachments, shared documents, exports", avoidWhen: "uploading (use Upload)", span: { min: 4, ideal: 6 } },
   },
   PeopleList: {
-    props: z.object({ title: z.string(), people: z.array(z.object({ name: z.string(), role: z.string().nullish(), note: z.string().nullish(), available: z.boolean().nullish() })).max(40) }),
+    props: z.object({ title: z.string(), people: z.array(z.object({ name: z.string(), role: z.string().nullish(), note: z.string().nullish(), available: z.boolean().nullish() })).max(40), look: z.enum(["rows", "columns", "names"]).nullish().describe("rows: initial, name and role in a list; columns: side by side; names: names set large with their role, no initials") }), // i18n-skip
     description: "People with initials, role, a short note and whether they are available today.",
     meta: { group: "detail", useWhen: "doctors, staff, team members, contacts", avoidWhen: "user accounts with permissions (use DataTable)", span: { min: 4, ideal: 4 } },
   },
@@ -664,7 +664,7 @@ const own = {
     meta: { group: "site", useWhen: "top of a Site", avoidWhen: "inside app pages", span: { min: 12, ideal: 12 } },
   },
   Section: {
-    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), id: z.string().nullish(), tone: z.enum(["plain", "band", "wide"]).nullish().describe("band: edge-to-edge on the ink colour, for when-and-where; wide: lets a photo section run edge to edge") }),
+    props: z.object({ title: z.string().nullish(), intro: z.string().nullish(), id: z.string().nullish(), tone: z.enum(["plain", "band", "wide", "tint", "wash", "deep"]).nullish().describe("band: edge-to-edge on the ink colour, for when-and-where; wide: lets a photo section run edge to edge; tint: a light tone of the structure colour; wash: a light tone of the accent; deep: the structure colour itself, with its own inks") }),
     slots: ["default"],
     description: "Plain site section on the dominant (60%) background. Children: Row, FeatureList, PlanPicker, Accordion, Quote.",
     meta: { group: "site", useWhen: "most site sections", avoidWhen: "-" },

@@ -879,5 +879,12 @@
   "检查里有 {n} 处和这句话有关，先改这些：": "{n} findings match what you said; fix these first:",
   "这次检查没找到和这句话直接对应的问题。“土”“不高级”这类感觉常常来自配色、字体和留白，检查只能找到其中一部分；可以让 KumiUI 按同样的内容重新排一版来对比。": "This check found nothing that matches what you said directly. Feelings like “tacky” or “not refined” often come from colours, type and spacing, and a check only finds part of that; you can have KumiUI lay out the same content again and compare.",
   "这句话没有对上已知的说法，下面是全部检查结果。": "That did not match anything we know how to read, so here is the whole result.",
-  "工坊做出的新组件": "New components from the forge"
+  "工坊做出的新组件": "New components from the forge",
+  "太土了": "Looks cheap",
+  "高级一点": "Make it classier",
+  "太挤了": "Too cramped",
+  "颜色不搭": "Colours clash",
+  "哪里不好看，就说哪里": "Say what looks wrong",
+  "改回去": "Undo",
+  "按下去，有手感": "Press it, feel it"
 }

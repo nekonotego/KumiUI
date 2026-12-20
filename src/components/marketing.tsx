@@ -100,9 +100,11 @@ export function Hero({
   );
 }
 
-export function Section({ props, children }: Ctx<{ title?: string | null; intro?: string | null; id?: string | null; tone?: "plain" | "band" | "wide" | null }>) {
+export function Section({ props, children }: Ctx<{ title?: string | null; intro?: string | null; id?: string | null; tone?: "plain" | "band" | "wide" | "tint" | "wash" | "deep" | null }>) {
   // tone: "band" sets the section on the ink colour edge to edge (the place to say when and where); "wide" lets pictures run edge to edge
-  const tone = props.tone === "band" || props.tone === "wide" ? props.tone : undefined;
+  // tint / wash / deep: the section steps to another tone of the same palette (18% of the structure colour, 12% of the accent,
+  // or the structure colour itself), so a page reads in movements instead of one flat sheet with three colours on it
+  const tone = props.tone && ["band", "wide", "tint", "wash", "deep"].includes(props.tone) ? props.tone : undefined;
   return (
     <section className="k-section" id={props.id ?? props.title ?? undefined} data-tone={tone}>
       {props.title ? (

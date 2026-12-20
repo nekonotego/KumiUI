@@ -3,6 +3,7 @@
  * No LLM needed. The LLM agent (scripts/agent.ts) is the flexible path;
  * this is the fast, always-on-brand path, and the fallback when the agent fails lint.
  */
+import type { SitePlan } from "./intake";
 import { profileAll, readIntent, type Row } from "./infer";
 import { heroLayoutForImages, recipes, type Recipe } from "./recipes";
 import { HERO_LAYOUTS, HERO_PICS } from "../catalog/heroLayouts";
@@ -74,6 +75,8 @@ export interface ComposeOptions {
   facts?: Facts;
   /** "tool": the person said this is a page to work in, not a public website, whatever words the request used */
   kind?: "tool";
+  /** a design plan (engine/design.ts): section order, tones and layouts chosen by a model; the content still comes only from facts */
+  plan?: SitePlan;
 }
 const picSrc = (s: unknown): s is string => typeof s === "string" && okPic(s);
 /** the first screen takes the person's layout and pictures: a picture layout is only ever chosen when pictures came with the request */
@@ -111,7 +114,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   const business = !opts.only && opts.kind !== "tool" && !/kumi|组\s?ui/i.test(intent) && (opts.facts != null || wantsSite(intent) || (wantsSite(words) && tradesOf(intent).length > 0));
   let missing: FactKey[] | undefined;
   if (business) {
-    const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images }, opts.hero);
+    const site = businessSite(b, intent, { ...opts.facts, images: opts.facts?.images ?? opts.images }, opts.hero, opts.plan);
     missing = site.missing;
     pages.push({ r: { id: "business", label: tr("网站"), icon: "globe" } as Recipe, key: site.key });
     used.push({ recipe: "business", why: tr("对外的网站：只用你给的内容，没给的不放") });

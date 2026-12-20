@@ -962,16 +962,6 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-wall-cap { padding: 16px 0 0; border-top: 0; align-items: flex-start; }
 .start-wall-cap b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 500; margin-bottom: 4px; }
 
-/* for developers: a dark panel, like the terminal the command goes into */
-.start-take {
-  --text-1: var(--inv-1); --text-2: var(--inv-2); --n-0: var(--brand-ai-2); --n-100: var(--brand-ai-2); --n-300: #4a5478; --n-400: #6a7398;
-  --c-surface: var(--brand-ai-2); --input: #6a7398; --c-acc: var(--brand-kihada);
-  background: var(--brand-ai); border: 0; border-radius: 10px; color: var(--text-1); padding: 40px;
-}
-.start-take h2 { font-family: var(--font-brand); font-weight: 500; color: var(--text-1); }
-.start-take-box pre { box-shadow: inset 0 0 0 1px #313c5f; }
-.start-take .k-btn:not(:disabled):active { background: #313c5f; }
-
 /* the four steps: one verb each, set large; a sequence, so they are numbered */
 .start-steps h2 { font-size: var(--fs-2xl); }
 .start-steps > ol { gap: 0; margin-top: 16px; }
@@ -1097,3 +1087,61 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .gt-h1 { font-size: var(--fs-2xl); margin-bottom: 24px; }
 .gt-form { padding: 0; border: 0; background: transparent; gap: 16px; }
 .gt-bm { border: 0; background: transparent; padding-inline: 0; }
+
+/* ═════════ the front door's moments ═════════ */
+/* one orchestrated arrival: the headline's lines, then the ask, then the lattice and the page inside it */
+@keyframes start-rise { from { opacity: 0; transform: translateY(var(--dist-3)); } to { opacity: 1; transform: none; } }
+@keyframes start-frame { from { opacity: 0; clip-path: inset(8% 8% 8% 8% round 10px); } to { opacity: 1; clip-path: inset(0 0 0 0 round 10px); } }
+@media (prefers-reduced-motion: no-preference) {
+  .start-top-text h1 { animation: start-rise var(--dur-3) var(--ease) both; }
+  .start-top .start-ask, .start-top .start-eg { animation: start-rise var(--dur-3) var(--ease) both; animation-delay: calc(var(--dur-1) * 1.5); }
+  .start-lattice { animation: start-frame calc(var(--dur-3) * 2) var(--ease) both; animation-delay: calc(var(--dur-1) * 2.5); }
+}
+
+/* the wall: a strip of pages that scrolls sideways, each one large enough to read */
+.start-wall > .start-strip { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(340px, 30%); grid-template-columns: none; gap: 24px; overflow-x: auto; scroll-snap-type: x mandatory; padding-bottom: 16px; scrollbar-width: thin; }
+.start-strip > li { scroll-snap-align: start; }
+.start-strip:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 4px; }
+.start-strip .start-wall-shot { height: 480px; }
+@media (max-width: 640px) { .start-wall > .start-strip { grid-auto-columns: 82%; } }
+
+/* say what is wrong: the complaints on the left, the page they change on the right */
+.start > .start-say { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-block: 120px; }
+.start-say h2 { font-size: var(--fs-2xl); margin: 0 0 32px; }
+.start-say-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
+.start-say-chips button { min-height: 48px; padding: 8px 20px; border: 1px solid var(--n-300); border-radius: 999px; background: var(--n-0); color: var(--text-1); font: inherit; font-size: var(--fs-lg); cursor: pointer; transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
+.start-say-chips button::before { content: "“"; color: var(--text-3); }
+.start-say-chips button::after { content: "”"; color: var(--text-3); }
+.start-say-chips button:hover { border-color: var(--text-1); }
+.start-say-chips button:active { background: var(--n-100); transform: translateY(1px); }
+.start-say-chips .start-say-undo { font-size: var(--fs-sm); min-height: 44px; border-style: dashed; color: var(--text-2); }
+.start-say-chips .start-say-undo::before, .start-say-chips .start-say-undo::after { content: none; }
+.start-say-chips button:disabled { opacity: .45; cursor: default; }
+.start-say-note { min-height: 72px; margin: 24px 0 0; font-size: var(--fs-sm); line-height: 1.7; color: var(--text-2); max-width: 32em; }
+.start-say-stage .start-say-page { max-height: 600px; overflow: hidden; }
+@media (prefers-reduced-motion: no-preference) { .start-say-page { animation: start-in var(--dur-3) var(--ease); } }
+@media (max-width: 1000px) { .start > .start-say { grid-template-columns: minmax(0, 1fr); padding-block: 72px; } .start-say-chips { flex-direction: row; flex-wrap: wrap; } }
+@media (prefers-reduced-motion: reduce) { .start-say-chips button:active { transform: none; } }
+
+/* the feel switch beside the live components */
+.start-feel { border: 0; margin: 0; padding: 0; display: inline-flex; gap: 4px; padding: 4px; border-radius: 999px; background: var(--n-100); justify-self: start; align-self: end; }
+.start-feel label { position: relative; display: inline-flex; align-items: center; min-height: 40px; padding: 4px 20px; border-radius: 999px; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; transition: background-color var(--dur-1) var(--ease), color var(--dur-1) var(--ease); }
+.start-feel label[data-on] { background: var(--n-0); color: var(--text-1); box-shadow: 0 1px 2px rgb(18 26 46 / .12); }
+.start-feel label:active { background: var(--n-200); }
+.start-feel input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 1; appearance: none; -webkit-appearance: none; background: transparent; border: 0; border-radius: inherit; cursor: pointer; }
+.start-feel input:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+/* the live tiles answer a press the way the chosen feel says, so their own motion is left on here */
+.start-bento .start-live .thumb * { transition-property: transform, background-color, border-color, color, box-shadow; }
+.start-wall > .start-strip { grid-auto-columns: 384px; }
+:lang(zh) .start h2, :lang(ja) .start h2 { word-break: keep-all; overflow-wrap: anywhere; }
+
+/* after the outside review: tiles as tall as what is in them, no dark slab for the developers' note, the example page
+   framed by a plain edge rather than a pattern, and the steps without counters (the verbs are the order) */
+.start-bento-grid { align-items: start; }
+.start-bento-in .thumb { height: auto !important; }
+.start-take { background: transparent; border: 1px solid var(--n-200); padding: 32px; }
+.start-take h2 { font-family: var(--font-brand); font-weight: 500; }
+.start-lattice { background-image: none; background-color: transparent; padding: 0; }
+.start-top .start-lattice .start-stage { border-color: var(--n-300); border-radius: 12px; box-shadow: 0 32px 64px -40px rgb(18 26 46 / .4); }
+.start-steps > ol > li > b::before { content: none; }
+.start-steps-n { font-size: var(--fs-sm); color: var(--text-2); }

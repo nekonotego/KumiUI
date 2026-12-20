@@ -274,10 +274,33 @@ export function App() {
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
     setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
-    if (sc.total < taste.threshold && model) {
-      setPath(tr("规则 {score} 分，低于你设的 {threshold}，正在交给 {model}…", { score: sc.total, threshold: taste.threshold, model }));
+    // a business site and a model: the model designs it (look, structure, rhythm) from the person's facts, the rules only
+    // check it; an example opened in the look it was shown in stays as shown
+    if (facts && model && !look) {
+      setPath(tr("{model} 正在设计这个页面…", { model }));
       try {
-        const j = await api("/api/generate", { intent: text, taste });
+        const j = await api("/api/design", { intent: text, facts });
+        if (j.path === "design" && j.spec) {
+          h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
+          const pl = j.plan ?? {};
+          if (pl.palette) setPaletteId(pl.palette);
+          if (pl.type) setVoice(pl.type);
+          if (pl.motion) setMotionLevel(pl.motion);
+          if (pl.density) setDensity(pl.density);
+          setPath(tr("{model} 设计，规则检查通过", { model }) + (pl.why ? tr("：{why}", { why: pl.why }) : ""));
+        } else if (j.path !== "no-model") setPath(tr("模型的设计没通过检查，用的是规则拼的页面（{log}）", { log: (j.log ?? []).join(SEP) }));
+      } catch (e) {
+        setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
+      }
+      return;
+    }
+    // with a model, the model designs every page; the rules' page is only the draft it starts from and the fallback.
+    // A business site goes only through /api/design above, which carries the person's facts: the general generator
+    // does not have them and would put placeholders where the owner's name and pictures were
+    if (model && !facts) {
+      setPath(tr("{model} 正在设计这个页面…", { model }));
+      try {
+        const j = await api("/api/generate", { intent: text, taste, forceLLM: true, designFirst: true });
         h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}), data: samples } });
         setPath(j.path === "llm" ? tr("模型（{log}）", { log: j.log.join(SEP) }) : tr("规则（{log}）", { log: j.log.join(SEP) }));
       } catch (e) {

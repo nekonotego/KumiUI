@@ -295,7 +295,7 @@ export const COMPLAINTS: readonly Complaint[] = [
   { id: "cheap-type", zh: "字体很廉价", en: "cheap-looking type", said: /字体(很|太|好)?(廉价|丑|土|low)|字(很|太)丑|cheap (font|type)|ugly font|fonts? look cheap|フォントが(安っぽい|ダサい)|tipograf[ií]a (barata|fea)/i,
     changes: ["At most two typefaces", "One set of sizes and weights used everywhere", "A display face with its own weight, case and spacing for the name"],
     settings: ["type pairing with a voice"], checks: ["too-many-sizes", "many-sizes", "default-font"] },
-  { id: "clashing", zh: "颜色不协调", en: "colours clash", said: /颜色(不协调|太花|太杂|好乱)|配色(不对|奇怪|难看)|colou?rs? (clash|don'?t match)|too colou?rful|色がバラバラ|配色が(変|ダサい)|colores (no combinan|chillones)/i,
+  { id: "clashing", zh: "颜色不协调", en: "colours clash", said: /(颜色|配色)(不协调|不搭|太花|太杂|好乱|很怪|怪怪的)|配色(不对|奇怪|难看)|colou?rs? (clash|don'?t match)|too colou?rful|色がバラバラ|配色が(変|ダサい)|colores (no combinan|chillones)/i,
     changes: ["Keep one main colour and one accent", "Fewer saturated colours on screen at the same time", "Text colours from three levels only"],
     settings: ["palette (60/30/10)"], checks: ["many-text-colors", "purple", "color-contrast"] },
   { id: "wordy", zh: "字太多", en: "too much text", said: /字太多|废话|太啰嗦|文案太长|wordy|too much text|too long|文字が多い|説明が多い|demasiado texto/i,

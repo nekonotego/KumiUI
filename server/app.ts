@@ -9,7 +9,10 @@
 import { metricById } from "../src/engine/metrics";
 import { Hono } from "hono";
 import "../src/packs";
-import { generate } from "../src/engine/pipeline";
+import { generate, designSite } from "../src/engine/pipeline";
+import { LIBRARY } from "../src/theme/library";
+import { palettes } from "../src/theme/palettes";
+import { TYPE_PAIRS } from "../src/theme/type";
 import { editBlock, critique } from "../src/engine/ai";
 import { describeConfig, fromEnv, makeCallModel } from "../src/engine/providers";
 import { evaluate } from "../src/engine/evaluator";
@@ -486,10 +489,24 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   /* ── AI ── */
   app.post("/generate", async (c) => {
-    const { intent = "", forceLLM = false, taste, base } = await c.req.json<any>();
+    const { intent = "", forceLLM = false, designFirst = false, taste, base } = await c.req.json<any>();
     const m = model();
-    const r = await generate(intent, samples, { callModel: m.call, forceLLM, taste: await tasteOf(taste), base });
+    const r = await generate(intent, samples, { callModel: m.call, forceLLM, designFirst: !!designFirst, taste: await tasteOf(taste), base });
     return c.json({ spec: lean(r.spec), path: r.path, log: r.log, model: m.name });
+  });
+
+  // AI designs, rules check: a business site from the person's facts (src/engine/design.ts). Without a model the
+  // answer says so and the app keeps the rules' page.
+  app.post("/design", async (c) => {
+    const { intent = "", facts = {} } = await c.req.json<any>();
+    const m = model();
+    if (!m.call) return c.json({ path: "no-model", model: null }, 200);
+    const choices = {
+      palettes: [...palettes, ...LIBRARY].filter((p) => p.fits.includes("marketing") || p.fits.includes("commerce")).map((p) => ({ id: p.id, name: p.name, mode: p.mode, note: p.note })),
+      types: TYPE_PAIRS.map((t) => ({ id: t.id, name: t.name, kind: t.kind, moods: [...t.moods] })),
+    };
+    const r = await designSite(String(intent), facts, samples, m.call, choices);
+    return c.json({ spec: lean(r.spec), plan: r.plan ?? null, path: r.path, log: r.log, model: m.name });
   });
 
   app.post("/edit-block", async (c) => {

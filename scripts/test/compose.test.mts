@@ -189,5 +189,26 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(findComplaints("太土").every((c) => c.checks.length > 0 && c.changes.length > 0), "every complaint names its changes and the checks that confirm them");
 }
 
+// AI designs, rules check: the model's plan sets the look and structure; the content is only the person's
+{
+  const { designSite } = await import("../../src/engine/pipeline");
+  const { mockModel } = await import("../../src/engine/providers");
+  const { checkPlan } = await import("../../src/engine/design");
+  const { TYPE_PAIRS } = await import("../../src/theme/type");
+  const choices = { palettes: LIBRARY.slice(0, 6).map((p) => ({ id: p.id, name: p.name, mode: p.mode })), types: TYPE_PAIRS.slice(0, 4).map((t) => ({ id: t.id, name: t.name, kind: t.kind, moods: [...t.moods] })) };
+  const facts = { name: "青叶咖啡", about: "自家烘焙", goal: "visit" as const, offers: [{ name: "拿铁", price: "¥580" }, { name: "手冲", price: "¥650" }], people: [{ name: "田中", role: "店长" }], hours: "8:00–20:00", address: "三轩茶屋 2-14-3" };
+  const r = await designSite("一家咖啡店的官网", facts, samples, mockModel, choices);
+  ok(r.path === "design" && r.plan?.palette === choices.palettes[0].id, "with a model, the plan comes from the model and the page is built from it");
+  const els = Object.values(r.spec.elements);
+  ok(els.some((e) => e.type === "Section" && e.props.tone === "tint"), "the plan's tones are on the sections");
+  ok(els.some((e) => e.type === "PriceMenu" && e.props.look === "large") && els.some((e) => e.type === "PeopleList" && e.props.look === "names"), "the plan's layouts are on the components");
+  const prices = JSON.stringify(r.spec).match(/¥[\d,]+/g) ?? [];
+  ok(prices.every((x) => x === "¥580" || x === "¥650"), "no price that the person did not give");
+  const bad = checkPlan({ palette: "nope", hero: "collage", tone: { contact: "deep" }, look: { offers: "giant" } }, facts, choices);
+  ok(!bad.plan.palette && !bad.plan.hero && !bad.plan.tone?.contact && !bad.plan.look?.offers && bad.dropped.length >= 3, "a plan's unknown ids, a first screen without its photos and a dark form are dropped");
+  const down = await designSite("一家咖啡店的官网", facts, samples, async () => { throw new Error("offline"); }, choices);
+  ok(down.path === "rules (design failed)" && Object.keys(down.spec.elements).length > 3, "a model that fails leaves the rules' page, and says so");
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

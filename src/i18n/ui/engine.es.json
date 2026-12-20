@@ -319,5 +319,8 @@
   "这里写网站用 Cookie 做什么。": "Escribe aquí para qué usa cookies el sitio.",
   "优惠码写在这里": "Código aquí",
   "按人数算价格": "Precio por persona",
-  "选尺寸": "Elige un tamaño"
+  "选尺寸": "Elige un tamaño",
+  "设计方案里有 {n} 项不存在或不合用，已去掉：{list}": "{n} elementos del plan de diseño no existían o no encajaban y se quitaron: {list}",
+  "模型设计，第 {n} 次通过检查": "Diseño del modelo, pasó las comprobaciones en el intento {n}",
+  "模型设计第 {n} 次没通过检查：{n2} 个错误": "El intento {n} del diseño del modelo no pasó las comprobaciones: {n2} errores"
 }

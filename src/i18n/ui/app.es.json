@@ -161,5 +161,9 @@
   "回去补内容": "Volver y completar",
   "细调（工作台）": "Ajustar (taller)",
   "页面上还没有：{list}。": "Aún no está en la página: {list}.",
-  "组件工坊": "Taller de componentes"
+  "组件工坊": "Taller de componentes",
+  "{model} 正在设计这个页面…": "{model} está diseñando esta página…",
+  "{model} 设计，规则检查通过": "Diseñada por {model}, pasó las comprobaciones",
+  "：{why}": ": {why}",
+  "模型的设计没通过检查，用的是规则拼的页面（{log}）": "El diseño del modelo no pasó las comprobaciones; esta es la página que armaron las reglas ({log})"
 }

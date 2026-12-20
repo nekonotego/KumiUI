@@ -116,6 +116,12 @@ export const mockModel: CallModel = async (_system, user) => {
     const j = b ? rest.indexOf(b) : -1;
     return (j >= 0 ? rest.slice(0, j) : rest).trim();
   };
+  // a design plan: the first palette and type voice offered, sections in the order listed, every second one tinted
+  if (user.includes("DESIGN PLAN REQUEST")) {
+    const first = (label: string) => user.split(label)[1]?.trim().split(" ")[0] ?? "";
+    const order = (user.match(/SECTIONS THIS PAGE WILL HAVE: ([^\n]+)/)?.[1] ?? "").split(", ").filter((x) => /^(photos|offers|team|visit|contact)$/.test(x));
+    return JSON.stringify({ palette: first("PALETTES:"), type: first("TYPE VOICES:"), hero: "editorial", order, tone: Object.fromEntries(order.map((x, i) => [x, i % 2 ? "tint" : "plain"])), look: { offers: "large", team: "names", visit: "split" }, motion: "standard", density: "comfortable", why: "mock" });
+  }
   if (user.includes("EDIT_BLOCK")) {
     const props = JSON.parse(between("CURRENT_PROPS:", "INSTRUCTION:") || "{}");
     const ins = between("INSTRUCTION:", "\n") || between("INSTRUCTION:");

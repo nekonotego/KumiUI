@@ -21,14 +21,14 @@ const tr = trWith({ en, ja, es });
 /* ───────────────────────── PriceMenu ───────────────────────── */
 type MenuItem = { name: string; price?: string | null; note?: string | null; tag?: string | null };
 type MenuGroup = { name: string; items: MenuItem[] };
-type PMProps = { title: string; groups: MenuGroup[]; note?: string | null };
+type PMProps = { title: string; groups: MenuGroup[]; note?: string | null; look?: "lines" | "columns" | "large" | null };
 
 function PriceMenu({ props }: { props: PMProps }) {
   const groups = (props.groups ?? []).filter((g) => g && g.name).map((g) => ({ ...g, items: (g.items ?? []).filter((it) => it && it.name) })).filter((g) => g.items.length);
   return (
     <Frame title={props.title}>
       {groups.length ? (
-        <div className="st-menu">
+        <div className="st-menu" data-look={props.look ?? undefined}>
           {groups.map((g, gi) => (
             <div key={`${g.name}-${gi}`} role="group" aria-label={g.name}>
               {groups.length > 1 ? <h3>{g.name}</h3> : null}
@@ -136,7 +136,7 @@ function PictureList({ props }: { props: PLProps }) {
 }
 
 /* ───────────────────────── StoreLocation ───────────────────────── */
-type SLProps = { title: string; hours?: string | null; address?: string | null; phone?: string | null; transit?: string[] | null; parking?: string | null; mapUrl?: string | null };
+type SLProps = { look?: "row" | "stack" | "split" | null; title: string; hours?: string | null; address?: string | null; phone?: string | null; transit?: string[] | null; parking?: string | null; mapUrl?: string | null };
 const safeUrl = (u?: string | null) => (u && /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : null);
 
 function StoreLocation({ props }: { props: SLProps }) {
@@ -151,7 +151,7 @@ function StoreLocation({ props }: { props: SLProps }) {
   const tel = phone ? phone.replace(/[^\d+]/g, "") : "";
   return (
     <Frame title={props.title}>
-      <dl className="st-loc">
+      <dl className="st-loc" data-look={props.look ?? undefined}>
         {hours.length ? <><dt>{tr("营业时间")}</dt><dd><ul>{hours.map((h, i) => <li key={`${h}-${i}`}>{h}</li>)}</ul></dd></> : null}
         {address ? <><dt>{tr("地址")}</dt><dd>{address}{map ? <> <a href={map} target="_blank" rel="noopener noreferrer">{tr("在地图上看")}<span className="k-sr">{tr("（新窗口）")}</span></a></> : null}</dd></> : null}
         {phone ? <><dt>{tr("电话")}</dt><dd>{tel ? <a className="num" href={`tel:${tel}`}>{phone}</a> : phone}</dd></> : null}
@@ -256,6 +256,7 @@ registerPack({
         title: z.string(),
         groups: z.array(z.object({ name: z.string(), items: z.array(z.object({ name: z.string(), price: z.string().nullish(), note: z.string().nullish(), tag: z.string().max(8).nullish() })).max(40) })).max(8),
         note: z.string().nullish(),
+        look: z.enum(["lines", "columns", "large"]).nullish().describe("lines: name and price on one rule each; columns: groups side by side; large: few items, each set large with its note under it"), // i18n-skip
       }),
       description: "A shop's price list, grouped (drinks / food, services / add-ons). Prices are text so '面议' or '¥ 4,000~' work.", // i18n-skip  (read by the model)
       meta: { group: "detail", useWhen: "what a shop sells and for how much", avoidWhen: "product catalogs with stock and filters (use DataTable); plans to compare (use PlanPicker)", span: { min: 4, ideal: 7 } },
@@ -274,7 +275,7 @@ registerPack({
       impl: OpeningHours,
     },
     StoreLocation: {
-      props: z.object({ title: z.string(), hours: z.string().nullish().describe("opening hours as the owner wrote them; shown as given, one line per part"), address: z.string().nullish(), phone: z.string().nullish(), transit: z.array(z.string()).max(6).nullish(), parking: z.string().nullish(), mapUrl: z.string().nullish() }),
+      props: z.object({ title: z.string(), hours: z.string().nullish().describe("opening hours as the owner wrote them; shown as given, one line per part"), address: z.string().nullish(), phone: z.string().nullish(), transit: z.array(z.string()).max(6).nullish(), parking: z.string().nullish(), mapUrl: z.string().nullish(), look: z.enum(["row", "stack", "split"]).nullish().describe("row: facts side by side; stack: one under another; split: hours set large on one side, address and phone on the other") }), // i18n-skip
       description: "Address with a map link (no embedded map), a tap-to-call phone, how to get there and parking.",
       meta: { group: "detail", useWhen: "telling visitors where the shop is and how to reach it", avoidWhen: "a list of many branches (use DataTable)", span: { min: 4, ideal: 5 } },
       impl: StoreLocation,

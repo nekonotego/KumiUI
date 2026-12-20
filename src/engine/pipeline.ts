@@ -62,7 +62,7 @@ export function applyTaste(spec: Spec, taste?: Taste, log: string[] = []): Spec 
 export async function generate(
   intent: string,
   datasets: Record<string, Row[]>,
-  opts: { callModel?: CallModel; threshold?: number; product?: string; forceLLM?: boolean; taste?: Taste; base?: Spec } = {},
+  opts: { callModel?: CallModel; threshold?: number; product?: string; forceLLM?: boolean; taste?: Taste; base?: Spec; designFirst?: boolean } = {},
 ): Promise<GenerateResult> {
   const log: string[] = [];
   const taste = opts.taste;
@@ -111,7 +111,41 @@ export async function generate(
     log.push(tr("模型调用失败：{error}", { error: (e as Error).message }));
     return { spec: rulesSpec, path: "rules (llm failed)", rules, llm: { score: rScore, attempts, error: (e as Error).message }, log };
   }
+  // design first: the model's page is used when it passes the checks (no errors, nothing asked for missing); the rules'
+  // score is not asked whether it is "better", only whether it is sound
+  if (opts.designFirst && best && !lint(best.spec, datasets, taste).some((i) => i.severity === "error") && !best.s.missing.length) return { spec: best.spec, path: "llm", rules, llm: { score: best.s, attempts }, log };
   if (best && best.s.total >= rScore.total) return { spec: best.spec, path: "llm", rules, llm: { score: best.s, attempts }, log };
   log.push(tr("模型结果没有比规则更好，保留规则结果"));
   return { spec: rulesSpec, path: "rules (llm worse)", rules, llm: best && { score: best.s, attempts }, log };
+}
+
+/* ─────────────── AI designs, rules check (business sites) ─────────────── */
+import { askDesign, type DesignChoices, type DesignPlan } from "./design";
+import type { Facts } from "./intake";
+
+export interface DesignResult { spec: Spec; plan?: DesignPlan; path: "design" | "rules (design failed)"; log: string[] }
+
+/**
+ * The model designs the site from the person's facts (engine/design.ts); the page is built from that plan with the
+ * facts as its only content, then gated: lint errors send the plan back once with what failed, and a second failure
+ * keeps the rules' own page. Nothing here asks the rules whether the design is "better": that is the model's job.
+ */
+export async function designSite(intent: string, facts: Facts, datasets: Record<string, Row[]>, callModel: CallModel, choices: DesignChoices): Promise<DesignResult> {
+  const log: string[] = [];
+  const rulesPage = () => compose(intent, datasets, { facts }).spec;
+  let retry: string | undefined;
+  try {
+    for (let attempt = 1; attempt <= 2; attempt++) {
+      const { plan, dropped } = await askDesign(callModel, intent, facts, choices, retry);
+      if (dropped.length) log.push(tr("设计方案里有 {n} 项不存在或不合用，已去掉：{list}", { n: dropped.length, list: dropped.join(", ") }));
+      const spec = compose(intent, datasets, { facts, plan, ...(plan.hero ? { hero: plan.hero } : {}) }).spec;
+      const errors = lint(spec, datasets).filter((i) => i.severity === "error");
+      if (!errors.length) { log.unshift(tr("模型设计，第 {n} 次通过检查", { n: attempt })); return { spec, plan, path: "design", log }; }
+      log.push(tr("模型设计第 {n} 次没通过检查：{n2} 个错误", { n: attempt, n2: errors.length }));
+      retry = formatIssues(errors);
+    }
+  } catch (e) {
+    log.push(tr("模型调用失败：{error}", { error: (e as Error).message }));
+  }
+  return { spec: rulesPage(), path: "rules (design failed)", log };
 }

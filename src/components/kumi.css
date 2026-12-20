@@ -1723,3 +1723,43 @@
 @media (max-width: 640px) { .k-zoom .k-btn { min-height: 44px; } }
 .k-spot-mark { position: absolute; width: 28px; height: 28px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--c-surface); background: var(--c-acc); color: var(--c-acc-ink); font-size: var(--fs-xs); font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }
 .k-spots[data-look=list] .k-spots-list { padding-left: 24px; }
+
+/* ── tones and layouts a site's sections can take (Section tone, PriceMenu / PeopleList / StoreLocation look) ──
+   A page reads in movements: a section can step to a light tone of the structure colour (tint, 18%), of the accent
+   (wash, 12%), or to the structure colour itself (deep, with its own inks). 18% and 12% keep text at 4.5:1 on all 58
+   palettes (measured); deeper mixes do not. */
+.k-site .k-section[data-tone=tint], .k-site .k-section[data-tone=wash], .k-site .k-section[data-tone=deep] { --k-tone: color-mix(in srgb, var(--c-sec) 18%, var(--c-dom)); background: var(--k-tone); box-shadow: 0 0 0 100vmax var(--k-tone); clip-path: inset(0 -100vmax); padding-block: 72px; }
+.k-site .k-section[data-tone=wash] { --k-tone: color-mix(in srgb, var(--c-acc) 12%, var(--c-dom)); }
+.k-site .k-section[data-tone=deep] {
+  --k-tone: var(--c-sec); color: var(--on-sec-1);
+  --text-1: var(--on-sec-1); --text-2: var(--on-sec-2); --text-3: var(--on-sec-2); --c-ink: var(--on-sec-1);
+  --c-surface: var(--c-sec); --n-0: var(--c-sec); --n-50: var(--c-sec);
+  --n-200: color-mix(in srgb, var(--on-sec-1) 22%, var(--c-sec)); --n-300: color-mix(in srgb, var(--on-sec-1) 32%, var(--c-sec));
+}
+.k-site .k-section[data-tone=deep] .k-section-title { color: var(--on-sec-1); }
+.k-site .k-section[data-tone=deep] .k-section-intro { color: var(--on-sec-2); }
+.k-site .k-section[data-tone=tint] + .k-section[data-tone=tint], .k-site .k-section[data-tone=wash] + .k-section[data-tone=wash], .k-site .k-section[data-tone=deep] + .k-section[data-tone=deep] { padding-top: 0; }
+
+.k-site .st-menu[data-look=lines] { display: block; }
+.k-site .st-menu[data-look=lines] [role=group] + [role=group] { margin-top: 48px; }
+.k-site .st-menu[data-look=large] { display: block; max-width: 880px; }
+.k-site .st-menu[data-look=large] li { padding: 24px 0; grid-template-columns: minmax(0, 1fr) auto; }
+.k-site .st-menu[data-look=large] .st-name { font-family: var(--font-display, inherit); font-size: var(--fs-xl); letter-spacing: var(--display-tracking, -0.01em); }
+.k-site .st-menu[data-look=large] .st-name small { margin-top: 8px; font-family: var(--font-ui); font-size: var(--fs-sm); letter-spacing: 0; }
+.k-site .st-menu[data-look=large] .st-price { font-size: var(--fs-xl); }
+.k-site .st-menu[data-look=large] [role=group] + [role=group] { margin-top: 48px; }
+
+.k-site .k-people[data-look=columns] { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 0 32px; }
+.k-site .k-people[data-look=names] li { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "m s" "n n"; padding: 24px 0; }
+.k-site .k-people[data-look=names] .k-people-av { display: none; }
+.k-site .k-people[data-look=names] .k-people-main b { font-family: var(--font-display, inherit); font-size: var(--fs-xl); }
+.k-site .k-people[data-look=names] .k-people-main span { font-size: var(--fs-sm); margin-top: 4px; }
+
+.k-site .st-loc[data-look=stack] { grid-template-columns: minmax(0, 1fr); max-width: 640px; }
+.k-site .st-loc[data-look=split] { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 64px; }
+.k-site .st-loc[data-look=split] dd:first-of-type { font-family: var(--font-display, inherit); font-size: var(--fs-2xl); line-height: 1.2; }
+@media (max-width: 760px) {
+  .k-site .k-section[data-tone=tint], .k-site .k-section[data-tone=wash], .k-site .k-section[data-tone=deep] { padding-block: 48px; }
+  .k-site .st-loc[data-look=split] { grid-template-columns: minmax(0, 1fr); }
+  .k-site .st-menu[data-look=large] .st-name, .k-site .st-menu[data-look=large] .st-price { font-size: var(--fs-lg); }
+}
