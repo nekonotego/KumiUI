@@ -206,6 +206,13 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(prices.every((x) => x === "¥580" || x === "¥650"), "no price that the person did not give");
   const bad = checkPlan({ palette: "nope", hero: "collage", tone: { contact: "deep" }, look: { offers: "giant" } }, facts, choices);
   ok(!bad.plan.palette && !bad.plan.hero && !bad.plan.tone?.contact && !bad.plan.look?.offers && bad.dropped.length >= 3, "a plan's unknown ids, a first screen without its photos and a dark form are dropped");
+  { const { STYLES } = await import("../../src/theme/styles");
+    const withStyles = { ...choices, styles: STYLES.map((x) => ({ id: x.id, name: x.en, recipe: x.recipe, fits: x.fits })) };
+    const st = await designSite("一家咖啡店的官网", facts, samples, mockModel, withStyles);
+    const site = Object.values(st.spec.elements).find((e) => e.type === "Site");
+    ok(st.plan?.style === STYLES[0].id && site?.props.kstyle === STYLES[0].id, "the model picks a whole style, and the page carries it");
+    const { styleProblems } = await import("../../src/theme/styles");
+    ok(styleProblems().length === 0, "every style pack's palette reads at 4.5:1 like any other"); }
   const down = await designSite("一家咖啡店的官网", facts, samples, async () => { throw new Error("offline"); }, choices);
   ok(down.path === "rules (design failed)" && Object.keys(down.spec.elements).length > 3, "a model that fails leaves the rules' page, and says so");
 }

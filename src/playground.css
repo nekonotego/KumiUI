@@ -1145,3 +1145,15 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-top .start-lattice .start-stage { border-color: var(--n-300); border-radius: 12px; box-shadow: 0 32px 64px -40px rgb(18 26 46 / .4); }
 .start-steps > ol > li > b::before { content: none; }
 .start-steps-n { font-size: var(--fs-sm); color: var(--text-2); }
+
+/* one shop in every style pack */
+.start > .start-styles { padding-block: 96px 48px; }
+.start-styles-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px 24px; }
+.start-style-shot { height: 260px; }
+.start-style-cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding-top: 12px; }
+.start-style-cap b { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 500; }
+.start-style-cap span { grid-column: 1; font-size: var(--fs-xs); color: var(--text-2); }
+.start-style-cap .k-btn { grid-row: 1 / span 2; grid-column: 2; }
+.start-fit { width: 100%; } .start-fit .thumb { border: 0; border-radius: 0; }
+.start-style-shot { height: auto; display: block; }
+.start-style-shot .thumb *, .start-style-shot .thumb *::before, .start-style-shot .thumb *::after { animation: none !important; transition: none !important; }

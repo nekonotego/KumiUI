@@ -120,7 +120,8 @@ export const mockModel: CallModel = async (_system, user) => {
   if (user.includes("DESIGN PLAN REQUEST")) {
     const first = (label: string) => user.split(label)[1]?.trim().split(" ")[0] ?? "";
     const order = (user.match(/SECTIONS THIS PAGE WILL HAVE: ([^\n]+)/)?.[1] ?? "").split(", ").filter((x) => /^(photos|offers|team|visit|contact)$/.test(x));
-    return JSON.stringify({ palette: first("PALETTES:"), type: first("TYPE VOICES:"), hero: "editorial", order, tone: Object.fromEntries(order.map((x, i) => [x, i % 2 ? "tint" : "plain"])), look: { offers: "large", team: "names", visit: "split" }, motion: "standard", density: "comfortable", why: "mock" });
+    const style = user.match(/STYLES[^\n]*\n([a-z0-9-]+):/)?.[1];
+    return JSON.stringify({ ...(style ? { style } : {}), palette: first("PALETTES:"), type: first("TYPE VOICES:"), hero: "editorial", order, tone: Object.fromEntries(order.map((x, i) => [x, i % 2 ? "tint" : "plain"])), look: { offers: "large", team: "names", visit: "split" }, motion: "standard", density: "comfortable", why: "mock" });
   }
   if (user.includes("EDIT_BLOCK")) {
     const props = JSON.parse(between("CURRENT_PROPS:", "INSTRUCTION:") || "{}");

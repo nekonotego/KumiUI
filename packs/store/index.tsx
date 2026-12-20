@@ -21,7 +21,7 @@ const tr = trWith({ en, ja, es });
 /* ───────────────────────── PriceMenu ───────────────────────── */
 type MenuItem = { name: string; price?: string | null; note?: string | null; tag?: string | null };
 type MenuGroup = { name: string; items: MenuItem[] };
-type PMProps = { title: string; groups: MenuGroup[]; note?: string | null; look?: "lines" | "columns" | "large" | null };
+type PMProps = { title: string; groups: MenuGroup[]; note?: string | null; look?: "lines" | "columns" | "large" | "tiles" | "cards" | "centred" | null };
 
 function PriceMenu({ props }: { props: PMProps }) {
   const groups = (props.groups ?? []).filter((g) => g && g.name).map((g) => ({ ...g, items: (g.items ?? []).filter((it) => it && it.name) })).filter((g) => g.items.length);
@@ -256,7 +256,7 @@ registerPack({
         title: z.string(),
         groups: z.array(z.object({ name: z.string(), items: z.array(z.object({ name: z.string(), price: z.string().nullish(), note: z.string().nullish(), tag: z.string().max(8).nullish() })).max(40) })).max(8),
         note: z.string().nullish(),
-        look: z.enum(["lines", "columns", "large"]).nullish().describe("lines: name and price on one rule each; columns: groups side by side; large: few items, each set large with its note under it"), // i18n-skip
+        look: z.enum(["lines", "columns", "large", "tiles", "cards", "centred"]).nullish().describe("lines: one column, name and price on one rule each; columns: groups side by side; large: few items, each set large with its note under it; tiles: each group on its own card; cards: each item on its own card; centred: one centred column, like a wine list"), // i18n-skip
       }),
       description: "A shop's price list, grouped (drinks / food, services / add-ons). Prices are text so '面议' or '¥ 4,000~' work.", // i18n-skip  (read by the model)
       meta: { group: "detail", useWhen: "what a shop sells and for how much", avoidWhen: "product catalogs with stock and filters (use DataTable); plans to compare (use PlanPicker)", span: { min: 4, ideal: 7 } },

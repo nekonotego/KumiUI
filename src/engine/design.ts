@@ -17,10 +17,14 @@ import { SECTION_IDS, type Facts, type SectionId, type SectionTone, type SitePla
 import type { CallModel } from "./providers";
 
 export interface DesignChoices {
+  /** whole looks (src/theme/styles.ts): ground, type, edges, depth, signature details; the plan's first choice */
+  styles?: { id: string; name: string; recipe: string; fits: string[] }[];
   palettes: { id: string; name: string; mode: string; note?: string }[];
   types: { id: string; name: string; kind: string; moods: string[] }[];
 }
 export interface DesignPlan extends SitePlan {
+  /** a style pack id: when given, its palette, type voice, material and motion come with it unless the plan names others */
+  style?: string;
   palette?: string;
   type?: string;
   hero?: HeroLayout;
@@ -31,7 +35,7 @@ export interface DesignPlan extends SitePlan {
 }
 
 const TONES: SectionTone[] = ["plain", "tint", "wash", "deep"];
-const LOOKS = { offers: ["lines", "columns", "large"], team: ["rows", "columns", "names"], visit: ["row", "stack", "split"] } as const;
+const LOOKS = { offers: ["lines", "columns", "large", "tiles", "cards", "centred"], team: ["rows", "columns", "names"], visit: ["row", "stack", "split"] } as const;
 
 export const PLAN_SCHEMA = {
   name: "site_design_plan",
@@ -39,8 +43,9 @@ export const PLAN_SCHEMA = {
   schema: {
     type: "object", additionalProperties: false,
     properties: {
-      palette: { type: "string", description: "one palette id from the list" },
-      type: { type: "string", description: "one type voice id from the list" },
+      style: { type: "string", description: "one style pack id from the list: the whole look (ground, type, edges, depth, signature details)" },
+      palette: { type: "string", description: "only to replace the style's own palette: one palette id from the list" },
+      type: { type: "string", description: "only to replace the style's own type voice: one id from the list" },
       hero: { type: "string", enum: [...HERO_LAYOUTS] },
       order: { type: "array", items: { type: "string", enum: [...SECTION_IDS] } },
       tone: { type: "object", additionalProperties: false, properties: Object.fromEntries(SECTION_IDS.map((s) => [s, { type: "string", enum: TONES }])) },
@@ -49,7 +54,8 @@ export const PLAN_SCHEMA = {
       density: { type: "string", enum: ["compact", "comfortable"] },
       why: { type: "string", description: "one or two plain sentences, in the language of the request, on the choices" },
     },
-    required: ["palette", "type", "hero", "order", "tone", "look", "motion", "density", "why"],
+    // palette and type are left out to keep the style's own; named only when the owner's material asks for another
+    required: ["style", "hero", "order", "tone", "look", "motion", "density", "why"],
   },
 } as const;
 
@@ -64,6 +70,9 @@ Design like a person who has looked at a thousand good small-business sites, not
   section where the page needs a pause or an emphasis (often where people decide: the prices, or when and where).
 - Pick the first screen by what the owner gave: photo-led layouts need their photos; a strong name with no photos can
   carry a word-led or statement first screen.
+- First pick a STYLE: a whole look with its own ground, type, borders, radius, shadows and signature details. This
+  decides most of how the page feels; choose by the place and the owner's words, not by habit, and do not default to the
+  quietest one. Then keep the style's palette and type voice unless the owner's material clearly asks for another.
 - Pick a type voice that fits the trade and the owner's own words; a palette whose mood matches the place.
 - Prefer fewer, larger things: a short price list set large reads better than a small table.
 - Quiet motion for care and trust (clinics, law), standard for most, expressive only for young, playful places.
@@ -84,7 +93,7 @@ THE OWNER'S MATERIAL (fixed):
 ${JSON.stringify(facts, null, 1)}
 SECTIONS THIS PAGE WILL HAVE: ${present.join(", ") || "(only the first screen)"}
 FIRST SCREENS and how many photos each needs: ${HERO_LAYOUTS.map((h) => `${h}:${HERO_PICS[h]}`).join(", ")} (the owner gave ${f.images?.length ?? 0})
-PALETTES: ${choices.palettes.map((p) => `${p.id} (${p.name}, ${p.mode}${p.note ? ", " + p.note : ""})`).join("; ")}
+${choices.styles?.length ? `STYLES (id: name: recipe; suits):\n${choices.styles.map((x) => `${x.id}: ${x.name}: ${x.recipe}; suits ${x.fits.join("/")}`).join("\n")}\n` : ""}PALETTES: ${choices.palettes.map((p) => `${p.id} (${p.name}, ${p.mode}${p.note ? ", " + p.note : ""})`).join("; ")}
 TYPE VOICES: ${choices.types.map((t) => `${t.id} (${t.name}, ${t.kind}, ${t.moods.join("/")})`).join("; ")}`;
 }
 
@@ -99,6 +108,7 @@ export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { pla
     if (!fine) dropped.push(`${k}=${JSON.stringify(v)}`);
     return fine ? (v as T) : undefined;
   };
+  plan.style = pick("style", (v) => !!choices.styles?.some((x) => x.id === v));
   plan.palette = pick("palette", (v) => choices.palettes.some((x) => x.id === v));
   plan.type = pick("type", (v) => choices.types.some((x) => x.id === v));
   const hero = pick<HeroLayout>("hero", HERO_LAYOUTS);

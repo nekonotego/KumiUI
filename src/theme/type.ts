@@ -78,6 +78,33 @@ TYPE_PAIRS.push(
   { id: "maru", name: "Bricolage Grotesque + Figtree (round)", kind: "grotesk-soft", moods: ["friendly", "playful", "warm"], fonts: { display: sans("Bricolage Grotesque Variable"), ui: FIG, num: FIG }, load: ["bricolage-grotesque", "zen-maru-gothic", "zcool-kuaile"],
     voice: { weight: 700, tracking: "-0.035em", leading: 0.98 }, cjk: { zh: "ZCOOL KuaiLe", ja: "Zen Maru Gothic" } },
 );
+// faces for the style packs (src/theme/styles.ts): each pack sets its own display line, so these carry a voice that suits it
+TYPE_PAIRS.push(
+  { id: "swiss", name: "Host Grotesk", kind: "neo-grotesk", moods: ["precise", "bold"], fonts: { display: sans("Host Grotesk Variable"), ui: sans("Host Grotesk Variable"), num: sans("Host Grotesk Variable") }, load: ["host-grotesk", "noto-sans-sc-900", "noto-sans-jp-900"],
+    voice: { weight: 700, tracking: "-0.035em", leading: 0.92, size: [120, 52] }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 900 } },
+  { id: "hairline", name: "Host Grotesk Light", kind: "neo-grotesk", moods: ["calm", "precise"], fonts: { display: sans("Host Grotesk Variable"), ui: sans("Host Grotesk Variable"), num: sans("Host Grotesk Variable") }, load: ["host-grotesk", "noto-sans-sc-500", "noto-sans-jp-500"],
+    voice: { weight: 300, tracking: "-0.045em", leading: 0.95, size: [168, 64] }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } },
+  { id: "bodoni", name: "Bodoni Moda + Literata", kind: "serif", moods: ["refined", "classic"], fonts: { display: serif("Bodoni Moda Variable"), ui: serif("Literata Variable"), num: serif("Literata Variable") }, load: ["bodoni", "literata", "noto-serif-sc", "shippori-mincho"],
+    voice: { weight: 500, tracking: "-0.02em", leading: 1, size: [104, 48], lead: "italic" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
+  { id: "mincho", name: "Shippori Mincho", kind: "serif", moods: ["calm", "refined"], fonts: { display: serif("Shippori Mincho"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["shippori-mincho", "noto-serif-sc", "hanken-grotesk"],
+    voice: { weight: 400, tracking: "0.02em", leading: 1.3, size: [56, 36], labels: "spaced" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
+  { id: "onest", name: "Onest", kind: "geometric", moods: ["friendly", "precise"], fonts: { display: sans("Onest Variable"), ui: sans("Onest Variable"), num: sans("Onest Variable") }, load: ["onest", "noto-sans-sc-500", "noto-sans-jp-500"],
+    voice: { weight: 600, tracking: "-0.03em", leading: 1 }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } },
+  { id: "sora", name: "Sora", kind: "geometric", moods: ["technical", "friendly"], fonts: { display: sans("Sora Variable"), ui: sans("Sora Variable"), num: sans("Sora Variable") }, load: ["sora", "noto-sans-sc-500", "noto-sans-jp-500"],
+    voice: { weight: 500, tracking: "-0.03em", leading: 1.02 }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } },
+  { id: "caveat", name: "Caveat + Figtree", kind: "grotesk-soft", moods: ["playful", "warm"], fonts: { display: sans("Caveat Variable"), ui: FIG, num: FIG }, load: ["caveat", "zcool-kuaile", "zen-maru-gothic"],
+    voice: { weight: 700, tracking: "0em", leading: 0.95, size: [112, 56] }, cjk: { zh: "ZCOOL KuaiLe", ja: "Zen Maru Gothic" } },
+  { id: "terminal", name: "VT323 + Chivo Mono", kind: "wide", moods: ["technical", "playful"], fonts: { display: sans("VT323"), ui: sans("Chivo Mono Variable"), num: sans("Chivo Mono Variable") }, load: ["vt323", "chivo-mono", "noto-sans-sc-500", "noto-sans-jp-500"],
+    voice: { weight: 400, tracking: "0.02em", leading: 0.95, upper: true, size: [104, 52] }, cjk: { zh: "Noto Sans SC", ja: "Noto Sans JP", weight: 500 } },
+  { id: "unbounded", name: "Unbounded + Figtree", kind: "wide", moods: ["playful", "bold"], fonts: { display: sans("Unbounded Variable"), ui: FIG, num: FIG }, load: ["unbounded", "zcool-qingke-huangyou", "dela-gothic-one"],
+    voice: { weight: 800, tracking: "-0.03em", leading: 0.98, upper: true, size: [88, 40] }, cjk: { zh: "ZCOOL QingKe HuangYou", ja: "Dela Gothic One" } },
+  { id: "riso", name: "Rubik Mono One + Onest", kind: "wide", moods: ["bold", "playful"], fonts: { display: sans("Rubik Mono One"), ui: sans("Onest Variable"), num: sans("Onest Variable") }, load: ["rubik-mono-one", "onest", "noto-sans-sc-900", "dela-gothic-one"],
+    voice: { weight: 400, tracking: "-0.01em", leading: 1, size: [80, 40] }, cjk: { zh: "Noto Sans SC", ja: "Dela Gothic One", weight: 900 } },
+  { id: "fredoka", name: "Fredoka", kind: "grotesk-soft", moods: ["friendly", "playful"], fonts: { display: sans("Fredoka Variable"), ui: sans("Fredoka Variable"), num: sans("Fredoka Variable") }, load: ["fredoka", "noto-sans-sc-900", "zen-maru-gothic"],
+    voice: { weight: 600, tracking: "-0.02em", leading: 1 }, cjk: { zh: "Noto Sans SC", ja: "Zen Maru Gothic", weight: 900 } },
+  { id: "gloock", name: "Gloock + Hanken Grotesk", kind: "serif", moods: ["refined", "classic"], fonts: { display: serif("Gloock"), ui: sans("Hanken Grotesk Variable"), num: sans("Hanken Grotesk Variable") }, load: ["gloock", "hanken-grotesk", "noto-serif-sc", "shippori-mincho"],
+    voice: { weight: 400, tracking: "-0.015em", leading: 1.02, size: [96, 48], labels: "spaced" }, cjk: { zh: "Noto Serif SC", ja: "Shippori Mincho" } },
+);
 /**
  * What a pairing puts on the page besides its three faces: the display stack with the Chinese or Japanese display face in
  * the order the page's language needs (a Japanese face first on a Chinese page would draw half the characters in one

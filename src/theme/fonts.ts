@@ -27,6 +27,17 @@ const LOADERS: Record<string, () => Promise<unknown>> = {
   "noto-sans-jp-900": () => import("@fontsource/noto-sans-jp/900.css"),
   "noto-sans-sc-500": () => import("@fontsource/noto-sans-sc/500.css"),
   "noto-sans-jp-500": () => import("@fontsource/noto-sans-jp/500.css"),
+  "host-grotesk": () => import("@fontsource-variable/host-grotesk/wght.css"),
+  bodoni: () => Promise.all([import("@fontsource-variable/bodoni-moda/wght.css"), import("@fontsource-variable/bodoni-moda/wght-italic.css")]),
+  onest: () => import("@fontsource-variable/onest/wght.css"),
+  sora: () => import("@fontsource-variable/sora/wght.css"),
+  caveat: () => import("@fontsource-variable/caveat/wght.css"),
+  vt323: () => import("@fontsource/vt323/400.css"),
+  "chivo-mono": () => import("@fontsource-variable/chivo-mono/wght.css"),
+  unbounded: () => import("@fontsource-variable/unbounded/wght.css"),
+  "rubik-mono-one": () => import("@fontsource/rubik-mono-one/400.css"),
+  fredoka: () => import("@fontsource-variable/fredoka/wght.css"),
+  gloock: () => import("@fontsource/gloock/400.css"),
   "zilla-slab": () => Promise.all([import("@fontsource/zilla-slab/400.css"), import("@fontsource/zilla-slab/600.css")]),
 };
 setFontLoader((face) => LOADERS[face]?.());

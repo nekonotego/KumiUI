@@ -886,5 +886,7 @@
   "颜色不搭": "Los colores no combinan",
   "哪里不好看，就说哪里": "Di qué se ve mal",
   "改回去": "Deshacer",
-  "按下去，有手感": "Al pulsar, se nota"
+  "按下去，有手感": "Al pulsar, se nota",
+  "一家店，{n} 种样子": "Una tienda, {n} estilos",
+  "用“{name}”打开这家店": "Abrir esta tienda en «{name}»"
 }

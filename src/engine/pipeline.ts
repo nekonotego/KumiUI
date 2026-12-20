@@ -122,6 +122,8 @@ export async function generate(
 /* ─────────────── AI designs, rules check (business sites) ─────────────── */
 import { askDesign, type DesignChoices, type DesignPlan } from "./design";
 import type { Facts } from "./intake";
+/** the style pack's id on the Site element (the same as theme/styles.ts withStyle, kept here so the engine imports no theme CSS data) */
+const withKstyle = (spec: Spec, id: string): Spec => ({ ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => [k, e.type === "Site" ? { ...e, props: { ...e.props, kstyle: id } } : e])) });
 
 export interface DesignResult { spec: Spec; plan?: DesignPlan; path: "design" | "rules (design failed)"; log: string[] }
 
@@ -138,7 +140,8 @@ export async function designSite(intent: string, facts: Facts, datasets: Record<
     for (let attempt = 1; attempt <= 2; attempt++) {
       const { plan, dropped } = await askDesign(callModel, intent, facts, choices, retry);
       if (dropped.length) log.push(tr("设计方案里有 {n} 项不存在或不合用，已去掉：{list}", { n: dropped.length, list: dropped.join(", ") }));
-      const spec = compose(intent, datasets, { facts, plan, ...(plan.hero ? { hero: plan.hero } : {}) }).spec;
+      const built = compose(intent, datasets, { facts, plan, ...(plan.hero ? { hero: plan.hero } : {}) }).spec;
+      const spec = plan.style ? withKstyle(built, plan.style) : built;
       const errors = lint(spec, datasets).filter((i) => i.severity === "error");
       if (!errors.length) { log.unshift(tr("模型设计，第 {n} 次通过检查", { n: attempt })); return { spec, plan, path: "design", log }; }
       log.push(tr("模型设计第 {n} 次没通过检查：{n2} 个错误", { n: attempt, n2: errors.length }));

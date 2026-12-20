@@ -19,6 +19,8 @@ import type { Row } from "../engine/infer";
 import { Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
 import { BRAND } from "../theme/brand";
+import { STYLES, styleVars, withStyle, type StylePack } from "../theme/styles";
+import { HERO_PICS } from "../catalog/heroLayouts";
 import { demoSpec } from "./Gallery";
 import { ZH } from "./galleryCopy";
 import { defs } from "../catalog/defs";
@@ -160,6 +162,39 @@ function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<strin
   );
 }
 
+/** one shop in every style pack: the same words and photos, a whole different look each time (src/theme/styles.ts) */
+function styledShop(pack: StylePack, datasets: Record<string, Row[]>, d = DEMOS[0]) {
+  const pics = d.facts.images?.length ?? 0;
+  const hero = pack.hero.find((h) => (HERO_PICS as Record<string, number>)[h] <= pics) ?? pack.hero[0];
+  const spec = withStyle(compose(d.intent, datasets, { facts: d.facts, hero, plan: pack.plan }).spec, pack.id);
+  const t = pack.type; ensureFonts(t);
+  return { spec, style: styleVars(pack) as CSSProperties, hero };
+}
+/** a page drawn at 1180px wide and scaled to the width of its box, so a thumbnail always fills its frame */
+function FitThumb({ spec, style }: { spec: Parameters<typeof Thumb>[0]["spec"]; style: CSSProperties }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(360);
+  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setW(Math.max(200, Math.round(el.clientWidth)))); ro.observe(el); return () => ro.disconnect(); }, []);
+  return <div ref={box} className="start-fit"><Thumb spec={spec} style={style} width={w} height={Math.round(w * 0.78)} pageWidth={1180} /></div>;
+}
+function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
+  const d = DEMOS[0];
+  const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ...styledShop(s, datasets) })), [datasets]);
+  return (
+    <section className="start-styles" aria-labelledby="start-st" data-reveal>
+      <div className="start-head k-site"><h2 id="start-st">{tr("一家店，{n} 种样子", { n: STYLES.length })}</h2></div>
+      <ul className="start-styles-grid">{shots.map((x) => (
+        <li key={x.pack.id}>
+          <div className="start-wall-shot start-style-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={x.spec} style={x.style} /></div>
+          <div className="start-style-cap">
+            <b>{x.pack.name}</b><span>{x.pack.signature.join(" · ")}</span>
+            <button type="button" className="k-btn" onClick={() => onOpen(d.intent, d.facts, { palette: x.pack.palette.id, type: x.pack.type, hero: x.hero, style: x.pack.id })} aria-label={tr("用“{name}”打开这家店", { name: x.pack.name })}>{tr("打开")}</button>
+          </div>
+        </li>))}</ul>
+    </section>
+  );
+}
+
 /** the four steps, each shown with the real thing it produces for one example request (not a drawing of it) */
 /** For developers: the example sites as React code, one command each (public/r/, written by scripts/registry-build.mts). */
 const REGISTRY = "https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/";
@@ -255,7 +290,7 @@ const FEEL_MOTION: Record<Feel, "quiet" | "standard" | "expressive"> = { quiet: 
 const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], ["CouponCode", 4], ["BookingSlots", 5], ["DeliveryCutoff", 3], ["Cart", 4]];
 
 const INTAKE = "kumi.intake";
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
+export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
   const home = useMemo(() => homeSpec(), []);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
@@ -476,6 +511,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
       ) : null}
 
       <Wall datasets={p.datasets} onOpen={p.onRun} />
+      <Styles datasets={p.datasets} onOpen={p.onRun} />
       <TakeAway />
 
       <Steps datasets={p.datasets} />

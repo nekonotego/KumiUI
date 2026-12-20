@@ -644,7 +644,7 @@ const own = {
 
   // ───────── site (marketing / content) ─────────
   Site: {
-    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string(), href: z.string().nullish() })).max(6).nullish(), cta: z.string().nullish(), ctaHref: z.string().nullish().describe("where the button goes: #section-id, tel:, mailto: or https://") }),
+    props: z.object({ product: z.string(), nav: z.array(z.object({ label: z.string(), href: z.string().nullish() })).max(6).nullish(), cta: z.string().nullish(), ctaHref: z.string().nullish().describe("where the button goes: #section-id, tel:, mailto: or https://"), kstyle: z.enum(["swiss", "brutal", "editorial", "washi", "bento", "glass", "aurora", "sketch", "terminal", "y2k", "riso", "clay", "luxe", "nature", "barely"]).nullish().describe("the page's style pack (src/theme/styles.ts): ground, type, edges, depth and signature details") }), // i18n-skip
     slots: ["default"],
     description: "Public site frame: top nav (secondary color) + full-width sections. Children: Hero, Section, Band, Footer.",
     meta: { group: "site", useWhen: "landing / product / pricing pages", avoidWhen: "app screens (use Shell/Page)" },

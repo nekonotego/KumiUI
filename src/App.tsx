@@ -23,6 +23,7 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
+import { styleById, withStyle } from "./theme/styles";
 import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
@@ -244,9 +245,10 @@ export function App() {
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef(saved?.asked ?? "");
   const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
-  const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string }, tool?: boolean) => {
+  const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => {
     asked.current = text; prevLook.current = []; setGaps([]);
-    if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true; }
+    if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
+      const pack = styleById(look.style); if (pack) { setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); } }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
     setIntent(text);
     setNonce((n) => n + 1);
@@ -262,7 +264,7 @@ export function App() {
       toast(tr("这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。"));
       return;
     }
-    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}), ...(tool ? { kind: "tool" as const } : {}) });
+    const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}), ...(tool ? { kind: "tool" as const } : {}), ...(styleById(look?.style) ? { plan: styleById(look?.style)!.plan } : {}) });
     setMade(true);
     setGaps((r.missing ?? []).filter((k) => k !== "trade" && k !== "goal")); // the kind of place and the main action are choices, not gaps on the page
     // nothing in the request named a kind of page: say the page on screen is a guess from the sample data, not what was heard
@@ -270,7 +272,7 @@ export function App() {
       setTimeout(() => toast(tr("没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。")), 300);
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
-    h.reset(s);
+    h.reset(look?.style ? withStyle(s, look.style) : s);
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
     setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
@@ -283,7 +285,10 @@ export function App() {
         if (j.path === "design" && j.spec) {
           h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           const pl = j.plan ?? {};
-          if (pl.palette) setPaletteId(pl.palette);
+          // a style pack brings its palette, type voice, material, surface and motion; the plan may still name others
+          const pack = styleById(pl.style);
+          if (pack) { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); }
+          if (pl.palette && (!pack || pl.palette !== pack.palette.id)) setPaletteId(pl.palette);
           if (pl.type) setVoice(pl.type);
           if (pl.motion) setMotionLevel(pl.motion);
           if (pl.density) setDensity(pl.density);
@@ -331,7 +336,7 @@ export function App() {
   const brand = brandPalette(taste);
   const allPalettes = brand ? [brand, ...palettes] : palettes;
   // a palette from the wider library (picked in Studio, or carried by a shared page) is found by id as well
-  const fromLibrary = paletteId ? LIBRARY.find((p) => p.id === paletteId) : undefined;
+  const fromLibrary = paletteId ? LIBRARY.find((p) => p.id === paletteId) ?? (paletteId.startsWith("style-") ? paletteById(paletteId) : undefined) : undefined;
   const basePalette =
     (paletteId && allPalettes.find((p) => p.id === paletteId)) ||
     fromLibrary ||

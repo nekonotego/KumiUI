@@ -886,5 +886,7 @@
   "颜色不搭": "Colours clash",
   "哪里不好看，就说哪里": "Say what looks wrong",
   "改回去": "Undo",
-  "按下去，有手感": "Press it, feel it"
+  "按下去，有手感": "Press it, feel it",
+  "一家店，{n} 种样子": "One shop, {n} looks",
+  "用“{name}”打开这家店": "Open this shop in “{name}”"
 }

@@ -261,7 +261,7 @@ export type SectionTone = "plain" | "tint" | "wash" | "deep";
 export interface SitePlan {
   order?: SectionId[];
   tone?: Partial<Record<SectionId, SectionTone>>;
-  look?: { offers?: "lines" | "columns" | "large"; team?: "rows" | "columns" | "names"; visit?: "row" | "stack" | "split" };
+  look?: { offers?: "lines" | "columns" | "large" | "tiles" | "cards" | "centred"; team?: "rows" | "columns" | "names"; visit?: "row" | "stack" | "split" };
 }
 export const SECTION_IDS: readonly SectionId[] = ["photos", "offers", "team", "visit", "contact"];
 
@@ -353,11 +353,12 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const planned = (plan?.order ?? []).filter((x, i, a) => SECTION_IDS.includes(x) && a.indexOf(x) === i);
   const order: SectionId[] = planned.length ? [...planned, ...byTrade.filter((x) => !planned.includes(x))] : byTrade;
   const names = ["photos", "offers", "team", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
-  const body = order.flatMap(slice); kids.splice(1, kids.length - 1, ...body);
+  const parts = new Map(order.map((id) => [id, slice(id)] as const)); // taken before the reorder: `at` counts the old order
+  const body = order.flatMap((id) => parts.get(id)!); kids.splice(1, kids.length - 1, ...body);
   // the page reads in movements: each section takes the tone the plan gives it, or, by default, every second one steps to a
   // light tone of the palette (pictures edge to edge and the when-and-where band keep their own)
   let n = 0;
-  for (const id of order) for (const k of slice(id)) {
+  for (const id of order) for (const k of parts.get(id)!) {
     const e = b.elements[k]; if (e?.type !== "Section") continue;
     const own = e.props.tone === "wide" || e.props.tone === "band";
     const want = plan?.tone?.[id];
@@ -367,7 +368,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   }
   // the main thing to do, once more at the foot of the page, for someone who read all the way down — unless the page
   // already ends on it (the form, or when and where): then the band only repeats the first screen right after the action
-  const last = [...order].reverse().find((n) => slice(n).length);
+  const last = [...order].reverse().find((n) => parts.get(n)!.length);
   const out = goal === "get" && f.link; // the main button leaves the page
   if ((target || out) && body.length >= 2 && last !== "contact" && last !== "visit") kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));

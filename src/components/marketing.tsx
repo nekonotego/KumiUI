@@ -19,9 +19,13 @@ type Action = { label: string; primary?: boolean | null; icon?: string | null; h
 /** a link a page may carry: a place on the same page, a phone number, a mail address or a web address; anything else is dropped */
 const safeHref = (h?: string | null): string | undefined => (typeof h === "string" && /^(#[^\s]{1,80}|tel:[+\d][\d\s().-]{3,24}|mailto:[^\s@]+@[^\s@]+|https?:\/\/[^\s]{3,300})$/i.test(h.trim()) ? h.trim() : undefined);
 
-export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null }>) {
+export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; kstyle?: string | null }>) {
+  // kstyle: the page's style pack (src/theme/styles.ts); its ground (grain, grid, glow, halftone) is drawn on the layer
+  // below, which holds no content and no text
+  const kstyle = typeof props.kstyle === "string" && /^[a-z0-9-]{2,24}$/.test(props.kstyle) ? props.kstyle : undefined;
   return (
-    <div className="k-site">
+    <div className="k-site" data-kstyle={kstyle}>
+      {kstyle ? <div className="k-site-ground" aria-hidden="true" /> : null}
       <header className="k-site-nav">
         <span className="k-product">{props.product}</span>
         <nav>
@@ -67,7 +71,9 @@ export function Hero({
     <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={String(props.title ?? "").length > 22 || undefined} data-short={shortName(String(props.title ?? ""))}>
       {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
-        <h1>{props.title}</h1>
+        <h1><span className="k-hero-name">{props.title}</span></h1>
+        {/* a style pack may show the name's first character as a seal (washi) or draw a shape behind the name; hidden otherwise */}
+        <span className="k-hero-seal" aria-hidden="true">{[...(props.title ?? "").trim()][0] ?? ""}</span>
         {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}
         {props.actions?.length ? (
           <div className="k-actions">
