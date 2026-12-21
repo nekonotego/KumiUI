@@ -499,6 +499,32 @@
    }
   }
  },
+ "PostList": {
+  "standard": {
+   "controls": 0,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {}
+  },
+  "quiet": {
+   "controls": 0,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {}
+  },
+  "reduced": {
+   "controls": 0,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {}
+  },
+  "touch": {
+   "controls": 0,
+   "dead": [],
+   "moveOnly": [],
+   "feel": {}
+  }
+ },
  "PeopleList": {
   "standard": {
    "controls": 0,

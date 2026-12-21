@@ -2329,3 +2329,13 @@
 /* Astryx EmptyState takes the page's text roles (its own grey is not one of them) */
 .k-theme .astryx-empty-state-title { color: var(--text-1); }
 .k-theme .astryx-empty-state-description { color: var(--text-2); }
+
+/* PostList: a blog index, titles first, the person's own line under each */
+.k-posts { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; }
+.k-posts li { padding: 16px 0; border-bottom: var(--hairline); display: grid; gap: 4px; }
+.k-posts li:first-child { padding-top: 4px; }
+.k-posts li:last-child { border-bottom: 0; }
+.k-posts h3 { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); overflow-wrap: anywhere; }
+.k-posts p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); max-width: 40em; overflow-wrap: anywhere; }
+.k-posts time { font-size: var(--fs-xs); color: var(--text-3); }
+.k-site .k-posts h3 { font-size: var(--fs-xl); }

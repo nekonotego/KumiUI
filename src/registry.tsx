@@ -4,7 +4,7 @@ import { shadcnComponents as sc } from "@json-render/shadcn";
 import { getCatalog } from "./catalog";
 import { kitVersion, packImpls } from "./kit";
 import { Page, Panel, Row, Shell } from "./components/layout";
-import { Alert as KAlert, BookingSlots, Breadcrumb, CompareTable, FileList, Form, PeopleList, RecordHeader, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
+import { Alert as KAlert, BookingSlots, Breadcrumb, CompareTable, FileList, Form, PeopleList, PostList, RecordHeader, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
 import { BarList, FilterBar, Heatmap, KeyValue, MonthGrid, ProgressList, StatGroup, Timeline } from "./components/data";
 import { LineChart } from "./components/charts";
 import { DataTable } from "./components/table";
@@ -30,7 +30,7 @@ const tr = trIn("data");
 export const components: Record<string, ComponentType<any>> = {
   // ours
   Shell, Page, Row, Panel,
-  Form, Breadcrumb, CompareTable, BookingSlots, RecordHeader, FileList, PeopleList,
+  Form, Breadcrumb, CompareTable, BookingSlots, RecordHeader, FileList, PeopleList, PostList,
   BulkList, ConfirmAction, Sheet, Menu, ChoiceGroup, RangeSlider, Quantity, SearchBox, Pagination, ProgressBar, CodeInput, TagInput, Rating,
   CohortGrid, Masonry, MentionInput, PasswordField, Tour, UnsavedBar,
   Toast, EditableList, Cart, Checkout, Gallery, ProductCard, FilterGallery, CookieNotice, CouponCode, SeatPrice, BlurPhoto, ProductHotspots, SizePicker, DeliveryCutoff, ProductZoom, GradientHeadline, GlowCard, MagneticButton, CursorArea, RevealList, ParallaxBand,

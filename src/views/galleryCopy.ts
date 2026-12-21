@@ -27,6 +27,7 @@ export const ZH: Record<string, ZhCopy> = {
   BookingSlots: { title: tr("可预约时段"), use: tr("顾客自己约时间：诊所、理发、订位、咨询"), avoid: tr("员工排班（用周日历）；选日期范围（用日期范围）"), tryIt: tr("约满的那天不能选；方向键在时间之间移动；确认后可以改时间") },
   RecordHeader: { title: tr("记录详情头"), use: tr("订单、客户、工单这种“一条记录”的详情页顶部"), avoid: tr("列表页；页面标题（页面自带）"), tryIt: tr("点“复制”，编号进剪贴板，读屏会念“已复制”") },
   FileList: { title: tr("文件列表"), use: tr("附件、共享文档、导出文件"), avoid: tr("上传（用上传组件）"), tryIt: tr("切换“最近更新 / 按名称”排序") },
+  PostList: { title: tr("文章列表"), use: tr("博客、店铺通讯、新闻"), avoid: tr("要选的东西、作品集") },
   PeopleList: { title: tr("成员列表"), use: tr("医生、店员、团队成员、联系人"), avoid: tr("带权限的账号管理（用表格）") },
   Toast: { title: tr("角落通知"), use: tr("结果不在眼前的快捷操作：已保存、已复制、已发送"), avoid: tr("需要人处理的错误（在出错的地方用提示）"), tryIt: tr("连点几次：通知会叠起来，鼠标放上去就不会消失，点“撤销”拿回来") },
   EditableList: { title: tr("原地编辑"), use: tr("一条记录里一次改一项的几个字段"), avoid: tr("一起改的很多字段（用表单）"), tryIt: tr("点一个值，改完按回车；按 Esc 取消；角落的通知里可以撤销") },

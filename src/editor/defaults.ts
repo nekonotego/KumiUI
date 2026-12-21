@@ -50,6 +50,8 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       return { title: tr("订单 · 山田美咲"), id: "SO-20481", status: { label: tr("待发货"), tone: "warn" }, meta: [{ label: tr("下单时间"), value: "2026-12-10 14:22" }, { label: tr("金额"), value: money(12800) }, { label: tr("支付"), value: tr("信用卡") }, { label: tr("配送"), value: tr("东京都 世田谷区") }] };
     case "FileList":
       return { title: tr("附件"), files: [{ name: tr("报价单-2026-12.pdf"), size: 284000, updated: "2026-12-10", owner: tr("佐藤") }, { name: tr("门店照片.jpg"), size: 3420000, updated: "2026-12-08", owner: tr("铃木") }, { name: tr("库存导出.csv"), size: 51200, updated: "2026-12-11", owner: tr("系统") }] };
+    case "PostList":
+      return { title: tr("文章"), posts: [{ title: tr("我们为什么只用当季的豆子"), note: tr("从产地、烘焙到冲煮，说说换季时我们会改什么。") }, { title: tr("开店第一年学到的三件事") }] };
     case "PeopleList":
       return { title: tr("医生"), people: [{ name: tr("田中 健"), role: tr("内科"), note: tr("周一、三、五上午"), available: true }, { name: tr("李 静"), role: tr("小儿科"), note: tr("可以用中文"), available: true }, { name: tr("佐藤 由美"), role: tr("皮肤科"), available: false }] };
     case "Toast":

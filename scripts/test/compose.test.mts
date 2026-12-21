@@ -246,6 +246,18 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(types("pricing page").t.has("AxEmptyState"), "a pricing page with no prices says what is missing");
   ok(!types("做一个报名表").t.has("PlanPicker") && types("联系我们表单").t.has("Form"), "contact and sign-up forms still reach the form page");
 }
+// blog, about, careers, paywall: only what the request lists; otherwise a marked gap saying what to write
+{
+  const props = (intent: string, type: string) => Object.values(types(intent).spec.elements).filter((e: any) => e.type === type).map((e: any) => e.props);
+  const posts = props("博客：我们为什么只用当季的豆子，开店第一年学到的三件事", "PostList")[0]?.posts ?? [];
+  ok(posts.map((p: any) => p.title).join("|") === "我们为什么只用当季的豆子|开店第一年学到的三件事" && posts.every((p: any) => !p.date), "a blog lists the titles written, with no dates made up");
+  const roles = props("招聘：前端工程师（东京，全职），设计师（远程，兼职）", "KeyValue")[0]?.items ?? [];
+  ok(roles.map((r: any) => `${r.label}=${r.value}`).join("|") === "前端工程师=东京，全职|设计师=远程，兼职", "careers lists the roles written, with place and terms");
+  ok((props("招聘：前端工程师（东京，全职），设计师（远程，兼职）", "Form")[0]?.fields ?? []).some((f: any) => f.kind === "select" && f.options.join() === "前端工程师,设计师"), "the application asks which of those roles");
+  ok((props("关于我们：成立：2019 年，地点：大阪", "KeyValue")[0]?.items ?? []).map((r: any) => r.value).join() === "2019 年,大阪", "about shows the facts written");
+  ok(props("付费墙：月度 30 元/月，年度 25 元/月", "PlanPicker")[0]?.plans.length === 2, "a paywall offers the plans written");
+  for (const q of ["blog page", "关于我们页面", "careers page", "paywall"]) { const t = types(q).t; ok(t.has("AxEmptyState") && !t.has("PlanPicker") && !t.has("PostList"), `“${q}” with nothing listed: a gap that says what to write`); }
+}
 
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

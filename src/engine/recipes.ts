@@ -1138,4 +1138,104 @@ export const notFound: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [signin, pricing, notFound, admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];
+// ───────────────────────── 只用请求写下的条目：博客、关于、招聘、付费墙 ─────────────────────────
+/** the things a request lists after its colon ("招聘页：前端工程师（东京，全职），设计师（远程）"): each a name and the
+ * detail written with it, in the person's own words; nothing is added */
+export function itemsFrom(intent: string): { name: string; detail: string }[] {
+  const i = intent.search(/[:：]/); if (i < 0) return [];
+  const out: { name: string; detail: string }[] = [];
+  for (const raw of intent.slice(i + 1).split(/[，,；;、\n]+(?![^（(]*[）)])/)) {
+    const t = raw.trim().replace(/[。.]$/, ""); if (!t) continue;
+    const m = t.match(/^(.+?)\s*[（(](.+)[）)]$/) ?? t.match(/^(.+?)\s*(?:——|—|–| - |：|:)\s*(.+)$/);
+    out.push(m ? { name: m[1].trim(), detail: m[2].trim() } : { name: t, detail: "" });
+  }
+  return out.slice(0, 10);
+}
+const askFor = (b: SpecBuilder, title: string, example: string) => b.el("AxEmptyState", { title, description: example });
+
+export const blog: Recipe<Record<string, never>> = {
+  id: "blog",
+  label: tr("博客"),
+  icon: "edit",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(博客|文章列表|文章页|blog|ブログ|記事一覧)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const posts = itemsFrom(intent);
+    // the titles are the person's; no dates, authors or reading times are made up
+    const body = posts.length
+      ? b.el("PostList", { title: tr("文章"), posts: posts.map((p) => ({ title: p.name, ...(p.detail ? { note: p.detail } : {}) })) })
+      : askFor(b, tr("还没有文章"), tr("在请求里写上文章标题，比如“博客：我们为什么只用当季的豆子，开店第一年学到的三件事”，页面会按这些标题排出来。"));
+    return b.el("Page", { title: tr("博客") }, [b.row([12, body])]);
+  },
+};
+
+export const about: Recipe<Record<string, never>> = {
+  id: "about",
+  label: tr("关于"),
+  icon: "company",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(关于我们|关于页|公司介绍|团队介绍|about us|about page|会社概要|私たちについて|sobre nosotros|qui[eé]nes somos)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const facts = itemsFrom(intent).filter((f) => f.detail);
+    const body = facts.length
+      ? b.el("KeyValue", { title: tr("关于我们"), items: facts.map((f) => ({ label: f.name, value: f.detail })) })
+      : askFor(b, tr("还没有介绍"), tr("在请求里写上要介绍的事，一项一行或用逗号分开，比如“关于我们：成立：2019 年，地点：大阪，做什么：手工皮具”。"));
+    return b.el("Page", { title: tr("关于我们") }, [b.row([facts.length ? 8 : 12, body], ...(facts.length ? [[4, b.el("Form", { title: tr("联系我们"), fields: [{ label: tr("邮箱"), kind: "email", required: true }, { label: tr("想聊什么"), kind: "textarea", required: true }], submit: tr("发送"), success: tr("收到了，我们会尽快回复。") })] as [number, string]] : []))]);
+  },
+};
+
+export const careers: Recipe<Record<string, never>> = {
+  id: "careers",
+  label: tr("招聘"),
+  icon: "user",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(招聘|招人|职位列表|加入我们|careers|jobs page|we.?re hiring|採用|求人|empleo|trabaja con nosotros)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const roles = itemsFrom(intent);
+    if (!roles.length) return b.el("Page", { title: tr("招聘") }, [b.row([12, askFor(b, tr("还没有职位"), tr("在请求里写上职位，括号里写地点和形式，比如“招聘：前端工程师（东京，全职），设计师（远程，兼职）”。"))])]);
+    const list = b.el("KeyValue", { title: tr("在招的职位"), items: roles.map((r) => ({ label: r.name, value: r.detail || "—" })) });
+    const apply = b.el("Form", { title: tr("申请"), fields: [
+      { label: tr("称呼"), required: true },
+      { label: tr("邮箱"), kind: "email", required: true },
+      { label: tr("申请的职位"), kind: "select", options: roles.map((r) => r.name).slice(0, 12), required: true },
+      { label: tr("作品或简历链接"), hint: tr("一个链接就行") },
+      { label: tr("想说的话"), kind: "textarea" },
+    ], submit: tr("提交申请"), success: tr("申请已提交。") });
+    return b.el("Page", { title: tr("招聘") }, [b.row([5, list], [7, apply])]);
+  },
+};
+
+export const paywall: Recipe<Record<string, never>> = {
+  id: "paywall",
+  label: tr("付费墙"),
+  icon: "security",
+  kind: "marketing",
+  needsIntent: true,
+  keywords: /(付费墙|会员专享|订阅后可看|付费阅读|paywall|subscribe to read|members only|有料会員|会員限定|muro de pago)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const { plans, currency } = plansFrom(intent);
+    // what is behind the wall is said plainly; the prices are only the ones written into the request
+    const note = b.el("Alert", { title: tr("后面的内容只给订阅的人看"), message: tr("订阅以后可以读完整篇。"), type: "info" });
+    const pick = plans.length >= 2
+      ? b.el("PlanPicker", { title: tr("选一个订阅方式"), ...(currency ? { currency } : {}), plans: plans.map((p) => ({ ...p, features: [] })), cta: tr("订阅") })
+      : askFor(b, tr("还没有价格"), tr("在请求里写上每个套餐的名字和月价，比如“免费版 0，专业版 49 元/月，团队版 199 元/月”，页面就会按这些价格排出来。"));
+    return b.el("Page", { title: tr("订阅后阅读"), actions: [{ label: tr("已经订阅，登录") }] }, [b.row([12, note]), b.row([12, pick])]);
+  },
+};
+
+export const recipes: Recipe[] = [signin, pricing, notFound, blog, about, careers, paywall, admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];

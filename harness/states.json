@@ -101,6 +101,12 @@
   "noHover": [],
   "noPress": 0
  },
+ "PostList": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "PeopleList": {
   "controls": 0,
   "noFocus": [],

@@ -271,6 +271,11 @@ const own = {
     description: "Files with type, readable size, last update and owner; sort by newest or name.",
     meta: { group: "detail", useWhen: "attachments, shared documents, exports", avoidWhen: "uploading (use Upload)", span: { min: 4, ideal: 6 } },
   },
+  PostList: {
+    props: z.object({ title: z.string(), posts: z.array(z.object({ title: z.string(), note: z.string().nullish(), date: z.string().nullish() })).max(60) }),
+    description: "A blog index: post titles, each with the line written under it and a date only when given. No pictures, no reading times.",
+    meta: { group: "site", useWhen: "a list of articles, notes or news", avoidWhen: "things to pick from (use ChoiceGroup); a gallery of work (use Gallery)", span: { min: 6, ideal: 8 } },
+  },
   PeopleList: {
     props: z.object({ title: z.string(), people: z.array(z.object({ name: z.string(), role: z.string().nullish(), note: z.string().nullish(), available: z.boolean().nullish() })).max(40), look: z.enum(["rows", "columns", "names"]).nullish().describe("rows: initial, name and role in a list; columns: side by side; names: names set large with their role, no initials") }), // i18n-skip
     description: "People with initials, role, a short note and whether they are available today.",

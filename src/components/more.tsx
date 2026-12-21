@@ -7,7 +7,7 @@
 import { useId, useMemo, useRef, useState, type FormEvent, type KeyboardEvent, type ReactNode } from "react";
 import { useBoundProp } from "@json-render/react";
 import { Empty, Frame } from "./shared";
-import { txt } from "../lib/data";
+import { isDateLike, txt } from "../lib/data";
 import { Icon } from "./icons";
 import { authHeaders } from "../lib/api";
 import { trIn } from "../i18n/ui";
@@ -431,6 +431,28 @@ export function FileList({ props }: Ctx<{ title: string; files: FileItem[] }>) {
           </ul>
         </>
       ) : <Empty text={tr("还没有文件")} next={null} />}
+    </Frame>
+  );
+}
+
+/* ─────────────── PostList ─────────────── */
+// a blog index: the titles the person wrote, each with its own line under it when they gave one. No pictures, dates
+// or reading times unless given: an index with made-up dates is a made-up history.
+export function PostList({ props }: Ctx<{ title: string; posts: { title: string; note?: string | null; date?: string | null }[] }>) {
+  const posts = (props.posts ?? []).filter((p) => p && p.title);
+  return (
+    <Frame title={props.title}>
+      {posts.length ? (
+        <ol className="k-posts">
+          {posts.map((p, i) => (
+            <li key={`${p.title}-${i}`}>
+              <h3>{p.title}</h3>
+              {p.note ? <p>{p.note}</p> : null}
+              {p.date && isDateLike(p.date) ? <time className="num">{p.date}</time> : null}
+            </li>
+          ))}
+        </ol>
+      ) : <Empty text={tr("还没有文章")} next={null} />}
     </Frame>
   );
 }
