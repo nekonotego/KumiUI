@@ -24,7 +24,7 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { STYLES, restyle as restyleTo, styleById, styleOf, withStyle } from "./theme/styles";
+import { STYLES, autoPack, restyle as restyleTo, styleById, styleOf, withStyle } from "./theme/styles";
 import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
@@ -197,6 +197,8 @@ export function App() {
   };
   const [a2uiText, setA2uiText] = useState("");
   const [model, setModel] = useState<string | null>(null);
+  // the in-browser stand-in answers like a model but designs nothing: a page made with it is dressed as with no model
+  const [demoModel, setDemoModel] = useState(false);
   const [path, setPath] = useState<string>(tr("规则组装"));
   const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
   const [dataName, setDataName] = useState<string | null>(null);
@@ -231,7 +233,7 @@ export function App() {
   useEffect(() => {
     api("/api/status")
       .then(async (j) => {
-        setModel(j.ready ? j.model : null);
+        setModel(j.ready ? j.model : null); setDemoModel(!!j.demo);
         if (j.storage) {
           setStorage(true);
           const remote = await api<Taste | null>("/api/taste", undefined, "GET");
@@ -280,6 +282,14 @@ export function App() {
     if (!facts && !look && findComplaints(text).length && text.trim().length <= 40 && !wantsSite(text) && !tradesOf(text).length && !recipes.some((x) => x.id !== "ai-app" && x.keywords.test(text))) {
       toast(tr("这句是对页面样子的意见，要先有一页才能按它改。先说要做什么页面，比如“咖啡店的网站”或“客户管理”。"));
       return;
+    }
+    // a website with no model to design it still gets a whole look: a style pack that fits its trade, the same one for the
+    // same words (the model, when there is one, picks its own below)
+    if (!look && (!model || demoModel) && !tool && (facts || wantsSite(text))) {
+      const pack = autoPack(text, facts?.trade ?? tradesOf(text)[0]);
+      look = { palette: pack.palette.id, type: pack.type, style: pack.id };
+      setPaletteId(pack.palette.id); setVoice(pack.type); appliedStyle.current = pack.id; setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density);
+      fromExample.current = true;
     }
     const r = compose(text, samples, { product: PRODUCT, ...(facts ? { facts } : {}), ...(look?.hero ? { hero: look.hero } : {}), ...(tool ? { kind: "tool" as const } : {}), ...(styleById(look?.style) ? { plan: styleById(look?.style)!.plan } : {}) });
     setMade(true);
@@ -509,7 +519,7 @@ export function App() {
         </button>
         <nav className="tb-nav" aria-label={SHELL.nav}>
           {/* the name is the way home; the rest in the order a person reaches for them */}
-          {(["page", "edit", "gate", "gallery", "pricing", "projects"] as View[]).filter((v) => (v !== "page" && v !== "edit") || made || view === v).map((v) => (
+          {(["page", "edit", "projects", "gallery", "gate", "pricing"] as View[]).filter((v) => (v !== "page" && v !== "edit") || made || view === v).map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {v === "page" ? tr("这一页") : VIEW_LABEL[v]}
             </button>
@@ -611,6 +621,7 @@ export function App() {
             {gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
+            <button type="button" className="k-btn sm" onClick={() => setView("projects")}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
               <label className="tb-style">{tr("风格")}
                 <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
@@ -645,6 +656,14 @@ export function App() {
       {view === "edit" && made ? (
         <div className="tb-sub">
           <span>{tr("点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。")}</span>
+          {siteOf(spec) ? (
+            <label className="tb-style">{tr("风格")}
+              <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
+                {styleOf(spec) ? null : <option value="">{tr("自动")}</option>}
+                {STYLES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
+              </select>
+            </label>
+          ) : null}
           <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
           <button type="button" className="k-btn sm primary" onClick={() => setView("projects")}>{tr("存到我的页面")}</button>
         </div>
@@ -772,7 +791,7 @@ export function App() {
           toast={toast}
           onSaved={(id, name) => setProject({ id, name })}
           onOpen={(id, name, s, it, pal) => {
-            setProject({ id, name });
+            setProject(id ? { id, name } : null); // a backup file opened from disk is not one of the saved pages yet
             setIntent(it);
             if (pal) setPaletteId(pal);
             h.reset(withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {}));
@@ -797,7 +816,7 @@ export function App() {
           setDensity={setDensity}
           intent={intent}
           taste={taste}
-          modelName={model}
+          modelName={demoModel ? null : model}
           paletteId={palette.id}
           onFeedback={onFeedback}
         />

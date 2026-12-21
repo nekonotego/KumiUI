@@ -591,5 +591,10 @@
   "证明": "Proof",
   "谁": "Who",
   "页签": "Tabs",
-  "上移": "Move up"
+  "上移": "Move up",
+  "{n} 条建议": "{n} suggestions",
+  "可以改得更好的地方": "What could be better",
+  "收起建议": "Hide suggestions",
+  "让 AI 重排": "Let AI rearrange",
+  "锁定和宽度": "Lock and width"
 }

@@ -20,7 +20,8 @@ import { Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
 import { BRAND } from "../theme/brand";
 import { refForPack, type StyleFamily } from "../theme/styleRefs";
-import { STYLES, styleVars, withStyle, type StylePack } from "../theme/styles";
+import { STYLES, autoPack, styleVars, withStyle, type StylePack } from "../theme/styles";
+import { tradesOf } from "../theme/trades";
 import { HERO_PICS } from "../catalog/heroLayouts";
 import { demoSpec } from "./Gallery";
 import { ZH } from "./galleryCopy";
@@ -159,7 +160,7 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
       <div className="twoup-in">
         <article className="twoup-card" aria-labelledby="twoup-1">
           <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2><p>{tr("写一句你要什么。AI 来定颜色、字体和排法，只用你给的内容。")}</p></div></header>
-          <div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div>
+          <div className="twoup-tools"><div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div></div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-ready={done || undefined}>{done ? <FitThumb key={at} spec={made[at].spec} style={made[at].style} /> : <div className="twoup-wait" />}</div>
           <div className="twoup-ctl" role="group" aria-label={tr("换一句话")}>
             {SAYS.map((x, i) => <button key={x.demo} type="button" className="twoup-chip" aria-pressed={i === at} onClick={() => setAt(i)}>{DEMOS[x.demo].label}</button>)}
@@ -167,13 +168,15 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
         </article>
         <article className="twoup-card" aria-labelledby="twoup-2">
           <header><span className="twoup-n" aria-hidden="true">2</span><div><h2 id="twoup-2">{tr("做好了，你自己改")}</h2><p>{tr("加组件、换位置、改文字、换整套风格。每一步都能撤销。")}</p></div></header>
+          <div className="twoup-tools">
           <div className="twoup-ctl" role="group" aria-label={tr("加一块")}>
             {ADDS.map((a, i) => <button key={a.type} type="button" className="twoup-chip twoup-add" onClick={() => go({ ...edit, added: [...edit.added, i] }, tr("加上了“{name}”，在首屏下面。", { name: a.label }))}>{a.label}</button>)}
           </div>
           <div className="twoup-ctl twoup-packs" role="group" aria-label={tr("换风格")}>
-            {packs.map((x) => <button key={x.id} type="button" className="twoup-swatch" aria-pressed={edit.pack === x.id} aria-label={x.name} title={x.name} onClick={() => go({ ...edit, pack: x.id }, tr("换成了“{name}”。", { name: x.name }))}
-              style={{ "--sw-a": x.palette.dominant.bg, "--sw-b": x.palette.accent.bg, "--sw-c": x.palette.secondary.bg } as CSSProperties}><i /><i /><i /></button>)}
+            {packs.map((x) => <button key={x.id} type="button" className="twoup-swatch" aria-pressed={edit.pack === x.id} onClick={() => go({ ...edit, pack: x.id }, tr("换成了“{name}”。", { name: x.name }))}
+              style={{ "--sw-a": x.palette.dominant.bg, "--sw-b": x.palette.accent.bg, "--sw-c": x.palette.secondary.bg } as CSSProperties}><span className="twoup-dot" aria-hidden="true"><i /><i /><i /></span><span>{x.name}</span></button>)}
             <button type="button" className="twoup-chip" disabled={!past.length} onClick={() => { const last = past[past.length - 1]; if (last) { setEdit(last); setPast(past.slice(0, -1)); setNote(tr("退回了一步。")); } }}>{tr("撤销")}</button>
+          </div>
           </div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-added={edit.added.length || undefined}><FitThumb key={`${edit.pack}-${edit.added.length}`} spec={page.spec} style={page.style} /></div>
           <div className="twoup-foot">
@@ -207,34 +210,12 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
       <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2></div>
-      <ul className="start-strip" tabIndex={0} role="region" aria-label={tr("示例页面")}>{cards.map((c) => (
+      <ul className="start-strip" aria-label={tr("示例页面")}>{cards.map((c) => (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
           <div className="start-wall-cap"><div><b>{c.label}</b></div>
             <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
-    </section>
-  );
-}
-
-/** live catalog components, under the feel the person picks: they work here exactly as they do on a page */
-function Bento({ datasets, themeStyle, density, onGo }: { datasets: Record<string, Row[]>; themeStyle: CSSProperties; density: string; onGo: Go }) {
-  const [feel, setFeel] = useState<Feel>("crisp");
-  const tiles = useMemo(() => FEEL_TILES.map(([type, span]) => ({ type, span, spec: demoSpec(type, datasets), title: ZH[type]?.title ?? type })), [datasets]);
-  const total = useMemo(() => Object.keys(defs).length, []);
-  const tileStyle = useMemo(() => ({ ...themeStyle, ...paletteVars(ALL_PALETTES.find((x) => x.id === LOOKS[0].palette) ?? choosePalette("marketing", "")), ...surfaceVars("solid", FEEL_MOTION[feel], "flat", feel), ...feelVars(feel) }) as CSSProperties, [themeStyle, feel]);
-  return (
-    <section className="start-bento" aria-labelledby="start-b" data-reveal>
-      <div className="start-head k-site"><h2 id="start-b">{tr("按下去，有手感")}</h2>
-        <fieldset className="start-feel"><legend className="k-sr">{tr("手感对照")}</legend>
-          {FEEL_PICK.map(([f, label]) => <label key={f} data-on={f === feel || undefined}><input type="radio" name="start-feel" checked={f === feel} onChange={() => setFeel(f)} /><span>{label}</span></label>)}
-        </fieldset></div>
-      <div className="start-bento-grid">{tiles.map((t) => (
-        <figure key={t.type} style={{ "--span": t.span } as CSSProperties}>
-          <figcaption>{t.title}</figcaption>
-          <div className="start-bento-in"><Live spec={t.spec} style={tileStyle} density={density} ratio={0} min={440} /></div>
-        </figure>))}</div>
-      <p className="start-bento-more"><button type="button" className="k-btn primary lp-big" onClick={() => onGo("gallery")}>{tr("看全部 {n} 个组件", { n: total })}</button></p>
     </section>
   );
 }
@@ -259,6 +240,7 @@ function FitThumb({ spec, style }: { spec: Parameters<typeof Thumb>[0]["spec"]; 
 function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
   const d = DEMOS[0];
   const [fam, setFam] = useState<StyleFamily | "all">("all");
+  const [all, setAll] = useState(false);
   const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ref: refForPack(s.id), ...styledShop(s, datasets) })), [datasets]);
   const fams = FAMILIES.filter((f) => shots.some((x) => x.ref?.family === f));
   return (
@@ -267,64 +249,19 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
       <div className="start-style-fams" role="group" aria-label={tr("按流派看")}>
         {(["all", ...fams] as const).map((f) => <button key={f} type="button" className="k-btn" aria-pressed={fam === f} onClick={() => setFam(f)}>{f === "all" ? tr("全部") : familyName(f)}</button>)}
       </div>
-      <ul className="start-styles-grid">{shots.filter((x) => fam === "all" || x.ref?.family === fam).map((x) => (
+      <ul className="start-styles-grid" id="start-styles-grid">{shots.filter((x) => fam === "all" || x.ref?.family === fam).filter((_, i) => all || fam !== "all" || i < 8).map((x) => (
         <li key={x.pack.id}>
           <div className="start-wall-shot start-style-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={x.spec} style={x.style} /></div>
           <div className="start-style-cap">
             <b>{x.pack.name}</b><span>{x.pack.signature.join(" · ")}</span>
-            {x.ref ? <small className="start-style-src">{familyName(x.ref.family)} · {tr("参考")}{" "}{x.ref.sources.filter((u) => u.startsWith("https://")).slice(0, 2).map((u, k) => <a key={u} href={u} target="_blank" rel="noopener noreferrer">{new URL(u).hostname.replace(/^www\./, "")}</a>)}</small> : null}
             <button type="button" className="k-btn" onClick={() => onOpen(d.intent, d.facts, { palette: x.pack.palette.id, type: x.pack.type, hero: x.hero, style: x.pack.id })} aria-label={tr("用“{name}”打开这家店", { name: x.pack.name })}>{tr("打开")}</button>
           </div>
         </li>))}</ul>
+      {fam === "all" ? <div className="start-styles-more"><button type="button" className="k-btn" aria-expanded={all} aria-controls="start-styles-grid" onClick={() => setAll(!all)}>{all ? tr("收起") : tr("看全部 {n} 种", { n: STYLES.length })}</button></div> : null}
     </section>
   );
 }
 
-/** the four steps, each shown with the real thing it produces for one example request (not a drawing of it) */
-/** For developers: the example sites as React code, one command each (public/r/, written by scripts/registry-build.mts). */
-const REGISTRY = "https://raw.githubusercontent.com/nekonotego/KumiUI/main/public/r/";
-function TakeAway() {
-  const [items, setItems] = useState<{ name: string; title: string }[]>([]);
-  const [pick, setPick] = useState(""); const [copied, setCopied] = useState(false);
-  useEffect(() => { fetch("./r/registry.json").then((r) => (r.ok ? r.json() : null)).then((j) => { const list = (j?.items ?? []).filter((x: { name?: string }) => typeof x.name === "string"); setItems(list); setPick(list[0]?.name ?? ""); }).catch(() => {}); }, []);
-  if (!items.length) return null; // the list did not come with this copy of the app
-  const cmd = `npx shadcn@latest add ${REGISTRY}${pick}.json`;
-  return (
-    <section className="start-take" aria-labelledby="start-take-h">
-      <div>
-        <h2 id="start-take-h">{tr("会写代码？把示例装进你自己的 React 项目")}</h2>
-      </div>
-      <div className="start-take-box">
-        <label htmlFor="start-take-pick">{tr("哪个示例")}</label>
-        <select id="start-take-pick" value={pick} onChange={(e) => { setPick(e.target.value); setCopied(false); }}>{items.map((i) => <option key={i.name} value={i.name}>{i.title}</option>)}</select>
-        <pre tabIndex={0} role="region" aria-label={tr("安装命令")}><code>{cmd}</code></pre>
-        <button type="button" className="k-btn" onClick={() => { void navigator.clipboard?.writeText(cmd).then(() => setCopied(true)).catch(() => {}); }}>{copied ? tr("已复制") : tr("复制命令")}</button>
-      </div>
-    </section>
-  );
-}
-
-function Steps({ datasets }: { datasets: Record<string, Row[]> }) {
-  const eg = tr("一家咖啡店的官网，叫「青叶咖啡」，不要分页");
-  const u = useMemo(() => understand(eg), [eg]);
-  const page = useMemo(() => { const d = DEMOS[0]; const r = compose(d.intent, datasets, { facts: d.facts }); return { n: Object.keys(r.spec.elements).length, errors: lint(r.spec).filter((x) => x.severity === "error").length, warns: lint(r.spec).filter((x) => x.severity === "warn").length }; }, [datasets]);
-  return (
-    <section className="start-steps k-site" aria-labelledby="start-s" data-reveal>
-      <h2 id="start-s">{tr("一句话是怎么变成页面的")}</h2>
-      <p className="start-steps-eg">{tr("例子：")}<q>{eg}</q></p>
-      <ol>
-        <li><b>{tr("听")}</b>
-          <dl className="start-heard">{u.heard.slice(0, 4).map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>)}</dl></li>
-        <li><b>{tr("问")}</b>
-          <ul className="start-steps-q">{u.questions.slice(0, 4).map((q) => <li key={q.key}>{q.ask}</li>)}</ul></li>
-        <li><b>{tr("拼")}</b>
-          <p className="start-steps-n">{page.n} {tr("个元素组成了上面那个咖啡店页面")}</p></li>
-        <li><b>{tr("查")}</b>
-          <p className="start-steps-n">{page.errors} {tr("个错误，{n} 条提醒", { n: page.warns })}</p></li>
-      </ol>
-    </section>
-  );
-}
 
 /** "say what is wrong": a real example page in a loud, generated-looking start, and the complaints a person would type;
  * each one runs the same restyle the page view runs (engine/restyle.ts), so what changes here is what would change there */
@@ -376,7 +313,9 @@ const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], [
 
 const INTAKE = "kumi.intake";
 export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
-  const home = useMemo(() => homeSpec(), []);
+  const home = useMemo(() => homeSpec("faq"), []);
+  const foot = useMemo(() => homeSpec("foot"), []);
+  const [again, setAgain] = useState("");
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
   const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(BRAND) }) as CSSProperties, [p.themeStyle]); // our own look, whatever palette the page being made wears: one front door, one palette
@@ -411,8 +350,15 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
   const built = useMemo(() => {
     if (!asked) return null;
     const r = compose(request, p.datasets, u?.site ? { facts } : kind === "tool" ? { kind: "tool" } : {});
-    const pageKind = Object.values(r.spec.elements).some((e) => e.type === "Site") ? "marketing" : "tool";
-    const pal = choosePalette(pageKind, request);
+    const isSite = Object.values(r.spec.elements).some((e) => e.type === "Site");
+    if (isSite) {
+      // the same pack the page opens in (App.tsx run): the preview must not promise one look and open another
+      const pack = autoPack(request, facts.trade ?? tradesOf(request)[0]);
+      ensureFonts(pack.type);
+      const spec = withStyle(compose(request, p.datasets, { facts, plan: pack.plan }).spec, pack.id);
+      return { ...r, spec, style: styleVars(pack) as CSSProperties, palette: pack.name, errors: lint(spec).filter((x) => x.severity === "error").length };
+    }
+    const pal = choosePalette("tool", request);
     return { ...r, style: paletteVars(pal) as CSSProperties, palette: pal.name, errors: lint(r.spec).filter((x) => x.severity === "error").length };
   }, [asked, request, facts, u?.site, kind, p.datasets]);
 
@@ -583,8 +529,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <h2>{tr("页面现在长这样")}</h2>
             <div className="start-stage"><Live spec={built.spec} style={built.style} density={p.density} /></div>
             <ul className="start-facts">
-              <li>{tr("配色：{name}", { name: built.palette })}</li>
-              <li>{built.errors ? tr("页面定义的规则检查：{n} 个错误", { n: built.errors }) : tr("页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。")}</li>
+              <li>{tr("风格：{name}（打开后可以换）", { name: built.palette })}</li>
               {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join("、") }) : tr("访客会找的内容都有了")}</li> : null}
             </ul>
             {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
@@ -596,11 +541,24 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
       ) : null}
 
       <Wall datasets={p.datasets} onOpen={p.onRun} />
-      <SayIt datasets={p.datasets} />
-      <Styles datasets={p.datasets} onOpen={p.onRun} />
-      <Bento datasets={p.datasets} themeStyle={p.themeStyle} density={p.density} onGo={p.onGo} />
-      <Steps datasets={p.datasets} />
-      <TakeAway />
+      <div className="start-change">
+        <section className="start-editor" aria-labelledby="start-ed-h" data-reveal>
+          <div className="start-head k-site"><h2 id="start-ed-h">{tr("做好以后，整页都归你改")}</h2></div>
+          <figure>
+            <img src={`./shots/editor.${UI_LANG}.webp`} width={1440} height={804} loading="lazy" decoding="async" alt={tr("编辑器：左边是可以加的组件，中间是页面，右边是选中那一块的文字和按钮，上面可以换整套风格。")} />
+            <figcaption>
+              <ul>
+                <li><b>{tr("左边")}</b>{tr("点一下就加一块：价目、常见问题、预约、优惠码……")}</li>
+                <li><b>{tr("中间")}</b>{tr("点哪一块改哪一块，拖动换位置。")}</li>
+                <li><b>{tr("右边")}</b>{tr("文字、按钮、价格一条一条改，不用碰代码。")}</li>
+                <li><b>{tr("上面")}</b>{tr("一次换整套风格；每一步都能撤销。")}</li>
+              </ul>
+            </figcaption>
+          </figure>
+        </section>
+        <SayIt datasets={p.datasets} />
+        <Styles datasets={p.datasets} onOpen={p.onRun} />
+      </div>
 
       <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
         <MotionRoot>
@@ -608,6 +566,25 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <Renderer spec={home as never} registry={registry} />
           </JSONUIProvider>
         </MotionRoot>
+      </div>
+
+      <section className="start-again" aria-labelledby="start-again-h">
+        <h2 id="start-again-h">{tr("说一句，试试看")}</h2>
+        <form className="start-ask start-again-ask" onSubmit={(e) => { e.preventDefault(); const t = again.trim(); if (!t) return; setAgain(""); window.scrollTo({ top: 0 }); begin(t); }}>
+          <label htmlFor="start-again-in" className="k-sr">{tr("你要什么页面？")}</label>
+          <div className="start-ask-row">
+            <input id="start-again-in" value={again} onChange={(e) => setAgain(e.target.value)} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")} />
+            <button type="submit" className="k-btn primary lp-big">{tr("做这一页")}</button>
+          </div>
+        </form>
+        <ul className="start-eg" aria-label={tr("例子")}>
+          {EXAMPLES.slice(0, 3).map((x) => <li key={x}><button type="button" onClick={() => { window.scrollTo({ top: 0 }); begin(x); }}>{x}</button></li>)}
+        </ul>
+      </section>
+      <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
+        <JSONUIProvider registry={registry} initialState={{}}>
+          <Renderer spec={foot as never} registry={registry} />
+        </JSONUIProvider>
       </div>
 
     </div>

@@ -63,6 +63,15 @@ export function Projects(p: {
     p.toast(tr("已新建项目"));
     refresh();
   };
+  // a file made by "下载备份": only a page definition is taken from it (its root must be one of its elements)
+  const openBackup = async (f: File) => {
+    try {
+      const j = JSON.parse(await f.text());
+      const s = j?.spec;
+      if (j?.kumi !== 1 || !s || typeof s.root !== "string" || !s.elements?.[s.root]) throw new Error("shape");
+      p.onOpen("", f.name.replace(/\.json$/i, ""), s as Spec, typeof j.intent === "string" ? j.intent : "", typeof j.palette === "string" ? j.palette : null);
+    } catch { p.toast(tr("这个文件不是 KumiUI 的备份。")); }
+  };
   const open = async (id: string) => {
     const r = await api(`${B}/projects/${id}`, undefined, "GET");
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
@@ -79,13 +88,19 @@ export function Projects(p: {
     <div className="pj">
       <section className="pj-col">
         <h2>{tr("我的页面")}</h2>
-        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请导出页面定义。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
+        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <label className="pj-lab" htmlFor="pj-name">{tr("页面名称")}</label>
           <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
-            {tr("把「{name}」存起来", { name: (name.trim() || p.intent).slice(0, 16) })}
+            {tr("存起来")}
           </button>
+          <button className="k-btn" onClick={() => {
+            // the page as a file of its own, to keep anywhere; "导入已有的页面" reads it back
+            const blob = new Blob([JSON.stringify({ kumi: 1, intent: p.intent, palette: p.paletteId, spec: p.spec }, null, 2)], { type: "application/json" });
+            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${(name.trim() || p.intent).slice(0, 24).replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "kumi-page"}.json` });
+            a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+          }}>{tr("下载备份")}</button>
         </div>
         <ul className="pj-list">
           {list.map((x) => (
@@ -112,7 +127,7 @@ export function Projects(p: {
             <li className="pj-empty">
               <b>{tr("这里还没有保存的页面")}</b>
               <span>{tr("做好一个页面后在这里存起来，之后每次保存都是一个可以恢复的版本。")}</span>
-              <span className="pj-empty-go"><button className="k-btn primary" onClick={p.onStart}>{tr("从一句话开始做一个")}</button><button className="k-btn" onClick={p.onImport}>{tr("导入已有的页面")}</button></span>
+              <span className="pj-empty-go"><button className="k-btn primary" onClick={p.onStart}>{tr("从一句话开始做一个")}</button><label className="k-btn">{tr("打开备份")}<input type="file" accept="application/json,.json" className="k-sr" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openBackup(f); }} /></label></span>
             </li>
           ) : null}
         </ul>

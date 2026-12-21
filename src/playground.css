@@ -1106,7 +1106,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 @media (max-width: 640px) { .start-wall > .start-strip { grid-auto-columns: 82%; } }
 
 /* say what is wrong: the complaints on the left, the page they change on the right */
-.start > .start-say { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-block: 120px; }
+:is(.start, .start-change) > .start-say { display: grid; grid-template-columns: minmax(0, 4fr) minmax(0, 7fr); gap: 48px; align-items: center; padding-block: 120px; }
 .start-say h2 { font-size: var(--fs-2xl); margin: 0 0 32px; }
 .start-say-chips { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; }
 .start-say-chips button { min-height: 48px; padding: 8px 20px; border: 1px solid var(--n-300); border-radius: 999px; background: var(--n-0); color: var(--text-1); font: inherit; font-size: var(--fs-lg); cursor: pointer; transition: background-color var(--dur-1) var(--ease), border-color var(--dur-1) var(--ease), transform var(--dur-1) var(--ease); }
@@ -1120,7 +1120,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-say-note { min-height: 72px; margin: 24px 0 0; font-size: var(--fs-sm); line-height: 1.7; color: var(--text-2); max-width: 32em; }
 .start-say-stage .start-say-page { max-height: 600px; overflow: hidden; }
 @media (prefers-reduced-motion: no-preference) { .start-say-page { animation: start-in var(--dur-3) var(--ease); } }
-@media (max-width: 1000px) { .start > .start-say { grid-template-columns: minmax(0, 1fr); padding-block: 72px; } .start-say-chips { flex-direction: row; flex-wrap: wrap; } }
+@media (max-width: 1000px) { :is(.start, .start-change) > .start-say { grid-template-columns: minmax(0, 1fr); padding-block: 72px; } .start-say-chips { flex-direction: row; flex-wrap: wrap; } }
 @media (prefers-reduced-motion: reduce) { .start-say-chips button:active { transform: none; } }
 
 /* the feel switch beside the live components */
@@ -1147,7 +1147,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-steps-n { font-size: var(--fs-sm); color: var(--text-2); }
 
 /* one shop in every style pack */
-.start > .start-styles { padding-block: 96px 48px; }
+:is(.start, .start-change) > .start-styles { padding-block: 96px 48px; }
 .start-styles-grid { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 330px), 1fr)); gap: 40px 24px; }
 .start-style-shot { height: 260px; }
 .start-style-cap { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 12px; align-items: center; padding-top: 12px; }
@@ -1228,3 +1228,65 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 @media (max-width: 900px) { .start-top-text { grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "ask" "eg"; } }
 /* a page drawn on the indigo band keeps its own inks: it must not inherit the band's light text */
 .twoup-shot .thumb { color: var(--text-1); }
+.ed-list .ed-list { margin: 4px 0 8px; }
+
+/* the second core feature's sections share one ground: you see where "change it yourself" starts and ends */
+.start-change { background: color-mix(in oklab, var(--c-acc) 9%, var(--n-0)); padding-block: 72px 80px; margin-block: 48px; }
+.start-change > section { max-width: 1240px; margin-inline: auto; padding-inline: 24px; }
+.start-change > section + section { margin-top: 96px; }
+.start-styles-more { display: flex; justify-content: center; margin-top: 32px; }
+.start-styles-more .k-btn { min-height: 44px; padding-inline: 24px; }
+/* the ask once more at the end, as the references do */
+.start > section.start-again { padding-block: 96px 120px; display: flex; flex-direction: column; align-items: center; gap: 24px; text-align: center; }
+.start-again h2 { margin: 0; font-family: var(--font-brand); font-size: var(--fs-2xl); font-weight: 500; font-stretch: 115%; color: var(--text-1); }
+:lang(zh) .start-again h2, :lang(ja) .start-again h2 { letter-spacing: 0; }
+@media (max-width: 640px) { .start-change { padding-block: 48px 56px; } .start-change > section + section { margin-top: 64px; } .start > section.start-again { padding-block: 64px 80px; } }
+/* the example wall: all six in view, two rows of three, nothing cut off at the edge */
+.start-wall > .start-strip { grid-auto-flow: row; grid-template-columns: repeat(3, minmax(0, 1fr)); grid-auto-columns: auto; overflow: visible; }
+.start-strip .start-wall-shot { height: 380px; }
+@media (max-width: 1000px) { .start-wall > .start-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 640px) { .start-wall > .start-strip { grid-template-columns: minmax(0, 1fr); grid-auto-columns: auto; } .start-strip .start-wall-shot { height: 320px; } }
+/* "go back" is a plain second button, not a dashed box that looks broken */
+.start-say-chips .start-say-undo { border-style: solid; }
+.start-say-chips .start-say-undo::before, .start-say-chips .start-say-undo::after { content: none; }
+/* both panels share four rows (heading, tools, page, foot), so the two pages sit level */
+.twoup-in { grid-template-rows: auto auto auto auto; }
+.twoup-card { display: grid; grid-template-rows: subgrid; grid-row: span 4; gap: 16px; align-content: start; }
+.twoup-tools { display: flex; flex-direction: column; gap: 12px; justify-content: flex-end; }
+.twoup-foot p { color: var(--inv-1); }
+/* a style is a pill with its colours and its name */
+.twoup-swatch { width: auto; height: auto; min-height: 40px; padding: 4px 12px 4px 4px; border: 1px solid rgb(255 255 255 / .32); border-radius: 999px; display: inline-flex; align-items: center; gap: 8px; overflow: visible; background: transparent; color: var(--inv-1); font: inherit; font-size: var(--fs-xs); }
+.twoup-dot { width: 28px; height: 28px; border-radius: 50%; overflow: hidden; display: grid; grid-template-rows: 2fr 1fr 1fr; flex: none; box-shadow: 0 0 0 1px rgb(255 255 255 / .4); }
+.twoup-dot i:nth-child(1) { background: var(--sw-a); } .twoup-dot i:nth-child(2) { background: var(--sw-b); } .twoup-dot i:nth-child(3) { background: var(--sw-c); }
+.twoup-swatch:hover { background: rgb(255 255 255 / .12); }
+.twoup-swatch:active { background: rgb(0 0 0 / .24); }
+.twoup-swatch[aria-pressed=true] { background: var(--inv-1); border-color: var(--inv-1); color: var(--text-1); outline: 0; }
+.twoup-packs .twoup-chip { margin-left: 0; }
+@media (max-width: 640px) { .twoup-swatch { min-height: 44px; width: auto; height: auto; } }
+.start-again-ask { width: 100%; max-width: 720px; margin: 0; }
+.start-again-ask .start-ask-row { display: flex; gap: 8px; }
+.start-again-ask input { flex: 1; min-width: 0; min-height: 52px; padding: 12px 16px; border: 1px solid var(--input, var(--n-300)); border-radius: 8px; background: var(--n-0); color: var(--text-1); font: inherit; font-size: var(--fs-md); }
+.start-again-ask input:focus { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.start-again-ask .k-btn.primary { min-height: 52px; min-width: 104px; }
+.start-again .start-eg { justify-content: center; margin: 0; }
+.start-again .start-eg button { padding: 4px 0; min-height: 32px; border: 0; border-radius: 0; background: transparent; color: var(--text-2); font-size: var(--fs-sm); text-decoration: underline; text-underline-offset: 4px; }
+.start-again .start-eg button:hover { color: var(--text-1); background: transparent; }
+.start-again .start-eg button:active { color: var(--text-1); text-decoration-thickness: 2px; }
+@media (max-width: 640px) { .start-again-ask .start-ask-row { flex-direction: column; } .start-again .start-eg button { min-height: 44px; } }
+.lp-lead { font-size: var(--fs-lg); line-height: 1.6; color: var(--text-1); max-width: 36em; margin: 16px 0 8px; }
+/* phones: one row of menu that slides sideways, on a solid bar; the workshop (for the people who build pages for others) stays on wide screens */
+@media (max-width: 640px) {
+  .tb-nav { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; margin-inline: -8px; padding-inline: 8px; }
+  .tb-nav::-webkit-scrollbar { display: none; }
+  .tb-nav > .tb-more { display: none; }
+  .tb-nav > button { min-height: 44px; }
+  header.tb { background: var(--n-0); backdrop-filter: none; }
+}
+/* the real editor, as the opening of "change it yourself" */
+.start-editor figure { margin: 0; }
+.start-editor img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--n-300); box-shadow: 0 40px 80px -40px rgb(18 26 46 / .45); background: var(--n-0); }
+.start-editor figcaption ul { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
+.start-editor figcaption li { font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
+.start-editor figcaption b { display: block; font-family: var(--font-brand); font-size: var(--fs-md); font-weight: 500; color: var(--text-1); margin-bottom: 4px; }
+@media (max-width: 900px) { .start-editor figcaption ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 520px) { .start-editor figcaption ul { grid-template-columns: minmax(0, 1fr); } }

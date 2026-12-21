@@ -591,5 +591,10 @@
   "证明": "Prueba",
   "谁": "Quién",
   "页签": "Pestañas",
-  "上移": "Subir"
+  "上移": "Subir",
+  "{n} 条建议": "{n} sugerencias",
+  "可以改得更好的地方": "Lo que se puede mejorar",
+  "收起建议": "Ocultar sugerencias",
+  "让 AI 重排": "Que la IA lo reordene",
+  "锁定和宽度": "Bloqueo y ancho"
 }

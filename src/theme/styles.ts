@@ -275,3 +275,17 @@ export function restyle(spec: Spec, pack: StylePack): Spec {
   }
   return { ...out, elements: els };
 }
+
+/**
+ * The whole look a website gets when no model designs it: a pack that fits its trade, the same one for the same words.
+ * The glossy and soft packs (clay, glass, aurora, Y2K, Aero, neumorphism, skeuomorphism) read as a template when nobody
+ * chose them, so they are only ever picked by a person or by the model; so are the three that suit only a few trades.
+ */
+const NOT_BY_DEFAULT = ["clay", "glass", "aurora", "y2k", "aero", "neu", "skeuo", "terminal", "blueprint", "barely"];
+export function autoPack(text: string, trade?: string): StylePack {
+  const ok = STYLES.filter((x) => !NOT_BY_DEFAULT.includes(x.id));
+  const fit = ok.filter((x) => trade && x.fits.includes(trade));
+  const pool = fit.length ? fit : ok;
+  let h = 0; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
+  return pool[h % pool.length];
+}

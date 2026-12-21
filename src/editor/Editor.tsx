@@ -322,32 +322,27 @@ export function Editor(p: {
             </button>
             <button className="k-btn" onClick={askModel}>
               <Icon name="refresh" size={15} />
-              {tr("让模型重排")}
+              {tr("让 AI 重排")}
             </button>
             <button className="k-btn" onClick={checkA11y}>
               {tr("无障碍检查")}
             </button>
-            <button className="k-btn" onClick={selfCheck} disabled={busy === "critique"}>
-              <Icon name="view" size={15} />
-              {tr("视觉自检")}
-            </button>
+            {p.modelName ? (
+              <button className="k-btn" onClick={selfCheck} disabled={busy === "critique"}>
+                <Icon name="view" size={15} />
+                {tr("视觉自检")}
+              </button>
+            ) : null}
             <span className="ed-msg">{aiMsg}</span>
             <span style={{ marginLeft: "auto" }} className={`ed-score ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
               {tr("{errors} 错误 · {warns} 提醒", { errors: issues.filter((i) => i.severity === "error").length, warns: issues.filter((i) => i.severity === "warn").length })}
             </span>
           </div>
-          {coachOpen ? (
+          {!ch.suggestions.length && !(a11y && a11y.length) ? null : coachOpen ? (
             <div className="ed-coach">
-              <div className="ed-coach-score" data-good={ch.score >= p.taste.threshold || undefined}>
-                <svg viewBox="0 0 36 36" width="38" height="38" aria-hidden>
-                  <circle cx="18" cy="18" r="15" fill="none" stroke="var(--n-200, #ddd)" strokeWidth="3.5" />
-                  <circle cx="18" cy="18" r="15" fill="none" stroke="currentColor" strokeWidth="3.5" strokeDasharray={`${(ch.score / 100) * 94.2} 94.2`} strokeLinecap="round" transform="rotate(-90 18 18)" />
-                </svg>
-                <b className="num">{ch.score}</b>
-              </div>
               <div className="ed-coach-main">
                 <div className="ed-coach-h">
-                  <b>{tr("设计判定")}</b>
+                  <b>{tr("可以改得更好的地方")}</b>
                   <span>{ch.suggestions.length ? tr("{fix} 处可以直接改，{ai} 处建议交给 AI", { fix: ch.suggestions.filter((x) => x.kind !== "ai").length, ai: ch.suggestions.filter((x) => x.kind === "ai").length }) : tr("没有发现问题")}</span>
                   {ch.suggestions.some((x) => x.kind === "fix" && (x.delta ?? 0) > 0) ? (
                     <button
@@ -367,7 +362,7 @@ export function Editor(p: {
                     <button key={x.id} className="ed-sug" data-kind={x.kind} data-mine={x.at === sel || undefined} onMouseEnter={() => setHint(x.at)} onMouseLeave={() => setHint(null)} onClick={() => applySug(x)} title={x.detail}>
                       <span className="ed-sug-t">{x.title}</span>
                       <span className="ed-sug-d">{x.detail}</span>
-                      {x.kind === "ai" ? <span className="ed-sug-delta ai">AI</span> : <span className={`ed-sug-delta num ${(x.delta ?? 0) > 0 ? "up" : ""}`}>{(x.delta ?? 0) > 0 ? `+${x.delta}` : "±0"}</span>}
+                      {x.kind === "ai" ? <span className="ed-sug-delta ai">AI</span> : null}
                     </button>
                   ))}
                 </div>
@@ -385,13 +380,13 @@ export function Editor(p: {
                   ))}
                 </div>
               ) : null}
-              <button className="k-iconbtn" aria-label={tr("收起设计判定")} onClick={() => setCoachOpen(false)}>
+              <button className="k-iconbtn" aria-label={tr("收起建议")} onClick={() => setCoachOpen(false)}>
                 <Icon name="close" size={14} />
               </button>
             </div>
           ) : (
             <button className="k-btn ed-coach-open" onClick={() => setCoachOpen(true)}>
-              {tr("设计判定")} · <b className="num">{ch.score}</b>{tr("分")}{ch.suggestions.length ? tr(" · {n} 条建议", { n: ch.suggestions.length }) : ""}
+              {tr("{n} 条建议", { n: ch.suggestions.length + (a11y?.length ?? 0) })}
             </button>
           )}
           {variants ? (
@@ -493,16 +488,9 @@ export function Editor(p: {
           {el && sel ? (
             <>
               <div className="ed-insp-h">
-                <b>{el.type}</b>
-                <span className="num">{sel}</span>
+                <b>{ZH[el.type]?.title ?? el.type}</b>
               </div>
-              {defs[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{tr("{title}。", { title: ZH[el.type].title })}</b> : null}{tr("用处：{use}。别用在：{avoid}。", { use: ZH[el.type]?.use ?? defs[el.type].meta.useWhen, avoid: ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen })}{ZH[el.type]?.tryIt ? tr(" 试试：{x}。", { x: ZH[el.type].tryIt! }) : ""}</p> : null}
-              <div className="ed-lock">
-                <button className={`k-btn ${isLocked(p.spec, sel) ? "primary" : ""}`} onClick={() => p.onChange(toggleLock(p.spec, sel))}>
-                  <Icon name="lock" size={14} />
-                  {isLocked(p.spec, sel) ? tr("已锁定（AI 不会改）") : tr("锁定，不让 AI 改")}
-                </button>
-              </div>
+              {defs[el.type] && ZH[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{tr("{title}。", { title: ZH[el.type].title })}</b> : null}{tr("用处：{use}。别用在：{avoid}。", { use: ZH[el.type]?.use ?? defs[el.type].meta.useWhen, avoid: ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen })}{ZH[el.type]?.tryIt ? tr(" 试试：{x}。", { x: ZH[el.type].tryIt! }) : ""}</p> : null}
               <div className="ed-ai">
                 <textarea
                   className="ed-json"
@@ -532,6 +520,16 @@ export function Editor(p: {
                   {tr("删除")}
                 </button>
               </div>
+              <IssueList issues={issues.filter((i) => i.at === sel)} />
+              <PropsForm key={sel} type={el.type} value={el.props} onChange={(v) => p.onChange(setProps(p.spec, sel, v))} />
+              <details className="ed-more">
+                <summary>{tr("锁定和宽度")}</summary>
+              <div className="ed-lock">
+                <button className={`k-btn ${isLocked(p.spec, sel) ? "primary" : ""}`} onClick={() => p.onChange(toggleLock(p.spec, sel))}>
+                  <Icon name="lock" size={14} />
+                  {isLocked(p.spec, sel) ? tr("已锁定（AI 不会改）") : tr("锁定，不让 AI 改")}
+                </button>
+              </div>
               {parentEl?.type === "Row" ? (
                 <div className="ed-field">
                   <label>{tr("宽度（12 列中的 {n}）", { n: (parentEl.props.spans as number[])[parentEl.children.indexOf(sel)] })}</label>
@@ -545,8 +543,7 @@ export function Editor(p: {
                   <div className="ed-spans num">{(parentEl.props.spans as number[]).join(" / ")}</div>
                 </div>
               ) : null}
-              <IssueList issues={issues.filter((i) => i.at === sel)} />
-              <PropsForm key={sel} type={el.type} value={el.props} onChange={(v) => p.onChange(setProps(p.spec, sel, v))} />
+              </details>
             </>
           ) : (
             <>
@@ -561,13 +558,13 @@ export function Editor(p: {
 }
 
 function IssueList({ issues }: { issues: Issue[] }) {
-  if (!issues.length) return <p className="ed-ok">{tr("检查通过")}</p>;
+  if (!issues.length) return null;
   return (
     <ul className="ed-issues">
       {issues.map((i, n) => (
         <li key={n}>
           <span className={`k-dot ${i.severity === "error" ? "neg" : ""}`} />
-          <span className="num">{i.rule}</span> {i.message}
+          {i.message}
         </li>
       ))}
     </ul>
@@ -591,7 +588,7 @@ const FIELD: Record<string, string> = {
   price: tr("价格"), subtitle: tr("副标题"), submit: tr("提交按钮"), success: tr("提交后显示"), required: tr("必填"), kind: tr("类型"),
   date: tr("日期"), people: tr("人"), role: tr("职务"), posts: tr("文章"), lead: tr("导语"), intro: tr("开头一段"),
   cta: tr("按钮文字"), tone: tr("底色"), q: tr("问题"), a: tr("回答"), single: tr("一次只展开一个"), plans: tr("套餐"),
-  monthly: tr("月价"), yearly: tr("年价"), features: tr("包含"), recommended: tr("推荐"), feature: tr("项目"), values: tr("各列的值"),
+  groups: tr("分组"), monthly: tr("月价"), yearly: tr("年价"), features: tr("包含"), recommended: tr("推荐"), feature: tr("项目"), values: tr("各列的值"),
   rows: tr("行"), highlight: tr("推荐第几项（从 0 数）"), group: tr("分组"), tag: tr("标签"), time: tr("时间"), size: tr("大小"),
   updated: tr("更新时间"), owner: tr("负责人"), available: tr("今天在"), hours: tr("营业时间"), facts: tr("店的信息"), contact: tr("联系"),
   sizes: tr("尺寸"), code: tr("代码"), images: tr("图片"), src: tr("图片地址"), links: tr("链接"), sections: tr("区块"), proof: tr("证明"),
@@ -612,7 +609,8 @@ function itemShape(raw: any): Record<string, any> | null {
   const el = unwrap(s.def.element);
   const sh = el?.def?.type === "object" ? el.shape : null;
   if (!sh) return null;
-  return Object.values(sh).every((f) => isPlain(f) || isStrings(f)) ? (sh as Record<string, any>) : null;
+  // a list inside a row (a price list's groups, each with its items) is edited the same way, one level in
+  return Object.values(sh).every((f) => isPlain(f) || isStrings(f) || !!itemShape(f)) ? (sh as Record<string, any>) : null;
 }
 const limitOf = (raw: any, kind: "minimum" | "maximum"): number | undefined => {
   const s = unwrap(raw);
@@ -664,7 +662,7 @@ function ListField({ name, raw, value, set }: { name: string; raw: any; value: u
   const shape = itemShape(raw)!;
   const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
   const min = limitOf(raw, "minimum") ?? 0, max = limitOf(raw, "maximum") ?? 200;
-  const blank = (): Record<string, unknown> => Object.fromEntries(Object.entries(shape).filter(([, f]) => !f.safeParse(undefined).success).map(([k, f]) => [k, kindOf(f) === "number" ? 0 : kindOf(f) === "boolean" ? false : kindOf(f) === "enum" ? unwrap(f).options[0] : isStrings(f) ? [] : ""]));
+  const blank = (): Record<string, unknown> => Object.fromEntries(Object.entries(shape).filter(([, f]) => !f.safeParse(undefined).success).map(([k, f]) => [k, kindOf(f) === "number" ? 0 : kindOf(f) === "boolean" ? false : kindOf(f) === "enum" ? unwrap(f).options[0] : isStrings(f) || itemShape(f) ? [] : ""]));
   const put = (next: Record<string, unknown>[]) => set(next);
   return (
     <fieldset className="ed-list">
@@ -676,9 +674,10 @@ function ListField({ name, raw, value, set }: { name: string; raw: any; value: u
             <button type="button" className="k-btn sm" disabled={i === 0} onClick={() => { const n = [...rows]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; put(n); }}>{tr("上移")}</button>
             <button type="button" className="k-btn sm" disabled={rows.length <= min} onClick={() => put(rows.filter((_, j) => j !== i))}>{tr("删除")}</button>
           </div>
-          {Object.entries(shape).filter(([k]) => !TECH.has(k)).map(([k, f]) => (
-            <PlainField key={k} name={k} raw={f} value={r?.[k]} set={(v) => put(rows.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} />
-          ))}
+          {Object.entries(shape).filter(([k]) => !TECH.has(k)).map(([k, f]) => {
+            const setK = (v: unknown) => put(rows.map((x, j) => (j === i ? { ...x, [k]: v } : x)));
+            return itemShape(f) ? <ListField key={k} name={k} raw={f} value={r?.[k]} set={setK} /> : <PlainField key={k} name={k} raw={f} value={r?.[k]} set={setK} />;
+          })}
         </div>
       ))}
       <button type="button" className="k-btn sm" disabled={rows.length >= max} onClick={() => put([...rows, blank()])}>{tr("加一条")}</button>

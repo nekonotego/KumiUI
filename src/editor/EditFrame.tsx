@@ -1,4 +1,5 @@
 import { createContext, useContext, useState, type ReactNode } from "react";
+import { ZH } from "../views/galleryCopy";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
 
@@ -73,7 +74,7 @@ export function EditFrame({ k, type, children }: { k?: string; type: string; chi
         }
       }}
     >
-      <span className="ed-tag">{type}{ed.locked.includes(k) ? " · " + tr("已锁定") : ""}</span>
+      <span className="ed-tag">{ZH[type]?.title ?? type}{ed.locked.includes(k) ? " · " + tr("已锁定") : ""}</span>
       {ed.badges?.[k] ? (
         <button
           className="ed-badge"

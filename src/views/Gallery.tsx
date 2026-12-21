@@ -2,6 +2,7 @@
  * 组件展厅: every component live, with what it is for, what not to use it for, and how to try it.
  * "放进当前页面" inserts it (with real data bindings) and opens the editor on it.
  */
+import { TakeAway } from "./TakeAway";
 import { useMemo, useState, type CSSProperties } from "react";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -66,6 +67,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
         <p className="ed-hint">{tr("每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。")}</p>
       </aside>
       <div className="gl-main">
+        <TakeAway />
         <p className="gl-sum">{tr("共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作。", { n: Object.keys(defs).filter((x) => !SKIP.has(x)).length, m: names.length })}</p>
         {names.map((n) => {
           const zh = ZH[n];
