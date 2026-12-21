@@ -6,11 +6,11 @@ This file is a table of contents, not a manual. Read the linked doc before touch
 A UI component catalog + an agent that composes pages from it + an editor + a judge.
 Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an agent may only use catalog components.
 
-## Before you change anything
+## Verification before handoff
 1. `npx tsc -p .` must pass.
 2. `npm run harness` must exit 0 (no regressions vs `harness/baseline.json`). If you made pages better on purpose, run `npm run harness -- --baseline` and say why in your message.
 3. UI changes: `npm run test:tokens`, then `npm run build && (cd dist && python3 -m http.server 4173 &) && npm run harness -- --render` — every page must stay at 0 axe violations and 0 off-scale sizes / off-role colors.
-4. Read `harness/PROGRESS.md` first: it is the hand-off from the last session.
+4. Read `harness/PROGRESS.md` before resuming prior work or changing the harness or its baseline.
 
 ## Where things are
 | Area | Code | Doc |
