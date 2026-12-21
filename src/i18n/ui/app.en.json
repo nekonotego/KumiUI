@@ -167,5 +167,10 @@
   "：{why}": ": {why}",
   "模型的设计没通过检查，用的是规则拼的页面（{log}）": "The model's design did not pass the checks; this is the page the rules put together ({log})",
   "风格": "Style",
-  "自动": "Automatic"
+  "自动": "Automatic",
+  "存到我的页面": "Save to My pages",
+  "工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。": "Workshop: fine-tuning colours and data, the rules and the review, output for developers. To change the page, use \"Edit\".",
+  "点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。": "Click any block on the page to change it; click a component on the left to add it, drag to move; \"Undo\" takes back a mistake.",
+  "看完成的样子": "See it finished",
+  "编辑这一页": "Edit this page"
 }

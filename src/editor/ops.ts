@@ -12,6 +12,8 @@ export function parentOf(spec: Spec, key: string): string | null {
 
 /** containers that hold Rows (where a new Row can be inserted) */
 const ROW_HOSTS = ["Page", "Section", "Band"];
+/** parts of a website that sit between its sections, never inside a row */
+const SITE_PARTS = ["Section", "Hero", "Band", "Footer"];
 export function rowHostOf(spec: Spec, key: string): { host: string; row: string | null } | null {
   let cur: string | null = key;
   let row: string | null = null;
@@ -190,6 +192,26 @@ export function insert(spec: Spec, type: string, props: Record<string, unknown>,
   const key = newKey(type);
   s.elements[key] = { type, props: fillNullable(type, props), children: [] };
   let anchor = after && s.elements[after] ? after : null;
+  // on a website the page is a run of sections: a whole section (a first screen, a band, a foot) goes between
+  // sections, after the one holding the selection; anything else with nothing selected goes into a new section of
+  // its own, ahead of the closing band and the foot
+  const site = Object.entries(s.elements).find(([, e]) => e.type === "Site");
+  if (site && (SITE_PARTS.includes(type) || !anchor)) {
+    const kids = site[1].children;
+    let at = kids.length;
+    if (anchor) { let cur: string | null = anchor; while (cur && !kids.includes(cur)) cur = parentOf(s, cur); if (cur) at = kids.indexOf(cur) + 1; }
+    else while (at > 0 && ["Band", "Footer"].includes(s.elements[kids[at - 1]]?.type)) at--;
+    let put = key;
+    if (!SITE_PARTS.includes(type)) {
+      const rowKey = newKey("Row"), secKey = newKey("Section");
+      s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
+      rebalance(s, rowKey);
+      s.elements[secKey] = { type: "Section", props: fillNullable("Section", {}), children: [rowKey] };
+      put = secKey;
+    }
+    kids.splice(at, 0, put);
+    return { spec: s, key };
+  }
   if (!anchor) {
     const host = Object.entries(s.elements).find(([, e]) => ROW_HOSTS.includes(e.type) && isVisibleNow(s, e));
     if (!host) return { spec, key };

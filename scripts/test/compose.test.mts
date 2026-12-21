@@ -246,6 +246,17 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(types("pricing page").t.has("AxEmptyState"), "a pricing page with no prices says what is missing");
   ok(!types("做一个报名表").t.has("PlanPicker") && types("联系我们表单").t.has("Form"), "contact and sign-up forms still reach the form page");
 }
+// editing a website: a whole section goes between sections, anything else into a new section before the foot
+{
+  const { insert } = await import("../../src/editor/ops");
+  const sp = compose("咖啡店官网：店名 晴空咖啡，手冲 600 円", samples as never).spec;
+  const site = Object.entries(sp.elements).find(([, e]) => e.type === "Site")!;
+  const order = (s: any) => s.elements[site[0]].children.map((k: string) => s.elements[k].type).join(">");
+  const a = insert(sp, "Accordion", { items: [{ q: "a", a: "b" }, { q: "c", a: "d" }] });
+  ok(order(a.spec) === order(sp).replace(/>Footer$/, ">Section>Footer") && a.spec.elements[a.key].type === "Accordion", `an added block gets its own section before the foot (${order(a.spec)})`);
+  const c = insert(sp, "Band", { title: "x" }, site[1].children[0]);
+  ok(order(c.spec).startsWith("Hero>Band"), "a band added after the first screen sits between sections, not inside a row");
+}
 // blog, about, careers, paywall: only what the request lists; otherwise a marked gap saying what to write
 {
   const props = (intent: string, type: string) => Object.values(types(intent).spec.elements).filter((e: any) => e.type === type).map((e: any) => e.props);

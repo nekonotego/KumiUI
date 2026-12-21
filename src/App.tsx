@@ -83,10 +83,10 @@ const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "p
  * developer takes away. The back views carry the generator's own instruments (palette picker, score, model);
  * the front views never show them.
  */
-const NAV: View[] = ["home", "page", "projects", "gate", "gallery", "pricing"];
+const NAV: View[] = ["home", "page", "edit", "projects", "gate", "gallery", "pricing"];
 const FRONT: View[] = NAV;
 const BACK: { label: string; views: View[] }[] = [
-  { label: tr("细调这一页"), views: ["edit", "studio", "palette", "import"] },
+  { label: tr("细调这一页"), views: ["studio", "palette", "import"] },
   { label: tr("规则和评审"), views: ["review", "taste", "forge", "packs", "lint"] },
   { label: tr("给开发者"), views: ["usage", "spec", "a2ui", "prompt"] },
   { label: tr("运营（只给运行这个服务的人）"), views: ["ops"] },
@@ -509,7 +509,7 @@ export function App() {
         </button>
         <nav className="tb-nav" aria-label={SHELL.nav}>
           {/* the name is the way home; the rest in the order a person reaches for them */}
-          {(["page", "gate", "gallery", "pricing", "projects"] as View[]).filter((v) => v !== "page" || made || view === "page").map((v) => (
+          {(["page", "edit", "gate", "gallery", "pricing", "projects"] as View[]).filter((v) => (v !== "page" && v !== "edit") || made || view === v).map((v) => (
             <button key={v} aria-current={view === v || undefined} onClick={() => setView(v)}>
               {v === "page" ? tr("这一页") : VIEW_LABEL[v]}
             </button>
@@ -517,7 +517,7 @@ export function App() {
           <details className="tb-more" ref={more} onKeyDown={onPopKey}>
             <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : tr("工作台 · {view}", { view: VIEW_LABEL[view] })}</summary>
             <div className="tb-pop tb-pop-back">
-              <p className="tb-pop-note">{tr("工作台：细调页面、定规则、给开发者的输出。只做网站用不到这里。")}</p>
+              <p className="tb-pop-note">{tr("工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。")}</p>
               {BACK.map((g) => (
                 <div key={g.label} role="group" aria-label={g.label} className="tb-pop-group">
                   <span className="tb-pop-h" aria-hidden>{g.label}</span>
@@ -609,8 +609,8 @@ export function App() {
         <div className="tb-sub">
           <span>
             {gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
-            {siteOf(spec) ? <button type="button" className="k-btn sm primary" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
-            <button type="button" className="k-btn sm" onClick={() => setView("edit")}>{tr("细调（工作台）")}</button>
+            {siteOf(spec) ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
+            <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             {siteOf(spec) ? (
               <label className="tb-style">{tr("风格")}
                 <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
@@ -640,6 +640,13 @@ export function App() {
               </details>
             </span>
           ) : null}
+        </div>
+      ) : null}
+      {view === "edit" && made ? (
+        <div className="tb-sub">
+          <span>{tr("点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。")}</span>
+          <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
+          <button type="button" className="k-btn sm primary" onClick={() => setView("projects")}>{tr("存到我的页面")}</button>
         </div>
       ) : null}
 

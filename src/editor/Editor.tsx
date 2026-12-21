@@ -184,6 +184,7 @@ export function Editor(p: {
     },
   };
 
+  const isSite = Object.values(p.spec.elements).some((e) => e.type === "Site");
   const groups = useMemo(() => {
     const g: Record<string, string[]> = {};
     Object.entries(defs).forEach(([name, d]) => {
@@ -191,8 +192,11 @@ export function Editor(p: {
       if (q && !`${name}${ZH[name]?.title ?? ""}${ZH[name]?.use ?? d.meta.useWhen}${GROUP_LABEL[d.meta.group]}`.toLowerCase().includes(q.toLowerCase())) return;
       (g[d.meta.group] ??= []).push(name);
     });
-    return g;
-  }, [q]);
+    // on a website its own parts come first; everything else stays reachable below them
+    if (!isSite || !g.site) return g;
+    const { site, ...rest } = g;
+    return { site, ...rest };
+  }, [q, isSite]);
 
   const add = (type: string) => {
     const r = insert(p.spec, type, defaultProps(type, p.datasets), sel);
@@ -327,7 +331,6 @@ export function Editor(p: {
               <Icon name="view" size={15} />
               {tr("视觉自检")}
             </button>
-            <span className="ed-model">{p.modelName ? tr("模型：{name}", { name: p.modelName }) : tr("未连接模型")}</span>
             <span className="ed-msg">{aiMsg}</span>
             <span style={{ marginLeft: "auto" }} className={`ed-score ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
               {tr("{errors} 错误 · {warns} 提醒", { errors: issues.filter((i) => i.severity === "error").length, warns: issues.filter((i) => i.severity === "warn").length })}
@@ -578,52 +581,131 @@ function unwrap(s: any): any {
   return cur;
 }
 
+/** what a setting is called for the person editing; a name not listed shows as written in the schema */
+const FIELD: Record<string, string> = {
+  title: tr("标题"), label: tr("文字"), items: tr("条目"), value: tr("值"), currency: tr("货币"), icon: tr("图标"), look: tr("排法"),
+  detail: tr("说明"), name: tr("名字"), placeholder: tr("框里的提示"), image: tr("图片地址"), body: tr("正文"), meta: tr("补充"),
+  note: tr("备注"), max: tr("最多"), min: tr("最少"), text: tr("文字"), product: tr("名字"), description: tr("说明"), options: tr("选项"),
+  hint: tr("提示"), steps: tr("步骤"), caption: tr("图下说明"), href: tr("链接"), primary: tr("主按钮"), actions: tr("按钮"),
+  status: tr("状态"), columns: tr("列"), fields: tr("填写项"), message: tr("消息"), unit: tr("单位"), alt: tr("图片说明（给看不见的人）"),
+  price: tr("价格"), subtitle: tr("副标题"), submit: tr("提交按钮"), success: tr("提交后显示"), required: tr("必填"), kind: tr("类型"),
+  date: tr("日期"), people: tr("人"), role: tr("职务"), posts: tr("文章"), lead: tr("导语"), intro: tr("开头一段"),
+  cta: tr("按钮文字"), tone: tr("底色"), q: tr("问题"), a: tr("回答"), single: tr("一次只展开一个"), plans: tr("套餐"),
+  monthly: tr("月价"), yearly: tr("年价"), features: tr("包含"), recommended: tr("推荐"), feature: tr("项目"), values: tr("各列的值"),
+  rows: tr("行"), highlight: tr("推荐第几项（从 0 数）"), group: tr("分组"), tag: tr("标签"), time: tr("时间"), size: tr("大小"),
+  updated: tr("更新时间"), owner: tr("负责人"), available: tr("今天在"), hours: tr("营业时间"), facts: tr("店的信息"), contact: tr("联系"),
+  sizes: tr("尺寸"), code: tr("代码"), images: tr("图片"), src: tr("图片地址"), links: tr("链接"), sections: tr("区块"), proof: tr("证明"),
+  nav: tr("导航"), layout: tr("版式"), type: tr("类型"), variant: tr("样式"), total: tr("合计"), done: tr("完成"), checked: tr("已勾选"),
+  disabled: tr("不能点"), tabs: tr("页签"), from: tr("从"), to: tr("到"), events: tr("日程"), day: tr("哪天"), start: tr("开始"), end: tr("结束"),
+  who: tr("谁"), qty: tr("数量"), amount: tr("金额"), percent: tr("百分比"), lines: tr("行"), cmd: tr("命令"), noun: tr("一条叫什么"),
+};
+/** settings that wire a block to data or state: kept, but folded away under "more" */
+const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
+const fieldName = (k: string) => FIELD[k] || k;
+const kindOf = (raw: any): string | undefined => unwrap(raw)?.def?.type;
+const isPlain = (raw: any) => ["string", "number", "boolean", "enum"].includes(kindOf(raw) ?? "");
+const isStrings = (raw: any) => kindOf(raw) === "array" && kindOf(unwrap(raw).def.element) === "string";
+/** the fields of a list's items when each is plain or a list of words (then the list is edited row by row) */
+function itemShape(raw: any): Record<string, any> | null {
+  const s = unwrap(raw);
+  if (s?.def?.type !== "array") return null;
+  const el = unwrap(s.def.element);
+  const sh = el?.def?.type === "object" ? el.shape : null;
+  if (!sh) return null;
+  return Object.values(sh).every((f) => isPlain(f) || isStrings(f)) ? (sh as Record<string, any>) : null;
+}
+const limitOf = (raw: any, kind: "minimum" | "maximum"): number | undefined => {
+  const s = unwrap(raw);
+  const c = (s?.def?.checks ?? []).map((x: any) => x?._zod?.def ?? x?.def ?? x).find((d: any) => d?.check === (kind === "minimum" ? "min_length" : "max_length"));
+  return c?.[kind];
+};
+
+function PlainField({ name, raw, value, set }: { name: string; raw: any; value: unknown; set: (v: unknown) => void }) {
+  const s = unwrap(raw);
+  const t = s?.def?.type;
+  const optional = raw?.safeParse?.(undefined)?.success;
+  if (t === "boolean")
+    return (
+      <label className="ed-check">
+        <input type="checkbox" checked={!!value} onChange={(e) => set(e.target.checked)} /> {fieldName(name)}
+      </label>
+    );
+  if (isStrings(raw))
+    return (
+      <div className="ed-field">
+        <label>{fieldName(name)}</label>
+        <textarea className="ed-json" rows={Math.min(8, Math.max(2, ((value as string[]) ?? []).length + 1))} value={((value as string[]) ?? []).join("\n")} onChange={(e) => set(e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
+        <small>{tr("一行一项")}</small>
+      </div>
+    );
+  return (
+    <div className="ed-field">
+      <label>{fieldName(name)}</label>
+      {t === "enum" ? (
+        <select className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || undefined)}>
+          <option value="">—</option>
+          {(s.options as string[]).map((o) => (
+            <option key={o}>{o}</option>
+          ))}
+        </select>
+      ) : t === "number" ? (
+        <input className="k-search" type="number" style={{ width: "100%" }} value={(value as number) ?? ""} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
+      ) : (value as string)?.length > 60 || name === "body" || name === "a" ? (
+        <textarea className="ed-json" rows={3} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
+      ) : (
+        <input className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
+      )}
+    </div>
+  );
+}
+
+/** a list edited row by row: each row its own fields, move up, delete, and one more at the end */
+function ListField({ name, raw, value, set }: { name: string; raw: any; value: unknown; set: (v: unknown) => void }) {
+  const shape = itemShape(raw)!;
+  const rows = Array.isArray(value) ? (value as Record<string, unknown>[]) : [];
+  const min = limitOf(raw, "minimum") ?? 0, max = limitOf(raw, "maximum") ?? 200;
+  const blank = (): Record<string, unknown> => Object.fromEntries(Object.entries(shape).filter(([, f]) => !f.safeParse(undefined).success).map(([k, f]) => [k, kindOf(f) === "number" ? 0 : kindOf(f) === "boolean" ? false : kindOf(f) === "enum" ? unwrap(f).options[0] : isStrings(f) ? [] : ""]));
+  const put = (next: Record<string, unknown>[]) => set(next);
+  return (
+    <fieldset className="ed-list">
+      <legend>{fieldName(name)}</legend>
+      {rows.map((r, i) => (
+        <div className="ed-list-row" key={i} role="group" aria-label={tr("第 {n} 条", { n: i + 1 })}>
+          <div className="ed-list-h">
+            <span>{tr("第 {n} 条", { n: i + 1 })}</span>
+            <button type="button" className="k-btn sm" disabled={i === 0} onClick={() => { const n = [...rows]; [n[i - 1], n[i]] = [n[i], n[i - 1]]; put(n); }}>{tr("上移")}</button>
+            <button type="button" className="k-btn sm" disabled={rows.length <= min} onClick={() => put(rows.filter((_, j) => j !== i))}>{tr("删除")}</button>
+          </div>
+          {Object.entries(shape).filter(([k]) => !TECH.has(k)).map(([k, f]) => (
+            <PlainField key={k} name={k} raw={f} value={r?.[k]} set={(v) => put(rows.map((x, j) => (j === i ? { ...x, [k]: v } : x)))} />
+          ))}
+        </div>
+      ))}
+      <button type="button" className="k-btn sm" disabled={rows.length >= max} onClick={() => put([...rows, blank()])}>{tr("加一条")}</button>
+      {min > 0 ? <small>{tr("至少 {n} 条", { n: min })}</small> : null}
+    </fieldset>
+  );
+}
+
 function PropsForm({ type, value, onChange }: { type: string; value: Record<string, unknown>; onChange: (v: Record<string, unknown>) => void }) {
   const shape = (defs[type]?.props as any)?.shape as Record<string, any> | undefined;
   if (!shape) return null;
   const set = (k: string, v: unknown) => onChange({ ...value, [k]: v });
+  const field = ([k, raw]: [string, any]) =>
+    isPlain(raw) || isStrings(raw) ? <PlainField key={k} name={k} raw={raw} value={value[k]} set={(v) => set(k, v)} />
+      : itemShape(raw) ? <ListField key={k} name={k} raw={raw} value={value[k]} set={(v) => set(k, v)} />
+      : <JsonField key={k} name={fieldName(k)} value={value[k]} schema={raw} onChange={(nv) => set(k, nv)} />;
+  const all = Object.entries(shape);
+  const tech = all.filter(([k]) => TECH.has(k));
   return (
     <div className="ed-form">
-      {Object.entries(shape).map(([k, raw]) => {
-        const s = unwrap(raw);
-        const t = s?.def?.type;
-        const v = value[k];
-        const desc = raw?.description ?? s?.description;
-        if (t === "string")
-          return (
-            <div className="ed-field" key={k}>
-              <label>{k}</label>
-              <input className="k-search" style={{ width: "100%" }} value={(v as string) ?? ""} onChange={(e) => set(k, e.target.value || (raw.safeParse(undefined).success ? undefined : null))} />
-              {desc ? <small>{desc}</small> : null}
-            </div>
-          );
-        if (t === "number")
-          return (
-            <div className="ed-field" key={k}>
-              <label>{k}</label>
-              <input className="k-search" type="number" style={{ width: "100%" }} value={(v as number) ?? ""} onChange={(e) => set(k, e.target.value === "" ? undefined : Number(e.target.value))} />
-            </div>
-          );
-        if (t === "boolean")
-          return (
-            <label className="ed-check" key={k}>
-              <input type="checkbox" checked={!!v} onChange={(e) => set(k, e.target.checked)} /> {k}
-            </label>
-          );
-        if (t === "enum")
-          return (
-            <div className="ed-field" key={k}>
-              <label>{k}</label>
-              <select className="k-search" style={{ width: "100%" }} value={(v as string) ?? ""} onChange={(e) => set(k, e.target.value || undefined)}>
-                <option value="">—</option>
-                {(s.options as string[]).map((o) => (
-                  <option key={o}>{o}</option>
-                ))}
-              </select>
-            </div>
-          );
-        return <JsonField key={k} name={k} value={v} schema={raw} onChange={(nv) => set(k, nv)} />;
-      })}
+      {all.filter(([k]) => !TECH.has(k)).map(field)}
+      {tech.length ? (
+        <details className="ed-more">
+          <summary>{tr("更多设置（连数据用）")}</summary>
+          {tech.map(field)}
+        </details>
+      ) : null}
     </div>
   );
 }

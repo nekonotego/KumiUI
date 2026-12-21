@@ -1164,3 +1164,16 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .tb-style { display: inline-flex; align-items: center; gap: 8px; font-size: var(--fs-sm); color: var(--text-2); }
 .tb-style select { min-height: 32px; padding: 4px 8px; border: 1px solid var(--c-input, var(--n-300)); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; }
 ::view-transition-old(root), ::view-transition-new(root) { animation-duration: var(--dur-3); animation-timing-function: var(--ease-move); }
+
+/* the editor's lists: one row per item, its own fields, move up and delete */
+.ed-list { border: 1px solid var(--n-300); border-radius: var(--radius); padding: 8px 12px 12px; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.ed-list legend { font-size: var(--fs-xs); color: var(--text-2); padding: 0 4px; }
+.ed-list > small { font-size: var(--fs-xs); color: var(--text-3); }
+.ed-list-row { border-top: var(--hairline); padding-top: 8px; }
+.ed-list-row:first-of-type { border-top: 0; padding-top: 0; }
+.ed-list-h { display: flex; align-items: center; gap: 8px; margin-bottom: 8px; }
+.ed-list-h span { font-size: var(--fs-xs); color: var(--text-2); margin-right: auto; }
+.ed-list .ed-field { margin-bottom: 8px; }
+.ed-more { margin-top: 4px; }
+.ed-more summary { font-size: var(--fs-xs); color: var(--text-2); cursor: pointer; margin-bottom: 8px; }
+.ed-field label { font-family: inherit; }
