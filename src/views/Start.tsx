@@ -28,11 +28,13 @@ import { defs } from "../catalog/defs";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
+import { defaultProps } from "../editor/defaults";
+import type { Spec } from "../engine/spec";
 import { isLatin, UI_LANG, trIn } from "../i18n/ui";
 const tr = trIn("views");
 const trApp = trIn("app"); // the words the page view uses when it changes a page on a complaint
 
-type Go = (v: "gate" | "pricing" | "gallery" | "projects") => void;
+type Go = (v: "gate" | "pricing" | "gallery" | "projects" | "edit") => void;
 const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("牙科诊所的网站，可以在线预约"), tr("摄影工作室的作品集网站"), tr("电商订单后台"), tr("客服工单，要搜索和分页"), tr("SaaS 订阅指标")];
 // a chosen trade is added to the request as a word the trade table reads, so the palette and layout follow it
 // i18n-skip-start
@@ -74,7 +76,6 @@ function example(i: number | undefined, intent: string, datasets: Record<string,
 }
 const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
-const TASKS: { label: string; demo?: number; intent?: string }[] = [{ label: tr("咖啡店"), demo: 0 }, { label: tr("民宿"), demo: 4 }, { label: tr("花店"), demo: 3 }, { label: tr("订单后台"), intent: tr("电商订单后台") }, { label: tr("预约申请"), demo: 1 }];
 // what the wall of examples shows: five sites with pictures and two back-office pages
 const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { demo: 1 }]; // tests and the registry build open these by position
 // catalog components shown live on this page: [type, columns of 12]
@@ -93,20 +94,95 @@ function Live({ spec, style, density, ratio = 0.9, min = 420 }: { spec: Paramete
     <Thumb spec={spec} style={style} density={density} width={w} height={Math.round(Math.max(w * ratio, min))} pageWidth={w} /></div>;
 }
 
-/** the hero's stage: real pages for three kinds of business, switched by tabs */
-function Stage({ datasets }: { datasets: Record<string, Row[]> }) {
+/**
+ * The two things KumiUI does, side by side and of equal weight: (1) say what you want and the page is made;
+ * (2) once it is made, change it yourself. Both panels are the real thing: the left one is the composer's own output
+ * for each request, the right one adds real catalog blocks and switches real style packs on the page in front of you.
+ */
+// each example in a whole look of its own, the way the model's plan would dress it
+const SAYS: { demo: number; said: string; pack: string }[] = [
+  { demo: 0, said: tr("一家咖啡店的官网，要看得到价目和营业时间"), pack: "bauhaus" },
+  { demo: 4, said: tr("湖边民宿的网站，四间房，可以预约"), pack: "luxe" },
+  { demo: 3, said: tr("花店的网站，放上花束的照片和价格"), pack: "dream" },
+  { demo: 1, said: tr("牙科诊所的网站，介绍医生，可以在线预约"), pack: "material" },
+];
+// the blocks the right panel can add, each with words for the example café (made up, like the café itself)
+const ADDS: { type: string; label: string; title: string; props: () => Record<string, unknown> }[] = [
+  { type: "Accordion", label: tr("常见问题"), title: tr("常见问题"), props: () => ({ items: [{ q: tr("可以带电脑来工作吗？"), a: tr("可以，靠窗的座位有插座。") }, { q: tr("豆子可以帮忙磨吗？"), a: tr("可以，告诉我们你用什么器具。") }] }) },
+  { type: "PeopleList", label: tr("店里的人"), title: tr("店里的人"), props: () => ({ title: tr("店里的人"), look: "columns", people: [{ name: tr("青木 葵"), role: tr("店主，烘豆") }, { name: tr("林 小雨"), role: tr("吧台") }] }) },
+  { type: "PostList", label: tr("文章"), title: tr("文章"), props: () => ({ title: tr("文章"), posts: [{ title: tr("我们为什么只用当季的豆子") }, { title: tr("开店第一年学到的三件事") }] }) },
+  { type: "BookingSlots", label: tr("预约时间"), title: tr("预约"), props: () => defaultProps("BookingSlots", {}) },
+  { type: "CouponCode", label: tr("优惠码"), title: tr("优惠"), props: () => defaultProps("CouponCode", {}) },
+];
+const SWATCH_PACKS = ["swiss", "memphis", "washi", "aurora", "deco", "riso"];
+/** the café in a pack, with the blocks the person added put right under its first screen (newest first) */
+function editedShop(packId: string, added: number[], datasets: Record<string, Row[]>) {
+  const pack = STYLES.find((x) => x.id === packId) ?? STYLES[0];
+  const base = styledShop(pack, datasets);
+  const spec: Spec = JSON.parse(JSON.stringify(base.spec));
+  const site = Object.entries(spec.elements).find(([, e]) => e.type === "Site");
+  if (site) added.forEach((i, n) => {
+    const a = ADDS[i]; const k = `add-${n}`;
+    spec.elements[`${k}-el`] = { type: a.type, props: a.props(), children: [] } as never;
+    spec.elements[`${k}-row`] = { type: "Row", props: { spans: [12] }, children: [`${k}-el`] } as never;
+    spec.elements[`${k}-sec`] = { type: "Section", props: { title: a.title }, children: [`${k}-row`] } as never;
+    const kids = site[1].children; const at = kids.findIndex((c) => spec.elements[c]?.type === "Hero");
+    kids.splice(at + 1, 0, `${k}-sec`);
+  });
+  return { spec, style: base.style, pack };
+}
+function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
+  // (1) say it: the request is typed out, then the page for it appears
   const [at, setAt] = useState(0);
-  // three different jobs, so the stage shows more of the catalog than one price list: a shop's site, a back office, a booking flow
-  const pages = useMemo(() => TASKS.map((t) => example(t.demo, t.intent ?? "", datasets)), [datasets]);
+  const [typed, setTyped] = useState(0);
+  const calm = typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const said = SAYS[at].said;
+  useEffect(() => {
+    if (calm) { setTyped(said.length); return; }
+    setTyped(0); let n = 0;
+    const t = setInterval(() => { n += 1; setTyped(n); if (n >= said.length) clearInterval(t); }, 45);
+    return () => clearInterval(t);
+  }, [at, said, calm]);
+  const made = useMemo(() => SAYS.map((x) => styledShop(STYLES.find((k) => k.id === x.pack) ?? STYLES[0], datasets, DEMOS[x.demo])), [datasets]);
+  useEffect(() => { const k = STYLES.find((x) => x.id === SAYS[at].pack); if (k) ensureFonts(k.type); }, [at]);
+  const done = typed >= said.length;
+  // (2) change it: add blocks, switch the look, take a step back
+  const [edit, setEdit] = useState<{ pack: string; added: number[] }>({ pack: "memphis", added: [] });
+  const [past, setPast] = useState<{ pack: string; added: number[] }[]>([]);
+  const [note, setNote] = useState("");
+  const page = useMemo(() => editedShop(edit.pack, edit.added, datasets), [edit, datasets]);
+  useEffect(() => { ensureFonts(page.pack.type); }, [page.pack.type]);
+  const go = (next: { pack: string; added: number[] }, msg: string) => { setPast([...past, edit]); setEdit(next); setNote(msg); };
+  const packs = SWATCH_PACKS.map((id) => STYLES.find((x) => x.id === id)).filter((x): x is StylePack => !!x);
   return (
-    <div className="start-stage">
-      <div className="start-stage-bar" role="tablist" aria-label={tr("示例页面")}>
-        {TASKS.map((d, i) => <button key={d.label} role="tab" aria-selected={i === at} tabIndex={i === at ? 0 : -1} onClick={() => setAt(i)}
-          onKeyDown={(e) => { const n = e.key === "ArrowRight" ? 1 : e.key === "ArrowLeft" ? -1 : 0; if (n) { const j = (at + n + TASKS.length) % TASKS.length; setAt(j); (e.currentTarget.parentElement?.children[j] as HTMLElement | undefined)?.focus(); } }}>{d.label}</button>)}
-        <span>{tr("示例 · 由 KumiUI 生成")}</span>
+    <section className="twoup" aria-label={tr("KumiUI 做的两件事")}>
+      <div className="twoup-in">
+        <article className="twoup-card" aria-labelledby="twoup-1">
+          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2><p>{tr("写一句你要什么。AI 来定颜色、字体和排法，只用你给的内容。")}</p></div></header>
+          <div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div>
+          <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-ready={done || undefined}>{done ? <FitThumb key={at} spec={made[at].spec} style={made[at].style} /> : <div className="twoup-wait" />}</div>
+          <div className="twoup-ctl" role="group" aria-label={tr("换一句话")}>
+            {SAYS.map((x, i) => <button key={x.demo} type="button" className="twoup-chip" aria-pressed={i === at} onClick={() => setAt(i)}>{DEMOS[x.demo].label}</button>)}
+          </div>
+        </article>
+        <article className="twoup-card" aria-labelledby="twoup-2">
+          <header><span className="twoup-n" aria-hidden="true">2</span><div><h2 id="twoup-2">{tr("做好了，你自己改")}</h2><p>{tr("加组件、换位置、改文字、换整套风格。每一步都能撤销。")}</p></div></header>
+          <div className="twoup-ctl" role="group" aria-label={tr("加一块")}>
+            {ADDS.map((a, i) => <button key={a.type} type="button" className="twoup-chip twoup-add" onClick={() => go({ ...edit, added: [...edit.added, i] }, tr("加上了“{name}”，在首屏下面。", { name: a.label }))}>{a.label}</button>)}
+          </div>
+          <div className="twoup-ctl twoup-packs" role="group" aria-label={tr("换风格")}>
+            {packs.map((x) => <button key={x.id} type="button" className="twoup-swatch" aria-pressed={edit.pack === x.id} aria-label={x.name} title={x.name} onClick={() => go({ ...edit, pack: x.id }, tr("换成了“{name}”。", { name: x.name }))}
+              style={{ "--sw-a": x.palette.dominant.bg, "--sw-b": x.palette.accent.bg, "--sw-c": x.palette.secondary.bg } as CSSProperties}><i /><i /><i /></button>)}
+            <button type="button" className="twoup-chip" disabled={!past.length} onClick={() => { const last = past[past.length - 1]; if (last) { setEdit(last); setPast(past.slice(0, -1)); setNote(tr("退回了一步。")); } }}>{tr("撤销")}</button>
+          </div>
+          <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-added={edit.added.length || undefined}><FitThumb key={`${edit.pack}-${edit.added.length}`} spec={page.spec} style={page.style} /></div>
+          <div className="twoup-foot">
+            <p role="status">{note || tr("这是示例页面。点上面的块或颜色试试。")}</p>
+            <button type="button" className="k-btn primary" onClick={() => onEdit({ palette: page.pack.palette.id, type: page.pack.type, style: page.pack.id })}>{tr("在编辑器里打开")}</button>
+          </div>
+        </article>
       </div>
-      <div role="tabpanel" aria-label={TASKS[at].label} className="start-stage-body" tabIndex={0} key={at}><Live spec={pages[at].spec} style={pages[at].style} ratio={1.6} /></div>
-    </div>
+    </section>
   );
 }
 
@@ -400,7 +476,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
         <div className="start-top-in">
           <div className="start-top-text k-site">
             <div className="start-top-l">
-              <h1 id="start-h">{tr("网页不协调、不好看？把问题写出来。")}</h1>
+              <h1 id="start-h"><span>{tr("说一句，出页面。")}</span> <span>{tr("不满意，自己改。")}</span></h1>
             </div>
             <div className="start-top-r">
 
@@ -418,9 +494,9 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             </ul>
             </div>
           </div>
-          <div className="start-lattice"><Stage datasets={p.datasets} /></div>
         </div>
       </section>
+      <TwoUp datasets={p.datasets} onEdit={(look) => { const d = DEMOS[0]; p.onRun(d.intent, d.facts, look); p.onGo("edit"); }} />
 
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">
@@ -520,14 +596,11 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
       ) : null}
 
       <Wall datasets={p.datasets} onOpen={p.onRun} />
-      <Styles datasets={p.datasets} onOpen={p.onRun} />
-      <TakeAway />
-
-      <Steps datasets={p.datasets} />
-
       <SayIt datasets={p.datasets} />
-
+      <Styles datasets={p.datasets} onOpen={p.onRun} />
       <Bento datasets={p.datasets} themeStyle={p.themeStyle} density={p.density} onGo={p.onGo} />
+      <Steps datasets={p.datasets} />
+      <TakeAway />
 
       <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
         <MotionRoot>

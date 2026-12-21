@@ -1177,3 +1177,54 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .ed-more { margin-top: 4px; }
 .ed-more summary { font-size: var(--fs-xs); color: var(--text-2); cursor: pointer; margin-bottom: 8px; }
 .ed-field label { font-family: inherit; }
+
+/* ── The two things KumiUI does, side by side (Start.tsx TwoUp): on the indigo ground, two equal panels, each the real thing ── */
+.start > section.twoup { max-width: none; padding: 64px 0 80px; margin-top: 56px; background: var(--c-acc); color: var(--inv-1); }
+.twoup-in { max-width: 1240px; margin-inline: auto; padding-inline: 24px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 40px; }
+.twoup-card { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.twoup-card > header { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 16px; align-items: start; }
+.twoup-n { font-family: var(--font-brand); font-size: var(--fs-2xl); font-weight: 500; line-height: 1; font-stretch: 125%; color: var(--inv-2); }
+.twoup-card > header h2 { margin: 0; font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 500; font-stretch: 115%; line-height: 1.2; color: var(--inv-1); }
+:lang(zh) .twoup-card > header h2, :lang(ja) .twoup-card > header h2 { letter-spacing: 0; }
+.twoup-card header p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--inv-2); max-width: 32em; }
+.twoup-said { min-height: 56px; padding: 12px 16px; border: 1px solid rgb(255 255 255 / .28); border-radius: 8px; background: rgb(255 255 255 / .06); font-size: var(--fs-md); line-height: 1.5; color: var(--inv-1); }
+.twoup-said i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: currentColor; opacity: 0; }
+.twoup-said i[data-on] { opacity: 1; }
+.twoup-shot { position: relative; border-radius: 8px; overflow: hidden; aspect-ratio: 1 / 0.78; background: rgb(255 255 255 / .08); box-shadow: 0 32px 64px -32px rgb(0 0 0 / .55); }
+.twoup-shot .start-fit, .twoup-shot .thumb { width: 100%; }
+.twoup-shot[data-ready] .start-fit { animation: start-in var(--dur-3) var(--ease); }
+.twoup-wait { width: 100%; height: 100%; }
+.twoup-ctl { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.twoup-chip { min-height: 36px; padding: 4px 16px; border: 1px solid rgb(255 255 255 / .32); border-radius: 999px; background: transparent; color: var(--inv-1); font: inherit; font-size: var(--fs-sm); cursor: pointer; transition: background-color var(--dur-1) var(--ease); }
+.twoup-chip:hover { background: rgb(255 255 255 / .12); }
+.twoup-chip:active { background: rgb(0 0 0 / .24); }
+.twoup-chip[aria-pressed=true] { background: var(--inv-1); border-color: var(--inv-1); color: var(--text-1); }
+.twoup-chip:disabled { opacity: .5; cursor: default; }
+.twoup-add::before { content: "+" / ""; margin-right: 4px; }
+.twoup-swatch { width: 36px; height: 36px; padding: 0; border: 2px solid rgb(255 255 255 / .32); border-radius: 50%; overflow: hidden; display: grid; grid-template-rows: 2fr 1fr 1fr; cursor: pointer; background: none; }
+.twoup-swatch i:nth-child(1) { background: var(--sw-a); } .twoup-swatch i:nth-child(2) { background: var(--sw-b); } .twoup-swatch i:nth-child(3) { background: var(--sw-c); }
+.twoup-swatch[aria-pressed=true] { border-color: var(--inv-1); outline: 2px solid var(--inv-1); outline-offset: 2px; }
+.twoup-swatch:active { border-color: rgb(0 0 0 / .4); }
+.twoup-packs .twoup-chip { margin-left: auto; }
+.twoup :is(.twoup-chip, .twoup-swatch, .k-btn):focus-visible { outline: 2px solid var(--inv-1); outline-offset: 2px; }
+.twoup-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.twoup-foot p { margin: 0; font-size: var(--fs-sm); color: var(--inv-2); }
+.twoup .k-btn.primary { background: var(--inv-1); border-color: var(--inv-1); color: var(--text-1); }
+.twoup .k-btn.primary:hover { background: color-mix(in oklab, var(--inv-1) 90%, black); }
+.twoup .k-btn.primary:active { background: color-mix(in oklab, var(--inv-1) 80%, black); }
+.start > section.twoup + section { padding-top: 80px; }
+@media (max-width: 900px) { .twoup-in { grid-template-columns: minmax(0, 1fr); gap: 56px; } .start > section.twoup { padding-block: 48px 56px; } }
+@media (max-width: 640px) { .twoup-chip, .twoup-swatch { min-height: 44px; } .twoup-swatch { width: 44px; height: 44px; } .twoup-foot { flex-direction: column; align-items: stretch; } }
+@media (prefers-reduced-motion: reduce) { .twoup-shot[data-ready] .start-fit { animation: none; } .twoup-chip { transition: none; } }
+/* the headline is the two things in two lines, the ask box under it: the two panels start inside the first screen */
+.start-top-in { padding-block: 56px 0; gap: 0; }
+.start-top-text { grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); grid-template-areas: "h h" "ask eg"; gap: 32px 48px; align-items: start; }
+.start-top-l { grid-area: h; }
+.start-top-r { display: contents; }
+.start-top-r > .start-ask { grid-area: ask; }
+.start-top-r > .start-eg { grid-area: eg; margin-top: 0; align-self: center; }
+.start-top-text h1 span { display: block; }
+.start-top .start-ask textarea { min-height: 112px; }
+@media (max-width: 900px) { .start-top-text { grid-template-columns: minmax(0, 1fr); grid-template-areas: "h" "ask" "eg"; } }
+/* a page drawn on the indigo band keeps its own inks: it must not inherit the band's light text */
+.twoup-shot .thumb { color: var(--text-1); }

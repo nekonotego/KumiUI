@@ -2646,8 +2646,8 @@
    "dead": [],
    "moveOnly": [],
    "feel": {
-    "shade": 3,
-    "move+shade": 3
+    "shade": 2,
+    "move+shade": 4
    }
   }
  },
