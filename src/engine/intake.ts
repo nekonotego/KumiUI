@@ -14,7 +14,9 @@ import { tradesOf, type Trade } from "../theme/trades";
 import { affirmed, findTerms } from "./vocab";
 import { heroLayoutFor, heroLayoutForImages } from "./recipes";
 import { HERO_PICS } from "../catalog/heroLayouts";
-import { trIn } from "../i18n/ui";
+import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
+/** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
+const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
 const tr = trIn("engine");
 
 export type Goal = "visit" | "book" | "contact" | "buy" | "get";
@@ -161,13 +163,15 @@ export function readFacts(text: string): Facts {
   const said = factsFromText(clauses.join("\n")).facts;
   // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
   const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "") })).filter((o) => o.name);
+  // one thing with its price is enough ("可颂 18 元"); a budget or a threshold is not something sold ("人均 50 元", "满 3000 円")
+  const sold = offers.filter((o) => !/^(?:人均|预算|大约|约|满|起|budget|about|around|over|from|desde|presupuesto|予算|約|平均)/i.test(o.name));
   // the closed day is often its own clause right after the hours ("11:00〜22:00、水曜定休")
   const closed = clauses.find((c) => /定休|休み|休息|休业|休業|閉店|closed|cerrado/i.test(c) && !/\d{1,2}[:：]\d{2}/.test(c) && c.length <= 24);
   const hours = said.hours && closed && !said.hours.includes(closed) ? `${said.hours}${/[\u3040-\u9fff]/.test(closed) ? "、" : ", "}${closed}` : said.hours;
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
   const link = /https?:\/\/[^\s<>"，。、）)]+/i.exec(t)?.[0];
-  return tidyFacts({ link, name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(offers.length >= 2 ? { offers } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  return tidyFacts({ link, name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
 export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string }
@@ -207,7 +211,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (f.trade) heard.push({ label: tr("行业"), value: TRADE_LABEL[f.trade] });
   if (f.name) heard.push({ label: tr("名字"), value: f.name });
   if (f.goal) heard.push({ label: tr("访客最该做的事"), value: GOAL_LABEL[f.goal] });
-  if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join("、") });
+  if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join(LIST_SEP) });
   if (ruled && ruled !== text.trim()) heard.push({ label: tr("不要的"), value: tr("已排除你说不要的部分") });
   if (f.about) heard.push({ label: tr("一句话介绍"), value: f.about });
   if (f.hours) heard.push({ label: tr("营业时间"), value: f.hours });
@@ -215,7 +219,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (f.phone) heard.push({ label: tr("电话"), value: f.phone });
   if (f.link) heard.push({ label: tr("按钮通到"), value: f.link });
   // what is sold, as it will read on the page: every item, so a dropped one is seen before the page is made
-  if (f.offers?.length) heard.push({ label: tr("卖什么"), value: f.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join("、") });
+  if (f.offers?.length) heard.push({ label: tr("卖什么"), value: f.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join(LIST_SEP) });
   if (!site) return { site, heard, questions: [], missing: [] };
 
   const local = isLocal(f.trade);
@@ -253,7 +257,9 @@ export function askedCards(text: string): number | undefined {
 }
 // i18n-skip-end
 /** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
-export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。")];
+export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。"),
+  // the marked gaps a block added by hand starts with (compose.ts blankProps)
+  tr("选项一写在这里"), tr("选项二写在这里"), tr("比较的项目写在这里"), tr("这里贴客人的原话"), tr("说这句话的人"), tr("这里写你最想说的一件事"), tr("第二件事写在这里"), tr("第三件事写在这里"), tr("数字写在这里"), tr("出处写在这里"), tr("哪一天写在这里")];
 
 /** the parts of a business site that can be arranged, and how each can be set (a model's design plan, or the rules' default) */
 export type SectionId = "photos" | "offers" | "team" | "visit" | "contact";
@@ -280,7 +286,9 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
   if (goal === "get") target = null; // the button leaves the page: it goes to the link given, or is not there
-  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = goal === "get" ? (f.link ? [{ label: primary, primary: true, href: f.link }] : []) : target ? [{ label: primary, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
+  // the button says where it goes: with no hours, address or phone, "how to get here" would land on the prices
+  const lead = target === "offers" && goal !== "buy" ? tr("看看有什么") : primary;
+  const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = goal === "get" ? (f.link ? [{ label: primary, primary: true, href: f.link }] : []) : target ? [{ label: lead, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   // a picture the person tied to something they sell is shown with it (two or more make a row of picture cards); the rest
   // are pictures of the place and go to the first screen and the photo section as before
@@ -372,6 +380,6 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const out = goal === "get" && f.link; // the main button leaves the page
   if ((target || out) && body.length >= 2 && last !== "contact" && last !== "visit") kids.push(b.el("Band", { title: name, ...(f.about ? { intro: f.about } : {}) , actions: actions.filter((a) => a.href) }));
   kids.push(b.el("Footer", { product: name, note: [f.address, f.phone, f.email].filter(Boolean).join(" · ") || undefined, columns: [] }));
-  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: primary, ctaHref: "#" + target } : out ? { cta: primary, ctaHref: f.link } : {}) }, kids);
+  const key = b.el("Site", { product: name, nav: nav.slice(0, 4), ...(target ? { cta: lead, ctaHref: "#" + target } : out ? { cta: primary, ctaHref: f.link } : {}) }, kids);
   return { key, missing: u.missing };
 }

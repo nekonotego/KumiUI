@@ -172,5 +172,7 @@
   "工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。": "Taller: ajuste fino de colores y datos, reglas y revisión, salida para desarrolladores. Para cambiar la página, usa «Editar».",
   "点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。": "Haz clic en cualquier bloque para cambiarlo; haz clic en un componente de la izquierda para añadirlo y arrastra para moverlo; «Deshacer» corrige un error.",
   "看完成的样子": "Ver cómo queda",
-  "编辑这一页": "Editar esta página"
+  "编辑这一页": "Editar esta página",
+  "注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。": "Atención: la página aún tiene huecos por rellenar (donde dice «escribe … aquí»). Rellénalos antes de publicarla.",
+  "这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。": "Esto es un ejemplo: la tienda y su contenido son inventados para mostrar el aspecto. Usa «Editar esta página» para poner lo tuyo."
 }

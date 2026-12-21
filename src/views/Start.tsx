@@ -132,7 +132,7 @@ function editedShop(packId: string, added: number[], datasets: Record<string, Ro
   });
   return { spec, style: base.style, pack };
 }
-function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
+function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   // (1) say it: the request is typed out, then the page for it appears
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -181,7 +181,7 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-added={edit.added.length || undefined}><FitThumb key={`${edit.pack}-${edit.added.length}`} spec={page.spec} style={page.style} /></div>
           <div className="twoup-foot">
             <p role="status">{note || tr("这是示例页面。点上面的块或颜色试试。")}</p>
-            <button type="button" className="k-btn primary" onClick={() => onEdit({ palette: page.pack.palette.id, type: page.pack.type, style: page.pack.id })}>{tr("在编辑器里打开")}</button>
+            <button type="button" className="k-btn primary" onClick={() => onEdit({ palette: page.pack.palette.id, type: page.pack.type, style: page.pack.id }, page.spec)}>{tr("在编辑器里打开")}</button>
           </div>
         </article>
       </div>
@@ -209,10 +209,10 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
     return { label: d?.label ?? x.label!, intent, facts: d?.facts, look: x.demo != null ? LOOKS[x.demo] : undefined, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
-      <div className="start-head k-site"><h2 id="start-wl">{tr("一句话，就到这个程度")}</h2></div>
+      <div className="start-head k-site"><h2 id="start-wl">{tr("把店里的事说清楚，就是这样的页面")}</h2><p className="start-wall-note">{tr("这些店是编出来的示例，菜单、地址和照片都是为了展示写进去的。你的页面只用你给的内容：说得越全，页面越满。")}</p></div>
       <ul className="start-strip" aria-label={tr("示例页面")}>{cards.map((c) => (
         <li key={c.label}>
-          <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<Thumb spec={c.spec} style={c.style} width={384} height={456} pageWidth={1152} /></div>
+          <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<FitThumb spec={c.spec} style={c.style} /></div>
           <div className="start-wall-cap"><div><b>{c.label}</b></div>
             <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
@@ -312,10 +312,11 @@ const FEEL_MOTION: Record<Feel, "quiet" | "standard" | "expressive"> = { quiet: 
 const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], ["CouponCode", 4], ["BookingSlots", 5], ["DeliveryCutoff", 3], ["Cart", 4]];
 
 const INTAKE = "kumi.intake";
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void }) {
+export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
   const home = useMemo(() => homeSpec("faq"), []);
   const foot = useMemo(() => homeSpec("foot"), []);
   const [again, setAgain] = useState("");
+  const [againEmpty, setAgainEmpty] = useState(false);
   const { registry } = getRegistries();
   // our own page wears a palette from the library, like any customer's page would
   const pageStyle = useMemo(() => ({ ...p.themeStyle, ...paletteVars(BRAND) }) as CSSProperties, [p.themeStyle]); // our own look, whatever palette the page being made wears: one front door, one palette
@@ -442,7 +443,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
           </div>
         </div>
       </section>
-      <TwoUp datasets={p.datasets} onEdit={(look) => { const d = DEMOS[0]; p.onRun(d.intent, d.facts, look); p.onGo("edit"); }} />
+      <TwoUp datasets={p.datasets} onEdit={(look, made) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } }} />
 
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">
@@ -530,7 +531,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
             <div className="start-stage"><Live spec={built.spec} style={built.style} density={p.density} /></div>
             <ul className="start-facts">
               <li>{tr("风格：{name}（打开后可以换）", { name: built.palette })}</li>
-              {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join("、") }) : tr("访客会找的内容都有了")}</li> : null}
+              {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join(LIST) }) : tr("访客会找的内容都有了")}</li> : null}
             </ul>
             {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
               <p className="start-thin" role="status">{tr("现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
@@ -570,12 +571,13 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
 
       <section className="start-again" aria-labelledby="start-again-h">
         <h2 id="start-again-h">{tr("说一句，试试看")}</h2>
-        <form className="start-ask start-again-ask" onSubmit={(e) => { e.preventDefault(); const t = again.trim(); if (!t) return; setAgain(""); window.scrollTo({ top: 0 }); begin(t); }}>
+        <form className="start-ask start-again-ask" onSubmit={(e) => { e.preventDefault(); const t = again.trim(); setAgainEmpty(!t); if (!t) { document.getElementById("start-again-in")?.focus(); return; } setAgain(""); window.scrollTo({ top: 0 }); begin(t); }}>
           <label htmlFor="start-again-in" className="k-sr">{tr("你要什么页面？")}</label>
           <div className="start-ask-row">
             <input id="start-again-in" value={again} onChange={(e) => setAgain(e.target.value)} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")} />
             <button type="submit" className="k-btn primary lp-big">{tr("做这一页")}</button>
           </div>
+          <p className="start-empty" role="status">{againEmpty ? tr("先写一句你要什么页面，或者点下面的一个例子。") : ""}</p>
         </form>
         <ul className="start-eg" aria-label={tr("例子")}>
           {EXAMPLES.slice(0, 3).map((x) => <li key={x}><button type="button" onClick={() => { window.scrollTo({ top: 0 }); begin(x); }}>{x}</button></li>)}

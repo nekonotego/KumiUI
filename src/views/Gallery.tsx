@@ -36,7 +36,7 @@ export function demoSpec(type: string, datasets: Record<string, Row[]>): Spec {
 }
 
 export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSProperties; density: string; onUse: (type: string) => void }) {
-  const [group, setGroup] = useState<string>("motion");
+  const [group, setGroup] = useState<string>("site");
   const [q, setQ] = useState("");
   const { registry } = getRegistries();
   const found = useMemo(
@@ -68,7 +68,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; themeStyle: CSSPro
       </aside>
       <div className="gl-main">
         <TakeAway />
-        <p className="gl-sum">{tr("共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作。", { n: Object.keys(defs).filter((x) => !SKIP.has(x)).length, m: names.length })}</p>
+        <p className="gl-sum">{tr("共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作；里面的名字、价格和数字都是示例。", { n: Object.keys(defs).filter((x) => !SKIP.has(x)).length, m: names.length })}</p>
         {names.map((n) => {
           const zh = ZH[n];
           const wide = zh?.wide;

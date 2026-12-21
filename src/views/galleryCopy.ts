@@ -125,7 +125,7 @@ export const ZH: Record<string, ZhCopy> = {
   CommandMenu: { title: tr("命令面板"), use: tr("页面多、操作多的应用；⌘K / Ctrl+K 直接跳转"), avoid: tr("只有一页的简单工具"), tryIt: tr("点它，或按 Ctrl+K，输入“导出”"), demo: { items: [{ label: tr("新建商机"), icon: "add", group: tr("客户") }, { label: tr("导出报表"), icon: "download", group: tr("收支") }, { label: tr("打开设置"), icon: "settings" }] } },
   Hero: { title: tr("开场区"), use: tr("官网第一屏：说清楚给谁解决什么；右侧可放封面流"), avoid: tr("应用内页面"), wide: true, demo: { title: tr("一句话，生成能直接用的数据页面"), lead: tr("给它一份表格和一句需求，它会挑组件、排版，并检查有没有 AI 味。"), actions: [{ label: tr("上传数据试试"), primary: true }, { label: tr("看示例") }] } },
   Section: { title: tr("普通段落"), use: tr("官网的大多数区块，放在主色底上"), avoid: "—", wide: true, demo: { title: tr("它做什么"), intro: tr("一句话说明这一段。") } },
-  Band: { title: tr("深色色带"), use: tr("改变节奏的一两段（展示、引言），即 30% 结构色"), avoid: tr("每隔一段就来一条"), wide: true, demo: { title: tr("用样例数据生成的真实界面"), intro: tr("这一段在结构色上。") } },
+  Band: { title: tr("深色色带"), use: tr("改变节奏的一两段（展示、引言），铺在页面的主色上"), avoid: tr("每隔一段就来一条"), wide: true, demo: { title: tr("用样例数据生成的真实界面"), intro: tr("这一段在结构色上。") } },
   FeatureList: { title: tr("功能列表"), use: tr("一个主功能 + 横线分隔的其他功能，不对称排布"), avoid: tr("三张一样的图标卡片"), wide: true, demo: { lead: { title: tr("按数据挑组件"), body: tr("先看字段是日期、金额还是状态，再决定放趋势图、看板还是表格。"), icon: "layers" }, items: [{ title: tr("固定规则先组装"), body: tr("毫秒级、不花钱。") }, { title: tr("去 AI 味检查"), body: tr("40 多条规则 + 渲染后再测。") }, { title: tr("拖动微调"), body: tr("点选、拖动、对比几种排法。") }] } },
   Quote: { title: tr("引言"), use: tr("有真实客户原话时"), avoid: tr("需要编一个的时候——宁可不放"), demo: { text: tr("（在这里贴入真实客户的原话）"), name: tr("（真实姓名）"), role: tr("（职位）"), org: tr("（公司）") } },
   Footer: { title: tr("页脚"), use: tr("官网底部：产品名、最多 3 列链接、一句事实"), avoid: tr("应用页"), wide: true, demo: { product: "KumiUI", note: tr("MIT 许可。"), columns: [{ title: tr("产品"), links: [tr("组件"), tr("模板")] }, { title: tr("开发"), links: [tr("文档"), "A2UI"] }] } },
@@ -144,16 +144,17 @@ export const ZH: Record<string, ZhCopy> = {
 };
 
 export const GROUPS: [string, string][] = [
-  ["ai", tr("AI 应用")],
-  ["metric", tr("指标")],
-  ["chart", tr("图表")],
-  ["table", tr("表格")],
-  ["workflow", tr("流程")],
-  ["detail", tr("详情")],
-  ["motion", tr("交互动效")],
+  // the parts of a shop's site first: most people here are making one
   ["site", tr("官网区块")],
+  ["detail", tr("详情")],
   ["control", tr("控件")],
+  ["motion", tr("交互动效")],
   ["feedback", tr("反馈")],
-  ["astryx", "Astryx"],
   ["layout", tr("布局")],
+  ["astryx", tr("基础件")],
+  ["table", tr("表格")],
+  ["chart", tr("图表")],
+  ["metric", tr("指标")],
+  ["workflow", tr("流程")],
+  ["ai", tr("AI 应用")],
 ];

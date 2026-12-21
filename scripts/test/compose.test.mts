@@ -257,6 +257,21 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const c = insert(sp, "Band", { title: "x" }, site[1].children[0]);
   ok(order(c.spec).startsWith("Hero>Band"), "a band added after the first screen sits between sections, not inside a row");
 }
+// the adversarial review's findings, kept fixed
+{
+  const { readFacts } = await import("../../src/engine/intake");
+  const { blankProps } = await import("../../src/engine/compose");
+  for (const [q, price] of [["一家面包店，叫麦香，营业时间 7:00-19:00，周一休息，地址 大阪市北区 1-2-3，可颂 18 元", "18 元"], ["パン屋のサイト、クロワッサン 350円", "350円"], ["panadería, cruasán 2 €", "2 €"], ["面包店麦香，可颂18元", "18元"]] as const)
+    ok(readFacts(q).offers?.[0]?.price === price, `one thing with its price is read: ${q}`);
+  ok(!readFacts("餐厅，人均 50 元").offers, "a budget per head is not something sold");
+  const lead = Object.values(compose("一家面包店，叫麦香，可颂 18 元，法棍 25 元", samples as never, { facts: {} }).spec.elements).find((e: any) => e.type === "Hero") as any;
+  ok(lead?.props.actions?.[0]?.label !== "怎么来", "with no address the main button does not say how to get here");
+  const demo = /田中|SPRING10|212|4\.4|12\/12|深烘|内科/;
+  for (const t of ["PeopleList", "BookingSlots", "Rating", "CouponCode", "ProductCard", "SizePicker", "Masonry", "Cart", "CompareTable", "EvidenceStrip"]) {
+    const b = blankProps(t, samples as never);
+    ok(!demo.test(JSON.stringify(b)), `${t} added by hand to a website brings no demo names, codes, figures or dates`);
+  }
+}
 // blog, about, careers, paywall: only what the request lists; otherwise a marked gap saying what to write
 {
   const props = (intent: string, type: string) => Object.values(types(intent).spec.elements).filter((e: any) => e.type === type).map((e: any) => e.props);

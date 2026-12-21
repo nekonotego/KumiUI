@@ -13,7 +13,9 @@ import { componentsFor } from "./vocab";
 import { defs } from "../catalog/defs";
 import { defaultProps } from "../editor/defaults";
 import { SpecBuilder, withData, type Spec } from "./spec";
-import { trIn } from "../i18n/ui";
+import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
+/** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
+const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
 const tr = trIn("engine");
 
 export interface ComposeResult {
@@ -26,7 +28,7 @@ export interface ComposeResult {
 
 /** A component that shows measurements is added empty when the request only named it: its demo figures are for the
  *  gallery, and on a person's page they would read as their own numbers. The empty state says what data it needs. */
-const NO_INVENTED_FIGURES: Record<string, Record<string, unknown>> = { CohortGrid: { cohorts: [] }, Rating: { counts: [0, 0, 0, 0, 0] } };
+const NO_INVENTED_FIGURES: Record<string, Record<string, unknown>> = { CohortGrid: { cohorts: [] }, Rating: { counts: [0, 0, 0, 0, 0] }, EvidenceStrip: { items: [] } };
 /** What a request itself says about a named component: a cut-off time, a code, sizes with prices. Only what is
  *  written there is taken; anything else stays a gap. */
 // i18n-skip-start
@@ -63,7 +65,26 @@ const NO_INVENTED_FACTS = (): Record<string, Record<string, unknown>> => ({
   DeliveryCutoff: { cutoff: "", note: null },
   ProductZoom: { src: null, alt: null },
   Gallery: { images: [] },
+  // people, times, reviews and plans are as much the person's own as prices are
+  PeopleList: { title: tr("店里的人"), people: [] },
+  BookingSlots: { days: [{ label: tr("哪一天写在这里"), date: null, slots: [], taken: [] }] },
+  Masonry: { items: [] },
+  PostList: { posts: [] },
+  Cart: { items: [], codes: [], shipping: null, freeShippingAt: null },
+  CompareTable: { title: tr("对比"), options: [{ name: tr("选项一写在这里") }, { name: tr("选项二写在这里") }], rows: [{ feature: tr("比较的项目写在这里"), values: ["", ""] }, { feature: tr("比较的项目写在这里"), values: ["", ""] }] },
+  Quote: { text: tr("这里贴客人的原话"), name: tr("说这句话的人"), org: "" },
+  FeatureList: { lead: { title: tr("这里写你最想说的一件事"), body: tr("说明写在这里。") }, items: [{ title: tr("第二件事写在这里"), body: tr("说明写在这里。") }, { title: tr("第三件事写在这里"), body: tr("说明写在这里。") }] },
+  EvidenceStrip: { items: [{ value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }, { value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }] },
 });
+
+/** A block added to a person's page by hand starts the same way a block their request named does: with no figures,
+ *  people, prices or times nobody gave. A block whose empty form the schema refuses keeps its demo, and the download
+ *  warns about any marked gap left on the page (placeholderTexts). */
+export function blankProps(type: string, datasets: Record<string, unknown>): Record<string, unknown> {
+  const full = { ...defaultProps(type, datasets as never), ...NO_INVENTED_FIGURES[type], ...NO_INVENTED_FACTS()[type] };
+  const ok = (defs as Record<string, { props: { safeParse: (v: unknown) => { success: boolean } } }>)[type]?.props.safeParse(full).success;
+  return ok ? full : defaultProps(type, datasets as never);
+}
 
 export interface ComposeOptions {
   product?: string; only?: string;
@@ -157,11 +178,11 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
       while (at > 0 && ["Footer", "Band"].includes((b.elements[kids[at - 1]] as { type: string }).type)) at--;
       first.children = [...kids.slice(0, at), b.el("Section", {}, namedRows()), ...kids.slice(at)];
     } else first.children = [...(first.children ?? []), ...namedRows()];
-    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join("、") }) });
+    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join(LIST_SEP) }) });
   }
   if (!pages.length && named.length) {
     const key = b.el("Page", { title: intent.trim().slice(0, 28) || tr("页面") }, namedRows());
-    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join("、") }) });
+    used.push({ recipe: "named", why: tr("需求里点名的组件：{list}", { list: named.join(LIST_SEP) }) });
     return { spec: withData({ root: key, elements: b.elements }, datasets), used, skipped };
   }
 

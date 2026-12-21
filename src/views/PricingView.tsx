@@ -39,7 +39,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
             <li>{tr("自动修复 HTML、修改要求")}</li>
             <li>{tr("API key 和远程 MCP")}</li>
           </ul>
-          <button className="k-btn primary" onClick={() => onGo("gate")}>{tr("注册后开始")}</button>
+          <button className="k-btn primary" onClick={() => onGo("gate")}>{tr("去检查网页")}</button>
         </li>
         <li className="lp-plan">
           <h2>Pro</h2>

@@ -7,9 +7,10 @@
  *  right   inspector generated from the component's Zod schema + width controls + that block's lint issues
  *  top     "参考方案": rule-made alternatives with scores, plus "让模型重排" (rules first, model second)
  */
+import { blankProps } from "../engine/compose";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -34,7 +35,16 @@ import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
 
 const GROUP_LABEL: Record<string, string> = {
-  custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: "Astryx",
+  custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: tr("基础件"), list: tr("列表"), input: tr("输入"),
+};
+/** on a shop's website these make no sense to a visitor: an app's frame, a developer's terminal, a dashboard's figures, an AI chat */
+const NOT_ON_A_SITE_GROUPS = new Set(["ai", "metric", "chart", "table"]);
+const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Screens", "Screen", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination"]);
+/** the layouts and tones a block offers, in words */
+const CHOICE: Record<string, string> = {
+  lines: tr("一行一项"), columns: tr("分栏"), large: tr("大字"), tiles: tr("方块"), cards: tr("卡片"), centred: tr("居中"),
+  rows: tr("一人一行"), names: tr("只写名字"), row: tr("横排"), stack: tr("竖排"), split: tr("左右分开"),
+  plain: tr("不加底色"), tint: tr("浅底"), wash: tr("淡彩底"), deep: tr("深底"), band: tr("色带"), wide: tr("通栏"),
 };
 const HIDDEN = new Set(["Shell", "Site", "Page", "Row"]);
 
@@ -175,7 +185,7 @@ export function Editor(p: {
     drop: (dragged: string, target: string, where: "before" | "newrow") => {
       if (dragged.startsWith("new:")) {
         const type = dragged.slice(4);
-        const r = insert(p.spec, type, defaultProps(type, p.datasets), target);
+        const r = insert(p.spec, type, startProps(type), target);
         p.onChange(where === "before" ? moveBefore(r.spec, r.key, target) : r.spec);
         setSel(r.key);
         return;
@@ -185,11 +195,14 @@ export function Editor(p: {
   };
 
   const isSite = Object.values(p.spec.elements).some((e) => e.type === "Site");
+  // on a person's website a new block brings no names, prices, figures or times of ours; on a tool page the sample data shows how it works
+  const startProps = (type: string) => (isSite ? blankProps(type, p.datasets) : defaultProps(type, p.datasets));
   const groups = useMemo(() => {
     const g: Record<string, string[]> = {};
     Object.entries(defs).forEach(([name, d]) => {
       if (HIDDEN.has(name)) return;
       if (q && !`${name}${ZH[name]?.title ?? ""}${ZH[name]?.use ?? d.meta.useWhen}${GROUP_LABEL[d.meta.group]}`.toLowerCase().includes(q.toLowerCase())) return;
+      if (isSite && (NOT_ON_A_SITE_GROUPS.has(d.meta.group) || NOT_ON_A_SITE.has(name))) return;
       (g[d.meta.group] ??= []).push(name);
     });
     // on a website its own parts come first; everything else stays reachable below them
@@ -199,7 +212,7 @@ export function Editor(p: {
   }, [q, isSite]);
 
   const add = (type: string) => {
-    const r = insert(p.spec, type, defaultProps(type, p.datasets), sel);
+    const r = insert(p.spec, type, startProps(type), sel);
     p.onChange(r.spec);
     setSel(r.key);
   };
@@ -494,6 +507,7 @@ export function Editor(p: {
               <div className="ed-ai">
                 <textarea
                   className="ed-json"
+                  aria-label={tr("告诉 AI 怎么改这个块")}
                   rows={2}
                   placeholder={isLocked(p.spec, sel) ? tr("已锁定") : tr("告诉 AI 怎么改这个块，例如：标题改成「本月支出」，每页 8 条")}
                   value={instruction}
@@ -619,6 +633,7 @@ const limitOf = (raw: any, kind: "minimum" | "maximum"): number | undefined => {
 };
 
 function PlainField({ name, raw, value, set }: { name: string; raw: any; value: unknown; set: (v: unknown) => void }) {
+  const id = useId(); // each setting's words are its field's label, for screen readers and for finding it by name
   const s = unwrap(raw);
   const t = s?.def?.type;
   const optional = raw?.safeParse?.(undefined)?.success;
@@ -631,27 +646,27 @@ function PlainField({ name, raw, value, set }: { name: string; raw: any; value: 
   if (isStrings(raw))
     return (
       <div className="ed-field">
-        <label>{fieldName(name)}</label>
-        <textarea className="ed-json" rows={Math.min(8, Math.max(2, ((value as string[]) ?? []).length + 1))} value={((value as string[]) ?? []).join("\n")} onChange={(e) => set(e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
+        <label htmlFor={id}>{fieldName(name)}</label>
+        <textarea id={id} className="ed-json" rows={Math.min(8, Math.max(2, ((value as string[]) ?? []).length + 1))} value={((value as string[]) ?? []).join("\n")} onChange={(e) => set(e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
         <small>{tr("一行一项")}</small>
       </div>
     );
   return (
     <div className="ed-field">
-      <label>{fieldName(name)}</label>
+      <label htmlFor={id}>{fieldName(name)}</label>
       {t === "enum" ? (
-        <select className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || undefined)}>
+        <select id={id} className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || undefined)}>
           <option value="">—</option>
           {(s.options as string[]).map((o) => (
-            <option key={o}>{o}</option>
+            <option key={o} value={o}>{CHOICE[o] ?? o}</option>
           ))}
         </select>
       ) : t === "number" ? (
-        <input className="k-search" type="number" style={{ width: "100%" }} value={(value as number) ?? ""} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
+        <input id={id} className="k-search" type="number" style={{ width: "100%" }} value={(value as number) ?? ""} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
       ) : (value as string)?.length > 60 || name === "body" || name === "a" ? (
-        <textarea className="ed-json" rows={3} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
+        <textarea id={id} className="ed-json" rows={3} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
       ) : (
-        <input className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
+        <input id={id} className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
       )}
     </div>
   );

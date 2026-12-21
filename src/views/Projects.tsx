@@ -3,6 +3,7 @@
  * Every save is re-checked by the server, so the list shows each version's score.
  * In demo mode (no backend) the same panel keeps projects in this browser only.
  */
+import { defs } from "../catalog/defs";
 import { FormInbox } from "./FormInbox";
 import { useEffect, useState } from "react";
 import { api, isDemo, lean } from "../lib/api";
@@ -31,6 +32,9 @@ export function Projects(p: {
   base?: string | null;
   onStart: () => void;
   onImport: () => void;
+  /** came from a "save to my pages" button: save the page on screen once, right away */
+  saveNow?: boolean;
+  onSavedNow?: () => void;
 }) {
   const B = p.base ?? "/api";
   const [list, setList] = useState<P[]>([]);
@@ -56,10 +60,15 @@ export function Projects(p: {
     p.toast(tr("已保存为新版本"));
     refresh();
   };
+  useEffect(() => { if (p.saveNow) { p.onSavedNow?.(); void saveNew().then(() => p.toast(tr("已存到我的页面。")), (e) => p.toast(e.message)); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // a page is named after the shop when it has one, otherwise after the first line of what was asked
+  const site = Object.values(p.spec.elements ?? {}).find((e) => e.type === "Site");
+  const shop = typeof site?.props?.product === "string" && site.props.product.trim() ? site.props.product.trim() : "";
+  const fallback = shop || p.intent.split("\n")[0].trim().slice(0, 24);
   const saveNew = async () => {
-    const r = await api(`${B}/projects`, { name: name || p.intent, intent: p.intent, palette: p.paletteId, spec: lean(p.spec) });
+    const r = await api(`${B}/projects`, { name: name || fallback, intent: p.intent, palette: p.paletteId, spec: lean(p.spec) });
     setName("");
-    p.onSaved(r.id, name || p.intent);
+    p.onSaved(r.id, name || fallback);
     p.toast(tr("已新建项目"));
     refresh();
   };
@@ -69,6 +78,12 @@ export function Projects(p: {
       const j = JSON.parse(await f.text());
       const s = j?.spec;
       if (j?.kumi !== 1 || !s || typeof s.root !== "string" || !s.elements?.[s.root]) throw new Error("shape");
+      // every block must be one of ours, with settings its schema accepts, and point only at blocks that exist
+      for (const e of Object.values(s.elements as Record<string, { type?: string; props?: unknown; children?: unknown }>)) {
+        const d = e && typeof e.type === "string" ? (defs as Record<string, { props: { safeParse: (v: unknown) => { success: boolean } } }>)[e.type] : undefined;
+        if (!d || !d.props.safeParse(e.props ?? {}).success) throw new Error("block");
+        if (e.children != null && (!Array.isArray(e.children) || e.children.some((c) => typeof c !== "string" || !s.elements[c]))) throw new Error("children");
+      }
       p.onOpen("", f.name.replace(/\.json$/i, ""), s as Spec, typeof j.intent === "string" ? j.intent : "", typeof j.palette === "string" ? j.palette : null);
     } catch { p.toast(tr("这个文件不是 KumiUI 的备份。")); }
   };
@@ -91,14 +106,14 @@ export function Projects(p: {
         <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <label className="pj-lab" htmlFor="pj-name">{tr("页面名称")}</label>
-          <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: p.intent.slice(0, 16) })} value={name} onChange={(e) => setName(e.target.value)} />
+          <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: fallback })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
             {tr("存起来")}
           </button>
           <button className="k-btn" onClick={() => {
             // the page as a file of its own, to keep anywhere; "导入已有的页面" reads it back
             const blob = new Blob([JSON.stringify({ kumi: 1, intent: p.intent, palette: p.paletteId, spec: p.spec }, null, 2)], { type: "application/json" });
-            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${(name.trim() || p.intent).slice(0, 24).replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "kumi-page"}.json` });
+            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${(name.trim() || fallback).slice(0, 24).replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "kumi-page"}.json` });
             a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
           }}>{tr("下载备份")}</button>
         </div>

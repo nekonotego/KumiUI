@@ -1290,3 +1290,11 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-editor figcaption b { display: block; font-family: var(--font-brand); font-size: var(--fs-md); font-weight: 500; color: var(--text-1); margin-bottom: 4px; }
 @media (max-width: 900px) { .start-editor figcaption ul { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 @media (max-width: 520px) { .start-editor figcaption ul { grid-template-columns: minmax(0, 1fr); } }
+/* the wall's pictures follow the card's width, so no screen cuts a page's left edge off */
+.start-strip .start-wall-shot { height: auto; display: block; }
+@media (max-width: 640px) { .start-strip .start-wall-shot { height: auto; } }
+@media (max-width: 640px) { header.tb { row-gap: 0; padding-bottom: 4px; } }
+.start-wall-note { margin: 12px 0 0; max-width: 40em; font-size: var(--fs-sm); line-height: 1.7; color: var(--text-2); }
+/* whatever the page scrolls to lands below the sticky bar, not under it */
+.start [tabindex="-1"], .start section { scroll-margin-top: 88px; }
+@media (max-width: 640px) { .start [tabindex="-1"], .start section { scroll-margin-top: 112px; } }

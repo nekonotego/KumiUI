@@ -821,5 +821,8 @@
   "给普通客人的店": "Una tienda para clientes corrientes",
   "证据条": "Franja de pruebas",
   "用外部的事实支撑一句话": "Respaldar una afirmación con hechos externos",
-  "编出来的数字和评价": "Cifras y reseñas inventadas"
+  "编出来的数字和评价": "Cifras y reseñas inventadas",
+  "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作；里面的名字、价格和数字都是示例。": "{n} componentes, {m} mostrados aquí. Todos funcionan y se pueden usar; los nombres, precios y cifras son ejemplos.",
+  "基础件": "Básicos",
+  "改变节奏的一两段（展示、引言），铺在页面的主色上": "Una o dos secciones que cambian el ritmo (una muestra, una cita), sobre el color principal"
 }

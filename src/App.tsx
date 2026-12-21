@@ -11,7 +11,7 @@ import { findComplaints } from "./engine/vocab";
 import { isUndo, restyle, type Look } from "./engine/restyle";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
-import { compose } from "./engine/compose";
+import { blankProps, compose } from "./engine/compose";
 import { lint } from "./engine/lint";
 import { score } from "./engine/score";
 import { applyTaste } from "./engine/pipeline";
@@ -199,6 +199,9 @@ export function App() {
   const [model, setModel] = useState<string | null>(null);
   // the in-browser stand-in answers like a model but designs nothing: a page made with it is dressed as with no model
   const [demoModel, setDemoModel] = useState(false);
+  // a made-up shop from the home page is on screen (its facts are ours, not the person's)
+  const [showingExample, setShowingExample] = useState(false);
+  const [saveNow, setSaveNow] = useState(false);
   const [path, setPath] = useState<string>(tr("规则组装"));
   const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
   const [dataName, setDataName] = useState<string | null>(null);
@@ -265,7 +268,7 @@ export function App() {
     if (vt && motionLevel !== "quiet" && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
   };
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => {
-    asked.current = text; prevLook.current = []; setGaps([]);
+    asked.current = text; prevLook.current = []; setGaps([]); setShowingExample(!!look); // only the home page's examples come with a look already chosen
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
       const pack = styleById(look.style); appliedStyle.current = look.style; if (pack) { setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); } }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
@@ -433,7 +436,7 @@ export function App() {
       const kb = Math.round(r.bytes / 1024);
       // a page still holding a marked gap is not ready to go online: say so before anything else
       const gaps = placeholderTexts().filter((t) => root.textContent?.includes(t)).length;
-      toast((gaps ? tr("注意：页面里还有待填的空位（名字或特点），填好再放到网上。") : "") + (r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
+      toast((gaps ? tr("注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。") : "") + (r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
         : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
         : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb })));
@@ -618,10 +621,10 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub">
           <span>
-            {gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
-            <button type="button" className="k-btn sm" onClick={() => setView("projects")}>{tr("存到我的页面")}</button>
+            <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
               <label className="tb-style">{tr("风格")}
                 <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
@@ -639,7 +642,6 @@ export function App() {
                 </label>
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
-              <button type="button" className="k-btn" onClick={exportCode}>{tr("下载 React 代码")}</button>
               {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in */}
               <details className="tb-online">
                 <summary>{tr("怎么放到网上")}</summary>
@@ -648,6 +650,10 @@ export function App() {
                   <li>{tr("或者")} <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>{tr("：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。")}</li>
                   <li>{tr("已经有网站空间：把这个文件上传上去就行，不需要别的文件。")}</li>
                 </ol>
+              </details>
+              <details className="tb-online">
+                <summary>{tr("给开发者")}</summary>
+                <p><button type="button" className="k-btn" onClick={exportCode}>{tr("下载 React 代码")}</button></p>
               </details>
             </span>
           ) : null}
@@ -665,7 +671,7 @@ export function App() {
             </label>
           ) : null}
           <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
-          <button type="button" className="k-btn sm primary" onClick={() => setView("projects")}>{tr("存到我的页面")}</button>
+          <button type="button" className="k-btn sm primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
         </div>
       ) : null}
 
@@ -677,6 +683,10 @@ export function App() {
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
           onRun={(x, f, look, tool) => { run(x, false, f, look, tool); setView("page"); window.scrollTo({ top: 0 }); }}
           onCheck={(url, said) => { setGateInit({ url, said, n: Date.now() }); setView("gate"); window.scrollTo({ top: 0 }); }}
+          onEditMade={(intent, made, look) => {
+            // the page from the home page's second panel, exactly as the person left it there (blocks added, look chosen)
+            void run(intent, false, undefined, look).then(() => { h.reset(withStyle(made, look.style!)); setNonce((n) => n + 1); setView("edit"); window.scrollTo({ top: 0 }); });
+          }}
         />
       )}
       {view === "pricing" && <PricingView onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }} />}
@@ -764,7 +774,7 @@ export function App() {
           density={density}
           onUse={(type) => {
             const data = ["LineChart", "BarList", "MonthGrid", "DataTable", "Kanban", "Timeline", "StatGroup", "Funnel", "Heatmap", "ProgressList"].includes(type);
-            const r = insert(spec, type, { ...defaultProps(type, samples), ...(data ? {} : ZH[type]?.demo ?? {}) }, null);
+            const r = insert(spec, type, siteOf(spec) ? blankProps(type, samples) : { ...defaultProps(type, samples), ...(data ? {} : ZH[type]?.demo ?? {}) }, null);
             h.push(r.spec);
             setEditSel(r.key);
             setView("edit");
@@ -784,6 +794,8 @@ export function App() {
           base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}
           onStart={() => setView("home")}
           onImport={() => setView("import")}
+          saveNow={saveNow && made}
+          onSavedNow={() => setSaveNow(false)}
           spec={spec}
           intent={intent}
           paletteId={palette.id}

@@ -955,5 +955,12 @@
   "文字、按钮、价格一条一条改，不用碰代码。": "Words, buttons and prices, one line at a time, no code.",
   "上面": "Top",
   "一次换整套风格；每一步都能撤销。": "Switch the whole style at once; undo any step.",
-  "做这一页": "Make this page"
+  "做这一页": "Make this page",
+  "基础件": "Basics",
+  "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作；里面的名字、价格和数字都是示例。": "{n} components, {m} shown here. Every one is running and can be used; the names, prices and figures in them are examples.",
+  "先写一句你要什么页面，或者点下面的一个例子。": "Write one sentence about the page you want, or pick an example below.",
+  "去检查网页": "Go to Check a page",
+  "已存到我的页面。": "Saved to My pages.",
+  "把店里的事说清楚，就是这样的页面": "Say what your shop is about, and this is the page",
+  "这些店是编出来的示例，菜单、地址和照片都是为了展示写进去的。你的页面只用你给的内容：说得越全，页面越满。": "These shops are made-up examples; their menus, addresses and photos were written in to show the look. Your page uses only what you give it: the more you say, the fuller it gets."
 }

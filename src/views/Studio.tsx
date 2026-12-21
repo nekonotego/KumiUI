@@ -31,7 +31,9 @@ import { brandPalette, type Taste } from "../taste/taste";
 import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandImport";
 import { encodeShare, withoutEmbeddedPictures, shareUrl } from "../lib/share";
 import { lean } from "../lib/api";
-import { trIn } from "../i18n/ui";
+import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
+/** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
+const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
 const tr = trIn("views");
 const TRADE_NAME: Record<Trade, string> = {
   saas: tr("SaaS 和后台"), devtool: tr("开发者工具"), ai: tr("AI 产品"), fintech: tr("金融和支付"), hardware: tr("硬件"), game: tr("游戏"),
@@ -352,7 +354,7 @@ export function Studio(p: {
               <label className="st-trade">
                 <span>{tr("行业")}</span>
                 <select value={trade} onChange={(e) => setTrade(e.target.value as Trade | "auto" | "all")}>
-                  <option value="auto">{guessed.length ? tr("按需求猜的：{list}", { list: guessed.map((t) => TRADE_NAME[t]).join("、") }) : tr("没猜出行业，先给通用的")}</option>
+                  <option value="auto">{guessed.length ? tr("按需求猜的：{list}", { list: guessed.map((t) => TRADE_NAME[t]).join(LIST_SEP) }) : tr("没猜出行业，先给通用的")}</option>
                   <option value="all">{tr("全部行业")}</option>
                   {TRADES.map((t) => <option key={t} value={t}>{TRADE_NAME[t]}</option>)}
                 </select>
