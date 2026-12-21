@@ -305,7 +305,9 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
   const selected = sel ?? props.plans.find((p) => p.recommended)?.id ?? props.plans[0]?.id;
   const id = useId();
   const cur = props.currency ?? "CNY";
-  const money = (n: number) => new Intl.NumberFormat("zh-CN", { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n);
+  // the locale that writes this currency the way its own customers read it (zh-CN would write yen as "JP¥")
+  const locale = ({ JPY: "ja-JP", USD: "en-US", EUR: "en-IE", GBP: "en-GB", KRW: "ko-KR", TWD: "zh-TW", HKD: "zh-HK" } as Record<string, string>)[cur] ?? "zh-CN";
+  const money = (n: number) => new Intl.NumberFormat(locale, { style: "currency", currency: cur, maximumFractionDigits: 0 }).format(n);
   const hasYearly = props.plans.some((p) => p.yearly);
   const onKey = (e: KeyboardEvent) => {
     const i = props.plans.findIndex((p) => p.id === selected);

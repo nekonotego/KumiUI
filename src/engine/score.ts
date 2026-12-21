@@ -14,7 +14,7 @@ export interface Score {
 /** words in the request → components that should then exist on the page; the label is shown (and keys MISSING_TO in editor/coach.ts) */
 const ASKED: [RegExp, string[], string][] = [
   [/(上传|导入|upload|import)/i, ["Upload"], tr("上传")], // i18n-skip (regex reads the request)
-  [/(价格|定价|套餐|方案|pricing|plan)/i, ["PlanPicker"], tr("价格/方案选择")], // i18n-skip (regex reads the request)
+  [/(价格|定价|套餐|方案|pricing|plan)/i, ["PlanPicker", "AxEmptyState"], tr("价格/方案选择")], // a pricing page with no prices given says so (an empty state) rather than showing made-up ones // i18n-skip (regex reads the request)
   [/(问答|常见问题|faq)/i, ["Accordion"], tr("常见问题")], // i18n-skip (regex reads the request)
   [/(看板|管道|pipeline|kanban)/i, ["Kanban"], tr("看板")], // i18n-skip (regex reads the request)
   [/(趋势|走势|曲线|trend)/i, ["LineChart"], tr("趋势图")], // i18n-skip (regex reads the request)

@@ -222,7 +222,7 @@ const own = {
   Form: {
     props: z.object({
       title: z.string(), description: z.string().nullish(),
-      fields: z.array(z.object({ label: z.string(), name: z.string().nullish(), kind: z.enum(["text", "email", "number", "textarea", "select", "radio", "checkbox", "date", "tel"]).nullish(), required: z.boolean().nullish(), hint: z.string().nullish(), options: z.array(z.string()).max(12).nullish(), min: z.number().nullish(), max: z.number().nullish(), placeholder: z.string().nullish() })).min(1).max(12),
+      fields: z.array(z.object({ label: z.string(), name: z.string().nullish(), kind: z.enum(["text", "email", "number", "textarea", "select", "radio", "checkbox", "date", "tel", "password"]).nullish(), required: z.boolean().nullish(), hint: z.string().nullish(), options: z.array(z.string()).max(12).nullish(), min: z.number().nullish(), max: z.number().nullish(), placeholder: z.string().nullish() })).min(1).max(12),
       submit: z.string().nullish(), success: z.string().nullish(),
       action: z.string().regex(/^[\w-]+\/[\w-]+$/).nullish().describe("<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"),
     }),

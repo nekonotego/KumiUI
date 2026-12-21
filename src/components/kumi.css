@@ -2325,3 +2325,7 @@
 /* the technical drawing's first screen spans the sheet instead of leaving its right half blank */
 .k-site[data-kstyle=blueprint] .k-hero-text { max-width: none; }
 .k-site[data-kstyle=deco] .k-section[data-tone] .st-loc { max-width: 640px; margin-inline: auto; text-align: center; }
+
+/* Astryx EmptyState takes the page's text roles (its own grey is not one of them) */
+.k-theme .astryx-empty-state-title { color: var(--text-1); }
+.k-theme .astryx-empty-state-description { color: var(--text-2); }

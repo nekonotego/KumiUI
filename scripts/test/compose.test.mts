@@ -231,5 +231,21 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(down.path === "rules (design failed)" && Object.keys(down.spec.elements).length > 3, "a model that fails leaves the rules' page, and says so");
 }
 
+// page types people look for by name (Refero's list: log in, sign up, pricing, 404)
+{
+  const props = (intent: string, type: string) => Object.values(types(intent).spec.elements).filter((e: any) => e.type === type).map((e: any) => e.props);
+  has("做一个登录页", "Form"); has("sign up page", "Form"); has("ログインページ", "Form"); has("404 页面", "SearchBox");
+  const pw = (props("做一个登录页", "Form")[0]?.fields ?? []).find((f: any) => f.kind === "password");
+  ok(!!pw && !pw.min, "signing in: a plain password field, no rules shown");
+  const npw = (props("注册页", "Form")[0]?.fields ?? []).find((f: any) => f.kind === "password");
+  ok(npw?.name === "new-password" && npw?.min === 8, "signing up: a new password with its one rule");
+  const plans = props("定价页：免费版 0，专业版 49 元/月，团队版 199 元/月", "PlanPicker")[0];
+  ok(plans?.currency === "CNY" && plans.plans.map((p: any) => `${p.name}:${p.monthly}`).join() === "免费版:0,专业版:49,团队版:199", "a pricing page shows exactly the plans and prices the request wrote");
+  ok(props("ライト 980円、スタンダード 1980円の料金ページ", "PlanPicker")[0]?.currency === "JPY" || props("料金ページ：ライト 980円、スタンダード 1980円", "PlanPicker")[0]?.currency === "JPY", "yen written in a Japanese request is JPY");
+  for (const q of ["pricing page", "定价页", "做一个产品官网，带价格方案", "带套餐选择的页面"]) ok(props(q, "PlanPicker").every((p: any) => p.plans.every((x: any) => !/^(Basic|Pro|基础版|专业版)$/.test(x.name)) ) && (q !== "pricing page" || props(q, "PlanPicker").length === 0), `“${q}”: no made-up prices`);
+  ok(types("pricing page").t.has("AxEmptyState"), "a pricing page with no prices says what is missing");
+  ok(!types("做一个报名表").t.has("PlanPicker") && types("联系我们表单").t.has("Form"), "contact and sign-up forms still reach the form page");
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

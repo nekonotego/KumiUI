@@ -134,7 +134,9 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   // components the request names ("带分页和搜索", "with a bottom sheet") that the scene did not bring: add them, so
   // asking for a thing by name is enough to get it. At most four, each at its ideal width.
   const have = new Set(Object.values(b.elements).map((e) => (e as { type: string }).type));
-  const named = opts.only ? [] : componentsFor(`${intent} ${words}`).filter((t) => defs[t] && !["Page", "Row", "Shell", "Site"].includes(t) && !have.has(t) && defs[t].meta.tier !== "showcase").slice(0, 4);
+  const named = opts.only ? [] : componentsFor(`${intent} ${words}`).filter((t) => defs[t] && !["Page", "Row", "Shell", "Site"].includes(t) && !have.has(t) && defs[t].meta.tier !== "showcase")
+    // a plan picker shows prices: only the pricing scene, with prices the request wrote, brings one (its demo prices never come along)
+    .filter((t) => t !== "PlanPicker").slice(0, 4);
   const namedRows = (): string[] => {
     const out: string[] = []; let cells: [number, string][] = [], sum = 0;
     for (const t of named) {

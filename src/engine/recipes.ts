@@ -244,7 +244,7 @@ export const landing: Recipe<{ proof?: DatasetProfile; date?: string; amt?: stri
   icon: "globe",
   kind: "marketing",
   needsIntent: true,
-  keywords: /(官网|落地页|首页|landing|产品页|定价|价格页|pricing|宣传|网站|homepage|ランディング|aterrizaje|p[aá]gina de producto)/i,
+  keywords: /(官网|落地页|首页|landing|产品页|宣传|网站|homepage|ランディング|aterrizaje|p[aá]gina de producto)/i,
   select(ps) {
     const proof = ps.find((p) => has(p, "date") && p.fields.some((f) => f.kind === "currency" && f.signed));
     return proof ? { proof, date: pick(proof, "date"), amt: proof.fields.find((f) => f.kind === "currency" && f.signed)?.name, cat: pickNamed(proof, "category", /categ|类/) } : {};
@@ -795,7 +795,7 @@ export const formPage: Recipe<Record<string, never>> = {
   icon: "edit",
   kind: "content",
   needsIntent: true,
-  keywords: /(报名|联系我们|表单|问卷|申请|注册页|留言|反馈表|signup|sign-up|contact|form|survey|apply|申し込み|お問い合わせ|アンケート|formulario|encuesta|inscripci[oó]n|contacto|opini[oó]n)/i,
+  keywords: /(报名|联系我们|表单|问卷|申请|留言|反馈表|contact|form|survey|apply|申し込み|お問い合わせ|アンケート|formulario|encuesta|inscripci[oó]n|contacto|opini[oó]n)/i,
   select() {
     return {};
   },
@@ -1049,4 +1049,93 @@ export const admin: Recipe<{ users: DatasetProfile; role?: string; status?: stri
   },
 };
 
-export const recipes: Recipe[] = [admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];
+
+// ───────────────────────── 登录 / 注册（页面类型参考：Refero 的 Log In、Sign Up） ─────────────────────────
+export const signin: Recipe<Record<string, never>> = {
+  id: "signin",
+  label: tr("登录和注册"),
+  icon: "user",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(登录页|登录界面|登入|注册页|注册界面|注册账号|sign[ -]?in|log[ -]?in|sign[ -]?up|ログイン|新規登録|サインイン|iniciar sesi[oó]n|registro de cuenta|crear cuenta)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const up = /(注册|sign[ -]?up|新規登録|crear cuenta|registro)/i.test(intent);
+    // signing in: a plain password field (no rules shown, the browser may fill it); signing up: a new password with its
+    // one rule, which the form checks before sending. Nothing is invented: no product name, no "trusted by" line.
+    const form = up
+      ? b.el("Form", { title: tr("创建账号"), fields: [
+          { label: tr("称呼"), required: true },
+          { label: tr("邮箱"), kind: "email", required: true },
+          { label: tr("密码"), name: "new-password", kind: "password", required: true, min: 8, hint: tr("至少 8 位") },
+          { label: tr("同意服务条款和隐私政策"), kind: "checkbox", required: true },
+        ], submit: tr("创建账号"), success: tr("账号已创建。确认邮件已发到你的邮箱。") })
+      : b.el("Form", { title: tr("登录账号"), fields: [
+          { label: tr("邮箱"), kind: "email", required: true },
+          { label: tr("密码"), kind: "password", required: true },
+        ], submit: tr("登录账号"), success: tr("已登录。") });
+    const other = b.el("KeyValue", { title: up ? tr("已经有账号") : tr("还没有账号"), items: up
+      ? [{ label: tr("登录账号"), value: tr("用注册时的邮箱和密码") }]
+      : [{ label: tr("注册"), value: tr("用邮箱创建一个账号") }, { label: tr("忘了密码"), value: tr("按邮箱重设") }] });
+    return b.el("Page", { title: up ? tr("注册") : tr("登录账号") }, [b.row([6, form], [6, other])]);
+  },
+};
+
+// ───────────────────────── 定价（只放请求里写明的价格） ─────────────────────────
+/** plans written into the request ("免费版 0，专业版 49 元/月，团队版 199 元/月"): name, monthly price, currency (ISO code) */
+export function plansFrom(intent: string): { plans: { id: string; name: string; monthly: number }[]; currency: string } {
+  const body = intent.replace(/^[^:：]*[:：]/, "");
+  const plans: { id: string; name: string; monthly: number }[] = []; let currency = "";
+  for (const part of body.split(/[，,；;、\n]/)) {
+    const m = part.trim().match(/^(.{1,16}?)\s*[:：]?\s*([¥￥$€])?\s*(\d+(?:\.\d+)?)\s*(元|円|日元|美元|欧元|dollars?|euros?|€|\$)?\s*(?:\/|每|一个|a|per)?\s*(?:月|month|mo|ヶ月|mes)?\s*$/i);
+    if (!m) continue;
+    const name = m[1].replace(/^(和|及|还有|and|y)\s*/i, "").trim(); if (!name || /^\d/.test(name)) continue;
+    const c = m[2] ?? m[4] ?? ""; // an ISO code (the plan picker formats with Intl); a bare ¥ is yuan unless the request is written in Japanese
+    if (c && !currency) currency = /円|日元/.test(c) || (/[¥￥]/.test(c) && /[\u3040-\u30ff]/.test(intent)) ? "JPY" : /元|[¥￥]/.test(c) ? "CNY" : /\$|美元|dollar/i.test(c) ? "USD" : /€|欧元|euro/i.test(c) ? "EUR" : "";
+    plans.push({ id: `p${plans.length + 1}`, name, monthly: Number(m[3]) });
+  }
+  return { plans: plans.slice(0, 4), currency };
+}
+export const pricing: Recipe<Record<string, never>> = {
+  id: "pricing",
+  label: tr("定价"),
+  icon: "tag",
+  kind: "marketing",
+  needsIntent: true,
+  keywords: /(定价页|价格页|价目页|套餐页|收费标准|pricing page|pricing|plans and pricing|料金ページ|料金プラン|p[aá]gina de precios|planes y precios)/i,
+  select() {
+    return {};
+  },
+  build(b, _s, intent = "") {
+    const { plans, currency } = plansFrom(intent);
+    // the prices are the page: with two or more written into the request they are shown as plans to pick from; with
+    // fewer, the page says what is missing instead of making prices up
+    const body = plans.length >= 2
+      ? b.el("PlanPicker", { title: tr("选一个套餐"), ...(currency ? { currency } : {}), plans: plans.map((p) => ({ ...p, features: [] })), cta: tr("选这个") })
+      : b.el("AxEmptyState", { title: tr("还没有价格"), description: tr("在请求里写上每个套餐的名字和月价，比如“免费版 0，专业版 49 元/月，团队版 199 元/月”，页面就会按这些价格排出来。") });
+    return b.el("Page", { title: tr("定价") }, [b.row([12, body])]);
+  },
+};
+
+// ───────────────────────── 404 ─────────────────────────
+export const notFound: Recipe<Record<string, never>> = {
+  id: "not-found",
+  label: tr("找不到页面"),
+  icon: "search",
+  kind: "content",
+  needsIntent: true,
+  keywords: /(404|找不到页面|页面不存在|page not found|not found page|ページが見つかりません|p[aá]gina no encontrada)/i,
+  select() {
+    return {};
+  },
+  build(b) {
+    // what happened and what to do next, in the visitor's words; no joke, no illustration standing in for an answer
+    const empty = b.el("AxEmptyState", { title: tr("找不到这个页面"), description: tr("地址可能打错了，或者这个页面已经移走或删掉。可以回到首页，或者用搜索找。") });
+    const search = b.el("SearchBox", { label: tr("搜索这个网站"), placeholder: tr("输入要找的内容"), options: [] });
+    return b.el("Page", { title: tr("找不到页面"), actions: [{ label: tr("回到首页"), primary: true }] }, [b.row([8, empty], [4, search])]);
+  },
+};
+
+export const recipes: Recipe[] = [signin, pricing, notFound, admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];

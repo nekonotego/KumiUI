@@ -543,5 +543,6 @@
   "糖纸卡片": "Tarjetas de papel de caramelo",
   "深色花园底": "Fondo de jardín oscuro",
   "衬线标题": "Títulos con serifa",
-  "切角": "Esquinas achaflanadas"
+  "切角": "Esquinas achaflanadas",
+  "{label}至少要 {min} 位": "{label} necesita al menos {min} caracteres"
 }

@@ -17,7 +17,7 @@ type Ctx<P> = { props: P };
 
 /* ─────────────── Form ─────────────── */
 type Field = {
-  label: string; name?: string | null; kind?: "text" | "email" | "number" | "textarea" | "select" | "radio" | "checkbox" | "date" | "tel" | null;
+  label: string; name?: string | null; kind?: "text" | "email" | "number" | "textarea" | "select" | "radio" | "checkbox" | "date" | "tel" | "password" | null;
   required?: boolean | null; hint?: string | null; options?: string[] | null; min?: number | null; max?: number | null; placeholder?: string | null;
 };
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -34,6 +34,7 @@ function problem(f: Field, v: string): string | null {
     if (f.max != null && n > f.max) return tr("{label}不能大于 {max}", { label: f.label, max: f.max });
   }
   if (k === "tel" && !/^[+\d][\d\s-]{5,}$/.test(v.trim())) return tr("电话号码只能有数字、空格、加号和短横线");
+  if (k === "password" && f.min && v.length < f.min) return tr("{label}至少要 {min} 位", { label: f.label, min: f.min });
   return null;
 }
 
@@ -123,7 +124,8 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
                 {kind === "textarea" ? <textarea rows={4} placeholder={f.placeholder ?? undefined} {...common} />
                   : kind === "select" ? <select defaultValue="" {...common}><option value="" disabled>{tr("请选择")}</option>{(f.options ?? []).map((o, _i) => <option key={`${o}-${_i}`}>{o}</option>)}</select>
                   : <input type={kind} inputMode={kind === "number" ? "decimal" : undefined} min={f.min ?? undefined} max={f.max ?? undefined} placeholder={f.placeholder ?? undefined}
-                      autoComplete={kind === "email" ? "email" : kind === "tel" ? "tel" : undefined} {...common} />}
+                      autoComplete={kind === "email" ? "email" : kind === "tel" ? "tel" : kind === "password" ? (f.name === "new-password" ? "new-password" : "current-password") : undefined}
+                      minLength={kind === "password" && f.min ? f.min : undefined} {...common} />}
                 {hint ? <small id={hint}>{f.hint}</small> : null}
                 {err ? <small id={errId} className="k-form-err">{err}</small> : null}
               </div>
