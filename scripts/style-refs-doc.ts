@@ -16,7 +16,7 @@ for (const f of fams) {
     const pack = r.pack ? STYLES.find((s) => s.id === r.pack) : undefined;
     lines.push(`### ${r.zh} · ${r.en}${pack ? `（风格包 \`${pack.id}\`）` : ""}`, "",
       `- 看起来：${r.looks}`, `- 做法：${r.css}`, `- 提示词：${r.prompt}`,
-      ...(r.caveat ? [`- 注意：${r.caveat}`] : []), ...(r.seenOn?.length ? [`- 在用的网站：${r.seenOn.join("、")}`] : []),
+      ...(r.caveat ? [`- 注意：${r.caveat}`] : []), ...(r.seenOn?.length ? [`- 在用的网站（据所列目录，未逐个核实）：${r.seenOn.join("、")}`] : []),
       ...(pack ? [`- 包里的做法：${pack.recipe}`] : []),
       `- 出处：${r.sources.map((u) => (u.startsWith("http") ? `<${u}>` : u)).join("；")}`, "");
   }

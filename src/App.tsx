@@ -246,17 +246,26 @@ export function App() {
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef(saved?.asked ?? "");
   const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
+  // the pack whose settings (palette, type, material, motion) are on screen: when the page's style changes by any other
+  // way (undo, redo, an edit in the workshop), those settings follow it
+  const appliedStyle = useRef<string | undefined>(styleOf(h.spec));
+  useEffect(() => {
+    const id = styleOf(h.spec); if (id === appliedStyle.current) return;
+    appliedStyle.current = id; const p = styleById(id);
+    if (p) { setPaletteId(p.palette.id); setVoice(p.type); setMaterial(p.material); setSurface(p.surface); setMotionLevel(p.motion); setDensity(p.density); }
+  }, [h.spec]);
   // another style for the page on screen: the page morphs into it (View Transitions) unless the person asked for less motion
   const switchStyle = (id: string) => {
     const pack = styleById(id); if (!pack) return;
-    const go = () => flushSync(() => { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); h.push(restyleTo(spec, pack)); });
+    prevLook.current.push(lookNow()); // "改回去" steps back to the look before the switch
+    const go = () => flushSync(() => { appliedStyle.current = pack.id; setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); h.push(restyleTo(h.spec, pack)); });
     const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
-    if (vt && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
+    if (vt && motionLevel !== "quiet" && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
   };
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => {
     asked.current = text; prevLook.current = []; setGaps([]);
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
-      const pack = styleById(look.style); if (pack) { setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); } }
+      const pack = styleById(look.style); appliedStyle.current = look.style; if (pack) { setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); } }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
     setIntent(text);
     setNonce((n) => n + 1);
@@ -294,7 +303,7 @@ export function App() {
           h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           const pl = j.plan ?? {};
           // a style pack brings its palette, type voice, material, surface and motion; the plan may still name others
-          const pack = styleById(pl.style);
+          const pack = styleById(pl.style); appliedStyle.current = pl.style;
           if (pack) { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); }
           if (pl.palette && (!pack || pl.palette !== pack.palette.id)) setPaletteId(pl.palette);
           if (pl.type) setVoice(pl.type);
@@ -350,7 +359,12 @@ export function App() {
     fromLibrary ||
     brand ||
     choosePalette(kindOf(spec), intent, (p) => (!taste.palettes.length || taste.palettes.includes(p.id)) && !eff.avoidPalettes.includes(p.id));
-  const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...basePalette, type: voice, fonts: typeById(voice).fonts } : basePalette), [basePalette, voice]);
+  // a style pack's own colours (glass whites, gold rules, soft-UI shadows) are drawn for its palette: a palette of the
+  // other darkness (from a plan, a complaint or the picker) would leave its words unreadable, so the pack's own is kept
+  const packOnPage = styleById(styleOf(spec));
+  const darkGround = (p: Palette) => { const h = p.dominant.bg.replace("#", ""); const v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] < 0.3; };
+  const keptPalette = packOnPage && darkGround(basePalette) !== darkGround(packOnPage.palette) ? packOnPage.palette : basePalette;
+  const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
   const lookNow = (): Look => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId });
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */

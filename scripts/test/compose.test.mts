@@ -212,7 +212,21 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const site = Object.values(st.spec.elements).find((e) => e.type === "Site");
     ok(st.plan?.style === STYLES[0].id && site?.props.kstyle === STYLES[0].id, "the model picks a whole style, and the page carries it");
     const { styleProblems } = await import("../../src/theme/styles");
-    ok(styleProblems().length === 0, "every style pack's palette reads at 4.5:1 like any other"); }
+    ok(styleProblems().length === 0, "every style pack's palette reads at 4.5:1 like any other");
+    // the catalog's list of pack ids is written by hand: it must name exactly the packs there are
+    const kst = (defs.Site.props as unknown as { shape: Record<string, { safeParse: (v: unknown) => { success: boolean } }> }).shape.kstyle;
+    ok(STYLES.every((x) => kst.safeParse(x.id).success) && !kst.safeParse("no-such-pack").success, "the Site schema accepts every style pack and nothing else");
+    // switching a made page into a pack gives the page that pack would have made, whatever pack it came from
+    const { restyle: into, withStyle } = await import("../../src/theme/styles");
+    const shape = (sp: import("../../src/engine/spec").Spec) => { const root = Object.values(sp.elements).find((e) => e.type === "Site");
+      return JSON.stringify({ order: (root?.children ?? []).map((k) => (sp.elements[k].props as { id?: string }).id ?? sp.elements[k].type),
+        tones: Object.values(sp.elements).filter((e) => e.type === "Section").map((e) => `${(e.props as { id?: string }).id}:${(e.props as { tone?: string }).tone ?? "-"}`).sort(),
+        looks: Object.values(sp.elements).filter((e) => ["PriceMenu", "PeopleList", "StoreLocation"].includes(e.type)).map((e) => `${e.type}:${(e.props as { look?: string }).look ?? "-"}`).sort(),
+        kstyle: root?.props.kstyle }); };
+    const made = (id: string) => { const pk = STYLES.find((x) => x.id === id)!; return withStyle(compose("一家咖啡店的官网", samples, { facts, plan: pk.plan }).spec, id); };
+    const off = STYLES.filter((to) => { const direct = shape(made(to.id));
+      return [STYLES[0], STYLES[3], STYLES[STYLES.length - 1]].some((from) => shape(into(made(from.id), to)) !== direct); }).map((x) => x.id);
+    ok(off.length === 0, `switching into a pack gives the page made in it, from any pack (off: ${off.join(", ")})`); }
   const down = await designSite("一家咖啡店的官网", facts, samples, async () => { throw new Error("offline"); }, choices);
   ok(down.path === "rules (design failed)" && Object.keys(down.spec.elements).length > 3, "a model that fails leaves the rules' page, and says so");
 }

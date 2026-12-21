@@ -74,7 +74,7 @@ export const STYLES: StylePack[] = [
   { id: "bento", name: tr("便当格"), en: "Bento grid", type: "onest",
     palette: pal("bento", "Bento", "light", ["#eeede8", "#ffffff", "#151515"], ["#1f1f1f", "#f5f5f2", "#ffd9c2"], ["#c9401a", "#ffffff"], 24),
     material: "solid", surface: "paper", motion: "standard", density: "compact", hero: ["split", "product", "photo"],
-    plan: { tone: { offers: "plain", visit: "deep" }, look: { offers: "tiles", team: "columns", visit: "stack" } }, fits: ["cafe", "saas", "ai", "consumer-product", "bakery"],
+    plan: { order: ["visit", "offers", "photos", "team", "contact"], tone: { offers: "plain", visit: "deep" }, look: { offers: "tiles", team: "columns", visit: "stack" } }, fits: ["cafe", "saas", "ai", "consumer-product", "bakery"],
     recipe: "浅灰底；整页切成大小不一的圆角格子（圆角 24px、间距 12px），一个大格做主角，营业时间单独一个深色格、数字特大；格子在白、深灰和蜜桃之间交替，只留一个橙色重点。", // i18n-skip: read by the model only
     signature: [tr("大小不一的格子"), tr("深色时间格"), tr("一个橙色重点")] },
   { id: "glass", name: tr("液态玻璃"), en: "Liquid glass", type: "sora",
@@ -93,7 +93,7 @@ export const STYLES: StylePack[] = [
     palette: pal("sketch", "Sketch", "light", ["#fbf8f1", "#ffffff", "#23211f"], ["#ffe15a", "#23211f", "#fff3b8"], ["#2e5bff", "#ffffff"], 14),
     material: "solid", surface: "outline", motion: "expressive", density: "comfortable", hero: ["word", "split", "collage"],
     plan: { tone: { offers: "plain", visit: "wash" }, look: { offers: "tiles", team: "columns", visit: "row" } }, fits: ["bakery", "retail", "cafe", "workshop", "consumer-product"],
-    recipe: "方格本纸底；标题用 Caveat 手写体；所有边框都是轻微抖动的手绘线（SVG 位移滤镜）；名字后面刷一笔荧光黄；卡片像贴上去的，角上一截胶带；强调色是一支蓝色圆珠笔。", // i18n-skip: read by the model only
+    recipe: "方格本纸底；标题用 Caveat 手写体；所有边框都是不规则圆角的手绘线；名字后面刷一笔荧光黄；卡片像贴上去的，角上一截胶带；强调色是一支蓝色圆珠笔。", // i18n-skip: read by the model only
     signature: [tr("方格纸"), tr("抖动的线"), tr("胶带")] },
   { id: "terminal", name: tr("复古终端"), en: "Retro terminal", type: "terminal",
     palette: pal("terminal", "Terminal", "dark", ["#070b08", "#0c140e", "#c7ffd6"], ["#10261a", "#c7ffd6", "#0d1a12"], ["#6cff95", "#070b08"], 0, true),
@@ -105,7 +105,7 @@ export const STYLES: StylePack[] = [
     palette: pal("y2k", "Y2K", "light", ["#f3e9ff", "#ffffff", "#2b2560"], ["#d9f3ff", "#2b2560", "#e8f8ff"], ["#b0168a", "#ffffff"], 999),
     material: "solid", surface: "soft", motion: "expressive", density: "comfortable", hero: ["centred", "word", "product"],
     plan: { tone: { offers: "wash", visit: "tint" }, look: { offers: "large", visit: "row" } }, fits: ["consumer-product", "game", "retail"],
-    recipe: "淡紫到冰蓝的底，下半屏铺一张透视网格，四角星闪一下；标题用 Unbounded 特粗大写，字上一层铬银光泽（字本身仍是实色、可读）；按钮是果冻胶囊，上半截一道白色高光。", // i18n-skip: read by the model only
+    recipe: "淡紫到冰蓝的底，下半屏铺一张透视网格；标题用 Unbounded 特粗大写，字上一层铬银光泽（字本身仍是实色、可读）；按钮是果冻胶囊，上半截一道白色高光。", // i18n-skip: read by the model only
     signature: [tr("透视网格"), tr("铬银标题"), tr("果冻按钮")] },
   { id: "riso", name: tr("孔版印刷"), en: "Risograph", type: "riso",
     palette: pal("riso", "Riso", "light", ["#f2ede3", "#fbf8f2", "#1e1d2b"], ["#0078bf", "#ffffff", "#d7e6f0"], ["#c8303f", "#ffffff"], 4),
@@ -168,8 +168,8 @@ export const STYLES: StylePack[] = [
     palette: pal("deco", "Deco", "dark", ["#0f1519", "#151d22", "#f1e6c8"], ["#1b282e", "#f1e6c8", "#172126"], ["#caa24b", "#0f1519"], 0, true),
     material: "solid", surface: "outline", motion: "quiet", density: "comfortable", hero: ["statement", "photo", "editorial"],
     plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "centred", team: "names", visit: "split" } }, fits: ["hotel", "restaurant", "wedding", "law"],
-    recipe: "墨绿近黑的底，首屏后面一道从下方放射的金色光芒；店名用 Poiret One 全大写、字距很宽、居中对称；版块之间是双金线，卡片四角是阶梯切角；金色只用于线和按钮。", // i18n-skip: read by the model only
-    signature: [tr("放射光芒"), tr("双金线"), tr("阶梯切角")] },
+    recipe: "墨绿近黑的底，首屏后面一道从下方放射的金色光芒；店名用 Poiret One 全大写、字距很宽、居中对称；版块之间是双金线，卡片四角是切角；金色只用于线和按钮。", // i18n-skip: read by the model only
+    signature: [tr("放射光芒"), tr("双金线"), tr("切角")] },
   { id: "bauhaus", name: tr("包豪斯"), en: "Bauhaus", type: "jost",
     palette: pal("bauhaus", "Bauhaus", "light", ["#f1ece2", "#ffffff", "#141414"], ["#1d3fb8", "#ffffff", "#e8e1d2"], ["#c62a1a", "#ffffff"], 0),
     material: "solid", surface: "flat", motion: "standard", density: "comfortable", hero: ["word", "statement", "split"],
@@ -192,8 +192,16 @@ export const STYLES: StylePack[] = [
     palette: pal("pop", "Pop", "light", ["#ffd84a", "#ffffff", "#111111"], ["#111111", "#ffd84a", "#fff1b8"], ["#d62839", "#ffffff"], 4),
     material: "solid", surface: "outline", motion: "expressive", density: "comfortable", hero: ["word", "statement", "collage"],
     plan: { tone: { offers: "wash", visit: "deep" }, look: { offers: "large", team: "columns", visit: "row" } }, fits: ["restaurant", "game", "retail", "consumer-product"],
-    recipe: "黄底铺一层本戴网点；标题用 Anton 粗压缩体，白字黑边，背后错一块红色；卡片是漫画格：3px 黑边加硬投影；照片加网点叠印；底色是平涂的亮黄，不用米色。", // i18n-skip: read by the model only
+    recipe: "黄底铺一层本戴网点；标题用 Anton 粗压缩体，黑字，背后错一块红色；卡片是漫画格：3px 黑边加硬投影；照片加网点叠印；底色是平涂的亮黄，不用米色。", // i18n-skip: read by the model only
     signature: [tr("本戴网点"), tr("漫画格"), tr("红色错版")] },
+  // from a six-step colour method (the person's notes): a mood first, a dark ground for depth, candy-paper cards with
+  // restrained dark text, a lot of space, a serif title over a sans body, a little unreality
+  { id: "dream", name: tr("梦境花园"), en: "Dream garden", type: "fraunces",
+    palette: pal("dream", "Dream garden", "dark", ["#16211b", "#1e2b24", "#f3eee6"], ["#24352b", "#f3eee6", "#1c2922"], ["#f4bccb", "#2a1d24"], 24, true),
+    material: "solid", surface: "soft", motion: "standard", density: "comfortable", hero: ["centred", "photo", "split"],
+    plan: { tone: { offers: "plain", visit: "plain" }, look: { offers: "tiles", team: "columns", visit: "row" } }, fits: ["hotel", "wellness", "studio", "florist", "cafe", "ai"],
+    recipe: "先定情绪：柔软、治愈、想停留。底是很暗的森林绿，顶部透出一片粉紫和浅蓝的晚霞光；卡片像糖纸：粉、嫩绿、奶油黄、浅蓝、淡紫轮流，彼此微微倾斜；卡片上的字只用深灰，不用彩色字；标题用衬线，正文用无衬线；模块之间留很多空。", // i18n-skip: read by the model only
+    signature: [tr("糖纸卡片"), tr("深色花园底"), tr("衬线标题")] },
 ];
 
 // the packs' palettes are found by id like any library palette (paletteById), and each is checked like any other
@@ -217,19 +225,53 @@ export function withStyle(spec: Spec, id: string | null): Spec {
 }
 export const styleOf = (spec: Spec): string | undefined => { const e = Object.values(spec.elements).find((x) => x.type === "Site"); const v = e?.props.kstyle; return typeof v === "string" ? v : undefined; };
 
-/** a page already made, moved into another pack: the pack's id, and its section tones and layouts where the page has
- *  those sections (the person's words and pictures stay exactly as they are) */
+/** a page already made, moved into another pack: the pack's id, and the section order, tones and layouts it would have
+ *  had if it had been made in that pack (the same rules as businessSite in intake.ts). The person's words and pictures
+ *  stay exactly as they are; the first screen keeps its layout, which depends on the pictures given. */
+const SECTION_ORDER = ["photos", "offers", "team", "visit", "contact"] as const;
+const NATURAL_TONE: Record<string, string | undefined> = { photos: "wide", visit: "band" };
 export function restyle(spec: Spec, pack: StylePack): Spec {
-  const els = { ...withStyle(spec, pack.id).elements };
-  const tone = pack.plan.tone ?? {}, look = pack.plan.look ?? {};
+  const out = withStyle(spec, pack.id);
+  const els: Spec["elements"] = { ...out.elements };
+  const tone = (pack.plan.tone ?? {}) as Record<string, string | undefined>, look = pack.plan.look ?? {};
+  // which children of the page are its sections, and the order the pack reads them in
+  const rootKey = Object.keys(els).find((k) => els[k].type === "Site") ?? out.root;
+  const kids = [...(els[rootKey]?.children ?? [])];
+  const secAt = kids.map((k, i) => ({ k, i, id: els[k]?.type === "Section" ? String((els[k].props as Record<string, unknown>).id ?? "") : "" })).filter((x) => (SECTION_ORDER as readonly string[]).includes(x.id));
+  const planned = (pack.plan.order ?? []).filter((x) => secAt.some((s) => s.id === x));
+  const rank = (id: string) => { const p = planned.indexOf(id as never); return p >= 0 ? p : planned.length + secAt.findIndex((s) => s.id === id); };
+  const sorted = [...secAt].sort((a, b) => rank(a.id) - rank(b.id));
+  secAt.forEach((slot, j) => { kids[slot.i] = sorted[j].k; });
+  // the foot band repeats the main action only when the page does not already end on the form or on when-and-where
+  // (intake.ts): a new order can call for it or make it a repeat
+  const last = sorted.length ? sorted[sorted.length - 1].id : "";
+  const heroKey = kids.find((k) => els[k]?.type === "Hero");
+  const hero = heroKey ? (els[heroKey].props as { title?: string; lead?: string; actions?: { href?: string }[] }) : undefined;
+  const bandAt = kids.findIndex((k) => els[k]?.type === "Band");
+  const wantBand = !!hero?.actions?.some((x) => x.href) && sorted.length >= 2 && last !== "contact" && last !== "visit";
+  if (bandAt >= 0 && !wantBand) kids.splice(bandAt, 1);
+  if (bandAt < 0 && wantBand && hero) {
+    const key = `band-${pack.id}`; const foot = kids.findIndex((k) => els[k]?.type === "Footer");
+    els[key] = { type: "Band", props: { title: hero.title ?? "", ...(hero.lead ? { intro: hero.lead } : {}), actions: (hero.actions ?? []).filter((x) => x.href) }, children: [] };
+    kids.splice(foot >= 0 ? foot : kids.length, 0, key);
+  }
+  if (els[rootKey]) els[rootKey] = { ...els[rootKey], children: kids };
+  let n = 0;
+  for (const x of sorted) {
+    const props = { ...els[x.k].props } as Record<string, unknown>;
+    const base = NATURAL_TONE[x.id], want = tone[x.id];
+    let t: string | undefined = base;
+    if (want && !(base && x.id === "photos")) t = want === "plain" ? undefined : want;
+    else if (!base && !pack.plan.tone && n % 2 === 1 && x.id !== "contact") t = "tint";
+    if (t) props.tone = t; else delete props.tone;
+    els[x.k] = { ...els[x.k], props }; n++;
+  }
   for (const [k, e] of Object.entries(els)) {
+    const want = e.type === "PriceMenu" ? look.offers : e.type === "PeopleList" ? look.team : e.type === "StoreLocation" ? look.visit : null;
+    if (want === null) continue;
     const props = { ...e.props } as Record<string, unknown>;
-    if (e.type === "Section" && typeof props.id === "string" && props.id in tone && props.tone !== "wide" && props.tone !== "band") {
-      const t = (tone as Record<string, string>)[props.id]; if (t === "plain") delete props.tone; else props.tone = t; }
-    if (e.type === "PriceMenu" && look.offers) props.look = look.offers;
-    if (e.type === "PeopleList" && look.team) props.look = look.team;
-    if (e.type === "StoreLocation" && look.visit) props.look = look.visit;
+    if (want) props.look = want; else delete props.look;
     els[k] = { ...e, props };
   }
-  return { ...spec, elements: els };
+  return { ...out, elements: els };
 }
