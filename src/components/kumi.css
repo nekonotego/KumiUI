@@ -1912,7 +1912,6 @@
 .k-site[data-kstyle=terminal] .k-btn.primary:active { background: color-mix(in srgb, var(--c-acc) 75%, black); }
 .k-site[data-kstyle=terminal] .k-section-title::before { content: "> " / ""; color: var(--text-accent); }
 .k-site[data-kstyle=terminal] :is(.k-section .k-frame, .k-footer-inner) { border: 1px dashed color-mix(in srgb, var(--c-acc) 50%, transparent); padding: 24px; border-radius: 0; }
-.k-site[data-kstyle=terminal] .k-hero-pic img { filter: grayscale(1) contrast(1.2) sepia(.4) hue-rotate(70deg); }
 
 /* ── Y2K gloss: lilac to ice blue, a perspective grid low on the page, chrome on the name (the text stays solid), jelly pills ── */
 .k-site[data-kstyle=y2k] .k-site-ground { background: linear-gradient(180deg, #f3e9ff, #d9f3ff); }
@@ -2006,7 +2005,6 @@
 .k-site[data-kstyle=bento] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):first-child { grid-column: span 2; grid-row: span 2; height: auto; }
 .k-site[data-kstyle=terminal] .k-section[data-tone=wide] .k-gal { display: flex; gap: 16px; overflow-x: auto; padding: 16px; border-block: 8px dotted color-mix(in srgb, var(--c-acc) 40%, transparent); }
 .k-site[data-kstyle=terminal] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { flex: 0 0 340px; height: 240px; border: 1px solid color-mix(in srgb, var(--c-acc) 60%, transparent); }
-.k-site[data-kstyle=terminal] .k-gal img { filter: grayscale(1) sepia(1) hue-rotate(65deg) saturate(2.4) brightness(.85) contrast(1.1); }
 .k-site[data-kstyle=sketch] .k-section[data-tone=wide] .k-gal { grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 32px; padding: 16px; }
 .k-site[data-kstyle=sketch] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { grid-column: auto; height: auto; aspect-ratio: auto; background: #fff; padding: 12px 12px 48px; box-shadow: 0 8px 20px -8px rgb(0 0 0 / .35); rotate: -2deg; overflow: visible; }
 .k-site[data-kstyle=sketch] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(even) { rotate: 1.6deg; translate: 0 16px; }
@@ -2229,7 +2227,6 @@
 .k-site[data-kstyle=dream] .k-hero-text { text-align: center; margin-inline: auto; }
 .k-site[data-kstyle=dream] .k-hero-text :is(.k-actions, .k-hero-facts) { justify-content: center; }
 .k-site[data-kstyle=dream] :is(.k-hero-pic, .k-gal > li) { border-radius: 28px; }
-.k-site[data-kstyle=dream] .k-gal > li:nth-child(2n) { rotate: 1deg; }
 .k-site[data-kstyle=dream] .k-btn { border-radius: 999px; }
 .k-site[data-kstyle=dream] .k-btn:not(.primary) { background: rgb(243 238 230 / .08); border: 1px solid rgb(243 238 230 / .5); color: var(--text-1); }
 .k-site[data-kstyle=dream] .k-btn:not(.primary):active { background: rgb(243 238 230 / .2); }
@@ -2258,3 +2255,73 @@
 /* bento: the foot band stays on its own dark colour as a tile; links in a paper card inside skeuomorphism's leather keep paper's ink */
 .k-site[data-kstyle=bento] > main > .k-band, .k-site[data-kstyle=bento] > .k-band { background: var(--c-sec); }
 .k-site[data-kstyle=skeuo] .k-section[data-tone=deep] .k-frame a:not(.k-btn) { color: var(--text-1); }
+
+/* ───── Compositions: each pack lays its sections out its own way, not only its own skin (outside judge, rounds 2–3).
+   Wide screens only; on a phone every pack reads top to bottom. ───── */
+@container kumi (min-width: 961px) {
+  /* Swiss: a heavy rule over every section, the title on three of twelve columns */
+  .k-site[data-kstyle=swiss] .k-section:has(> .k-section-head) { grid-template-columns: minmax(0, 3fr) minmax(0, 9fr); border-top: 4px solid var(--c-ink); padding-top: 40px; }
+  /* Editorial: the title runs across the page over a rule, the list set in two newspaper columns */
+  .k-site[data-kstyle=editorial] .k-section:has(> .k-section-head) { display: block; border-top: 2px solid var(--c-ink); padding-top: 24px; }
+  .k-site[data-kstyle=editorial] .k-section:has(> .k-section-head) > .k-section-head { position: static; max-width: none; margin-bottom: 48px; }
+  .k-site[data-kstyle=editorial] .st-menu[data-look=lines][data-look] { max-width: none; columns: 2; column-gap: 64px; column-rule: 1px solid color-mix(in srgb, var(--c-ink) 20%, transparent); }
+  .k-site[data-kstyle=editorial] .st-menu[data-look=lines] [role=group] { break-inside: avoid; }
+  /* Washi: the section's name stands upright in a narrow margin on the right of its content (Chinese and Japanese pages) */
+  :root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-section:has(> .k-section-head) { grid-template-columns: minmax(0, 1fr) 96px; }
+  :root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-section:has(> .k-section-head) > .k-section-head { grid-column: 2; grid-row: 1; writing-mode: vertical-rl; max-height: 480px; }
+  :root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-section:has(> .k-section-head) > :not(.k-section-head) { grid-column: 1; grid-row: 1; }
+  :root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-section-title { letter-spacing: .3em; }
+  /* Bauhaus: every second section puts its title on the right, the weight of the page swinging side to side */
+  .k-site[data-kstyle=bauhaus] main > .k-section:has(> .k-section-head):nth-of-type(even) { grid-template-columns: minmax(0, 8fr) minmax(0, 4fr); }
+  .k-site[data-kstyle=bauhaus] main > .k-section:has(> .k-section-head):nth-of-type(even) > .k-section-head { grid-column: 2; grid-row: 1; text-align: right; }
+  .k-site[data-kstyle=bauhaus] main > .k-section:has(> .k-section-head):nth-of-type(even) > :not(.k-section-head) { grid-column: 1; grid-row: 1; }
+  /* Memphis: sections set off-centre, left then right, each titled with a sticker */
+  .k-site[data-kstyle=memphis] main > .k-section:nth-of-type(odd) { margin-left: 48px; margin-right: auto; max-width: 1160px; }
+  .k-site[data-kstyle=memphis] main > .k-section:nth-of-type(even) { margin-left: auto; margin-right: 48px; max-width: 1160px; }
+  /* Technical grid: the title is a margin note, right-aligned against a dashed leader */
+  .k-site[data-kstyle=blueprint] .k-section:has(> .k-section-head) > .k-section-head { text-align: right; padding-right: 24px; border-right: 1px dashed rgb(13 27 42 / .4); }
+  /* Terminal: one column, like a session scrolling past */
+  .k-site[data-kstyle=terminal] .k-section:has(> .k-section-head) { display: block; max-width: 960px; }
+  .k-site[data-kstyle=terminal] .k-section:has(> .k-section-head) > .k-section-head { position: static; margin-bottom: 32px; }
+  /* Dream garden: everything on the centre line, floating */
+  .k-site[data-kstyle=dream] .k-section:has(> .k-section-head) { display: block; max-width: 1120px; }
+  .k-site[data-kstyle=dream] .k-section:has(> .k-section-head) > .k-section-head { position: static; margin: 0 auto 48px; text-align: center; }
+  /* Pop Art: every section is a comic panel, its title a caption box on the panel's edge */
+  .k-site[data-kstyle=pop] main > .k-section:not([data-tone=wide]) { position: relative; margin: 48px; border: 4px solid #111111; box-shadow: 8px 8px 0 #111111; clip-path: none; padding-top: 72px; }
+  .k-site[data-kstyle=pop] main > .k-section:not([data-tone]) { background-color: var(--c-surface); }
+  .k-site[data-kstyle=pop] main > .k-section:not([data-tone=wide]) > .k-section-head { position: absolute; top: -24px; left: 32px; margin: 0; padding: 4px 16px; background: #ffd84a; border: 3px solid #111111; max-width: none; --text-1: #111111; --text-2: #3a3a3a; --on-sec-1: #111111; --on-sec-2: #3a3a3a; --inv-1: #111111; color: var(--text-1); }
+  .k-site[data-kstyle=pop] main > .k-section:not([data-tone=wide]) > .k-section-head .k-section-title { color: var(--text-1); }
+  .k-site[data-kstyle=pop] main > .k-section:not([data-tone=wide]):has(> .k-section-head) { display: block; }
+}
+/* a sticker for each Memphis section title, at every width */
+.k-site[data-kstyle=memphis] .k-section-title { display: inline-block; padding: 4px 16px; background: #ffd23f; border: 3px solid #161616; rotate: -2deg; --text-1: #161616; color: var(--text-1); }
+.k-site[data-kstyle=memphis] .k-section-title::before { display: none; }
+@media (prefers-reduced-motion: reduce) { .k-site[data-kstyle=memphis] .k-section-title { rotate: none; } }
+
+/* fourth round (outside judge): pictures set the pack's own way, and the places that read as bugs */
+@container kumi (min-width: 961px) {
+  .k-site[data-kstyle=swiss] .k-section[data-tone=wide] .k-gal { grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); align-items: start; }
+  .k-site[data-kstyle=swiss] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { grid-column: auto; height: 380px; }
+  .k-site[data-kstyle=swiss] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(3n + 1) { height: 560px; grid-row: span 2; }
+  .k-site[data-kstyle=swiss] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(3n + 2) { margin-top: 96px; }
+  .k-site[data-kstyle=washi] .k-section[data-tone=wide] .k-gal { grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); align-items: start; gap: 64px; }
+  .k-site[data-kstyle=washi] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { grid-column: auto; height: 420px; }
+  .k-site[data-kstyle=washi] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(2n) { margin-top: 160px; height: 320px; }
+  .k-site[data-kstyle=deco] .k-section[data-tone=wide] .k-gal { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px; }
+  .k-site[data-kstyle=deco] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { grid-column: auto; height: 460px; border-radius: 999px 999px 0 0; clip-path: none; border: 1px solid rgb(202 162 75 / .7); }
+  .k-site[data-kstyle=memphis] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { rotate: -1.5deg; }
+  .k-site[data-kstyle=memphis] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(2n) { rotate: 1.5deg; }
+  .k-site[data-kstyle=bauhaus] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n):nth-child(3n) { border-bottom: 16px solid #f2c12e; }
+  :root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-section:has(> .k-section-head) { grid-template-columns: minmax(0, 880px) 96px; justify-content: center; }
+  .k-site[data-kstyle=terminal] main > .k-section { margin-left: 0; }
+}
+@media (prefers-reduced-motion: reduce) { .k-site[data-kstyle=memphis] .k-section[data-tone=wide] .k-gal > li:nth-child(n):nth-child(n):nth-child(n) { rotate: none; } }
+.k-site[data-kstyle=bauhaus] .k-site-ground { background-position: right 0 top 80px; }
+.k-site[data-kstyle=memphis] .k-site-ground { -webkit-mask-image: linear-gradient(to right, #000 0 40px, transparent 64px, transparent calc(100% - 64px), #000 calc(100% - 40px)); mask-image: linear-gradient(to right, #000 0 40px, transparent 64px, transparent calc(100% - 64px), #000 calc(100% - 40px)); }
+.k-site[data-kstyle=deco] .st-menu .st-name { font-family: var(--font-ui); letter-spacing: .04em; }
+.k-site[data-kstyle=pop] .st-menu[data-look][data-look] { max-width: none; }
+.k-site[data-kstyle=terminal] .k-hero .k-actions { flex-direction: row; flex-wrap: wrap; }
+.k-site[data-kstyle=terminal] .k-gal > li { border: 1px solid color-mix(in srgb, var(--c-acc) 60%, transparent); }
+/* the technical drawing's first screen spans the sheet instead of leaving its right half blank */
+.k-site[data-kstyle=blueprint] .k-hero-text { max-width: none; }
+.k-site[data-kstyle=deco] .k-section[data-tone] .st-loc { max-width: 640px; margin-inline: auto; text-align: center; }

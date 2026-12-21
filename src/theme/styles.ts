@@ -62,7 +62,7 @@ export const STYLES: StylePack[] = [
   { id: "editorial", name: tr("杂志编排"), en: "Editorial", type: "bodoni",
     palette: pal("editorial", "Editorial", "light", ["#f2ece1", "#f8f4ec", "#1d1915"], ["#1d1915", "#f2ece1", "#e7dcc8"], ["#a2381f", "#ffffff"], 0),
     material: "solid", surface: "flat", motion: "quiet", density: "comfortable", hero: ["editorial", "photo", "statement"],
-    plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "lines", team: "names", visit: "split" } }, fits: ["cafe", "restaurant", "hotel", "wedding", "wellness", "law"],
+    plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "lines", team: "names", visit: "row" } }, fits: ["cafe", "restaurant", "hotel", "wedding", "wellness", "law"],
     recipe: "纸色底；大标题用 Bodoni Moda 高反差衬线，介绍用斜体，正文用 Literata；版块之间只用 1px 细线；价目做成带点线引导的目录；标题前有期号式的小字和一条粗线。", // i18n-skip: read by the model only
     signature: [tr("点线引导的目录"), tr("斜体导语"), tr("期号小字")] },
   { id: "washi", name: tr("和纸极简"), en: "Washi minimal", type: "mincho",
@@ -167,7 +167,7 @@ export const STYLES: StylePack[] = [
   { id: "deco", name: tr("装饰艺术"), en: "Art Deco", type: "poiret",
     palette: pal("deco", "Deco", "dark", ["#0f1519", "#151d22", "#f1e6c8"], ["#1b282e", "#f1e6c8", "#172126"], ["#caa24b", "#0f1519"], 0, true),
     material: "solid", surface: "outline", motion: "quiet", density: "comfortable", hero: ["statement", "photo", "editorial"],
-    plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "centred", team: "names", visit: "split" } }, fits: ["hotel", "restaurant", "wedding", "law"],
+    plan: { tone: { offers: "plain", visit: "tint" }, look: { offers: "centred", team: "names", visit: "stack" } }, fits: ["hotel", "restaurant", "wedding", "law"],
     recipe: "墨绿近黑的底，首屏后面一道从下方放射的金色光芒；店名用 Poiret One 全大写、字距很宽、居中对称；版块之间是双金线，卡片四角是切角；金色只用于线和按钮。", // i18n-skip: read by the model only
     signature: [tr("放射光芒"), tr("双金线"), tr("切角")] },
   { id: "bauhaus", name: tr("包豪斯"), en: "Bauhaus", type: "jost",
@@ -184,7 +184,7 @@ export const STYLES: StylePack[] = [
     signature: [tr("色调分层"), tr("胶囊按钮"), tr("大圆角面")] },
   { id: "blueprint", name: tr("技术蓝图"), en: "Technical grid", type: "plex-mono",
     palette: pal("blueprint", "Blueprint", "light", ["#f3f5f7", "#ffffff", "#0d1b2a"], ["#0d1b2a", "#f3f5f7", "#e4e9ef"], ["#1d58c9", "#ffffff"], 0),
-    material: "solid", surface: "outline", motion: "quiet", density: "compact", hero: ["statement", "split"],
+    material: "solid", surface: "outline", motion: "quiet", density: "compact", hero: ["split", "statement"],
     plan: { tone: { offers: "plain", visit: "plain" }, look: { offers: "lines", team: "rows", visit: "row" } }, fits: ["devtool", "saas", "ai", "agency", "workshop"],
     recipe: "浅灰底铺一层细网格；所有框是 1px 虚线，四角有十字角标；版块标题前有 [01] 这样的方括号编号和等宽大写标签；按钮是方的；像一张工程图纸。", // i18n-skip: read by the model only
     signature: [tr("十字角标"), tr("虚线框"), tr("方括号编号")] },
