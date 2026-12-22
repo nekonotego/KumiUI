@@ -10,7 +10,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 1. `npx tsc -p .` must pass.
 2. `npm run harness` must exit 0 (no regressions vs `harness/baseline.json`). If you made pages better on purpose, run `npm run harness -- --baseline` and say why in your message.
 3. UI changes: `npm run test:tokens`, then `npm run build && (cd dist && python3 -m http.server 4173 &) && npm run harness -- --render` — every page must stay at 0 axe violations and 0 off-scale sizes / off-role colors.
-4. Read `harness/PROGRESS.md` before resuming prior work or changing the harness or its baseline.
+4. Read `harness/HANDOFF.md` (where the last session stopped and what is open) and `harness/PROGRESS.md` (the harness log) before resuming prior work or changing the harness or its baseline.
 
 ## Where things are
 | Area | Code | Doc |
