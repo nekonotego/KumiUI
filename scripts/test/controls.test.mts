@@ -22,7 +22,10 @@ const page: Page = await browser.newPage({ viewport: { width: 1100, height: 800 
 await page.context().grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
 await page.goto(BASE);
 const show = async (type: string, over?: Record<string, unknown>) => { const h = await encodeShare({ spec: demo(type, over), intent: type, palette: null, title: type }); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForFunction(() => document.body.dataset.ready === "1"); await page.waitForTimeout(250); };
-const serious = async () => { await page.addScriptTag({ content: axeSrc }); return page.evaluate(async () => (await (window as any).axe.run(document, { resultTypes: ["violations"] })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} (${v.nodes[0]?.target})`)); };
+// Something that fades in is read by axe at whatever opacity it has at that instant, so the scan waits until nothing
+// is still arriving (animations that never end are not waited for; three seconds at most).
+const ARRIVED = "Promise.race([Promise.all(document.getAnimations().filter((a) => a.effect && a.effect.getComputedTiming().iterations !== Infinity).map((a) => a.finished.catch(() => null))), new Promise((r) => setTimeout(r, 3000))]).then(() => true)";
+const serious = async () => { await page.evaluate(ARRIVED); await page.addScriptTag({ content: axeSrc }); return page.evaluate(async () => (await (window as any).axe.run(document, { resultTypes: ["violations"] })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} (${v.nodes[0]?.target})`)); };
 const focusIs = (sel: string) => page.evaluate((s) => !!document.activeElement && document.activeElement.matches(s), sel);
 try {
   await show("BulkList");
