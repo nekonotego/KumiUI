@@ -7,6 +7,11 @@ compatibility_flags = ["nodejs_compat"]
 # Browser Run: the hosted browser used by the page check (Workers Paid plan for more than ~10 checks a day)
 browser = { binding = "BROWSER" }
 
+# Cloudflare's own models (Workers AI), used to design a site when no other model is configured: no API key, and the
+# account's daily free allowance. Remove these two lines to turn it off; a provider key in the secrets takes its place.
+[ai]
+binding = "AI"
+
 # Email (account confirmation, password reset): Cloudflare Email Service. Turn on only after the sending domain is
 # onboarded (dashboard → Email Service → Onboard Domain), otherwise sign-ups wait for mail that never leaves.
 # Also set MAIL_FROM = "KumiUI <noreply@your-domain>" below. Alternative: a RESEND_API_KEY secret.

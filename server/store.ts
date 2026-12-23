@@ -23,6 +23,8 @@ export interface Store {
   putTaste(json: unknown): Promise<void>;
   /** hosted check API metering: increments and returns today's count for a key hash */
   countCall(keyHash: string): Promise<number>;
+  /** takes one counted call back (a call that was counted before it ran, and then gave the person nothing) */
+  uncountCall(keyHash: string): Promise<void>;
   usage(keyHash: string): Promise<{ day: string; calls: number }[]>;
   /** per-user API keys (accounts): only hashes are stored */
   addKey(k: { id: string; userId: string; hash: string; prefix: string; name: string }): Promise<void>;
@@ -96,6 +98,9 @@ function makeStore(x: Exec): Store {
       const day = now().slice(0, 10);
       await x.run("INSERT INTO usage (key_hash, day, calls) VALUES (?, ?, 1) ON CONFLICT(key_hash, day) DO UPDATE SET calls = calls + 1", keyHash, day);
       return (await x.first<{ calls: number }>("SELECT calls FROM usage WHERE key_hash = ? AND day = ?", keyHash, day))?.calls ?? 1;
+    },
+    async uncountCall(keyHash) {
+      await x.run("UPDATE usage SET calls = calls - 1 WHERE key_hash = ? AND day = ? AND calls > 0", keyHash, now().slice(0, 10));
     },
     addKey: async (k) => { await x.run("INSERT INTO api_keys (id, user_id, key_hash, prefix, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", k.id, k.userId, k.hash, k.prefix, k.name, new Date().toISOString()); },
     listKeys: (userId) => x.all("SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE user_id = ? ORDER BY created_at DESC", userId),

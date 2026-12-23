@@ -108,6 +108,26 @@ export function makeCallModel(cfg: ProviderConfig): CallModel {
 // i18n-skip-next (the labels score.ts reports, read back from the prompt)
 const MISSING_TO_TYPE: Record<string, string> = { 上传: "Upload", "价格/方案选择": "PlanPicker", 常见问题: "Accordion", 看板: "Kanban", 趋势图: "LineChart", 明细表: "DataTable", 步骤条: "Stepper", 标签页: "TabBar", 封面轮播: "CoverFlow", "搜索/命令面板": "CommandMenu", 日期范围: "AxDateRange" };
 
+/** Cloudflare's own models, reached through the Worker's `AI` binding: no key to hold, the account's daily allowance.
+ *  The model is one of the few that take a JSON schema (JSON mode); it is not promised to meet it, and says so by
+ *  throwing ("JSON Mode couldn't be met"), which callers already treat like any failed model call. */
+export const WORKERS_AI_MODEL = "@cf/meta/llama-3.3-70b-instruct-fp8-fast";
+export type AiBinding = { run(model: string, input: Record<string, unknown>): Promise<unknown> };
+export const isAiBinding = (x: unknown): x is AiBinding => !!x && typeof (x as AiBinding).run === "function";
+export function workersAiModel(ai: AiBinding): CallModel {
+  return async (system, user, opts = {}) => {
+    const r = (await ai.run(WORKERS_AI_MODEL, {
+      messages: [{ role: "system", content: system }, { role: "user", content: user }],
+      max_tokens: Math.min(opts.maxTokens ?? 2000, 4000), temperature: 0.4,
+      ...(opts.schema ? { response_format: { type: "json_schema", json_schema: opts.schema.schema } } : {}),
+    })) as { response?: unknown } | null;
+    const out = r?.response;
+    if (out == null || out === "") throw new Error("Workers AI returned nothing");
+    // with a schema the answer arrives as an object; every other provider hands back text
+    return typeof out === "string" ? out : JSON.stringify(out);
+  };
+}
+
 export const mockModel: CallModel = async (_system, user) => {
   const between = (a: string, b?: string) => {
     const i = user.indexOf(a);

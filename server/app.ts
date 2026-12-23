@@ -16,7 +16,7 @@ import { TYPE_PAIRS } from "../src/theme/type";
 import { STYLES } from "../src/theme/styles";
 import { refForPack, FAMILY_NAMES } from "../src/theme/styleRefs";
 import { editBlock, critique } from "../src/engine/ai";
-import { describeConfig, fromEnv, makeCallModel } from "../src/engine/providers";
+import { describeConfig, fromEnv, isAiBinding, makeCallModel, workersAiModel, WORKERS_AI_MODEL } from "../src/engine/providers";
 import { evaluate } from "../src/engine/evaluator";
 import { checkPalette, paletteById } from "../src/theme/palettes";
 import { lint } from "../src/engine/lint";
@@ -63,6 +63,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const { store, env } = opts;
   const model = () => {
     const cfg = fromEnv(env);
+    // no provider configured, on Workers with the AI binding: Cloudflare's own model, which needs no key
+    const ai = (env as Record<string, unknown>).AI;
+    if (!cfg && isAiBinding(ai)) return { call: workersAiModel(ai), name: "workers-ai/" + WORKERS_AI_MODEL };
     return { call: cfg ? makeCallModel(cfg) : undefined, name: describeConfig(cfg) };
   };
   /** taste: request body wins (unsaved edits), else the stored profile */
@@ -563,7 +566,11 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const max = PLAN_DESIGNS[await store.planOf(u.id)] ?? PLAN_DESIGNS.free;
     if ((await store.countCall("design:" + u.id)) > max) return c.json({ error: tr("今天的 {n} 次 AI 设计用完了，明天再来", { n: max }), need: "quota" }, 429);
     let b: any = {}; try { b = JSON.parse(raw); } catch { /* an empty request designs nothing */ }
-    return c.json(await design(b));
+    // counted before the model is asked, so that many requests at once cannot all slip under the limit; a design the
+    // model failed to make gave the person nothing, and is taken back off their day
+    const out = await design(b);
+    if (out.path !== "design") await store.uncountCall("design:" + u.id);
+    return c.json(out);
   });
 
   app.post("/edit-block", async (c) => {

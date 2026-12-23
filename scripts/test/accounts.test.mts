@@ -6,6 +6,7 @@ import { createHash, randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
 import { createApp, discovery } from "../../server/app";
 import { sqliteStore } from "../../server/store";
+import { mockModel } from "../../src/engine/providers";
 
 const schema = readFileSync(new URL("../../server/schema.sql", import.meta.url), "utf8");
 let failed = 0;
@@ -228,6 +229,28 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.store.countSubmissions(made.key)) === 30, "nothing was removed by the other account");
   for (let i = 0; i < 10; i++) await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "site " + i }) });
   ok((await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "one too many" }) })).status === 409, "an account keeps at most 10 inboxes");
+}
+
+// 3c4. Cloudflare's own model through the Worker's AI binding: used when no other model is configured, asked with the
+// plan's schema, and a model that cannot meet the schema costs the person nothing but the design
+{
+  const seen: { model: string; input: any }[] = [];
+  let fail = false;
+  const AI = { run: async (model: string, input: any) => { seen.push({ model, input }); if (fail) throw new Error("JSON Mode couldn't be met"); return { response: JSON.parse(await mockModel(input.messages[0].content, input.messages[1].content)) }; } };
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DESIGNS: "2", AI } as never);
+  const st = await (await a.call("/api/status")).json();
+  ok(st.ready === true && String(st.model).startsWith("workers-ai/") && st.limits.designs?.free === 2, `3c4. with the AI binding and no key the server has a model and promises designs (${st.model})`);
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "cf@b.co", password: "long-password-6", name: "c" }) });
+  const ask = { intent: "咖啡店的网站", facts: { trade: "cafe", name: "山茶咖啡", hours: "每天 8 点到 18 点" } };
+  const d1 = await (await a.call("/api/me/design", { method: "POST", body: JSON.stringify(ask) })).json();
+  ok(d1.path === "design" && JSON.stringify(d1.spec).includes("山茶咖啡") && seen[0]?.model.startsWith("@cf/") && seen[0].input.response_format?.type === "json_schema" && !!seen[0].input.response_format.json_schema?.properties?.style, `3c4. the site is designed through the binding, asked with the plan's schema (${d1.path})`);
+  fail = true;
+  const r2 = await a.call("/api/me/design", { method: "POST", body: JSON.stringify(ask) }); const d2 = await r2.json();
+  ok(r2.status === 200 && d2.path !== "design" && JSON.stringify(d2.spec).includes("山茶咖啡"), `3c4. when the model cannot meet the schema the person still gets the rules' page, not an error (${r2.status} ${d2.path})`);
+  const used = (await (await a.call("/api/me")).json()).designs?.used;
+  ok(used === 1, `3c4. and a design that failed is not taken off the day's count (${used})`);
+  const b = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_PRESET: "mock", AI } as never);
+  ok(!String((await (await b.call("/api/status")).json()).model).startsWith("workers-ai/"), "3c4. a configured provider comes before the binding");
 }
 
 // 4. remote MCP with an account's key: the handshake is free, each check counts
