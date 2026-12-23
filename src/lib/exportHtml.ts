@@ -160,7 +160,8 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   // a link to a part of the page that is not there would do nothing
   page.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); if (!id || !page.querySelector(`[id="${CSS.escape(id)}"]`)) a.remove(); });
   // whatever button is left has nothing behind it in a file: say so to the person exporting, do not hide it
-  if (page.querySelector("button:not([disabled])")) notes.push("buttons");
+  // (the button that sends a kept form is the one that does work)
+  if ([...page.querySelectorAll<HTMLButtonElement>("button:not([disabled])")].some((b) => !(b.closest("form[action]") && b.getAttribute("type") !== "button"))) notes.push("buttons");
   // a link past the navigation to the content, the first thing the keyboard reaches
   const mainEl = page.querySelector<HTMLElement>("main"); let main = "";
   if (mainEl) { main = mainEl.id || "kumi-main"; mainEl.id = main; mainEl.setAttribute("tabindex", "-1"); }

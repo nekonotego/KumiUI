@@ -440,7 +440,8 @@ export function App() {
         : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
         : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }))
-        + (r.notes.includes("script-parts") ? tr("复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。") : ""));
+        + (r.notes.includes("script-parts") ? tr("复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。") : "")
+        + (r.notes.includes("buttons") ? tr("页面里还有要靠脚本才能用的按钮（比如标签页、加减数量、购物车）：在下载的网页里按了没反应，放到网上前先换掉或删掉。") : ""));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
     setExporting(false);
   };

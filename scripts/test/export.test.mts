@@ -72,6 +72,7 @@ const stay = await exportFrom(p, "stay.html", "owner@example.com");
 const o3 = await offline(stay);
 ok(o3.forms === 1 && o3.formAction === "mailto:owner@example.com" && o3.unnamed === 0, `with an address the form is mailed there and every field has a name (${o3.formAction})`);
 ok(o3.asked.length === 0 && !o3.sideways, "and it still opens offline with no sideways scroll");
+ok(!(await p.locator("#pg-toast").innerText()).includes("按了没反应"), "the button that sends the form is not reported as a button that does nothing");
 const c3 = check(stay);
 ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check (${(c3.match(/^\d+ 条必须改.*$/m) ?? ["no verdict"])[0]})`);
 
@@ -108,7 +109,12 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   ok(f.buttons === 0 && f.radios === 0, `the downloaded page has no copy button and no stars to press (buttons ${f.buttons}, radios ${f.radios})`);
   ok(f.code === "WELCOME10" && !f.cut && f.selectAll === "all", "the whole code is there as text, not cut off, and one press selects it");
   ok(f.ratings === 1 && f.avg === "4.6" && f.text.includes("大家的评分") && !f.text.includes("只为收评分"), "ratings already given stay; a rating block with nothing but the stars is left out whole");
-  ok(said.includes("没有放进去"), "and the download says such parts were left out");
+  ok(said.includes("没有放进去") && !said.includes("按了没反应"), "and the download says such parts were left out, with no warning about buttons since none is left");
+  // a control nobody has made plain yet (plus and minus) is still in the file: the person downloading must be told
+  const spec2 = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "q"] }, h: { type: "Hero", props: { title: "t" } }, q: { type: "Quantity", props: { label: "数量", value: 1 } } }, state: {} } as never;
+  await p.goto("about:blank"); await p.goto(APP + "#" + (await encodeShare({ spec: spec2, intent: "x", palette: null }))); await p.waitForTimeout(2500);
+  const left = (readFileSync(await exportFrom(p, "left.html"), "utf8").match(/<button/g) ?? []).length; const said2 = await p.locator("#pg-toast").innerText();
+  ok(left > 0 && said2.includes("按了没反应"), `a page that still has buttons needing script says so on download (${left} left)`);
 }
 
 // 3. the person's own photo at intake ends up in the page and in the file

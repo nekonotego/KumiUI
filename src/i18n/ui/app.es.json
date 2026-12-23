@@ -100,6 +100,7 @@
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Descargado ({kb} KB). Cuando alguien envía el formulario, su propio programa de correo lo manda a la dirección que has puesto.",
   "已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。": "Descargado ({kb} KB). Este único archivo es la página entera; se abre desde cualquier alojamiento web.",
   "复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。": "Las partes que solo funcionan con script, como los botones de copiar y la valoración de los visitantes, no se han incluido.",
+  "页面里还有要靠脚本才能用的按钮（比如标签页、加减数量、购物车）：在下载的网页里按了没反应，放到网上前先换掉或删掉。": "La página todavía tiene botones que solo funcionan con script (pestañas, sumar y restar cantidad, un carrito, por ejemplo): en la página descargada no hacen nada al pulsarlos. Cámbialos o quítalos antes de publicarla.",
   "没有导出成功：{msg}": "La exportación no ha funcionado: {msg}",
   "正在这个浏览器里检查画出来的页面…": "Revisando la página tal como se dibuja en este navegador…",
   "已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。": "Revisada tal como se dibuja en este navegador ({w} px de ancho): no se han encontrado problemas. La revisión completa, en tres anchos y con recorrido de teclado, está en «Revisar una página».",
