@@ -72,11 +72,11 @@ async function fonts(root: HTMLElement, live: HTMLElement[]): Promise<string> {
  *  it, or the document itself (custom properties on :root). The rest of the app's styles (the editor, the front
  *  door, the workshop) stay behind; they were most of a downloaded file. Pseudo-classes are dropped before matching
  *  (":hover", "::before", ":focus-visible" match nothing at rest), which can only keep more, never less. */
-function styles(root: HTMLElement, live: HTMLElement[]): string {
-  // a part the script draws again changes after the download (pressed, copied, counted up): every rule that names one
-  // of its classes is kept, not only the rules that match how it stands now
-  const names = [...new Set(live.flatMap((l) => [...l.querySelectorAll("[class]")]).flatMap((el) => [...el.classList]).filter((c) => c.startsWith("k-")))];
-  const liveRule = names.length ? new RegExp("\\.(" + names.map((c) => c.replace(/[^\w-]/g, "\\$&")).join("|") + ")") : null;
+function styles(root: HTMLElement, liveClasses: string[]): string {
+  // a part the script draws again changes after the download (pressed, opened, counted up), so a rule is also kept
+  // when it names a class the script can draw (`liveClasses`) and whatever the rule asks for around that class is
+  // on this page (another style pack's rule for the same button stays behind)
+  const liveAt = liveClasses.length ? new RegExp("\\.(" + liveClasses.map((c) => c.replace(/[^\w-]/g, "\\$&")).join("|") + ")(?![\\w-])") : null;
   const doc = document.documentElement, body = document.body;
   const seen = new Map<string, boolean>();
   const near = (el: Element) => el === doc || el === body || el === root || root.contains(el);
@@ -90,14 +90,19 @@ function styles(root: HTMLElement, live: HTMLElement[]): string {
     const parts: string[] = []; let depth = 0, cur = "";
     for (const ch of selectorText) { if (ch === "(" || ch === "[") depth++; if (ch === ")" || ch === "]") depth--; if (ch === "," && !depth) { parts.push(cur); cur = ""; } else cur += ch; }
     parts.push(cur);
-    const ok = parts.some((p0) => { const p1 = p0.trim(); return hits(p1) || hits(bare(p1)); });
+    const around = (p1: string): boolean => {
+      const at = liveAt ? p1.search(liveAt) : -1; if (at < 0) return false;
+      const before = p1.slice(0, at).replace(/[^\s>+~]*$/, "").replace(/[\s>+~]+$/, ""); // what must be around the part: the selector up to the compound that names the class
+      return !before || hits(before) || hits(bare(before));
+    };
+    const ok = parts.some((p0) => { const p1 = p0.trim(); return hits(p1) || hits(bare(p1)) || around(p1); });
     seen.set(selectorText, ok); return ok;
   };
   const walk = (rules: CSSRuleList): string[] => {
     const out: string[] = [];
     for (const r of [...rules]) {
       if (r instanceof CSSFontFaceRule) continue;
-      if (r instanceof CSSStyleRule) { if (fits(r.selectorText) || liveRule?.test(r.selectorText)) out.push(r.cssText); continue; }
+      if (r instanceof CSSStyleRule) { if (fits(r.selectorText)) out.push(r.cssText); continue; }
       if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule) {
         const inner = walk(r.cssRules); if (inner.length) out.push(`${r instanceof CSSMediaRule ? "@media " + r.conditionText : "@supports " + r.conditionText}{${inner.join("\n")}}`);
         continue;
@@ -137,7 +142,8 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
     if (!e || !isLive(e.type) || !plain(e.props) || (outer && parts[outer.dataset.island!])) return false;
     const { __k: _, ...props } = e.props ?? {}; parts[k] = { type: e.type, props }; return true;
   });
-  const css = styles(root, liveParts), faces = await fonts(root, liveParts);
+  const script = liveParts.length && o.live ? await import("virtual:kumi-live") : null;
+  const css = styles(root, script?.classes ?? []), faces = await fonts(root, liveParts);
   const page = root.cloneNode(true) as HTMLElement;
   page.querySelectorAll<HTMLElement>(".k-island[data-island]").forEach((el) => { if (!parts[el.dataset.island!]) el.removeAttribute("data-island"); });
   const inLive = (el: Element) => !!el.closest(".k-island[data-island]");
@@ -145,14 +151,24 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   page.querySelectorAll("script, [data-export-skip]").forEach((x) => x.remove());
 
   // pictures go inside the file, with their real size written down so the page does not jump while they load
+  const drawn = new Map<string, number>();
   const live = [...root.querySelectorAll("img")], copy = [...page.querySelectorAll("img")];
   await Promise.all(copy.map(async (img, i) => {
     const src = live[i]?.currentSrc || live[i]?.src || "";
+    // a picture inside a part the script draws again is numbered, so the part's settings can point at it instead of
+    // carrying the same picture a second time
+    if (src && live[i] && liveParts.some((l) => l.contains(live[i]))) { if (!drawn.has(src)) drawn.set(src, drawn.size); img.setAttribute("data-kumi-img", String(drawn.get(src))); }
     if (live[i]?.naturalWidth) { img.setAttribute("width", String(live[i].naturalWidth)); img.setAttribute("height", String(live[i].naturalHeight)); }
     if (!src || src.startsWith("data:")) return;
     const d = await fetchData(src);
     if (d) { img.setAttribute("src", d); img.removeAttribute("srcset"); } else notes.push("image");
   }));
+  const pointAt = (v: unknown): unknown => {
+    if (typeof v === "string") { let at = v; if (!v.startsWith("data:")) { try { at = new URL(v, document.baseURI).href; } catch { /* not an address */ } } return drawn.has(at) ? `kumi-img:${drawn.get(at)}` : v; }
+    if (Array.isArray(v)) return v.map(pointAt);
+    return v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pointAt(x)])) : v;
+  };
+  for (const part of Object.values(parts)) part.props = pointAt(part.props) as Record<string, unknown>;
 
   // a form: sent by mail to the owner's address, or left out together with the links that lead to it
   const mail = o.formEmail?.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.formEmail.trim()) ? o.formEmail.trim() : "";
@@ -192,13 +208,13 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
 
   // the script for the parts it draws again, with their settings and the strings they say in the page's language
   // ("<" is escaped in the data so no text inside can close its block; the same for the script's own text)
-  let script = "";
-  if (liveParts.length && o.live) {
-    const { code, keys } = await import("virtual:kumi-live");
+  let tail = "";
+  if (script && o.live) {
+    const { code, keys } = script;
     const dict: Record<string, string> = {};
     if (o.live.lang !== "zh") for (const [group, zh] of keys) { const said = o.live.say(group, zh); if (said !== zh) dict[dictKey(group, zh)] = said; }
     const data: Payload = { lang: o.live.lang, dict, islands: parts };
-    script = `<script type="application/json" id="kumi-live">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n<script>${code.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}</script>\n`;
+    tail = `<script type="application/json" id="kumi-live">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n<script>${code.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}</script>\n`;
     notes.push("live");
   }
 
@@ -216,7 +232,7 @@ ${css}
 </head>
 <body>
 ${main ? `<a class="kumi-skip" href="#${main}">${esc(SKIP[o.lang] ?? SKIP[o.lang.split("-")[0]] ?? SKIP.en)}</a>\n` : ""}${page.outerHTML}
-${script}</body>
+${tail}</body>
 </html>
 `;
   return { html, notes: [...new Set(notes)], bytes: new Blob([html]).size };

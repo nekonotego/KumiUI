@@ -157,6 +157,9 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     Accordion: { items: [{ q: "几点开门？", a: "早上九点。" }, { q: "能带宠物吗？", a: "可以。" }] }, CookieNotice: { text: "我们用 Cookie 记住你的语言。" },
     SizePicker: { title: "拿铁", currency: "JPY", sizes: [{ label: "S", amount: "240 ml", price: 480 }, { label: "M", amount: "350 ml", price: 560 }] },
     DeliveryCutoff: { cutoff: "15:00", shipDays: [1, 2, 3, 4, 5], leadDays: 1 },
+    // with pictures (the app's own example photos stand in for a person's)
+    FilterGallery: { title: "作品", items: [{ title: "拿铁", tag: "咖啡", image: "demo/cafe-pour.webp" }, { title: "可颂", tag: "面包", image: "demo/cafe-plate.webp" }] },
+    ProductZoom: { src: "demo/cafe-beans.webp", alt: "咖啡豆" }, ProductHotspots: { image: "demo/cafe-lamp.webp", alt: "店内", spots: [{ x: 30, y: 40, label: "吊灯", text: "手工玻璃" }] },
   };
   const { LIVE_TYPES } = await import("../../src/live/parts");
   ok(LIVE_TYPES.every((t) => t in more || ["CouponCode", "SeatPrice", "Quantity"].includes(t)), "every type the script draws is tried in a downloaded file");
@@ -174,7 +177,8 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     const snap = () => part.evaluate((el) => (el as HTMLElement).innerText + "|" + [...el.querySelectorAll("input")].map((i) => `${i.type}:${i.checked ? 1 : 0}:${i.value}`).join(",") + "|" + [...el.querySelectorAll("[aria-expanded],[aria-pressed],[aria-checked],[aria-selected]")].map((x) => ["aria-expanded", "aria-pressed", "aria-checked", "aria-selected"].map((a) => x.getAttribute(a)).join("")).join(","));
     const before = await snap();
     const kind = await part.evaluate((el) => {
-      const btn = [...el.querySelectorAll<HTMLButtonElement>("button")].find((x) => !x.disabled); if (btn) { btn.click(); return "button"; }
+      const all = [...el.querySelectorAll<HTMLButtonElement>("button")].filter((x) => !x.disabled);
+      const btn = all.find((x) => x.getAttribute("aria-pressed") === "false" || x.getAttribute("aria-expanded") === "false") ?? all[0]; if (btn) { btn.click(); return "button"; } // one that is not already on
       const pick = [...el.querySelectorAll<HTMLInputElement>("input[type=radio],input[type=checkbox]")].filter((x) => !x.checked).pop(); if (pick) { pick.click(); return "choice"; }
       return el.querySelector("input[type=range]") ? "range" : el.querySelector("input") ? "text" : "none";
     });
@@ -183,7 +187,13 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     if (kind === "none") continue; // nothing to press: it only has to be drawn (a delivery cut-off works itself out from the clock)
     await p3.waitForTimeout(500);
     if ((await snap()) === before) dead.push(`${type} (${kind}) did not answer`);
+    // what a part shows only after a press must be styled too: a hotspot's note is laid over the picture
+    if (type === "ProductHotspots" && (await part.evaluate((el) => { const note = el.querySelector(".k-spot-note"); return note ? getComputedStyle(note).position : "none"; })) === "static") dead.push("ProductHotspots' opened note is not styled");
+    await p3.keyboard.press("Escape");
   }
+  const pics = await p3.evaluate(() => { const imgs = [...document.querySelectorAll<HTMLImageElement>(".k-island img")]; return { n: imgs.length, bad: imgs.filter((i) => !i.src.startsWith("data:") || !i.complete || !i.naturalWidth).length, first: document.querySelector<HTMLImageElement>('[data-island="ProductHotspots"] img')?.src.slice(40, 140) ?? "" }; });
+  const html3 = readFileSync(file3, "utf8");
+  ok(pics.n >= 3 && pics.bad === 0 && pics.first.length === 100 && html3.split(pics.first).length === 2, `the parts' pictures are drawn from inside the file, and a picture is in the file once, not again in the part's settings (${pics.n} pictures, ${pics.bad} not from the file, the hotspot picture ${html3.split(pics.first).length - 1}×)`);
   ok(dead.length === 0, `each of them is drawn by its component and answers when used (${dead.join("; ") || Object.keys(more).length + " types"})`);
   ok(asked3.length === 0 && errs3.length === 0 && !said3.includes("按了没反应"), `with nothing fetched, nothing broken and no warning about dead buttons (${asked3.length} requests, ${errs3.join(" | ") || "no errors"})`);
   await c3.close();

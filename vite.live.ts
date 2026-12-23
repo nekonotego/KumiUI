@@ -4,7 +4,7 @@ import { build, type Plugin } from "vite";
 /**
  * `virtual:kumi-live`: the script a downloaded page carries (src/live/entry.tsx), built into one string, and the
  * list of strings its components say (`keys`: [group, Chinese source]) so the download can bring them in the
- * page's language. Inside this build src/i18n/ui.ts is replaced by src/live/ui.ts and the sample-data dictionaries
+ * page's language, and the class names they can draw (`classes`) so the download keeps their style rules. Inside this build src/i18n/ui.ts is replaced by src/live/ui.ts and the sample-data dictionaries
  * by nothing: the page's own content is never translated.
  */
 const ID = "virtual:kumi-live", RID = "\0" + ID;
@@ -45,5 +45,8 @@ async function make(): Promise<string> {
   // file brings such code along (a form that posts, a saved setting) does not belong in src/live/entry.tsx as it is.
   const reach = chunk.code.match(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|\bimport\s*\(/);
   if (reach) throw new Error(`the script for downloaded pages must not fetch, send or store anything, but it contains "${reach[0]}" (see src/live/entry.tsx)`);
-  return `export const code = ${JSON.stringify(chunk.code)};\nexport const keys = ${JSON.stringify([...keys.values()])};\n`;
+  // every class name the script can draw, read from the built script itself (so only the components really in it):
+  // a part shows classes after a press that it did not show when the page was downloaded (an opened picture, a note)
+  const classes = [...new Set(chunk.code.match(/\bk-[a-z][a-z0-9-]*/g) ?? [])];
+  return `export const code = ${JSON.stringify(chunk.code)};\nexport const keys = ${JSON.stringify([...keys.values()])};\nexport const classes = ${JSON.stringify(classes)};\n`;
 }
