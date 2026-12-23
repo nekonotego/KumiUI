@@ -26,7 +26,10 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
   };
   const lang = z.enum(["zh", "en", "ja"]).optional().describe("report language (default zh)");
 
+  // Every tool says what it touches (the ChatGPT and Claude directories require it): none of them changes anything
+  // anywhere, they return text. Only check_page reaches outside, for the public page it is asked to look at.
   server.registerTool("check_page", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: true },
     description: "Check a web page the way a person would use it: WCAG 2.2 AA (axe), a real keyboard walk (Tab, opening menus and dialogs, Esc), phone and tablet widths, data that does not add up, placeholder content and AI-made-look signals. Give a public URL, or the page's HTML. Returns the fix-first list, every finding with where and how to fix, and a request you can act on directly.",
     inputSchema: { url: z.string().url().optional().describe("public http(s) address of the page"), html: z.string().max(2_000_000).optional().describe("the page's HTML, when it is not online yet"), lang },
   }, async ({ url, html, lang: l }) => {
@@ -39,6 +42,7 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
   });
 
   server.registerTool("fix_html", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description: "Fix what has one right answer in a page's HTML (dialog roles and focus, aria-expanded, keyboard access for mouse-only elements, labels, focus rings, image sizes, overflow on phones…), re-check it, and return the fixed HTML plus what changed and what still needs a person. Never changes a page that has nothing to fix.",
     inputSchema: { html: z.string().max(2_000_000).describe("the page's full HTML"), lang },
   }, async ({ html, lang: l }) => {
@@ -52,6 +56,7 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
 
   // no browser, nothing to count: a design brief is free
   server.registerTool("design_brief", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description: `A DESIGN.md for this project: exact colors (60/30/10 and text roles with checked contrast), typefaces, the six allowed font sizes, spacing, radius, style, the interaction rules AI builders usually skip, the AI-look tells to avoid, and how the result is checked. Save it as DESIGN.md in the repo or paste it into the builder's project knowledge, then build pages from it. Palettes: ${BRIEF_PALETTES()}. Styles: ${BRIEF_STYLES()}.`,
     inputSchema: {
       intent: z.string().max(200).optional().describe("what the page or product is, in a few words"),
@@ -67,6 +72,7 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
 
   // free as well: it only reads the palette list
   server.registerTool("list_palettes", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
     description: "Palettes to choose from before asking for a design brief: the ones for a trade or a request first, then the built-in ones. One line each: id, name, light or dark, the three main colors, trades. Every palette has passed the contrast checks.",
     inputSchema: {
       intent: z.string().max(200).optional().describe("what the page or business is; the trade is read from it"),

@@ -238,6 +238,10 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const init = await rpc(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "test", version: "1" } });
   ok(init.status === 200, `MCP initialize (${init.status})`);
   const tools = await (await rpc(2, "tools/list")).json();
+  // a directory (ChatGPT's, Claude's) lists a tool only when it says what it touches, in so many words
+  const hints: [string, Record<string, unknown>][] = (tools.result?.tools ?? []).map((t: any) => [t.name, t.annotations ?? {}]);
+  ok(hints.length > 0 && hints.every(([, a]) => typeof a.readOnlyHint === "boolean" && typeof a.destructiveHint === "boolean" && typeof a.openWorldHint === "boolean"), `3b. every remote tool declares read-only, destructive and open-world (${hints.filter(([, a]) => typeof a.readOnlyHint !== "boolean").map(([n]) => n).join(", ") || "all"})`);
+  ok(hints.filter(([, a]) => a.openWorldHint).map(([n]) => n).join() === "check_page", "3b. only check_page reaches outside this server");
   ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,design_brief,fix_html,list_palettes", "MCP lists check_page, design_brief, fix_html and list_palettes");
   const lp = await (await rpc(9, "tools/call", { name: "list_palettes", arguments: { trade: "cafe", limit: 5 } })).json();
   ok(/^id \| name/.test(lp.result?.content?.[0]?.text ?? "") && /lib-/.test(lp.result.content[0].text), "list_palettes answers with a trade's palettes");

@@ -1,0 +1,23 @@
+# KumiUI
+
+> Write one sentence about the page you need. KumiUI makes it from what you gave it and makes nothing up. Then you change anything yourself and download the site as one file.
+
+KumiUI is a web app and an open-source project. A person can use it in the browser without an account: make a page, edit it, download it. It also has a page check that any agent can run on any web page.
+
+## For agents
+
+- Page check and fixer as an MCP server over HTTP: `/api/v1/mcp` on this site (Streamable HTTP; `Authorization: Bearer <API key>`, the key comes from an account on this site). Tools: `check_page` (a URL or HTML: accessibility, a real keyboard walk, phone widths, signs of AI-made filler, missing page-head parts), `fix_html` (fixes what has one right answer and lists what a person must decide), `design_brief` (a DESIGN.md for a request), `list_palettes`. None of them changes anything anywhere.
+- The same check from a command line, no account: `npx -y github:nekonotego/KumiUI#cli check <url or file.html>`
+- A Claude Code plugin, and snippets for Codex and Cursor: https://github.com/nekonotego/KumiUI/tree/main/integrations
+
+## Docs
+
+- [What the page check looks at](https://github.com/nekonotego/KumiUI/blob/main/docs/检查关卡.md)
+- [Using it from an AI agent](https://github.com/nekonotego/KumiUI/blob/main/docs/给AI-agent用.md)
+- [Connecting: API key, remote MCP, GitHub Action, HTTP](https://github.com/nekonotego/KumiUI/blob/main/docs/接入.md)
+- [Source](https://github.com/nekonotego/KumiUI)
+
+## What it will not do
+
+- It does not invent a shop's prices, people, reviews or photos. Gaps are marked as gaps.
+- It does not host the finished site. The download is one HTML file for any static host.

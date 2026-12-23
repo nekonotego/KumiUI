@@ -33,6 +33,10 @@ try {
   ok(/<noscript>[\s\S]*<h1>[\s\S]*<a href="https:\/\/github\.com\/nekonotego\/KumiUI"/.test(html), "without script: the page says what KumiUI is instead of staying blank");
   const pic = readFileSync("dist/share.png");
   ok(pic.readUInt32BE(16) === 1200 && pic.readUInt32BE(20) === 630, `the share picture is 1200 × 630 (${pic.readUInt32BE(16)} × ${pic.readUInt32BE(20)})`);
+  // files that programs ask for by name: a crawler's robots.txt, an agent's llms.txt (the app's page is the wrong answer)
+  const robots = readFileSync("dist/robots.txt", "utf8"), llms = readFileSync("dist/llms.txt", "utf8");
+  ok(/^User-agent: \*/m.test(robots) && !/<html/i.test(robots) && /^Disallow: \/api\/$/m.test(robots), "robots.txt is a robots file and keeps crawlers out of /api/");
+  ok(/^# KumiUI/.test(llms) && llms.includes("/api/v1/mcp") && !/<html/i.test(llms), "llms.txt says what KumiUI is and where an agent connects");
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }
 console.log("\n✓ own");
