@@ -11,14 +11,16 @@
  *      KUMI_ACCESS_TOKEN   (operator token for /api/admin/*), also saved to .env.operator so you can use it
  * 5. deploys again so the address takes effect
  *
- * From GitHub Actions (.github/workflows/deploy.yml; CLOUDFLARE_API_TOKEN and CLOUDFLARE_ACCOUNT_ID are set, nobody is
- * there to log in, and nothing may be written back to the repository):
- * - the site address is KUMI_PUBLIC_ORIGIN when the workflow gives one (a domain of your own), otherwise the account's
- *   workers.dev address, asked from Cloudflare; it is passed to every deploy as a variable, wrangler.toml is not touched
+ * Unattended (Cloudflare's own builds, which run this as the Worker's deploy command on every push to main; or any CI
+ * that sets CLOUDFLARE_API_TOKEN): nobody is there to log in, and nothing is written back to the repository.
+ * - the public repository's wrangler.toml holds placeholders for the two things that are the operator's own: the D1
+ *   database id and the site address. The build gives them as variables, KUMI_D1_ID and KUMI_PUBLIC_ORIGIN; the id is
+ *   written into the build's own copy of wrangler.toml, the address is passed to the deploy
  * - BETTER_AUTH_SECRET is generated once, when missing
- * - KUMI_ACCESS_TOKEN (the operator's token) and ANTHROPIC_API_KEY (the model that designs sites) are taken from the
- *   workflow's secrets when given and set on every run, so changing the GitHub secret changes the Worker's. With no
- *   KUMI_ACCESS_TOKEN given, a random one is set once: the site works, and the operator view stays shut until you give one
+ * - KUMI_ACCESS_TOKEN (the operator's token) and ANTHROPIC_API_KEY (the model that designs sites) are set from build
+ *   secrets of those names when given. Otherwise set them on the Worker itself (dashboard → the Worker → Settings →
+ *   Variables and secrets): a value already there is kept. With no KUMI_ACCESS_TOKEN anywhere, a random one is set once:
+ *   the site works, and the operator view stays shut until you set one
  * Nothing secret is printed in either mode.
  * The D1 database and its tables already exist (id in wrangler.toml); email stays off until you turn it on there.
  */
@@ -29,7 +31,7 @@ import { readFileSync, writeFileSync, existsSync } from "node:fs";
 const win = process.platform === "win32";
 const run = (args, opts = {}) => spawnSync(win ? "npx.cmd" : "npx", ["wrangler", ...args], { encoding: "utf8", shell: win, ...opts });
 const step = (s) => console.log(`\n── ${s}`);
-const ci = !!process.env.CLOUDFLARE_API_TOKEN;
+const ci = !!process.env.CLOUDFLARE_API_TOKEN || process.env.WORKERS_CI === "1";
 
 if (!ci) {
   step("检查 wrangler 登录");
@@ -40,14 +42,17 @@ if (!ci) {
   }
 }
 
-// the site's own address, known before the first deploy when Cloudflare can be asked for the account's workers.dev name
-const name = (readFileSync("wrangler.toml", "utf8").match(/^name = "([^"]+)"/m) ?? [])[1];
-let origin = (process.env.KUMI_PUBLIC_ORIGIN ?? "").trim().replace(/\/$/, "");
-if (ci && !origin && process.env.CLOUDFLARE_ACCOUNT_ID) {
-  const r = await fetch(`https://api.cloudflare.com/client/v4/accounts/${process.env.CLOUDFLARE_ACCOUNT_ID}/workers/subdomain`, { headers: { authorization: `Bearer ${process.env.CLOUDFLARE_API_TOKEN}` } }).then((x) => x.json()).catch(() => null);
-  if (r?.result?.subdomain) origin = `https://${name}.${r.result.subdomain}.workers.dev`;
+// the site's own address: wrangler.toml's, unless the build names another
+const inToml = (readFileSync("wrangler.toml", "utf8").match(/^KUMI_PUBLIC_ORIGIN = "([^"]+)"/m) ?? [])[1] ?? "";
+const named = (process.env.KUMI_PUBLIC_ORIGIN ?? "").trim().replace(/\/$/, "");
+let origin = named || (/REPLACE/.test(inToml) ? "" : inToml);
+const withOrigin = () => (ci && origin && origin !== inToml ? ["--var", `KUMI_PUBLIC_ORIGIN:${origin}`] : []);
+// the database: the public repository's wrangler.toml does not say which, the build does
+if (ci && /database_id = "REPLACE/.test(readFileSync("wrangler.toml", "utf8"))) {
+  const id = (process.env.KUMI_D1_ID ?? "").trim();
+  if (!/^[0-9a-f-]{36}$/.test(id)) { console.error("wrangler.toml 里没有 D1 数据库的 id：给构建一个 KUMI_D1_ID 变量（数据库 kumiui 的 id）。"); process.exit(1); }
+  writeFileSync("wrangler.toml", readFileSync("wrangler.toml", "utf8").replace(/database_id = "[^"]*"/, `database_id = "${id}"`));
 }
-const withOrigin = () => (ci && origin ? ["--var", `KUMI_PUBLIC_ORIGIN:${origin}`] : []);
 
 step("构建");
 if (spawnSync(win ? "npm.cmd" : "npm", ["run", "build"], { stdio: "inherit", shell: win }).status !== 0) process.exit(1);
@@ -60,8 +65,8 @@ const url = (d.stdout.match(/https:\/\/[a-z0-9.-]+\.workers\.dev/i) ?? [])[0];
 
 let toml = readFileSync("wrangler.toml", "utf8");
 let again = false;
-if (ci && !origin && url) { origin = url; again = true; } // Cloudflare did not say the address beforehand: it is in the deploy's output
-if (ci && !origin) { console.error("没有得到网站地址：给工作流一个 KUMI_PUBLIC_ORIGIN 变量。"); process.exit(1); }
+if (ci && !origin && url) { origin = url; again = true; } // wrangler.toml still holds the placeholder: the address is in the deploy's output
+if (ci && !origin) { console.error("没有得到网站地址：在 wrangler.toml 里写上 KUMI_PUBLIC_ORIGIN。"); process.exit(1); }
 if (!ci && url && /KUMI_PUBLIC_ORIGIN = "https:\/\/kumiui\.REPLACE/.test(toml)) {
   toml = toml.replace(/KUMI_PUBLIC_ORIGIN = "[^"]*"/, `KUMI_PUBLIC_ORIGIN = "${url}"`);
   writeFileSync("wrangler.toml", toml);
@@ -82,9 +87,9 @@ if (!have.includes("BETTER_AUTH_SECRET")) put("BETTER_AUTH_SECRET", randomBytes(
 else console.log("BETTER_AUTH_SECRET 已经有了");
 if (ci) {
   if (process.env.KUMI_ACCESS_TOKEN) put("KUMI_ACCESS_TOKEN", process.env.KUMI_ACCESS_TOKEN);
-  else if (!have.includes("KUMI_ACCESS_TOKEN")) { put("KUMI_ACCESS_TOKEN", randomBytes(24).toString("base64url")); console.log("运营者口令是随机生成的，没有显示也没有保存：要用运营后台，在 GitHub 仓库的 Secrets 里加一个你自己定的 KUMI_ACCESS_TOKEN，再运行一次。"); }
+  else if (!have.includes("KUMI_ACCESS_TOKEN")) { put("KUMI_ACCESS_TOKEN", randomBytes(24).toString("base64url")); console.log("运营者口令是随机生成的，没有显示也没有保存：要用运营后台，在 Cloudflare 控制台这个 Worker 的 Settings → Variables and secrets 里把 KUMI_ACCESS_TOKEN 改成你自己定的。"); }
   if (process.env.ANTHROPIC_API_KEY) put("ANTHROPIC_API_KEY", process.env.ANTHROPIC_API_KEY);
-  else console.log("没有给 ANTHROPIC_API_KEY：网站照常能用，登录用户的“AI 设计”不出现。");
+  else if (!have.includes("ANTHROPIC_API_KEY")) console.log("没有 ANTHROPIC_API_KEY：网站照常能用，登录用户的“AI 设计”不出现。");
 } else if (!have.includes("KUMI_ACCESS_TOKEN")) {
   const token = randomBytes(24).toString("base64url");
   put("KUMI_ACCESS_TOKEN", token);
