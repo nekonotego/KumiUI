@@ -1,0 +1,21 @@
+{
+ "tag": "bm-22b40a98304f",
+ "src": "https://cdn.jsdelivr.net/gh/nekonotego/KumiUI@bm-22b40a98304f/kumi-check.js",
+ "integrity": "sha384-vT5jifbIcPZ6OC2jJUsIhg7xNL/nIUESD9wy6GssFfjx+pLTGrw5dtXKy/wGz1vM",
+ "lang": {
+  "ar": "sha384-Xk+0P208S3jF6ciunodquf3txOH6s/Bh+E/odV22q95JdzOxexR3vcN/awo+jl8j",
+  "de": "sha384-DkyBMG/GpYbtwW+2WLL5ruSQK/bQOlW962O6rJ7WCFEoSFtqjJ8in6HWo0Nlx+s9",
+  "es": "sha384-KcmTYrz3moE8cxAONneJe48O/hrYIwY0onWk69HH8jIbR6m2Sir171JuXbzRPoEx",
+  "fr": "sha384-1QcSROsrswTDV3/4SU7Uzt3WUG/eY9f0SRQd8pxJjv0DZfYaCn9vgm4Z2mO5cfwg",
+  "id": "sha384-aKYgAruyRBTCliXfDfhx9u1fh/8L+LuQS/yIYciUefrAjGBb+3S4b2mDSGc03sQ4",
+  "it": "sha384-e1hIEfX4G8Uj/CqSx5830/P4cCjeyz7QzrSlQc95IQxKN79gNc6LK1Wja3/Jwepy",
+  "ko": "sha384-nDC22QjpTZZIRUNc6mrprxsZw3MKk6QdhbJI0TAyNvSaTiyREax6J6fOYDjcHzNC",
+  "nl": "sha384-o23NUMR9IBp5NiyMtQLz7wxMhSitH+ycKjpG7wEK8DJlb1Q8S8tfi6dB6ghhcDwG",
+  "pl": "sha384-hn4g4n5eaGB0pZpamZCGW7HHDci37kaRe8zP0u5igicNsHQAIXQaM3BJyiXwJ6Db",
+  "pt-BR": "sha384-6bbPC+oARRHOgPohYGIfLqvoHscirgIU/ORRwqR2lAeHXB6UrN8L+HaXOaFRfs/3",
+  "ru": "sha384-DCY9gncjScMX47aMk0/FUrIGb/0InVAAG56Jq5WLjyIKc1gBE4Lr0K/eppsgECip",
+  "tr": "sha384-DxlF05D4sXSv5FvQLSOZytHMPniJhsrjDZaxLn4D8QVQPpc/kRpZftq3BG/bHcjZ",
+  "vi": "sha384-SEBJntyn2mfGz74CPRsEs1/ZCTmHZ9YCr5aOB0na9BemJluGrPEJ8FPXqryd2vdV",
+  "zh-TW": "sha384-8711jHX5Qge3MdNmuB7TjF4nIVhiq9zZtGfYCY73XMw6HXfb6J0AlIUod+TjNSDq"
+ }
+}
