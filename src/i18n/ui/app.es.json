@@ -178,5 +178,8 @@
   "看完成的样子": "Ver cómo queda",
   "编辑这一页": "Editar esta página",
   "注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。": "Atención: la página aún tiene huecos por rellenar (donde dice «escribe … aquí»). Rellénalos antes de publicarla.",
-  "这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。": "Esto es un ejemplo: la tienda y su contenido son inventados para mostrar el aspecto. Usa «Editar esta página» para poner lo tuyo."
+  "这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。": "Esto es un ejemplo: la tienda y su contenido son inventados para mostrar el aspecto. Usa «Editar esta página» para poner lo tuyo.",
+  "AI 正在设计这一页，好了会换上。": "La IA está diseñando esta página; se cambiará cuando esté lista.",
+  "AI 设计没有用上：{msg}。现在这一页是按你的行业配的。": "No se usó el diseño de la IA: {msg}. La página que ves se ha montado según tu sector.",
+  "工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。": "Taller: ajuste fino de colores y datos y salida para desarrolladores. Para cambiar la página, usa «Editar»."
 }

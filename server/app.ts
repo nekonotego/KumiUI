@@ -82,8 +82,12 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const mail = opts.mail ?? mailer(env);
   // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
   const PLAN_DAILY: Record<string, number> = { free: Number(env.KUMI_FREE_DAILY ?? 5), pro: Number(env.KUMI_PRO_DAILY ?? 100) };
-  // how many pages an account may keep, by plan
-  const PLAN_PAGES: Record<string, number> = { free: Number(env.KUMI_FREE_PAGES ?? 50), pro: Number(env.KUMI_PRO_PAGES ?? 500) };
+  // how many pages an account may keep, by plan: a person's own site is a page or two; keeping many is work for clients
+  const PLAN_PAGES: Record<string, number> = { free: Number(env.KUMI_FREE_PAGES ?? 3), pro: Number(env.KUMI_PRO_PAGES ?? 200) };
+  // sites the model designs for an account per day, by plan (each one is a model call the service pays for)
+  const PLAN_DESIGNS: Record<string, number> = { free: Number(env.KUMI_FREE_DESIGNS ?? 3), pro: Number(env.KUMI_PRO_DESIGNS ?? 50) };
+  // versions kept of one of an account's pages: the newest ones (a version may carry the owner's photos)
+  const KEEP_VERSIONS = 10;
   const dailyOf = async (userId: string) => PLAN_DAILY[await store.planOf(userId)] ?? PLAN_DAILY.free;
   const todayOf = async (key: string) => (await store.usage(key)).find((d) => d.day === new Date().toISOString().slice(0, 10))?.calls ?? 0;
   const sameBytes = async (a: string, b: string) => (await sha(a)) === (await sha(b));
@@ -279,7 +283,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   app.get("/admin/stats", async (c) => {
     const tr = trReq(c);
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
-    return c.json({ accounts: await store.accountStats(), checksByDay: await store.usageByDay("user:", 14), plans: PLAN_DAILY, mail: mail.real });
+    return c.json({ accounts: await store.accountStats(), checksByDay: await store.usageByDay("user:", 14), designsByDay: await store.usageByDay("design:", 14),
+      signupsByDay: await store.signupsByDay(14), plans: PLAN_DAILY, limits: { pages: PLAN_PAGES, designs: PLAN_DESIGNS }, mail: mail.real, model: !!model().call });
   });
 
   /* ── accounts: Better Auth handler, the signed-in user's own usage and API keys ─────────────────────────────── */
@@ -292,7 +297,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const plan = await store.planOf(u.id);
       return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
-        pages: { used: (await store.listUserProjects(u.id)).length, max: PLAN_PAGES[plan] ?? PLAN_PAGES.free },
+        pages: { used: (await store.listUserProjects(u.id)).length, max: PLAN_PAGES[plan] ?? PLAN_PAGES.free, versions: KEEP_VERSIONS },
+        designs: model().call ? { used: await todayOf("design:" + u.id), max: PLAN_DESIGNS[plan] ?? PLAN_DESIGNS.free } : null,
         keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });
     });
     app.post("/me/keys", async (c) => {
@@ -338,7 +344,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     app.delete("/me/inbox/:key/:id", async (c) => { const tr = trReq(c); const u = me(c); return u && inbox && (await store.deleteSubmission(u.id, c.req.param("key"), Number(c.req.param("id")) || 0)) ? c.json({ ok: true }) : c.json({ error: tr("没有这个收件箱") }, 404); });
 
     /* an account's own saved pages. Every route answers 404 for a page that is not this account's, the same as for one
-       that does not exist, so ids cannot be probed. Limits: 50 pages, 400 KB a page definition, 100 versions listed. */
+       that does not exist, so ids cannot be probed. Limits: pages by plan (PLAN_PAGES), 1.9 MB a page definition, the
+       newest KEEP_VERSIONS versions of a page kept. */
     const MAX_SPEC = 1_900_000; // room for six of the person's own photos (made small in the browser); a D1 value may be 2 MB
     const pagesOf = async (userId: string) => PLAN_PAGES[await store.planOf(userId)] ?? PLAN_PAGES.free;
     const mine = async (c: any): Promise<{ u: { id: string }; id: string } | Response> => {
@@ -378,6 +385,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const b = await c.req.json<any>().catch(() => ({}));
       const s = specOf(c, b?.spec); if (s instanceof Response) return s;
       const id = await store.addVersion(m.id, s, String(b?.note ?? "").slice(0, 200), "human");
+      await store.trimVersions(m.id, KEEP_VERSIONS);
       return c.json({ id, check: summary(b.spec, (await store.getProject(m.id))?.intent ?? "") });
     });
     app.get("/me/projects/:id/versions", async (c) => { const m = await mine(c); return m instanceof Response ? m : c.json(await store.listVersions(m.id)); });
@@ -484,7 +492,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   const status = (c: any) => {
     const m = model();
-    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, inbox, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null });
+    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, inbox, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null,
+      limits: acct ? { pages: PLAN_PAGES, designs: m.call ? PLAN_DESIGNS : null, versions: KEEP_VERSIONS } : null });
   };
   app.get("/status", status);
   app.post("/status", status);
@@ -498,18 +507,31 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   });
 
   // AI designs, rules check: a business site from the person's facts (src/engine/design.ts). Without a model the
-  // answer says so and the app keeps the rules' page.
-  app.post("/design", async (c) => {
-    const { intent = "", facts = {} } = await c.req.json<any>();
+  // answer says so and the app keeps the rules' page. Two doors to the same work: the operator's (/design, behind the
+  // token) and a signed-in account's (/me/design, counted against its plan's designs a day).
+  const design = async (b: any) => {
     const m = model();
-    if (!m.call) return c.json({ path: "no-model", model: null }, 200);
+    if (!m.call) return { path: "no-model", model: null };
     const choices = {
       styles: STYLES.map((x) => { const r = refForPack(x.id); return { id: x.id, name: x.en, recipe: x.recipe, fits: x.fits, ...(r ? { family: FAMILY_NAMES[r.family], ...(r.caveat ? { guard: r.caveat } : {}) } : {}) }; }),
       palettes: [...palettes, ...LIBRARY].filter((p) => p.fits.includes("marketing") || p.fits.includes("commerce")).map((p) => ({ id: p.id, name: p.name, mode: p.mode, note: p.note })),
       types: TYPE_PAIRS.map((t) => ({ id: t.id, name: t.name, kind: t.kind, moods: [...t.moods] })),
     };
-    const r = await designSite(String(intent), facts, samples, m.call, choices);
-    return c.json({ spec: lean(r.spec), plan: r.plan ?? null, path: r.path, log: r.log, model: m.name });
+    const r = await designSite(String(b?.intent ?? "").slice(0, 2000), b?.facts && typeof b.facts === "object" ? b.facts : {}, samples, m.call, choices);
+    return { spec: lean(r.spec), plan: r.plan ?? null, path: r.path, log: r.log, model: m.name };
+  };
+  app.post("/design", async (c) => c.json(await design(await c.req.json<any>().catch(() => ({})))));
+  if (acct) app.post("/me/design", async (c) => {
+    const tr = trReq(c);
+    const u = users.get(c.req.raw);
+    if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+    if (!model().call) return c.json({ path: "no-model", model: null });
+    const raw = await c.req.text();
+    if (raw.length > 2_000_000) return c.json({ error: tr("页面定义太大，存不下") }, 413); // the person's photos ride along to be placed; the model sees only their descriptions
+    const max = PLAN_DESIGNS[await store.planOf(u.id)] ?? PLAN_DESIGNS.free;
+    if ((await store.countCall("design:" + u.id)) > max) return c.json({ error: tr("今天的 {n} 次 AI 设计用完了，明天再来", { n: max }), need: "quota" }, 429);
+    let b: any = {}; try { b = JSON.parse(raw); } catch { /* an empty request designs nothing */ }
+    return c.json(await design(b));
   });
 
   app.post("/edit-block", async (c) => {

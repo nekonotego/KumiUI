@@ -24,6 +24,9 @@ fallthrough = true
 directory = "./dist"
 binding = "ASSETS"
 not_found_handling = "single-page-application"
+# Every /api path goes to the Worker, also when a browser navigates to it (a confirmation link in a mail, the way back
+# from GitHub sign-in, a form posted from a downloaded page). Without this line such a visit gets the app's page instead.
+run_worker_first = ["/api/*"]
 
 [vars]
 # Accounts (sign-up, API keys, remote MCP). Needs the BETTER_AUTH_SECRET secret; without it accounts stay off.

@@ -9,7 +9,9 @@ import { askToken, authHeaders } from "../lib/api";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
-type Stats = { accounts: { users: number; verified: number; pro: number; keys: number }; checksByDay: { day: string; calls: number; who: number }[]; plans: Record<string, number>; mail: boolean };
+type Day = { day: string; calls: number; who: number };
+type Stats = { accounts: { users: number; verified: number; pro: number; keys: number; keepers: number; pages: number }; checksByDay: Day[]; designsByDay: Day[]; signupsByDay: { day: string; n: number }[];
+  plans: Record<string, number>; limits: { pages: Record<string, number>; designs: Record<string, number> }; mail: boolean; model: boolean };
 type State = { kind: "loading" } | { kind: "none" } | { kind: "off" } | { kind: "token" } | { kind: "error"; msg: string } | { kind: "ok"; s: Stats };
 
 async function call(path: string, body?: unknown): Promise<{ status: number; json: any } | null> {
@@ -20,7 +22,7 @@ async function call(path: string, body?: unknown): Promise<{ status: number; jso
   } catch { return null; }
 }
 
-export function OperatorView() {
+export function OperatorView({ onToken }: { onToken?: () => void }) {
   const [st, setSt] = useState<State>({ kind: "loading" });
   const [email, setEmail] = useState(""), [plan, setPlan] = useState("pro"), [note, setNote] = useState(""), [said, setSaid] = useState("");
   const load = async () => {
@@ -42,7 +44,7 @@ export function OperatorView() {
 
   return (
     <div className="op">
-      <p className="pg-note">{tr("运营后台：给运行这个 KumiUI 服务的人看。账号、每天的检查次数、改账号的方案。普通使用者看不到这里的数据，服务器只让带访问口令或本机的请求进来。")}</p>
+      <p className="pg-note">{tr("运营后台：给运行这个 KumiUI 服务的人看。从注册到存下页面有多少人、每天的 AI 设计和检查次数、改账号的方案。普通使用者看不到这里的数据，服务器只让带访问口令或本机的请求进来。")}</p>
       {st.kind === "loading" ? <p role="status">{tr("正在读取…")}</p> : null}
       {st.kind === "none" ? (
         <div className="op-box" role="status">
@@ -54,18 +56,33 @@ export function OperatorView() {
       {st.kind === "token" ? (
         <div className="op-box" role="status">
           <p>{tr("这台服务器需要访问口令（KUMI_ACCESS_TOKEN）。")}</p>
-          <button type="button" className="k-btn" onClick={() => { if (askToken()) void load(); }}>{tr("输入口令")}</button>
+          <button type="button" className="k-btn" onClick={() => { if (askToken()) { onToken?.(); void load(); } }}>{tr("输入口令")}</button>
         </div>
       ) : null}
       {st.kind === "error" ? <div className="op-box" role="alert"><p>{st.msg}</p></div> : null}
       {st.kind === "ok" ? (<>
         <dl className="op-stats">
           <div><dt>{tr("账号")}</dt><dd className="num">{st.s.accounts.users}</dd></div>
+          <div><dt>{tr("存了页面的账号")}</dt><dd className="num">{st.s.accounts.keepers}</dd></div>
+          <div><dt>{tr("存着的页面")}</dt><dd className="num">{st.s.accounts.pages}</dd></div>
           <div><dt>{tr("邮箱已确认")}</dt><dd className="num">{st.s.accounts.verified}</dd></div>
           <div><dt>{tr("付费方案")}</dt><dd className="num">{st.s.accounts.pro}</dd></div>
           <div><dt>{tr("API 密钥")}</dt><dd className="num">{st.s.accounts.keys}</dd></div>
         </dl>
-        <p className="pg-note">{st.s.mail ? tr("确认邮件：会真的发出去。") : tr("确认邮件：没有配置发信，只写进服务器日志。")} {tr("每天的检查上限：{list}", { list: Object.entries(st.s.plans).map(([k, v]) => `${k} ${v}`).join(" / ") })}</p>
+        <p className="pg-note">{st.s.mail ? tr("确认邮件：会真的发出去。") : tr("确认邮件：没有配置发信，只写进服务器日志。")} {tr("每天的检查上限：{list}", { list: Object.entries(st.s.plans).map(([k, v]) => `${k} ${v}`).join(" / ") })}
+          {" "}{tr("能存的页面：{list}", { list: Object.entries(st.s.limits.pages).map(([k, v]) => `${k} ${v}`).join(" / ") })}
+          {" "}{st.s.model ? tr("每天的 AI 设计：{list}", { list: Object.entries(st.s.limits.designs).map(([k, v]) => `${k} ${v}`).join(" / ") }) : tr("AI 设计：服务器没有接模型，访客得到的是规则配的页面。")}</p>
+        <p className="pg-note">{tr("没登录的人在浏览器里做页面和下载，服务器看不到，也不计数；这里从注册开始算。来了多少人，看 Cloudflare 控制台的访问统计。")}</p>
+        <h2 className="op-h">{tr("最近 14 天")}</h2>
+        {st.s.signupsByDay.length || st.s.designsByDay.length ? (
+          <table className="op-table">
+            <thead><tr><th scope="col">{tr("日期")}</th><th scope="col">{tr("新注册")}</th><th scope="col">{tr("AI 设计次数")}</th><th scope="col">{tr("用的账号数")}</th></tr></thead>
+            <tbody>{[...new Set([...st.s.signupsByDay.map((d) => d.day), ...st.s.designsByDay.map((d) => d.day)])].sort().reverse().map((day) => {
+              const d = st.s.designsByDay.find((x) => x.day === day);
+              return <tr key={day}><td className="num">{day}</td><td className="num">{st.s.signupsByDay.find((x) => x.day === day)?.n ?? 0}</td><td className="num">{d?.calls ?? 0}</td><td className="num">{d?.who ?? 0}</td></tr>;
+            })}</tbody>
+          </table>
+        ) : <p>{tr("最近 14 天还没有人注册。")}</p>}
         <h2 className="op-h">{tr("最近 14 天的检查")}</h2>
         {st.s.checksByDay.length ? (
           <table className="op-table">

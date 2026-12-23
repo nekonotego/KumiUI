@@ -178,5 +178,8 @@
   "看完成的样子": "See it finished",
   "编辑这一页": "Edit this page",
   "注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。": "Note: the page still has gaps to fill (the places that say \"write … here\"). Fill them before putting it online.",
-  "这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。": "This is an example: the shop and its content are made up to show the look. Use \"Edit this page\" to put in your own."
+  "这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。": "This is an example: the shop and its content are made up to show the look. Use \"Edit this page\" to put in your own.",
+  "AI 正在设计这一页，好了会换上。": "AI is designing this page; it will be swapped in when ready.",
+  "AI 设计没有用上：{msg}。现在这一页是按你的行业配的。": "The AI design was not used: {msg}. The page you see was put together for your trade.",
+  "工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。": "Workshop: fine-tuning colours and data, and output for developers. To change the page, use \"Edit\"."
 }

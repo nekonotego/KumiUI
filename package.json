@@ -37,6 +37,7 @@
     "test:taste": "tsx scripts/test/taste.test.mts",
     "test:attack": "tsx scripts/test/attack.test.mts",
     "test:accounts": "tsx scripts/test/accounts.test.mts",
+    "test:public": "tsx scripts/test/public.test.mts",
     "deploy:cf": "node scripts/deploy-cloudflare.mjs",
     "pack:new": "node scripts/pack/new.mjs",
     "pack:check": "tsx scripts/pack/check.ts",

@@ -62,6 +62,9 @@ export function Editor(p: {
   intent: string;
   taste: Taste;
   modelName: string | null;
+  /** false where the person has no model to ask (a public site's visitors and accounts): the "ask AI" controls and
+   *  the suggestions that would hand a block to it are left out, instead of being answered by a stand-in */
+  ai?: boolean;
   paletteId: string;
   onFeedback: (f: Omit<Feedback, "at" | "intent">, judged?: Spec) => void;
   initialSelect?: string | null;
@@ -112,7 +115,7 @@ export function Editor(p: {
   const [q, setQ] = useState("");
   const [variants, setVariants] = useState<Variant[] | null>(null);
   const [aiMsg, setAiMsg] = useState<string>("");
-  const ch = useMemo(() => coach(p.spec, p.intent, p.taste, p.datasets), [p.spec, p.intent, p.taste, p.datasets]);
+  const ch = useMemo(() => { const c = coach(p.spec, p.intent, p.taste, p.datasets); return p.ai === false ? { ...c, suggestions: c.suggestions.filter((x) => x.kind !== "ai") } : c; }, [p.spec, p.intent, p.taste, p.datasets, p.ai]);
   const issues = ch.issues;
   const [hint, setHint] = useState<string | null>(null);
   const [a11y, setA11y] = useState<A11yIssue[] | null>(null);
@@ -333,10 +336,10 @@ export function Editor(p: {
               <Icon name="layers" size={15} />
               {tr("参考方案")}
             </button>
-            <button className="k-btn" onClick={askModel}>
+            {p.ai === false ? null : <button className="k-btn" onClick={askModel}>
               <Icon name="refresh" size={15} />
               {tr("让 AI 重排")}
-            </button>
+            </button>}
             <button className="k-btn" onClick={checkA11y}>
               {tr("无障碍检查")}
             </button>
@@ -504,7 +507,7 @@ export function Editor(p: {
                 <b>{ZH[el.type]?.title ?? el.type}</b>
               </div>
               {defs[el.type] && ZH[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{tr("{title}。", { title: ZH[el.type].title })}</b> : null}{tr("用处：{use}。别用在：{avoid}。", { use: ZH[el.type]?.use ?? defs[el.type].meta.useWhen, avoid: ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen })}{ZH[el.type]?.tryIt ? tr(" 试试：{x}。", { x: ZH[el.type].tryIt! }) : ""}</p> : null}
-              <div className="ed-ai">
+              {p.ai === false ? null : <div className="ed-ai">
                 <textarea
                   className="ed-json"
                   aria-label={tr("告诉 AI 怎么改这个块")}
@@ -518,7 +521,7 @@ export function Editor(p: {
                   <Icon name="edit" size={14} />
                   {tr("让 AI 改这个块")}
                 </button>
-              </div>
+              </div>}
               <div className="ed-actions">
                 <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>{tr("前移")}</button>
                 <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>{tr("后移")}</button>

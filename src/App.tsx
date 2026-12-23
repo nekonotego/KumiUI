@@ -5,7 +5,7 @@ import { flushSync } from "react-dom";
  *   预览 / 编辑 / 审阅 / 设定 / 模组 / 配色 / Spec / 检查 / A2UI / 提示词
  * The taste profile (设定) is applied everywhere: palettes, density, banned components, rule levels, AI prompt.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, useReducer } from "react";
 import { schemaHours, schemaType, tradesOf } from "./theme/trades";
 import { findComplaints } from "./engine/vocab";
 import { isUndo, restyle, type Look } from "./engine/restyle";
@@ -37,6 +37,7 @@ import { Forge } from "./views/Forge";
 import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
+import { isOperator } from "./lib/api";
 import type { Facts } from "./engine/intake";
 import { missingLabel, placeholderTexts, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
@@ -92,6 +93,9 @@ const BACK: { label: string; views: View[] }[] = [
   { label: tr("运营（只给运行这个服务的人）"), views: ["ops"] },
 ];
 const MORE: View[] = BACK.flatMap((g) => g.views);
+/** rooms that read and write the operator's own store (verdicts, taste, plans): a public site's visitors are not offered
+ *  them; the operator opens ?view=ops and enters the token */
+const OPERATOR_GROUPS = [BACK[1], BACK[3]];
 const viewFromUrl = (): View => {
   const v = new URLSearchParams(location.search).get("view");
   return v === "reset" ? "gate" : v === "make" ? "home" : v && v in VIEW_LABEL ? (v as View) : "home"; // the old second front page now is the front page
@@ -199,6 +203,13 @@ export function App() {
   const [model, setModel] = useState<string | null>(null);
   // the in-browser stand-in answers like a model but designs nothing: a page made with it is dressed as with no model
   const [demoModel, setDemoModel] = useState(false);
+  const acct = useAccount();
+  // Who may use the model. The operator (a local or team copy, or the public site with the operator's token): every
+  // model route. A signed-in account on the public site: having a business site designed, counted by its plan.
+  // A visitor who has not signed in: the rules' page in a style pack, made in the browser.
+  const [, seeAgain] = useReducer((n: number) => n + 1, 0); // the operator's token was just entered: the menu and the model follow
+  const opModel = isOperator() ? model : null;
+  const siteModel = opModel ?? (acct.me?.designs ? model : null);
   // a made-up shop from the home page is on screen (its facts are ours, not the person's)
   const [showingExample, setShowingExample] = useState(false);
   const [saveNow, setSaveNow] = useState(false);
@@ -237,7 +248,7 @@ export function App() {
     api("/api/status")
       .then(async (j) => {
         setModel(j.ready ? j.model : null); setDemoModel(!!j.demo);
-        if (j.storage) {
+        if (j.storage && isOperator()) {
           setStorage(true);
           const remote = await api<Taste | null>("/api/taste", undefined, "GET");
           if (remote && remote.feedback) setTasteRaw({ ...loadTaste(), ...remote });
@@ -288,7 +299,9 @@ export function App() {
     }
     // a website with no model to design it still gets a whole look: a style pack that fits its trade, the same one for the
     // same words (the model, when there is one, picks its own below)
-    if (!look && (!model || demoModel) && !tool && (facts || wantsSite(text))) {
+    // (an account's site is dressed the same way first: the model's design replaces it when it comes, and stays if it does not)
+    const given = !!look; // an example opened in the look it was shown in stays as shown
+    if (!look && (!opModel || demoModel) && !tool && (facts || wantsSite(text))) {
       const pack = autoPack(text, facts?.trade ?? tradesOf(text)[0]);
       look = { palette: pack.palette.id, type: pack.type, style: pack.id };
       setPaletteId(pack.palette.id); setVoice(pack.type); appliedStyle.current = pack.id; setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density);
@@ -308,10 +321,12 @@ export function App() {
     setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
     // a business site and a model: the model designs it (look, structure, rhythm) from the person's facts, the rules only
     // check it; an example opened in the look it was shown in stays as shown
-    if (facts && model && !look) {
-      setPath(tr("{model} 正在设计这个页面…", { model }));
+    if (facts && siteModel && !given) {
+      setPath(tr("{model} 正在设计这个页面…", { model: siteModel }));
+      if (!opModel) toast(tr("AI 正在设计这一页，好了会换上。"));
       try {
-        const j = await api("/api/design", { intent: text, facts });
+        const j = await api(opModel ? "/api/design" : "/api/me/design", { intent: text, facts });
+        if (!opModel) void acct.reload(); // today's count of designs
         if (j.path === "design" && j.spec) {
           h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           const pl = j.plan ?? {};
@@ -322,18 +337,19 @@ export function App() {
           if (pl.type) setVoice(pl.type);
           if (pl.motion) setMotionLevel(pl.motion);
           if (pl.density) setDensity(pl.density);
-          setPath(tr("{model} 设计，规则检查通过", { model }) + (pl.why ? tr("：{why}", { why: pl.why }) : ""));
+          setPath(tr("{model} 设计，规则检查通过", { model: siteModel }) + (pl.why ? tr("：{why}", { why: pl.why }) : ""));
         } else if (j.path !== "no-model") setPath(tr("模型的设计没通过检查，用的是规则拼的页面（{log}）", { log: (j.log ?? []).join(SEP) }));
       } catch (e) {
         setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
+        if (!opModel) toast(tr("AI 设计没有用上：{msg}。现在这一页是按你的行业配的。", { msg: (e as Error).message }));
       }
       return;
     }
     // with a model, the model designs every page; the rules' page is only the draft it starts from and the fallback.
     // A business site goes only through /api/design above, which carries the person's facts: the general generator
     // does not have them and would put placeholders where the owner's name and pictures were
-    if (model && !facts) {
-      setPath(tr("{model} 正在设计这个页面…", { model }));
+    if (opModel && !facts) {
+      setPath(tr("{model} 正在设计这个页面…", { model: opModel }));
       try {
         const j = await api("/api/generate", { intent: text, taste, forceLLM: true, designFirst: true });
         h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}), data: samples } });
@@ -408,7 +424,7 @@ export function App() {
   const previewRef = useRef<HTMLDivElement>(null);
   const [formEmail, setFormEmail] = useState("");
   const [exporting, setExporting] = useState(false);
-  const acct = useAccount();
+  const [online, setOnline] = useState(false); // "how to put it online" opens by itself once a file has been downloaded
   const exportSite = async () => {
     const root = previewRef.current, site = siteOf(spec); if (!root || !site || exporting) return;
     setExporting(true);
@@ -434,6 +450,7 @@ export function App() {
       const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+      setOnline(true);
       const kb = Math.round(r.bytes / 1024);
       // a page still holding a marked gap is not ready to go online: say so before anything else
       const gaps = placeholderTexts().filter((t) => root.textContent?.includes(t)).length;
@@ -534,11 +551,12 @@ export function App() {
               {v === "page" ? tr("这一页") : VIEW_LABEL[v]}
             </button>
           ))}
+          {acct.loaded && acct.on && !acct.me && !isOperator() ? <button className="tb-signin" onClick={() => setView("projects")}>{tr("登录")}</button> : null}
           <details className="tb-more" ref={more} onKeyDown={onPopKey}>
             <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : tr("工作台 · {view}", { view: VIEW_LABEL[view] })}</summary>
             <div className="tb-pop tb-pop-back">
-              <p className="tb-pop-note">{tr("工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。")}</p>
-              {BACK.map((g) => (
+              <p className="tb-pop-note">{isOperator() ? tr("工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。") : tr("工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。")}</p>
+              {BACK.filter((g) => isOperator() || !OPERATOR_GROUPS.includes(g)).map((g) => (
                 <div key={g.label} role="group" aria-label={g.label} className="tb-pop-group">
                   <span className="tb-pop-h" aria-hidden>{g.label}</span>
                   {g.views.map((v) => (
@@ -650,7 +668,7 @@ export function App() {
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
               {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in */}
-              <details className="tb-online">
+              <details className="tb-online" open={online} onToggle={(e) => setOnline((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{tr("怎么放到网上")}</summary>
                 <ol>
                   <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。")}</li>
@@ -685,7 +703,7 @@ export function App() {
       {view === "home" && (
         <Start
           datasets={samples}
-          ai={!!model && !demoModel}
+          ai={!!siteModel && !demoModel}
           themeStyle={themeStyle}
           density={density}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
@@ -800,6 +818,8 @@ export function App() {
       {view === "projects" && (
         <Projects
           base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}
+          account={acct.on && acct.me ? { me: acct.me, reload: acct.reload } : undefined}
+          signIn={acct.loaded && acct.on && !acct.me && !isOperator() ? { github: acct.github, mail: acct.mail, onDone: acct.reload } : undefined}
           onStart={() => setView("home")}
           onImport={() => setView("import")}
           saveNow={saveNow && made}
@@ -836,7 +856,8 @@ export function App() {
           setDensity={setDensity}
           intent={intent}
           taste={taste}
-          modelName={demoModel ? null : model}
+          modelName={demoModel ? null : opModel}
+          ai={isOperator()}
           paletteId={palette.id}
           onFeedback={onFeedback}
         />
@@ -848,7 +869,7 @@ export function App() {
           taste={taste}
           palette={palette}
           density={density}
-          modelReady={!!model}
+          modelReady={!!opModel}
           onFeedback={onFeedback}
           onAdopt={(s, pid, d) => {
             h.push(s);
@@ -860,7 +881,7 @@ export function App() {
       {view === "taste" && <TasteView taste={taste} onChange={setTaste} />}
       {view === "forge" && <Forge />}
       {view === "packs" && <PacksView />}
-      {view === "ops" && <OperatorView />}
+      {view === "ops" && <OperatorView onToken={seeAgain} />}
       {view === "gate" && <GateView init={gateInit} />}
       {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
       {view === "spec" && <pre className="pg-pre">{specText}</pre>}

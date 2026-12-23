@@ -1,12 +1,18 @@
 /**
- * Sign-in / sign-up and the signed-in account (today's checks, API keys for connectors), shown on the page-check
- * view when the server has accounts on (/api/status → accounts). Talks to Better Auth at /api/auth/*.
+ * Sign-in / sign-up and the signed-in account (pages kept, today's AI designs and checks, API keys for connectors),
+ * shown where an account is needed: saving a page ("my pages") and checking a page, when the server has accounts on
+ * (/api/status → accounts). Talks to Better Auth at /api/auth/*.
  */
 import { useCallback, useEffect, useId, useState } from "react";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
-type Me = { user: { email: string; name: string }; plan?: string; checkout?: string | null; usedToday: number; daily: number; keys: { id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[] };
+export type Me = { user: { email: string; name: string }; plan?: string; checkout?: string | null; usedToday: number; daily: number;
+  /** pages kept in the account, and how many its plan allows */
+  pages?: { used: number; max: number; versions: number };
+  /** sites the model designed for the account today and the plan's number a day; null when the server has no model */
+  designs?: { used: number; max: number } | null;
+  keys: { id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[] };
 
 const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
 
@@ -30,7 +36,10 @@ export function useAccount() {
 /** Token handed over by the password-reset link (?view=reset&token=…), read once. */
 const resetToken = () => new URLSearchParams(location.search).get("token");
 
-export function SignIn({ github, mail, onDone }: { github: boolean; mail?: boolean; onDone: () => void }) {
+/** `why`: what the person was doing when an account was needed. It decides the words above the form and where the
+ *  confirmation link in the mail comes back to. */
+export function SignIn({ github, mail, onDone, why = "check" }: { github: boolean; mail?: boolean; onDone: () => void; why?: "check" | "save" }) {
+  const back = why === "save" ? "/?view=projects" : "/?view=gate";
   const [mode, setMode] = useState<"in" | "up" | "forgot" | "reset">(() => (resetToken() ? "reset" : "in"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -51,12 +60,12 @@ export function SignIn({ github, mail, onDone }: { github: boolean; mail?: boole
       if (mode === "reset") {
         const r = await post("/api/auth/reset-password", { newPassword: password, token: resetToken() });
         if (!r.ok) return setErr(tr("链接已经失效，请重新申请"));
-        history.replaceState(null, "", "/?view=gate");
+        history.replaceState(null, "", back);
         setPassword(""); go("in"); setNote(tr("密码已经改好，用新密码登录。"));
         return;
       }
-      const r = await post(mode === "in" ? "/api/auth/sign-in/email" : "/api/auth/sign-up/email", mode === "in" ? { email, password } : { email, password, name: email.split("@")[0], callbackURL: "/?view=gate" });
-      if (r.ok && mode === "up" && mail) { setPassword(""); go("in"); setNote(tr("确认邮件已经发到 {email}，点邮件里的链接就能开始用。", { email })); return; }
+      const r = await post(mode === "in" ? "/api/auth/sign-in/email" : "/api/auth/sign-up/email", mode === "in" ? { email, password } : { email, password, name: email.split("@")[0], callbackURL: back });
+      if (r.ok && mode === "up" && mail) { setPassword(""); go("in"); setNote(why === "save" ? tr("确认邮件已经发到 {email}。点邮件里的链接确认后，回到这个标签页登录，这一页就会存进你的账号。", { email }) : tr("确认邮件已经发到 {email}，点邮件里的链接就能开始用。", { email })); return; }
       if (r.ok) return onDone();
       const j = await r.json().catch(() => ({}));
       setErr(r.status === 429 ? tr("尝试次数太多，过一分钟再试")
@@ -66,15 +75,15 @@ export function SignIn({ github, mail, onDone }: { github: boolean; mail?: boole
     } finally { setBusy(false); }
   };
   const gh = async () => {
-    const r = await post("/api/auth/sign-in/social", { provider: "github", callbackURL: "/?view=gate" });
+    const r = await post("/api/auth/sign-in/social", { provider: "github", callbackURL: back });
     const j = await r.json().catch(() => ({}));
     if (j.url) location.href = j.url; else setErr(tr("现在用不了 GitHub 登录"));
   };
-  const title = { in: tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
+  const title = { in: why === "save" ? tr("登录后存到你的账号") : tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
   return (
     <form className="gt-form gt-acct" onSubmit={submit} aria-labelledby={ids.title}>
       <h2 id={ids.title}>{title}</h2>
-      {mode === "in" || mode === "up" ? <p className="gt-muted">{tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
+      {mode === "in" || mode === "up" ? <p className="gt-muted">{why === "save" ? tr("账号免费。页面存在账号里，换一台电脑也能接着改。不想注册也可以：用“下载备份”把这一页存成文件，以后在这里打开。") : tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
       {mode !== "reset" ? <div className="gt-row"><label htmlFor={ids.email}>{tr("邮箱")}</label><input id={ids.email} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div> : null}
       {mode !== "forgot" ? <div className="gt-row"><label htmlFor={ids.pw}>{mode === "reset" ? tr("新密码（至少 10 个字符）") : mode === "up" ? tr("密码（至少 10 个字符）") : tr("密码")}</label><input id={ids.pw} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={mode === "in" ? undefined : 10} required value={password} onChange={(e) => setPassword(e.target.value)} /></div> : null}
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
@@ -108,7 +117,10 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   const mcp = `${location.origin}/api/v1/mcp`;
   return (
     <div className="gt-acctbar">
-      <p className="gt-muted" role="status">{me.user.email} · {me.plan === "pro" ? "Pro" : tr("免费")} · {tr("今天还能检查 {left} 次（每天 {daily} 次）", { left, daily: me.daily })}</p>
+      <p className="gt-muted" role="status">{me.user.email} · {me.plan === "pro" ? "Pro" : tr("免费")}
+        {me.pages ? <> · {tr("存了 {used} 个页面（最多 {max} 个）", { used: me.pages.used, max: me.pages.max })}</> : null}
+        {me.designs ? <> · {tr("今天还能让 AI 设计 {left} 次", { left: Math.max(0, me.designs.max - me.designs.used) })}</> : null}
+        {" · "}{tr("今天还能检查 {left} 次（每天 {daily} 次）", { left, daily: me.daily })}</p>
       <div className="gt-actions">
         {me.checkout ? <a className="k-btn primary" href={me.checkout} target="_blank" rel="noopener noreferrer">{tr("升级到 Pro")}</a> : null}
         <button className="k-btn" aria-expanded={open} aria-controls={ids.keys} onClick={() => setOpen(!open)}>{tr("API key 和接入")}</button>

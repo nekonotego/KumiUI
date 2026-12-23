@@ -21,3 +21,4 @@ harness/evaluator.json
 pilot/
 review/
 dist-preview
+.dev.vars*

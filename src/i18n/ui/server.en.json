@@ -66,5 +66,6 @@
   "最多保存 {n} 个页面，先删掉不用的": "You can save up to {n} pages; delete one you no longer need first",
   "这个服务没有开启表单收件": "This server has no form inbox turned on",
   "收件箱最多 10 个，先删掉不用的": "At most 10 inboxes: delete one you no longer use first",
-  "没有这个收件箱": "No such inbox"
+  "没有这个收件箱": "No such inbox",
+  "今天的 {n} 次 AI 设计用完了，明天再来": "Today's {n} AI designs are used up; come back tomorrow"
 }

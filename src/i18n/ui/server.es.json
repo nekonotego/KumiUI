@@ -66,5 +66,6 @@
   "最多保存 {n} 个页面，先删掉不用的": "Puedes guardar hasta {n} páginas; borra antes una que ya no necesites",
   "这个服务没有开启表单收件": "Este servidor no tiene activada la bandeja de formularios",
   "收件箱最多 10 个，先删掉不用的": "Como máximo 10 bandejas: elimina antes una que ya no uses",
-  "没有这个收件箱": "No existe esa bandeja"
+  "没有这个收件箱": "No existe esa bandeja",
+  "今天的 {n} 次 AI 设计用完了，明天再来": "Ya has usado los {n} diseños con IA de hoy; vuelve mañana"
 }

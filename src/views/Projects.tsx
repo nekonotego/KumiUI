@@ -2,9 +2,12 @@
  * 项目: pages saved on the backend (SQLite locally, D1 on Cloudflare), each with a version history.
  * Every save is re-checked by the server, so the list shows each version's score.
  * In demo mode (no backend) the same panel keeps projects in this browser only.
+ * On a public site (accounts on) a visitor who has not signed in is asked to here, where the need is: the page waiting
+ * to be saved goes into the account the moment they are in. Nothing is kept in the browser under the name "saved".
  */
 import { defs } from "../catalog/defs";
 import { FormInbox } from "./FormInbox";
+import { AccountBar, SignIn, type Me } from "./AccountPanel";
 import { useEffect, useState } from "react";
 import { api, isDemo, lean } from "../lib/api";
 import type { Spec } from "../engine/spec";
@@ -35,6 +38,10 @@ export function Projects(p: {
   /** came from a "save to my pages" button: save the page on screen once, right away */
   saveNow?: boolean;
   onSavedNow?: () => void;
+  /** the signed-in account, shown above its pages */
+  account?: { me: Me; reload: () => void };
+  /** a public site's visitor who has not signed in: the form to show in place of the list */
+  signIn?: { github: boolean; mail: boolean; onDone: () => void };
 }) {
   const B = p.base ?? "/api";
   const [list, setList] = useState<P[]>([]);
@@ -47,10 +54,11 @@ export function Projects(p: {
     setList(await api<P[]>(`${B}/projects`, undefined, "GET"));
     if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
   };
+  const wait = p.base === null || !!p.signIn; // not known yet whose pages these are, or nobody's until they sign in
   useEffect(() => {
-    if (p.base === null) return; // not known yet whose pages these are: asking now would show the wrong list, then overwrite the right one
+    if (wait) return; // asking now would show the wrong list, then overwrite the right one
     refresh().catch((e) => p.toast((e as Error).message));
-  }, [p.current, B, p.base === null]);
+  }, [p.current, B, wait]);
 
   const saveVersion = async () => {
     if (!p.current) return;
@@ -60,7 +68,9 @@ export function Projects(p: {
     p.toast(tr("已保存为新版本"));
     refresh();
   };
-  useEffect(() => { if (p.saveNow) { p.onSavedNow?.(); void saveNew().then(() => p.toast(tr("已存到我的页面。")), (e) => p.toast(e.message)); } }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  // the page that came with "save to my pages" is saved once it is known where to: at once for an account or a local
+  // copy, right after signing in for a visitor who had to
+  useEffect(() => { if (p.saveNow && !wait) { p.onSavedNow?.(); void saveNew().then(() => { p.toast(tr("已存到我的页面。")); p.account?.reload(); }, (e) => p.toast(e.message)); } }, [p.saveNow, wait]); // eslint-disable-line react-hooks/exhaustive-deps
   // a page is named after the shop when it has one, otherwise after the first line of what was asked
   const site = Object.values(p.spec.elements ?? {}).find((e) => e.type === "Site");
   const shop = typeof site?.props?.product === "string" && site.props.product.trim() ? site.props.product.trim() : "";
@@ -70,8 +80,15 @@ export function Projects(p: {
     setName("");
     p.onSaved(r.id, name || fallback);
     p.toast(tr("已新建项目"));
-    refresh();
+    refresh(); p.account?.reload();
   };
+  const backup = () => {
+    // the page as a file of its own, to keep anywhere; "打开备份" reads it back
+    const blob = new Blob([JSON.stringify({ kumi: 1, intent: p.intent, palette: p.paletteId, spec: p.spec }, null, 2)], { type: "application/json" });
+    const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${(name.trim() || fallback).slice(0, 24).replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "kumi-page"}.json` });
+    a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
+  };
+  const openFile = <label className="k-btn">{tr("打开备份")}<input type="file" accept="application/json,.json" className="k-sr" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openBackup(f); }} /></label>;
   // a file made by "下载备份": only a page definition is taken from it (its root must be one of its elements)
   const openBackup = async (f: File) => {
     try {
@@ -99,23 +116,32 @@ export function Projects(p: {
     p.toast(tr("已恢复到「{name}」，保存后成为最新版", { name: v.note || tr("该版本") }));
   };
 
-  return (
-    <div className="pj">
+  if (p.signIn) return (
+    <div className="pj pj-in">
       <section className="pj-col">
         <h2>{tr("我的页面")}</h2>
-        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。") : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
+        {p.saveNow ? <p className="pg-note" role="status">{tr("“{name}”还没有存下来：登录或注册后，它马上存进你的账号。", { name: fallback })}</p> : null}
+        <SignIn github={p.signIn.github} mail={p.signIn.mail} onDone={p.signIn.onDone} why="save" />
+        <div className="pj-new">
+          <button className="k-btn" onClick={backup}>{tr("下载备份")}</button>
+          {openFile}
+        </div>
+      </section>
+    </div>
+  );
+  return (
+    <div className="pj">
+      {p.account ? <div className="pj-acct"><AccountBar me={p.account.me} onChange={p.account.reload} /></div> : null}
+      <section className="pj-col">
+        <h2>{tr("我的页面")}</h2>
+        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本，留最近的 {n} 个。", { n: p.account?.me.pages?.versions ?? 10 }) : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
         <div className="pj-new">
           <label className="pj-lab" htmlFor="pj-name">{tr("页面名称")}</label>
           <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: fallback })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
             {tr("存起来")}
           </button>
-          <button className="k-btn" onClick={() => {
-            // the page as a file of its own, to keep anywhere; "导入已有的页面" reads it back
-            const blob = new Blob([JSON.stringify({ kumi: 1, intent: p.intent, palette: p.paletteId, spec: p.spec }, null, 2)], { type: "application/json" });
-            const a = Object.assign(document.createElement("a"), { href: URL.createObjectURL(blob), download: `${(name.trim() || fallback).slice(0, 24).replace(/[^\p{L}\p{N} _-]+/gu, "").trim() || "kumi-page"}.json` });
-            a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 1000);
-          }}>{tr("下载备份")}</button>
+          <button className="k-btn" onClick={backup}>{tr("下载备份")}</button>
         </div>
         <ul className="pj-list">
           {list.map((x) => (
@@ -142,7 +168,7 @@ export function Projects(p: {
             <li className="pj-empty">
               <b>{tr("这里还没有保存的页面")}</b>
               <span>{tr("做好一个页面后在这里存起来，之后每次保存都是一个可以恢复的版本。")}</span>
-              <span className="pj-empty-go"><button className="k-btn primary" onClick={p.onStart}>{tr("从一句话开始做一个")}</button><label className="k-btn">{tr("打开备份")}<input type="file" accept="application/json,.json" className="k-sr" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; if (f) void openBackup(f); }} /></label></span>
+              <span className="pj-empty-go"><button className="k-btn primary" onClick={p.onStart}>{tr("从一句话开始做一个")}</button>{openFile}</span>
             </li>
           ) : null}
         </ul>

@@ -11,6 +11,8 @@ export interface Store {
   updateProject(id: string, p: { name?: string; palette?: string | null }): Promise<void>;
   deleteProject(id: string): Promise<void>;
   addVersion(projectId: string, spec: string, note: string, author: string): Promise<number>;
+  /** keep only the newest `keep` versions of a page */
+  trimVersions(projectId: string, keep: number): Promise<void>;
   listVersions(projectId: string): Promise<Omit<VersionRow, "spec">[]>;
   /** an account's own pages: listed, counted and claimed by user id; a page is theirs only if a row here says so */
   listUserProjects(userId: string): Promise<ProjectRow[]>;
@@ -30,7 +32,8 @@ export interface Store {
   /** accounts: plan per user, and counts for the operator */
   planOf(userId: string): Promise<string>;
   setPlan(email: string, plan: string, note: string): Promise<boolean>;
-  accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number }>;
+  accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number; keepers: number; pages: number }>;
+  signupsByDay(days: number): Promise<{ day: string; n: number }[]>;
   usageByDay(prefix: string, days: number): Promise<{ day: string; calls: number; who: number }[]>;
   /** form inbox: an account's inboxes and what visitors sent to them */
   listInboxes(userId: string): Promise<{ key: string; label: string; created_at: string; count: number }[]>;
@@ -82,6 +85,7 @@ function makeStore(x: Exec): Store {
       await x.run("UPDATE projects SET updated_at = ? WHERE id = ?", now(), projectId);
       return r.lastId ?? 0;
     },
+    async trimVersions(projectId, keep) { await x.run("DELETE FROM versions WHERE project_id = ? AND id NOT IN (SELECT id FROM versions WHERE project_id = ? ORDER BY id DESC LIMIT ?)", projectId, projectId, keep); },
     listVersions: (projectId) => x.all("SELECT id, project_id, note, author, created_at FROM versions WHERE project_id = ? ORDER BY id DESC LIMIT 100", projectId),
     getVersion: (id) => x.first<VersionRow>("SELECT * FROM versions WHERE id = ?", id),
     async getTaste() {
@@ -128,8 +132,10 @@ function makeStore(x: Exec): Store {
     async accountStats() {
       const n = async (sql: string) => (await x.first<{ n: number }>(sql))?.n ?? 0;
       return { users: await n('SELECT COUNT(*) AS n FROM "user"'), verified: await n('SELECT COUNT(*) AS n FROM "user" WHERE "emailVerified" = 1'),
-        pro: await n("SELECT COUNT(*) AS n FROM user_plan WHERE plan = 'pro'"), keys: await n("SELECT COUNT(*) AS n FROM api_keys") };
+        pro: await n("SELECT COUNT(*) AS n FROM user_plan WHERE plan = 'pro'"), keys: await n("SELECT COUNT(*) AS n FROM api_keys"),
+        keepers: await n("SELECT COUNT(DISTINCT user_id) AS n FROM user_projects"), pages: await n("SELECT COUNT(*) AS n FROM user_projects") };
     },
+    signupsByDay: (days) => x.all('SELECT substr("createdAt", 1, 10) AS day, COUNT(*) AS n FROM "user" WHERE "createdAt" >= ? GROUP BY day ORDER BY day DESC', new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10)),
     usageByDay: (prefix, days) => x.all("SELECT day, SUM(calls) AS calls, COUNT(*) AS who FROM usage WHERE key_hash LIKE ? AND day >= ? GROUP BY day ORDER BY day DESC", prefix + "%", new Date(Date.now() - days * 86400_000).toISOString().slice(0, 10)),
     usage: (keyHash) => x.all("SELECT day, calls FROM usage WHERE key_hash = ? ORDER BY day DESC LIMIT 31", keyHash),
     async putTaste(json) {

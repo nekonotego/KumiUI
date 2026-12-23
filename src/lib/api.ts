@@ -6,6 +6,8 @@ import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
 const tr = trIn("data");
 let noServer = false;
 export const isDemo = () => noServer;
+/** the server has accounts (a public site): its visitors are never asked for the operator's token */
+let accounts = false;
 
 /** access token for a KumiUI server that is not local-only; kept for this browser tab only */
 const TOKEN_KEY = "kumi.accessToken";
@@ -16,6 +18,9 @@ export function authHeaders(): Record<string, string> {
   const base = { "content-type": "application/json", "accept-language": UI_CODE[UI_LANG] };
   return t ? { ...base, "x-kumi-token": t } : base;
 }
+/** whether this browser may reach the operator's own routes (projects, taste, models, admin): always on a server
+ *  without accounts (a local or team copy), and on a public site only where the operator has entered the token */
+export const isOperator = () => !accounts || !!readToken();
 export function askToken(): boolean {
   const t = typeof window !== "undefined" ? window.prompt(tr("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：")) : null;
   if (!t) return false;
@@ -27,13 +32,15 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
   if (!noServer) {
     try {
       let res = await fetch(path, { method, headers: authHeaders(), body: method === "GET" ? undefined : JSON.stringify(body ?? {}) });
-      if (res.status === 401 && (await res.clone().json().catch(() => ({}))).need === "token" && askToken()) {
+      // a public site's visitor is not the operator: no prompt, the call is answered in this browser (below)
+      if (res.status === 401 && !accounts && (await res.clone().json().catch(() => ({}))).need === "token" && askToken()) {
         res = await fetch(path, { method, headers: authHeaders(), body: method === "GET" ? undefined : JSON.stringify(body ?? {}) });
       }
       const ct = res.headers.get("content-type") ?? "";
       if (res.ok && ct.includes("json")) {
         const j = await res.json();
         if (j.error) throw new Error(j.error);
+        if (path === "/api/status") accounts = !!j.accounts;
         return j as T;
       }
       if (res.status === 500 && ct.includes("json")) throw new Error((await res.json()).error);
