@@ -67,8 +67,14 @@ function kumiCustom(): Plugin {
   };
 }
 
+/** index.html names the share picture by its full address (link previews do not resolve a relative one). The site's own
+ *  address comes from KUMI_PUBLIC_ORIGIN at build time; without it the picture is named from the site's root. */
+function shareAddress() {
+  return { name: "kumi-share-address", transformIndexHtml: (html: string) => html.replaceAll("__KUMI_ORIGIN__", (process.env.KUMI_PUBLIC_ORIGIN ?? "").trim().replace(/\/$/, "")) };
+}
+
 export default defineConfig({
-  plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom(), kumiLive()],
+  plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom(), kumiLive(), shareAddress()],
   base: "./",
   // KUMI_INLINE_CJK=1 (preview builds only, into dist-preview): the Chinese and Japanese display faces come as about a
   // hundred small files a family; a host that takes files one by one gets each family inside its stylesheet instead.

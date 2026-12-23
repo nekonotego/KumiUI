@@ -70,6 +70,7 @@ const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("�
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
 const HOME_TITLE = tr("说需求，出页面");
+const HOME_ABOUT = tr("写一句你要的页面，KumiUI 只用你给的内容把它做出来，不替你编。做好以后自己改，再把网站下载成一个文件带走。");
 const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("工作台"), brand: BRAND };
 /** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the
  *  view is a full-bleed canvas) */
@@ -494,6 +495,8 @@ export function App() {
   useEffect(() => {
     document.documentElement.lang = UI_CODE[UI_LANG];
     document.title = view === "home" ? BRAND + " · " + HOME_TITLE : `${VIEW_LABEL[view]} · ${BRAND}`;
+    // the page's one-line description in the reader's language (index.html carries the English one for readers without script)
+    document.querySelector('meta[name="description"]')?.setAttribute("content", HOME_ABOUT);
     if (!moved.current) return;
     moved.current = false;
     // wait for the view to render, then move focus to its h1

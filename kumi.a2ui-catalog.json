@@ -30,6 +30,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -155,6 +156,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -915,6 +917,21 @@
             "string",
             "null"
           ]
+        },
+        "sticky": {
+          "description": "keep the header row and the first column in view while scrolling a long or wide table",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "detail": {
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "fields shown when a row is opened; use for columns that do not fit"
         }
       },
       "required": [
@@ -1072,6 +1089,2840 @@
         "items"
       ]
     },
+    "Form": {
+      "type": "object",
+      "description": "Inline form that validates on submit: an error summary that takes focus and links to each field, the message next to the field, a success state, and a retry that keeps what was typed.",
+      "properties": {
+        "component": {
+          "const": "Form"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "fields": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "email",
+                  "number",
+                  "textarea",
+                  "select",
+                  "radio",
+                  "checkbox",
+                  "date",
+                  "tel",
+                  "password"
+                ]
+              },
+              "required": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "hint": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "options": {
+                "maxItems": 12,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "min": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "max": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "placeholder": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "submit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "success": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "type": "string",
+          "pattern": "^[\\w-]+\\/[\\w-]+$",
+          "description": "<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "fields"
+      ]
+    },
+    "Breadcrumb": {
+      "type": "object",
+      "description": "Where this page sits (top level → … → this page). The last item is the current page.",
+      "properties": {
+        "component": {
+          "const": "Breadcrumb"
+        },
+        "items": {
+          "minItems": 2,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "CompareTable": {
+      "type": "object",
+      "description": "Options × features as a real table (row and column headers), scrolls sideways inside its own region on a phone.",
+      "properties": {
+        "component": {
+          "const": "CompareTable"
+        },
+        "title": {
+          "type": "string"
+        },
+        "options": {
+          "minItems": 2,
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "rows": {
+          "minItems": 2,
+          "maxItems": 16,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "feature": {
+                "type": "string"
+              },
+              "values": {
+                "type": "array",
+                "items": {
+                  "type": [
+                    "string",
+                    "boolean",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "feature",
+              "values"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "highlight": {
+          "type": "integer",
+          "description": "index of the option to mark as recommended"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "options",
+        "rows"
+      ]
+    },
+    "BookingSlots": {
+      "type": "object",
+      "description": "Customer-facing booking: pick a day (full days disabled), then a free time (taken times visible but not pickable), confirm, change time. Native radio groups.",
+      "properties": {
+        "component": {
+          "const": "BookingSlots"
+        },
+        "title": {
+          "type": "string"
+        },
+        "days": {
+          "minItems": 1,
+          "maxItems": 14,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "slots": {
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              },
+              "taken": {
+                "type": "array",
+                "items": {
+                  "type": "string"
+                }
+              }
+            },
+            "required": [
+              "label",
+              "slots"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "duration": {
+          "type": "integer",
+          "description": "minutes per appointment"
+        },
+        "note": {
+          "description": "shown after booking (what to bring, how to cancel)",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confirm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "contact": {
+          "description": "ask for name and phone before confirming (validated, errors next to the field)",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "days"
+      ]
+    },
+    "RecordHeader": {
+      "type": "object",
+      "description": "Top of a detail page (order, customer, ticket): title, status, a copyable ID and up to six key fields.",
+      "properties": {
+        "component": {
+          "const": "RecordHeader"
+        },
+        "title": {
+          "type": "string"
+        },
+        "id": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "object",
+          "properties": {
+            "label": {
+              "type": "string"
+            },
+            "tone": {
+              "type": "string",
+              "enum": [
+                "neutral",
+                "pos",
+                "warn",
+                "neg",
+                "info"
+              ]
+            }
+          },
+          "required": [
+            "label"
+          ],
+          "additionalProperties": false
+        },
+        "meta": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "FileList": {
+      "type": "object",
+      "description": "Files with type, readable size, last update and owner; sort by newest or name.",
+      "properties": {
+        "component": {
+          "const": "FileList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "files": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "size": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "updated": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "owner": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "files"
+      ]
+    },
+    "PostList": {
+      "type": "object",
+      "description": "A blog index: post titles, each with the line written under it and a date only when given. No pictures, no reading times.",
+      "properties": {
+        "component": {
+          "const": "PostList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "posts": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "date": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "posts"
+      ]
+    },
+    "PeopleList": {
+      "type": "object",
+      "description": "People with initials, role, a short note and whether they are available today.",
+      "properties": {
+        "component": {
+          "const": "PeopleList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "people": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "role": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "available": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "rows",
+            "columns",
+            "names"
+          ],
+          "description": "rows: initial, name and role in a list; columns: side by side; names: names set large with their role, no initials"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "people"
+      ]
+    },
+    "BulkList": {
+      "type": "object",
+      "description": "A list you tick rows in, then archive or delete them together; a bar at the bottom says what was done and offers Undo.",
+      "properties": {
+        "component": {
+          "const": "BulkList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "id": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "noun": {
+          "description": "what one row is, e.g. 'files'",
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "ConfirmAction": {
+      "type": "object",
+      "description": "A risky action that asks first: a confirm dialog, press-and-hold, or typing a word. Says what will happen and can be undone right after. Emits 'confirm' and 'undo'.",
+      "properties": {
+        "component": {
+          "const": "ConfirmAction"
+        },
+        "label": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "message": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "dialog",
+            "hold",
+            "type"
+          ],
+          "description": "dialog: ask in a dialog. hold: press and hold one second. type: type `word` to enable the button"
+        },
+        "word": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "confirm": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "done": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "title"
+      ]
+    },
+    "Sheet": {
+      "type": "object",
+      "description": "Button that opens a bottom sheet of choices; drag or use the handle to expand, Esc or a downward drag closes.",
+      "properties": {
+        "component": {
+          "const": "Sheet"
+        },
+        "trigger": {
+          "type": "string"
+        },
+        "title": {
+          "type": "string"
+        },
+        "description": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "copy",
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "trigger",
+        "title",
+        "items"
+      ]
+    },
+    "Menu": {
+      "type": "object",
+      "description": "Button that opens a menu of actions; arrow keys, Home/End, type-ahead, Esc. Emits 'select'; with statePath the chosen label is written there.",
+      "properties": {
+        "component": {
+          "const": "Menu"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "home",
+            "dashboard",
+            "wallet",
+            "receipt",
+            "chart",
+            "trend-up",
+            "trend-down",
+            "users",
+            "user",
+            "company",
+            "briefcase",
+            "deal",
+            "phone",
+            "mail",
+            "calendar",
+            "clock",
+            "search",
+            "filter",
+            "settings",
+            "upload",
+            "cloud-upload",
+            "download",
+            "file",
+            "document",
+            "folder",
+            "image",
+            "link",
+            "add",
+            "remove",
+            "edit",
+            "delete",
+            "check",
+            "done",
+            "close",
+            "warning",
+            "info",
+            "help",
+            "lock",
+            "security",
+            "notify",
+            "tag",
+            "cart",
+            "package",
+            "shipping",
+            "card",
+            "star",
+            "bookmark",
+            "layers",
+            "grid",
+            "list",
+            "board",
+            "flag",
+            "refresh",
+            "external",
+            "expand",
+            "prev",
+            "next",
+            "more",
+            "view",
+            "globe",
+            "location",
+            "book",
+            "message",
+            "forward",
+            "command",
+            "enter"
+          ],
+          "description": "semantic icon name; always shown next to a text label"
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "copy",
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "shortcut": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "danger": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "disabled": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "statePath": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "items"
+      ]
+    },
+    "ChoiceGroup": {
+      "type": "object",
+      "description": "Pick one or several: rows, cards with a line of detail, or chips. With a limit it says how many are left.",
+      "properties": {
+        "component": {
+          "const": "ChoiceGroup"
+        },
+        "title": {
+          "type": "string"
+        },
+        "mode": {
+          "type": "string",
+          "enum": [
+            "single",
+            "multiple"
+          ]
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "list",
+            "cards",
+            "chips"
+          ]
+        },
+        "options": {
+          "minItems": 2,
+          "maxItems": 40,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "max": {
+          "type": "integer",
+          "description": "multiple only: how many may be picked"
+        },
+        "selected": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "options"
+      ]
+    },
+    "RangeSlider": {
+      "type": "object",
+      "description": "Slider for one value or a range; shows the value as text, optionally over a histogram of the data.",
+      "properties": {
+        "component": {
+          "const": "RangeSlider"
+        },
+        "label": {
+          "type": "string"
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "range": {
+          "minItems": 2,
+          "maxItems": 2,
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "two thumbs: [from, to]"
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "bins": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "optional counts drawn as a histogram behind the track"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "Quantity": {
+      "type": "object",
+      "description": "Minus / number / plus, with limits; arrow keys and typing both work.",
+      "properties": {
+        "component": {
+          "const": "Quantity"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "min": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "max": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "step": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "SearchBox": {
+      "type": "object",
+      "description": "Search field with suggestions as you type; the match is marked, and an empty result says what to try.",
+      "properties": {
+        "component": {
+          "const": "SearchBox"
+        },
+        "label": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "options": {
+          "maxItems": 500,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "group": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "recent": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "options"
+      ]
+    },
+    "Pagination": {
+      "type": "object",
+      "description": "Pages with previous/next, which rows are shown out of how many, optional page size and jump to page.",
+      "properties": {
+        "component": {
+          "const": "Pagination"
+        },
+        "total": {
+          "type": "integer"
+        },
+        "pageSize": {
+          "type": "integer"
+        },
+        "page": {
+          "type": "integer"
+        },
+        "sizes": {
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "noun": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "total"
+      ]
+    },
+    "ProgressBar": {
+      "type": "object",
+      "description": "How far a job is: a percentage or an unknown-length bar, then done, or failed with the reason and a retry.",
+      "properties": {
+        "component": {
+          "const": "ProgressBar"
+        },
+        "label": {
+          "type": "string"
+        },
+        "value": {
+          "description": "0-100; omit when the length is unknown",
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "running",
+            "done",
+            "failed"
+          ]
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "retry": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "CodeInput": {
+      "type": "object",
+      "description": "One-time code, one box per digit: moves on by itself, Backspace goes back, pasting the whole code works.",
+      "properties": {
+        "component": {
+          "const": "CodeInput"
+        },
+        "label": {
+          "type": "string"
+        },
+        "length": {
+          "type": "integer",
+          "minimum": 4,
+          "maximum": 8
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "expect": {
+          "description": "demo only: the code that counts as right",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "resend": {
+          "type": "integer",
+          "description": "seconds before the code can be sent again"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "TagInput": {
+      "type": "object",
+      "description": "Type a tag and press Enter; Backspace removes the last one; suggestions can be added with one click.",
+      "properties": {
+        "component": {
+          "const": "TagInput"
+        },
+        "label": {
+          "type": "string"
+        },
+        "tags": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "suggestions": {
+          "maxItems": 20,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "max": {
+          "type": "integer"
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "Rating": {
+      "type": "object",
+      "description": "Average rating, how the ratings are spread, and optionally the visitor's own rating.",
+      "properties": {
+        "component": {
+          "const": "Rating"
+        },
+        "title": {
+          "type": "string"
+        },
+        "counts": {
+          "minItems": 5,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "number"
+          },
+          "description": "how many 1, 2, 3, 4 and 5 star ratings, in that order"
+        },
+        "input": {
+          "description": "let the visitor rate",
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "noun": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "ProductCard": {
+      "type": "object",
+      "description": "One product: its own photo, name, price and folded details; 'add to cart' answers in place with a tick, a new label and the count.",
+      "properties": {
+        "component": {
+          "const": "ProductCard"
+        },
+        "name": {
+          "type": "string"
+        },
+        "price": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "image": {
+          "description": "only a photo the person gave",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "imageAlt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "details": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "text"
+            ],
+            "additionalProperties": false
+          },
+          "description": "folded sections: size, care, delivery"
+        },
+        "add": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "stack",
+            "row",
+            "plain"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "name"
+      ]
+    },
+    "FilterGallery": {
+      "type": "object",
+      "description": "Pictures or items with category chips; filtering moves what stays to its new place and fades what goes.",
+      "properties": {
+        "component": {
+          "const": "FilterGallery"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "tag": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "all": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "grid",
+            "list",
+            "tiles"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "CookieNotice": {
+      "type": "object",
+      "description": "Cookie consent with accept and decline of equal weight; the choice is said back and can be changed.",
+      "properties": {
+        "component": {
+          "const": "CookieNotice"
+        },
+        "text": {
+          "type": "string"
+        },
+        "accept": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "decline": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "more": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "href": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "bar",
+            "card",
+            "line"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "CouponCode": {
+      "type": "object",
+      "description": "A code to copy: the button confirms it was copied; when copying is blocked the code is selected for copying by hand.",
+      "properties": {
+        "component": {
+          "const": "CouponCode"
+        },
+        "code": {
+          "type": "string"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "detail": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "until": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "ticket",
+            "plain",
+            "band"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "code"
+      ]
+    },
+    "SeatPrice": {
+      "type": "object",
+      "description": "Per-seat price: choose how many and the total follows, worked out from the given price.",
+      "properties": {
+        "component": {
+          "const": "SeatPrice"
+        },
+        "title": {
+          "type": "string"
+        },
+        "unitPrice": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "unit": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "per": {
+          "description": "billing period, e.g. month",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "min": {
+          "type": "integer"
+        },
+        "max": {
+          "type": "integer"
+        },
+        "value": {
+          "type": "integer"
+        },
+        "presets": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "integer"
+          }
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "slider",
+            "stepper",
+            "presets"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "unitPrice"
+      ]
+    },
+    "BlurPhoto": {
+      "type": "object",
+      "description": "A photo that arrives soft and sharpens once loaded; its frame keeps the shape so the page does not jump.",
+      "properties": {
+        "component": {
+          "const": "BlurPhoto"
+        },
+        "src": {
+          "description": "only a photo the person gave",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "caption": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "1/1",
+            "4/3",
+            "3/2",
+            "16/9",
+            "3/4"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "framed",
+            "edge",
+            "captioned"
+          ]
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "ProductHotspots": {
+      "type": "object",
+      "description": "Points on a product photo; pressing one opens its note beside it, with a line to the point.",
+      "properties": {
+        "component": {
+          "const": "ProductHotspots"
+        },
+        "image": {
+          "description": "only a photo the person gave",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "spots": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "x": {
+                "type": "number",
+                "description": "0-100, from the left"
+              },
+              "y": {
+                "type": "number",
+                "description": "0-100, from the top"
+              },
+              "label": {
+                "type": "string"
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "x",
+              "y",
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "dots",
+            "numbers",
+            "list"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "spots"
+      ]
+    },
+    "SizePicker": {
+      "type": "object",
+      "description": "Sizes as choices (cups that grow, chips or a list); the price of the chosen size follows.",
+      "properties": {
+        "component": {
+          "const": "SizePicker"
+        },
+        "title": {
+          "type": "string"
+        },
+        "sizes": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "name": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "amount": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "price": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "value": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "cups",
+            "chips",
+            "list"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "sizes"
+      ]
+    },
+    "DeliveryCutoff": {
+      "type": "object",
+      "description": "Order by the cut-off and when it arrives, worked out from the cut-off time and shipping days the shop gave.",
+      "properties": {
+        "component": {
+          "const": "DeliveryCutoff"
+        },
+        "cutoff": {
+          "type": "string",
+          "description": "HH:MM the shop gave"
+        },
+        "shipDays": {
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "integer",
+            "minimum": 0,
+            "maximum": 6
+          },
+          "description": "0 = Sunday"
+        },
+        "leadDays": {
+          "type": "integer"
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "line",
+            "banner",
+            "card"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "cutoff"
+      ]
+    },
+    "ProductZoom": {
+      "type": "object",
+      "description": "A closer look at a product photo: a button opens it at twice the size, moved by pointer, finger or arrow keys. Its frame keeps the shape so the page does not jump.",
+      "properties": {
+        "component": {
+          "const": "ProductZoom"
+        },
+        "src": {
+          "description": "only a photo the person gave",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "alt": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "ratio": {
+          "type": "string",
+          "enum": [
+            "1/1",
+            "4/3",
+            "3/2",
+            "16/9",
+            "3/4"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "inline",
+            "lens",
+            "sheet"
+          ]
+        }
+      },
+      "required": [
+        "component"
+      ]
+    },
+    "Toast": {
+      "type": "object",
+      "description": "Button that confirms what it did with a short message in the corner of the page; messages stack, pause while pointed at, and can offer Undo.",
+      "properties": {
+        "component": {
+          "const": "Toast"
+        },
+        "label": {
+          "type": "string"
+        },
+        "message": {
+          "type": "string"
+        },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "pos",
+            "neg"
+          ]
+        },
+        "undo": {
+          "type": [
+            "boolean",
+            "null"
+          ]
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "home",
+            "dashboard",
+            "wallet",
+            "receipt",
+            "chart",
+            "trend-up",
+            "trend-down",
+            "users",
+            "user",
+            "company",
+            "briefcase",
+            "deal",
+            "phone",
+            "mail",
+            "calendar",
+            "clock",
+            "search",
+            "filter",
+            "settings",
+            "upload",
+            "cloud-upload",
+            "download",
+            "file",
+            "document",
+            "folder",
+            "image",
+            "link",
+            "add",
+            "remove",
+            "edit",
+            "delete",
+            "check",
+            "done",
+            "close",
+            "warning",
+            "info",
+            "help",
+            "lock",
+            "security",
+            "notify",
+            "tag",
+            "cart",
+            "package",
+            "shipping",
+            "card",
+            "star",
+            "bookmark",
+            "layers",
+            "grid",
+            "list",
+            "board",
+            "flag",
+            "refresh",
+            "external",
+            "expand",
+            "prev",
+            "next",
+            "more",
+            "view",
+            "globe",
+            "location",
+            "book",
+            "message",
+            "forward",
+            "command",
+            "enter"
+          ],
+          "description": "semantic icon name; always shown next to a text label"
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "message"
+      ]
+    },
+    "EditableList": {
+      "type": "object",
+      "description": "Label / value rows edited in place: click a value, Enter saves, Esc cancels, and a message offers Undo.",
+      "properties": {
+        "component": {
+          "const": "EditableList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "maxItems": 30,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": [
+                  "string",
+                  "number",
+                  "null"
+                ]
+              },
+              "kind": {
+                "type": "string",
+                "enum": [
+                  "text",
+                  "number"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "Cart": {
+      "type": "object",
+      "description": "Shopping cart: quantities, remove with Undo, a promo code that says why it failed, progress to free shipping, and totals that add up.",
+      "properties": {
+        "component": {
+          "const": "Cart"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "maxItems": 50,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "price": {
+                "type": "number"
+              },
+              "qty": {
+                "type": "integer"
+              }
+            },
+            "required": [
+              "name",
+              "price"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "shipping": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "freeShippingAt": {
+          "type": [
+            "number",
+            "null"
+          ]
+        },
+        "codes": {
+          "maxItems": 10,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "code": {
+                "type": "string"
+              },
+              "percent": {
+                "type": "number"
+              }
+            },
+            "required": [
+              "code",
+              "percent"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "checkout": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "Checkout": {
+      "type": "object",
+      "description": "Payment step: choose a method, pay, and see either a receipt or a decline that says nothing was charged and what to do next.",
+      "properties": {
+        "component": {
+          "const": "Checkout"
+        },
+        "title": {
+          "type": "string"
+        },
+        "total": {
+          "type": "number"
+        },
+        "currency": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "methods": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "decline": {
+          "description": "demo only: the method that gets declined",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "pay": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "total",
+        "methods"
+      ]
+    },
+    "CohortGrid": {
+      "type": "object",
+      "description": "Retention by cohort: one row per starting group, one column per period after, each cell the share (0–1) still active. Darker means more stayed.",
+      "properties": {
+        "component": {
+          "const": "CohortGrid"
+        },
+        "title": {
+          "type": "string"
+        },
+        "cohorts": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "size": {
+                "type": [
+                  "number",
+                  "null"
+                ]
+              },
+              "values": {
+                "maxItems": 24,
+                "type": "array",
+                "items": {
+                  "type": [
+                    "number",
+                    "null"
+                  ]
+                }
+              }
+            },
+            "required": [
+              "label",
+              "values"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "period": {
+          "description": "the unit of a column: week, month",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "cohorts"
+      ]
+    },
+    "Masonry": {
+      "type": "object",
+      "description": "Cards of uneven height packed into columns (notes, testimonials, clippings). One column on a phone; read top to bottom in each column.",
+      "properties": {
+        "component": {
+          "const": "Masonry"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "meta": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "columns": {
+          "type": "integer",
+          "minimum": 2,
+          "maximum": 4
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "MentionInput": {
+      "type": "object",
+      "description": "A message box: typing @ suggests people (arrow keys, Enter), and a counter says how many characters are left before it stops you.",
+      "properties": {
+        "component": {
+          "const": "MentionInput"
+        },
+        "label": {
+          "type": "string"
+        },
+        "placeholder": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "people": {
+          "maxItems": 200,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "detail": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "max": {
+          "type": "integer",
+          "minimum": 20,
+          "maximum": 5000
+        },
+        "send": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label",
+        "people"
+      ]
+    },
+    "PasswordField": {
+      "type": "object",
+      "description": "A new-password field with show / hide and the rules it must meet, ticked off as they are met. No strength score: a score would be a guess.",
+      "properties": {
+        "component": {
+          "const": "PasswordField"
+        },
+        "label": {
+          "type": "string"
+        },
+        "minLength": {
+          "type": "integer",
+          "minimum": 8,
+          "maximum": 64
+        },
+        "hint": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "Tour": {
+      "type": "object",
+      "description": "A short walkthrough a person starts themselves: one step at a time, Back / Next / Skip, Esc closes. It never opens by itself and never blocks the page.",
+      "properties": {
+        "component": {
+          "const": "Tour"
+        },
+        "title": {
+          "type": "string"
+        },
+        "steps": {
+          "minItems": 1,
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "title",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "start": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "steps"
+      ]
+    },
+    "UnsavedBar": {
+      "type": "object",
+      "description": "Settings fields with a bar that says how many changes are not saved yet, with Discard and Save. Saving can be undone.",
+      "properties": {
+        "component": {
+          "const": "UnsavedBar"
+        },
+        "title": {
+          "type": "string"
+        },
+        "fields": {
+          "minItems": 1,
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "save": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "fields"
+      ]
+    },
+    "Gallery": {
+      "type": "object",
+      "description": "Thumbnails that open large in a lightbox: arrow keys, Esc, and focus goes back to the thumbnail.",
+      "properties": {
+        "component": {
+          "const": "Gallery"
+        },
+        "title": {
+          "type": "string"
+        },
+        "images": {
+          "maxItems": 60,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt": {
+                "type": "string"
+              },
+              "caption": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "alt"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "images"
+      ]
+    },
+    "GradientHeadline": {
+      "type": "object",
+      "description": "Headline filled with a two-colour gradient (both ends are readable text colours).",
+      "properties": {
+        "component": {
+          "const": "GradientHeadline"
+        },
+        "text": {
+          "type": "string"
+        },
+        "sub": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "text"
+      ]
+    },
+    "GlowCard": {
+      "type": "object",
+      "description": "Call-to-action card with an accent glow.",
+      "properties": {
+        "component": {
+          "const": "GlowCard"
+        },
+        "title": {
+          "type": "string"
+        },
+        "body": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "action": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "MagneticButton": {
+      "type": "object",
+      "description": "Button that leans up to 8px toward the pointer; still when touched, at the quiet level and under reduced motion.",
+      "properties": {
+        "component": {
+          "const": "MagneticButton"
+        },
+        "label": {
+          "type": "string"
+        },
+        "icon": {
+          "type": "string",
+          "enum": [
+            "copy",
+            "home",
+            "dashboard",
+            "wallet",
+            "receipt",
+            "chart",
+            "trend-up",
+            "trend-down",
+            "users",
+            "user",
+            "company",
+            "briefcase",
+            "deal",
+            "phone",
+            "mail",
+            "calendar",
+            "clock",
+            "search",
+            "filter",
+            "settings",
+            "upload",
+            "cloud-upload",
+            "download",
+            "file",
+            "document",
+            "folder",
+            "image",
+            "link",
+            "add",
+            "remove",
+            "edit",
+            "delete",
+            "check",
+            "done",
+            "close",
+            "warning",
+            "info",
+            "help",
+            "lock",
+            "security",
+            "notify",
+            "tag",
+            "cart",
+            "package",
+            "shipping",
+            "card",
+            "star",
+            "bookmark",
+            "layers",
+            "grid",
+            "list",
+            "board",
+            "flag",
+            "refresh",
+            "external",
+            "expand",
+            "prev",
+            "next",
+            "more",
+            "view",
+            "globe",
+            "location",
+            "book",
+            "message",
+            "forward",
+            "command",
+            "enter"
+          ],
+          "description": "semantic icon name; always shown next to a text label"
+        }
+      },
+      "required": [
+        "component",
+        "label"
+      ]
+    },
+    "CursorArea": {
+      "type": "object",
+      "description": "Panel where a labelled ring follows the pointer; the system pointer stays visible.",
+      "properties": {
+        "component": {
+          "const": "CursorArea"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "label": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
+    "RevealList": {
+      "type": "object",
+      "description": "Blocks that fade up as they scroll into view, once; all visible at once when motion is off.",
+      "properties": {
+        "component": {
+          "const": "RevealList"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "items": {
+          "minItems": 1,
+          "maxItems": 24,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "title": {
+                "type": "string"
+              },
+              "body": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "title"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "items"
+      ]
+    },
+    "ParallaxBand": {
+      "type": "object",
+      "description": "Band whose three background shapes drift at different speeds while scrolling (24px at most).",
+      "properties": {
+        "component": {
+          "const": "ParallaxBand"
+        },
+        "title": {
+          "type": "string"
+        },
+        "text": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
     "Upload": {
       "type": "object",
       "description": "Drop zone + list of the chosen files with a size check and remove. It does not send them anywhere. Emits 'upload' when files are chosen.",
@@ -1141,6 +3992,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -1325,6 +4177,7 @@
         "icon": {
           "type": "string",
           "enum": [
+            "copy",
             "home",
             "dashboard",
             "wallet",
@@ -1711,6 +4564,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -1943,6 +4797,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -2546,6 +5401,7 @@
                     "icon": {
                       "type": "string",
                       "enum": [
+                        "copy",
                         "home",
                         "dashboard",
                         "wallet",
@@ -2745,6 +5601,11 @@
             "null"
           ]
         },
+        "action": {
+          "type": "string",
+          "pattern": "^[\\w-]+\\/[\\w-]+$",
+          "description": "<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"
+        },
         "fields": {
           "minItems": 1,
           "maxItems": 8,
@@ -2754,6 +5615,13 @@
             "properties": {
               "label": {
                 "type": "string"
+              },
+              "name": {
+                "description": "column to write; defaults to label",
+                "type": [
+                  "string",
+                  "null"
+                ]
               },
               "type": {
                 "type": "string",
@@ -2841,6 +5709,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -3184,6 +6053,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -3296,6 +6166,12 @@
             "properties": {
               "label": {
                 "type": "string"
+              },
+              "href": {
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -3309,6 +6185,44 @@
             "string",
             "null"
           ]
+        },
+        "ctaHref": {
+          "description": "where the button goes: #section-id, tel:, mailto: or https://",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "kstyle": {
+          "type": "string",
+          "enum": [
+            "swiss",
+            "brutal",
+            "editorial",
+            "washi",
+            "bento",
+            "glass",
+            "aurora",
+            "sketch",
+            "terminal",
+            "y2k",
+            "riso",
+            "clay",
+            "luxe",
+            "nature",
+            "barely",
+            "neu",
+            "skeuo",
+            "aero",
+            "memphis",
+            "deco",
+            "bauhaus",
+            "material",
+            "blueprint",
+            "pop",
+            "dream"
+          ],
+          "description": "the page's style pack (src/theme/styles.ts): ground, type, edges, depth and signature details"
         },
         "children": {
           "type": "array",
@@ -3324,7 +6238,7 @@
     },
     "Hero": {
       "type": "object",
-      "description": "Left-aligned opening: headline, one-sentence lead, up to two actions, optional CoverFlow media on the right. No eyebrow, no badge, no gradient.",
+      "description": "Page opening in one of eleven layouts: headline, one-sentence lead, up to two actions, optional pictures. Left-aligned by default. No eyebrow, no badge, no gradient.",
       "properties": {
         "component": {
           "const": "Hero"
@@ -3357,6 +6271,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -3425,6 +6340,13 @@
                   "enter"
                 ],
                 "description": "semantic icon name; always shown next to a text label"
+              },
+              "href": {
+                "description": "#section-id, tel:, mailto: or https://",
+                "type": [
+                  "string",
+                  "null"
+                ]
               }
             },
             "required": [
@@ -3472,6 +6394,67 @@
             ],
             "additionalProperties": false
           }
+        },
+        "layout": {
+          "type": "string",
+          "enum": [
+            "split",
+            "centred",
+            "product",
+            "photo",
+            "place",
+            "collage",
+            "editorial",
+            "word",
+            "film",
+            "statement",
+            "triptych"
+          ],
+          "description": "split (default): text left, carousel right. editorial: headline across, lead in a side column. statement / word: type only, for a short strong line. product, photo, place, film need 1 real image; collage, triptych need 3. centred: avoid with a row of three cards under it"
+        },
+        "images": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "src": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "alt": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "alt"
+            ],
+            "additionalProperties": false
+          },
+          "description": "real pictures only (a product screen, the place itself); omit rather than invent"
+        },
+        "facts": {
+          "maxItems": 4,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "value": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "label",
+              "value"
+            ],
+            "additionalProperties": false
+          },
+          "description": "place layout: address, hours, phone. Real ones only"
         }
       },
       "required": [
@@ -3504,6 +6487,18 @@
             "null"
           ]
         },
+        "tone": {
+          "type": "string",
+          "enum": [
+            "plain",
+            "band",
+            "wide",
+            "tint",
+            "wash",
+            "deep"
+          ],
+          "description": "band: edge-to-edge on the ink colour, for when-and-where; wide: lets a photo section run edge to edge; tint: a light tone of the structure colour; wash: a light tone of the accent; deep: the structure colour itself, with its own inks"
+        },
         "children": {
           "type": "array",
           "items": {
@@ -3533,6 +6528,108 @@
             "string",
             "null"
           ]
+        },
+        "actions": {
+          "maxItems": 3,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "label": {
+                "type": "string"
+              },
+              "primary": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              },
+              "icon": {
+                "type": "string",
+                "enum": [
+                  "copy",
+                  "home",
+                  "dashboard",
+                  "wallet",
+                  "receipt",
+                  "chart",
+                  "trend-up",
+                  "trend-down",
+                  "users",
+                  "user",
+                  "company",
+                  "briefcase",
+                  "deal",
+                  "phone",
+                  "mail",
+                  "calendar",
+                  "clock",
+                  "search",
+                  "filter",
+                  "settings",
+                  "upload",
+                  "cloud-upload",
+                  "download",
+                  "file",
+                  "document",
+                  "folder",
+                  "image",
+                  "link",
+                  "add",
+                  "remove",
+                  "edit",
+                  "delete",
+                  "check",
+                  "done",
+                  "close",
+                  "warning",
+                  "info",
+                  "help",
+                  "lock",
+                  "security",
+                  "notify",
+                  "tag",
+                  "cart",
+                  "package",
+                  "shipping",
+                  "card",
+                  "star",
+                  "bookmark",
+                  "layers",
+                  "grid",
+                  "list",
+                  "board",
+                  "flag",
+                  "refresh",
+                  "external",
+                  "expand",
+                  "prev",
+                  "next",
+                  "more",
+                  "view",
+                  "globe",
+                  "location",
+                  "book",
+                  "message",
+                  "forward",
+                  "command",
+                  "enter"
+                ],
+                "description": "semantic icon name; always shown next to a text label"
+              },
+              "href": {
+                "description": "#section-id, tel:, mailto: or https://; one without a destination is not shown",
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "label"
+            ],
+            "additionalProperties": false
+          }
         },
         "children": {
           "type": "array",
@@ -3564,6 +6661,7 @@
             "icon": {
               "type": "string",
               "enum": [
+                "copy",
                 "home",
                 "dashboard",
                 "wallet",
@@ -3656,6 +6754,7 @@
               "icon": {
                 "type": "string",
                 "enum": [
+                  "copy",
                   "home",
                   "dashboard",
                   "wallet",
@@ -3738,6 +6837,49 @@
         "component",
         "lead",
         "items"
+      ]
+    },
+    "CommandSnippet": {
+      "type": "object",
+      "description": "1–5 shell commands with copy buttons and a short note each. For developer-facing sites: the quickest way to try the product.",
+      "properties": {
+        "component": {
+          "const": "CommandSnippet"
+        },
+        "title": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "lines": {
+          "minItems": 1,
+          "maxItems": 5,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "cmd": {
+                "type": "string",
+                "maxLength": 120
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "cmd"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "lines"
       ]
     },
     "EvidenceStrip": {
@@ -4413,6 +7555,294 @@
         "agg"
       ]
     },
+    "PriceMenu": {
+      "type": "object",
+      "description": "A shop's price list, grouped (drinks / food, services / add-ons). Prices are text so '面议' or '¥ 4,000~' work.",
+      "properties": {
+        "component": {
+          "const": "PriceMenu"
+        },
+        "title": {
+          "type": "string"
+        },
+        "groups": {
+          "maxItems": 8,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "items": {
+                "maxItems": 40,
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "properties": {
+                    "name": {
+                      "type": "string"
+                    },
+                    "price": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "note": {
+                      "type": [
+                        "string",
+                        "null"
+                      ]
+                    },
+                    "tag": {
+                      "type": "string",
+                      "maxLength": 8
+                    }
+                  },
+                  "required": [
+                    "name"
+                  ],
+                  "additionalProperties": false
+                }
+              }
+            },
+            "required": [
+              "name",
+              "items"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "note": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "lines",
+            "columns",
+            "large",
+            "tiles",
+            "cards",
+            "centred"
+          ],
+          "description": "lines: one column, name and price on one rule each; columns: groups side by side; large: few items, each set large with its note under it; tiles: each group on its own card; cards: each item on its own card; centred: one centred column, like a wine list"
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "groups"
+      ]
+    },
+    "PictureList": {
+      "type": "object",
+      "description": "What a shop sells, each with its own picture, name and price: rooms, bouquets, pieces of work.",
+      "properties": {
+        "component": {
+          "const": "PictureList"
+        },
+        "title": {
+          "type": "string"
+        },
+        "items": {
+          "maxItems": 12,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "name": {
+                "type": "string"
+              },
+              "price": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "note": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "image": {
+                "type": "object",
+                "properties": {
+                  "src": {
+                    "description": "only a picture the owner gave; without one the card says what belongs there",
+                    "type": [
+                      "string",
+                      "null"
+                    ]
+                  },
+                  "alt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "alt"
+                ],
+                "additionalProperties": false
+              }
+            },
+            "required": [
+              "name"
+            ],
+            "additionalProperties": false
+          }
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "items"
+      ]
+    },
+    "OpeningHours": {
+      "type": "object",
+      "description": "Opening hours Monday→Sunday, today highlighted, 'open now' in the shop's own time zone, plus holiday exceptions.",
+      "properties": {
+        "component": {
+          "const": "OpeningHours"
+        },
+        "title": {
+          "type": "string"
+        },
+        "days": {
+          "maxItems": 7,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "day": {
+                "type": "string"
+              },
+              "open": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "close": {
+                "type": [
+                  "string",
+                  "null"
+                ]
+              },
+              "closed": {
+                "type": [
+                  "boolean",
+                  "null"
+                ]
+              }
+            },
+            "required": [
+              "day"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "exceptions": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": {
+                "type": "string"
+              },
+              "text": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "date",
+              "text"
+            ],
+            "additionalProperties": false
+          }
+        },
+        "timezone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        }
+      },
+      "required": [
+        "component",
+        "title",
+        "days"
+      ]
+    },
+    "StoreLocation": {
+      "type": "object",
+      "description": "Address with a map link (no embedded map), a tap-to-call phone, how to get there and parking.",
+      "properties": {
+        "component": {
+          "const": "StoreLocation"
+        },
+        "title": {
+          "type": "string"
+        },
+        "hours": {
+          "description": "opening hours as the owner wrote them; shown as given, one line per part",
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "address": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "phone": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "transit": {
+          "maxItems": 6,
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "parking": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "mapUrl": {
+          "type": [
+            "string",
+            "null"
+          ]
+        },
+        "look": {
+          "type": "string",
+          "enum": [
+            "row",
+            "stack",
+            "split"
+          ],
+          "description": "row: facts side by side; stack: one under another; split: hours set large on one side, address and phone on the other"
+        }
+      },
+      "required": [
+        "component",
+        "title"
+      ]
+    },
     "PeriodCompare": {
       "type": "object",
       "description": "This period vs the previous one, cumulative by day, with the difference stated in a sentence.",
@@ -4446,6 +7876,13 @@
           "type": "integer",
           "minimum": 7,
           "maximum": 120
+        },
+        "yearAgo": {
+          "description": "also compare to the same window last year; says so plainly when data is shorter",
+          "type": [
+            "boolean",
+            "null"
+          ]
         },
         "format": {
           "type": "string",
@@ -4676,6 +8113,10 @@
             "number",
             "null"
           ]
+        },
+        "within": {
+          "type": "integer",
+          "description": "only report days inside the last N days (the report period)"
         },
         "format": {
           "type": "string",

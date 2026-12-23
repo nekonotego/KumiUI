@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Harbour Bakery: bread baked every morning</title>
+<meta name="description" content="A neighbourhood bakery on Quay Street. Sourdough, rye and buns baked every morning.">
+<style>
+  body { font: 16px/1.6 system-ui, sans-serif; margin: 0; color: #1c1c1c; background: #faf8f4; }
+  main { max-width: 960px; margin: 0 auto; padding: 24px; }
+  h1 { font-size: 32px; margin: 0 0 8px; }
+  /* the frame has the shape; the picture only fills it */
+  .frame { aspect-ratio: 4 / 3; overflow: hidden; border-radius: 8px; background: #e9e4da; }
+  .frame img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .strip { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; margin-top: 24px; }
+  .tall { height: 240px; overflow: hidden; border-radius: 8px; background: #e9e4da; }
+  .tall img { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .loose img { max-width: 100%; display: block; margin-top: 24px; }
+</style>
+</head>
+<body>
+<main>
+  <h1>Harbour Bakery</h1>
+  <p>Sourdough, rye and buns, baked every morning on Quay Street.</p>
+  <div class="frame"><img alt="Loaves cooling on a rack" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='800' height='600'%3E%3Crect width='800' height='600' fill='%23c9b89a'/%3E%3C/svg%3E"></div>
+  <div class="strip">
+    <div class="tall"><img alt="A tray of buns" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Crect width='600' height='600' fill='%23b9a27c'/%3E%3C/svg%3E"></div>
+    <div class="tall"><img alt="Rye loaves" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Crect width='600' height='600' fill='%23a98f66'/%3E%3C/svg%3E"></div>
+    <div class="tall"><img alt="The shop front" src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='600' height='600'%3E%3Crect width='600' height='600' fill='%23998057'/%3E%3C/svg%3E"></div>
+  </div>
+</main>
+</body>
+</html>

@@ -395,8 +395,8 @@ const own = {
     meta: { group: "site", useWhen: "a shop that ships and has a daily cut-off", avoidWhen: "no cut-off time given (it shows nothing)", span: { min: 4, ideal: 6 } },
   },
   ProductZoom: {
-    props: z.object({ src: z.string().nullish().describe("only a photo the person gave"), alt: z.string().nullish(), look: z.enum(["inline", "lens", "sheet"]).nullish() }),
-    description: "A closer look at a product photo: a button opens it at twice the size, moved by pointer, finger or arrow keys.",
+    props: z.object({ src: z.string().nullish().describe("only a photo the person gave"), alt: z.string().nullish(), ratio: z.enum(["1/1", "4/3", "3/2", "16/9", "3/4"]).nullish(), look: z.enum(["inline", "lens", "sheet"]).nullish() }),
+    description: "A closer look at a product photo: a button opens it at twice the size, moved by pointer, finger or arrow keys. Its frame keeps the shape so the page does not jump.",
     meta: { group: "site", useWhen: "a product whose texture or detail matters (jewellery, fabric, coffee beans)", avoidWhen: "photos without fine detail", span: { min: 4, ideal: 6 } },
   },
   Toast: {

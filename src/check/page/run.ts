@@ -225,6 +225,8 @@ export async function interact(open: () => Promise<PageLike>): Promise<RawFindin
         else if ((await ev(pg, "() => !!document.activeElement && document.activeElement.getAttribute('data-kumi-t')")) !== String(t.i)) add("dialog-return", "warn", modal.sel, undefined, modal.fx);
       } else {
         const exp1 = await loc.getAttribute("aria-expanded");
+        // the press made a status message speak ("Added to cart", "Copied"): an action that answered, not a disclosure
+        if (await ev(pg, A.SAID)) continue;
         if (exp1 !== "true" || exp0 === exp1) {
           await ev(pg, "() => { window.__kumiWantPath = true; }");
           const tgt = await ev(pg, A.APPEARED, t.i);

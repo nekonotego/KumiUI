@@ -1,6 +1,6 @@
 {
  "component": "ProductZoom",
- "at": "2026-12-20T11:28:41.640Z",
+ "at": "2026-12-23T13:00:54.818Z",
  "gates": [
   {
    "name": "类型",
@@ -39,13 +39,13 @@
   {
    "name": "按压帧图",
    "ok": true,
-   "note": "三种手感按住时的差别（最小像素差）：ledger 21.01，lib-moss-sand 14.78，nightdesk 17.67",
+   "note": "三种手感按住时的差别（最小像素差）：ledger 21.51，lib-moss-sand 14.76，nightdesk 18.07",
    "file": "ProductZoom.png"
   }
  ],
  "distinct": {
-  "ledger": 21.01,
-  "lib-moss-sand": 14.78,
-  "nightdesk": 17.67
+  "ledger": 21.51,
+  "lib-moss-sand": 14.76,
+  "nightdesk": 18.07
  }
 }

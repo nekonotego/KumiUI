@@ -250,7 +250,8 @@ export function Footer({ props }: Ctx<{ product: string; columns?: { title: stri
             <ul>
               {(c.links ?? []).map((l, _i) => (
                 <li key={`${l}-${_i}`}>
-                  <a href="#">{l}</a>
+                  {/* a line of text: the schema gives a label and no destination, and a link to "#" goes nowhere */}
+                  <span>{l}</span>
                 </li>
               ))}
             </ul>

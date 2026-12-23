@@ -1,13 +1,32 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="en">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>KumiUI</title>
+    <!-- What a search engine, a link preview or a reader without script gets. The app sets the title, the description
+         and the language again for each visitor (src/App.tsx). The address in front of the share picture is the site's own, written in at
+         build time from KUMI_PUBLIC_ORIGIN (vite.config.ts): a link preview needs the picture's full address. -->
+    <title>KumiUI · Say what you need, get the page</title>
+    <meta name="description" content="Write one sentence about the page you need. KumiUI makes it from what you gave it and makes nothing up. Then change anything yourself and download the site as one file." />
+    <link rel="icon" href="./favicon.svg" type="image/svg+xml" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="KumiUI" />
+    <meta property="og:title" content="Say it, get the page. Then change anything yourself." />
+    <meta property="og:description" content="Write one sentence about the page you need. KumiUI makes it from what you gave it and makes nothing up. Then change anything yourself and download the site as one file." />
+    <meta property="og:image" content="__KUMI_ORIGIN__/share.png" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="KumiUI's home page: the headline “Say it, get the page. Then change anything yourself.” above a box to write the request in." />
+    <meta name="twitter:card" content="summary_large_image" />
     <meta name="claude:search" content="KumiUI 组UI UI组件库 AI组装页面 去AI化 dashboard CRM 量化 电商 工单 库存 编辑器 json-render A2UI" />
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>KumiUI: say it, get the page. Then change anything yourself.</h1>
+      <p>Write one sentence about the page you need: a café's website with prices and opening hours, a clinic with booking, a portfolio. KumiUI makes the page from what you gave it and makes nothing up. Then you add blocks, change the words, switch the whole style, and download the finished site as one file.</p>
+      <p>KumiUI runs in your browser and needs JavaScript. The source is at <a href="https://github.com/nekonotego/KumiUI">github.com/nekonotego/KumiUI</a>.</p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

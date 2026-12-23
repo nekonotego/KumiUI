@@ -346,6 +346,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 /* the picture is only a picture; this empty button on top is what gets clicked and named (no visible text to mismatch) */
 .st-thumb-hit { position: absolute; inset: 0; width: 100%; height: 100%; background: transparent; border: 0; cursor: pointer; border-radius: 8px; }
 .st-thumb-hit:focus-visible { outline: 2px solid var(--c-acc, #1f5f5b); outline-offset: -2px; }
+.st-thumb-hit:active { background: rgb(0 0 0 / .12); }
 .st-thumb .thumb { width: 100% !important; pointer-events: none; }
 .st-card-h { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 4px; }
 .st-score { font-size: var(--fs-sm); font-weight: 600; padding: 1px 8px; border-radius: 10px; background: var(--n-100); color: var(--pos); }
@@ -600,7 +601,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .st-mix select { min-height: 40px; padding: 0 8px; border: 1px solid var(--n-300); border-radius: var(--radius); font-size: var(--fs-md); }
 .st-dir-acts { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
 /* gallery on a phone: the group list goes above the components instead of beside them */
-@media (max-width: 760px) { .gl { grid-template-columns: 1fr; } .gl-nav { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: var(--hairline); } .gl-main { padding: 16px 12px 48px; } }
+@media (max-width: 760px) { .gl { grid-template-columns: minmax(0, 1fr); } .gl-nav { position: static; height: auto; max-height: 40vh; border-right: 0; border-bottom: var(--hairline); } .gl-main { padding: 16px 12px 48px; } }
 .gt-bm { border: var(--hairline); border-radius: var(--radius); padding: 16px 20px; margin: 24px 0; background: var(--n-0); }
 .gt-bm h2 { font-size: var(--fs-md); margin: 0 0 8px; }
 .gt-bm ol { margin: 0 0 12px; padding-inline-start: 20px; line-height: 1.7; list-style: decimal; }
@@ -870,7 +871,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-thin { margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--warn); border-radius: var(--radius); color: var(--text-1); font-size: var(--fs-sm); max-width: 40em; }
 .start-take { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 32px; align-items: start; padding: 32px; border: 1px solid var(--n-200); border-radius: var(--radius-lg, 12px); background: var(--c-surface); margin: 32px 0; }
 .start-take h2 { font-size: var(--fs-xl); margin: 0 0 12px; } .start-take p { color: var(--text-2); max-width: 40em; margin: 0; }
-.start-take-box { display: grid; gap: 8px; justify-items: start; min-width: 0; }
+.start-take-box { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; justify-items: start; min-width: 0; }
 .start-take-box label { font-size: var(--fs-xs); color: var(--text-2); font-weight: 600; }
 .start-take-box select { min-height: 36px; padding: 4px 8px; border: 1px solid var(--n-300); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; max-width: 100%; }
 .start-take-box pre { margin: 0; padding: 12px 16px; width: 100%; box-sizing: border-box; overflow-x: auto; border-radius: var(--radius); background: var(--n-100); color: var(--text-1); font-size: var(--fs-sm); }
@@ -943,9 +944,19 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
    No dark band under a light page, so no seam between the bar and what follows. Mona Sans (wide for display, normal for text) and a medium Noto Sans for Chinese and Japanese: large, never heavy. */
 
 /* app buttons outside a page answer a press too: a shade deeper, never paler */
-:where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
-:where(.start, .gt, .pr, .pj, .fg, .gl) .k-btn.primary:not(:disabled):active { background: color-mix(in oklab, var(--c-acc) 80%, black); }
-@media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl) .k-btn:active, .tb-go:active { transform: none; } }
+:where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
+:where(.start, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn.primary:not(:disabled):active { background: color-mix(in oklab, var(--c-acc) 80%, black); }
+@media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn:active, .tb-go:active { transform: none; } }
+/* the rest of the app's own controls: the name in the top bar, the workshop menu's items, the component list, the
+   fold-open lines. Our own check reports a control that shows nothing when pressed (dead-press); these are held by
+   `npm run test:own`. */
+.tb-brand { border-radius: var(--radius); }
+/* a file box hidden inside its button (“open a backup”): the button shows where the keyboard is */
+.k-btn:has(> input.k-sr:focus-visible) { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.tb-brand:active, .tb-pop button:active, .tb-ex > summary:active, .gl-nav button:active, .gt-bm-copy:active, .ed-item:active, .pg-chip:active, .pg-pal-card:active, .st-steps button:active, .im-fit:active,
+:where(.ed-toolbar, .ed-left, .ed-right, .tb-sub, .tv, .rv) .k-seg button:active { background: var(--n-200); }
+:where(.lp, .gt, .pj, .op, .tb-sub, .start, .im) summary { border-radius: var(--radius); }
+:where(.lp, .gt, .pj, .op, .tb-sub, .start, .im) summary:active { background: var(--n-200); }
 
 /* headings across the front door */
 .start h2, .start-head h2 { font-family: var(--font-brand); font-weight: 500; letter-spacing: -0.02em; }
@@ -1286,7 +1297,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 }
 /* the real editor, as the opening of "change it yourself" */
 .start-editor figure { margin: 0; }
-.start-editor img { display: block; width: 100%; height: auto; border-radius: 10px; border: 1px solid var(--n-300); box-shadow: 0 40px 80px -40px rgb(18 26 46 / .45); background: var(--n-0); }
+.start-editor img { display: block; width: 100%; height: auto; border-radius: 8px; border: 1px solid var(--n-300); box-shadow: 0 40px 80px -40px rgb(18 26 46 / .45); background: var(--n-0); }
 .start-editor figcaption ul { list-style: none; margin: 24px 0 0; padding: 0; display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 24px; }
 .start-editor figcaption li { font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
 .start-editor figcaption b { display: block; font-family: var(--font-brand); font-size: var(--fs-md); font-weight: 500; color: var(--text-1); margin-bottom: 4px; }
@@ -1300,3 +1311,9 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 /* whatever the page scrolls to lands below the sticky bar, not under it */
 .start [tabindex="-1"], .start section { scroll-margin-top: 88px; }
 @media (max-width: 640px) { .start [tabindex="-1"], .start section { scroll-margin-top: 112px; } }
+
+/* A phone zooms the whole page when a text box under 16px gets focus (our own check: input-zoom). On phone widths every
+   text box of the app's own pages is 16px. Kept last so it wins over the rules above at equal weight. */
+@media (max-width: 640px) {
+  :where(.tb, .start, .start-take, .gl, .gt, .pj, .lp, .op, .ed-right, .im, .st, .tv) :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-md); }
+}

@@ -157,12 +157,13 @@ export function DeliveryCutoff({ props }: Ctx<{ cutoff: string; shipDays?: numbe
 }
 
 /* ─────────────── ProductZoom ─────────────── */
-export function ProductZoom({ props }: Ctx<{ src?: string | null; alt?: string | null; look?: "inline" | "lens" | "sheet" | null }>) {
+export function ProductZoom({ props }: Ctx<{ src?: string | null; alt?: string | null; ratio?: string | null; look?: "inline" | "lens" | "sheet" | null }>) {
   const [on, setOn] = useState(false);
   const [at, setAt] = useState({ x: 50, y: 50 });
   const stage = useRef<HTMLDivElement>(null);
   const opener = useRef<HTMLButtonElement>(null);
   const look = props.look ?? "inline";
+  const ratio = RATIOS[props.ratio ?? ""] ?? "4 / 3";
   useEffect(() => { if (on) stage.current?.focus(); }, [on]);
   if (!props.src) return <p className="k-empty-note">{tr("这里放一张你的商品照片。")}</p>;
   const move = (e: PointerEvent<HTMLDivElement>) => { const r = e.currentTarget.getBoundingClientRect(); setAt({ x: clamp(((e.clientX - r.left) / r.width) * 100, 0, 100), y: clamp(((e.clientY - r.top) / r.height) * 100, 0, 100) }); };
@@ -173,13 +174,16 @@ export function ProductZoom({ props }: Ctx<{ src?: string | null; alt?: string |
   };
   return (
     <div className="k-zoom" data-look={look} data-on={on || undefined}>
-      <div className="k-zoom-frame">
+      {/* the frame has its shape before the photo arrives, as BlurPhoto's does: the page under it does not jump */}
+      <div className="k-zoom-frame" style={{ aspectRatio: ratio }}>
         <img src={props.src} alt={props.alt ?? ""} loading="lazy" />
         {on ? (
-          // twice the size, moved by the background position: no scaling, so nothing moves beyond the frame
+          // the same crop at twice the size (three times in the lens), a larger layer moved under the frame:
+          // no scaling, so nothing moves beyond the frame
           <div ref={stage} className="k-zoom-stage" tabIndex={0} role="img" aria-label={tr("放大的照片：用方向键移动，Esc 关闭")}
-            style={{ backgroundImage: cssUrl(props.src), backgroundPosition: `${at.x}% ${at.y}%` }}
-            onPointerMove={move} onPointerDown={move} onKeyDown={keys} />
+            onPointerMove={move} onPointerDown={move} onKeyDown={keys}>
+            <div className="k-zoom-layer" style={{ aspectRatio: ratio, backgroundImage: cssUrl(props.src), left: `${at.x}%`, top: `${at.y}%`, translate: `${-at.x}% ${-at.y}%` }} />
+          </div>
         ) : null}
       </div>
       {on ? <p className="k-zoom-hint">{tr("拖动、移动鼠标或按方向键看别处")}</p> : null}

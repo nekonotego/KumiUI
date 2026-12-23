@@ -327,7 +327,7 @@
 .k-footer-note { color: var(--text-3); margin-top: 8px; max-width: 28em; }
 .k-footer-h { font-weight: 600; margin-bottom: 8px; }
 .k-footer li { padding: 4px 0; }
-.k-footer a { color: var(--text-2); }
+.k-footer a, .k-footer li > span { color: var(--text-2); }
 .k-section .k-row, .k-band .k-row { margin: 0; }
 @container kumi (max-width: 960px) { .k-hero.with-media, .k-feat { grid-template-columns: 1fr; } .k-footer-inner { grid-template-columns: 1fr 1fr; } }
 
@@ -1713,11 +1713,13 @@
 /* ProductZoom: twice the size by background, never by scaling */
 .k-zoom { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; max-width: 520px; }
 .k-zoom-frame { position: relative; width: 100%; overflow: hidden; border-radius: var(--radius); }
-.k-zoom-frame img { display: block; width: 100%; }
-.k-zoom-stage { position: absolute; inset: 0; background-repeat: no-repeat; background-size: 200%; background-color: var(--c-surface); cursor: crosshair; touch-action: none; }
+.k-zoom-frame img { display: block; width: 100%; height: 100%; object-fit: cover; }
+.k-zoom-stage { position: absolute; inset: 0; overflow: hidden; background-color: var(--c-surface); cursor: crosshair; touch-action: none; }
+.k-zoom-layer { position: absolute; width: 200%; background-repeat: no-repeat; background-size: cover; background-position: center; pointer-events: none; }
 .k-zoom-hint { margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
 .k-zoom-stage:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
-.k-zoom[data-look=lens] .k-zoom-stage { inset: auto 12px 12px auto; width: 45%; aspect-ratio: 1; border-radius: 50%; background-size: 300%; border: 3px solid var(--c-surface); box-shadow: 0 0 0 2px var(--c-acc), 0 8px 24px -12px rgb(0 0 0 / .5); }
+.k-zoom[data-look=lens] .k-zoom-stage { inset: auto 12px 12px auto; width: 45%; aspect-ratio: 1; border-radius: 50%; border: 3px solid var(--c-surface); box-shadow: 0 0 0 2px var(--c-acc), 0 8px 24px -12px rgb(0 0 0 / .5); }
+.k-zoom[data-look=lens] .k-zoom-layer { width: 300%; }
 .k-zoom[data-look=sheet] .k-btn { align-self: stretch; justify-content: center; }
 @media (max-width: 640px) { .k-zoom .k-btn { min-height: 44px; } }
 .k-spot-mark { position: absolute; width: 28px; height: 28px; translate: -50% -50%; display: grid; place-items: center; border-radius: 50%; border: 2px solid var(--c-surface); background: var(--c-acc); color: var(--c-acc-ink); font-size: var(--fs-xs); font-weight: 600; box-shadow: 0 2px 8px rgb(0 0 0 / .3); }

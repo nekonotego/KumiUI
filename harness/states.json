@@ -552,10 +552,10 @@
   "noPress": 0
  },
  "Footer": {
-  "controls": 4,
+  "controls": 0,
   "noFocus": [],
   "noHover": [],
-  "noPress": 4
+  "noPress": 0
  },
  "AxEmptyState": {
   "controls": 0,

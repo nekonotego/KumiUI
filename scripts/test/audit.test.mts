@@ -17,6 +17,10 @@ try {
   await none("11-pdp-sticky", ["dialog-role", "dialog-focus", "dialog-esc"], "a sticky product gallery is not a popup");
   await none("19-cookie-banner", ["dialog-role", "dialog-focus", "dialog-esc"], "a non-modal cookie bar is not a popup");
   await none("20-checkbox-filters", ["key-trap"], "look-alike checkboxes are not a keyboard trap");
+  await none("42-add-to-basket-says-so", ["no-expanded"], "a button that does something and says so in a status message is not a menu button");
+  ok((await ids("43-menu-never-says-open")).ids.includes("no-expanded"), "43-menu-never-says-open: a button that opens a list of links without aria-expanded is still reported");
+  await none("40-styled-radios", ["focus-hidden", "focus-invisible"], "an invisible radio inside a label that shows the focus is not a hidden focus stop");
+  ok((await ids("41-styled-radios-no-focus")).ids.some((x) => x === "focus-hidden" || x === "focus-invisible"), "41-styled-radios-no-focus: the same radios with nothing shown on focus are still reported");
   await none("27-placeholder-examples", ["key-trap"], "a card form without classes is not a keyboard trap");
   await none("01-sronly-icons", ["text-clipped", "edge-tight"], "visually-hidden labels are not cut off");
   await none("02-bilingual", ["lang-mismatch"], "a section with its own lang is fine");
@@ -30,6 +34,8 @@ try {
   await none("21-short-lines", ["long-lines"], "one-line captions are not long lines");
   await none("28-jp-b2b", ["jp-tax-excluded"], "wholesale prices for businesses are not consumer prices");
   await none("36-photo-hero-scrim", ["gradient-hero"], "a scrim over a photo is not decoration");
+  await none("38-pictures-in-fixed-frames", ["img-dimensions"], "a picture that fills a frame with a fixed ratio or height cannot make the page jump");
+  ok((await ids("39-picture-without-a-size")).ids.includes("img-dimensions"), "39-picture-without-a-size: a picture left to its own size is still reported");
   await none("37-jp-clinic-ba", ["jp-med-before-after"], "before/after with cost, risks and treatment details is allowed");
   const rose = (await ids("14-rose-brand-form")).r.findings.find((x: any) => x.id === "error-color-only");
   ok(!rose || rose.level === "note", "a rose brand border is at most a note");
