@@ -618,5 +618,7 @@
   "基础件": "Básicos",
   "告诉 AI 怎么改这个块": "Dile a la IA cómo cambiar este bloque",
   "“{label}”指向的那一块（{id}）已经不在这一页上了。删掉这个链接，或者把它指到现在有的块。": "«{label}» lleva a una parte ({id}) que ya no está en esta página. Quita el enlace o dirígelo a una parte que sí esté.",
-  "去掉指向已经不在的块的链接": "Quitar los enlaces a partes que ya no están"
+  "去掉指向已经不在的块的链接": "Quitar los enlaces a partes que ya no están",
+  "价格": "Precio",
+  "人": "personas"
 }

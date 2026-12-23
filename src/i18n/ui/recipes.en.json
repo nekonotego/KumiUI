@@ -583,5 +583,7 @@
   "按角色": "By role",
   "操作记录": "Activity log",
   "成员和权限": "Members and permissions",
-  "{n} 位成员": "{n} members"
+  "{n} 位成员": "{n} members",
+  "人数": "People",
+  "注册": "Sign up"
 }

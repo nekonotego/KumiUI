@@ -618,5 +618,7 @@
   "基础件": "Basics",
   "告诉 AI 怎么改这个块": "Tell AI how to change this block",
   "“{label}”指向的那一块（{id}）已经不在这一页上了。删掉这个链接，或者把它指到现在有的块。": "“{label}” leads to a part ({id}) that is no longer on this page. Remove the link, or point it at a part that is there.",
-  "去掉指向已经不在的块的链接": "Remove links to parts that are gone"
+  "去掉指向已经不在的块的链接": "Remove links to parts that are gone",
+  "价格": "Price",
+  "人": "people"
 }
