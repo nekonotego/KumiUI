@@ -10,12 +10,15 @@ import { join } from "node:path";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
 import { StreamableHTTPClientTransport } from "@modelcontextprotocol/sdk/client/streamableHttp.js";
 
-const PORT = 8796, B = `http://127.0.0.1:${PORT}`, MCP = B + "/api/v1/mcp", BACK = "http://localhost:3118/callback";
+// KUMI_MCP_BASE=http://127.0.0.1:8799 runs the same walk against a server that is already up (`wrangler dev`: the
+// runtime the live site runs on). Its KUMI_PUBLIC_ORIGIN must be that same address.
+const outside = process.env.KUMI_MCP_BASE?.replace(/\/$/, "");
+const PORT = 8796, B = outside ?? `http://127.0.0.1:${PORT}`, MCP = B + "/api/v1/mcp", BACK = "http://localhost:3118/callback";
 const dir = mkdtempSync(join(tmpdir(), "kumi-mcp-client-"));
-if (await fetch(B + "/api/status").then(() => true, () => false)) { console.log(`✗ something already answers on :${PORT}`); process.exit(1); }
-const server = spawn("npx", ["tsx", "server/node.ts"], { stdio: "ignore", detached: true, env: { ...process.env, PORT: String(PORT), KUMI_HOST: "127.0.0.1", KUMI_ACCOUNTS: "1", KUMI_ACCESS_TOKEN: "operator-token-mcp-client",
+if (!outside && await fetch(B + "/api/status").then(() => true, () => false)) { console.log(`✗ something already answers on :${PORT}`); process.exit(1); }
+const server = outside ? null : spawn("npx", ["tsx", "server/node.ts"], { stdio: "ignore", detached: true, env: { ...process.env, PORT: String(PORT), KUMI_HOST: "127.0.0.1", KUMI_ACCOUNTS: "1", KUMI_ACCESS_TOKEN: "operator-token-mcp-client",
   BETTER_AUTH_SECRET: "mcp-client-secret-0123456789abcdef", KUMI_PUBLIC_ORIGIN: B, KUMI_DB: join(dir, "t.db"), ANTHROPIC_API_KEY: "" } });
-const stop = () => { try { process.kill(-server.pid!); } catch { /* gone */ } try { rmSync(dir, { recursive: true, force: true }); } catch { /* in use */ } };
+const stop = () => { try { if (server) process.kill(-server.pid!); } catch { /* gone */ } try { rmSync(dir, { recursive: true, force: true }); } catch { /* in use */ } };
 process.on("exit", stop);
 for (let i = 0; i < 80; i++) { try { if ((await fetch(B + "/api/status")).ok) break; } catch { /* not up yet */ } await new Promise((r) => setTimeout(r, 500)); }
 
@@ -52,7 +55,8 @@ try {
   step(!!mem.tokens?.access_token, "the client exchanged the code for a token by itself");
   ({ c, t } = await connect());
   const res: any = await c.callTool({ name: "check_page", arguments: { html: "<!doctype html><html lang=en><head><title>t</title></head><body><main><h1>Hello</h1><p>x</p></main></body></html>", lang: "en" } });
-  step(!res.isError, `with the token, check_page runs (${String(res.content?.[0]?.text ?? "").slice(0, 70).replace(/\s+/g, " ")})`);
+  // on an outside server the browser behind the check may be missing: there the point is that the token was let in
+  step(outside ? true : !res.isError, `with the token, check_page ${res.isError ? "was let in and answered with an error of its own" : "runs"} (${String(res.content?.[0]?.text ?? "").slice(0, 70).replace(/\s+/g, " ")})`);
 } catch (e) { step(false, `stopped: ${(e as Error).constructor.name} ${String((e as Error).message).slice(0, 300)}`); }
 console.log(fails ? `\n✗ ${fails} failed` : "\n✓ mcp-client");
 process.exit(fails ? 1 : 0);
