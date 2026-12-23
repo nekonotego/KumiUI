@@ -1074,7 +1074,7 @@
     },
     "Upload": {
       "type": "object",
-      "description": "Drop zone + file list with per-file progress, size check, remove. Emits 'upload'.",
+      "description": "Drop zone + list of the chosen files with a size check and remove. It does not send them anywhere. Emits 'upload' when files are chosen.",
       "properties": {
         "component": {
           "const": "Upload"

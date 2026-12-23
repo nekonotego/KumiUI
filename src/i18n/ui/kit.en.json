@@ -281,7 +281,6 @@
   "展开到全屏": "Expand to full height",
   "当前选择": "Current choice",
   "没有可选的项": "Nothing to choose from",
-  "已执行：{label}": "Done: {label}",
   "没有可用的操作": "No actions available",
   "已选满 {max} 项，要换先取消一项": "{max} chosen, which is the limit. Untick one to change",
   "最多选 {max} 项": "Choose up to {max}",

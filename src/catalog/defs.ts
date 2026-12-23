@@ -290,7 +290,7 @@ const own = {
   },
   ConfirmAction: {
     props: z.object({ label: z.string(), title: z.string(), message: z.string().nullish(), mode: z.enum(["dialog", "hold", "type"]).nullish().describe("dialog: ask in a dialog. hold: press and hold one second. type: type `word` to enable the button"), word: z.string().nullish(), confirm: z.string().nullish(), done: z.string().nullish() }),
-    description: "A risky action that asks first: a confirm dialog, press-and-hold, or typing a word. Says what will happen and can be undone right after.",
+    description: "A risky action that asks first: a confirm dialog, press-and-hold, or typing a word. Says what will happen and can be undone right after. Emits 'confirm' and 'undo'.",
     meta: { group: "control", useWhen: "delete, cancel a plan, reset, anything hard to take back", avoidWhen: "ordinary save or submit (ask only when the action is risky)", span: { min: 2, ideal: 3 } },
   },
   Sheet: {
@@ -299,8 +299,8 @@ const own = {
     meta: { group: "control", useWhen: "picking an option or an action on a phone", avoidWhen: "desktop tools (use Menu or SlideOver); long forms", span: { min: 2, ideal: 3 } },
   },
   Menu: {
-    props: z.object({ label: z.string(), icon: icon.nullish(), items: z.array(z.object({ label: z.string(), icon: icon.nullish(), shortcut: z.string().nullish(), danger: z.boolean().nullish(), disabled: z.boolean().nullish() })).min(1).max(30) }),
-    description: "Button that opens a menu of actions; arrow keys, Home/End, type-ahead, Esc.",
+    props: z.object({ label: z.string(), icon: icon.nullish(), items: z.array(z.object({ label: z.string(), icon: icon.nullish(), shortcut: z.string().nullish(), danger: z.boolean().nullish(), disabled: z.boolean().nullish() })).min(1).max(30), statePath: z.string().nullish() }),
+    description: "Button that opens a menu of actions; arrow keys, Home/End, type-ahead, Esc. Emits 'select'; with statePath the chosen label is written there.",
     meta: { group: "control", useWhen: "3-12 secondary actions on one thing", avoidWhen: "the main action (use a Button); choosing a value (use Select)", span: { min: 2, ideal: 2 } },
   },
   ChoiceGroup: {
@@ -490,7 +490,7 @@ const own = {
   // ───────── interaction (motion) ─────────
   Upload: {
     props: z.object({ title: z.string(), label: z.string().nullish(), accept: z.string().nullish(), maxSizeMB: z.number().nullish(), multiple: z.boolean().nullish(), hint: z.string().nullish() }),
-    description: "Drop zone + file list with per-file progress, size check, remove. Emits 'upload'.",
+    description: "Drop zone + list of the chosen files with a size check and remove. It does not send them anywhere. Emits 'upload' when files are chosen.",
     meta: { group: "motion", useWhen: "importing files, attachments, avatars", avoidWhen: "pages that never take files", span: { min: 5, ideal: 7 } },
   },
   TabBar: {
