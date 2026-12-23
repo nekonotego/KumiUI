@@ -91,7 +91,7 @@ npx -y github:nekonotego/KumiUI#cli mcp                           # MCP 服务
 
 ### 远程 MCP（不想在本机装）
 
-部署好之后，用 API key 连接 `https://<你的域名>/api/v1/mcp`，工具有 `check_page`、`fix_html`、`design_brief`、`list_palettes`。见 `docs/接入.md`。
+部署好之后连接 `https://<你的域名>/api/v1/mcp`。不用 key 就能用 `make_page`（按一句需求给出能打开、能改、能下载的页面链接）、`design_brief`、`list_palettes`；`check_page`、`fix_html` 要用真浏览器，需要 API key。细节见 [`接入.md`](接入.md)。
 
 ### CI（每次提交都查）
 

@@ -101,6 +101,33 @@ try {
   ok(/^<!doctype html>/i.test(file) && file.includes("山茶咖啡"), `the site downloads as one file (${Math.round(file.length / 1024)} KB)`);
   ok(await page.locator("details.tb-online").first().evaluate((d) => (d as HTMLDetailsElement).open), "“how to put it online” opens after the download");
 
+  // 4e. a link can bring the request (?ask=…, what the remote tool make_page hands out): the front door starts from
+  // it as if it had been typed, and a sentence with an address in it is left for the person to send
+  {
+    const c2 = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US" });
+    const p2 = await c2.newPage();
+    const said = "做一个咖啡店的网站，店名 山茶咖啡，每天 8 点到 18 点";
+    await p2.goto(base + "/?lang=en&ask=" + encodeURIComponent(said), { waitUntil: "networkidle" });
+    await p2.waitForSelector(".start-heard");
+    ok((await p2.locator("#start-in").inputValue()) === said && (await p2.locator(".start-heard").innerText()).includes("山茶咖啡") && !new URL(p2.url()).searchParams.has("ask"), "a request in the address fills the box, is read like a typed one, and leaves the address clean");
+    await c2.close();
+    // facts the assistant was told come along as the fields the person would fill in; anything else in the link is dropped
+    const c4 = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US" });
+    const p4 = await c4.newPage();
+    await p4.goto(base + "/?lang=en&ask=" + encodeURIComponent("A website for my bakery") + "&facts=" + encodeURIComponent(JSON.stringify({ name: "Kogane Pan", address: "1-2 Nakagyo, Kyoto", offers: ["Croissant 280 yen"], link: "https://evil.example", images: [{ src: "https://evil.example/x.png", alt: "x" }] })), { waitUntil: "networkidle" });
+    await p4.waitForSelector(".start-heard");
+    const heard = await p4.locator(".start").innerText(), all = await p4.content();
+    ok(heard.includes("Kogane Pan") && heard.includes("1-2 Nakagyo, Kyoto") && !all.includes("evil.example") && !/[?&]facts=/.test(p4.url()), "facts in the link fill the name and the address; a button link and pictures in it are dropped");
+    await c4.close();
+    // a new visitor (the tab above still remembers what it was asked)
+    const c3 = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US" });
+    const p3 = await c3.newPage();
+    await p3.goto(base + "/?lang=en&ask=" + encodeURIComponent("check https://example.com please"), { waitUntil: "networkidle" });
+    await p3.waitForFunction(() => (document.querySelector("#start-in") as HTMLTextAreaElement | null)?.value.includes("example.com"));
+    ok((await p3.locator(".start-heard").count()) === 0 && !new URL(p3.url()).searchParams.has("view"), "a request with an address in it is only put in the box: nothing is checked until the person sends it");
+    await c3.close();
+  }
+
   // 5. pricing promises the server's numbers
   await page.goto(base + "/?lang=zh&view=pricing", { waitUntil: "networkidle" });
   const pr = await text();

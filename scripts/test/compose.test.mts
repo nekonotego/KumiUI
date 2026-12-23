@@ -80,6 +80,7 @@ ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) 
   ok(page("电商订单后台").r.used[0].recipe !== "business" && understand("电商订单后台").site === false, "a tool page still goes to the scenes");
   ok(understand("一家咖啡店的官网，叫「青叶咖啡」，电话 03-1234-5678").questions.every((q) => q.key !== "name" && q.key !== "phone" && q.key !== "trade"), "it does not ask for what the request already says");
   ok(JSON.stringify(parseOffers("手冲咖啡 650 円\n肉桂卷")) === JSON.stringify([{ name: "手冲咖啡", price: "650 円" }, { name: "肉桂卷" }]), "offers: a name with a price, or a name alone"); }
+  ok(JSON.stringify(parseOffers("Croissant 280 yen\nDrip coffee 4 dollars")) === JSON.stringify([{ name: "Croissant", price: "280 yen" }, { name: "Drip coffee", price: "4 dollars" }]), "a price with its unit written out in English (yen, dollars) is read as a price");
 // figures nobody gave are not shown as the person's own
 { const el = (intent: string, type: string) => Object.values(compose(intent, samples as never).spec.elements).find((e: any) => e.type === type) as any;
   ok(el("顾客评价页", "Rating").props.counts.every((n: number) => n === 0) && el("顾客评价页", "Pagination").props.total === 0, "a reviews page with no review data starts at zero reviews");

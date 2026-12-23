@@ -1,7 +1,10 @@
 /**
  * Remote MCP endpoint (Streamable HTTP, stateless) at /api/v1/mcp, for AI builders and coding agents that take a
  * custom MCP server: Lovable (chat connectors), Replit Agent, Bolt, Cursor, Claude, ChatGPT…
- * Auth is the same API key as /api/v1 (Authorization: Bearer kumi_…); only tool calls count against the quota.
+ * Anyone may connect, list the tools and call the ones that cost us nothing (make_page, design_brief, list_palettes):
+ * that is what lets a person add this address as a connector in Claude or ChatGPT without an account. The tools that
+ * run a real browser (check_page, fix_html) need the API key of /api/v1 (Authorization: Bearer kumi_…) and count
+ * against its quota; server/app.ts refuses them with a 401 before this file runs.
  */
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
@@ -9,12 +12,20 @@ import { z } from "zod";
 import { briefFor, listPalettes, BRIEF_HEROES, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
 import { HERO_LAYOUTS } from "../src/catalog/heroLayouts";
 import { toAgentText } from "../src/check/report";
+import { mergeFacts, parseOffers, tidyFacts, understand, type Facts } from "../src/engine/intake";
+
+/** tools that need a key: app.ts answers a call to one of these without a key with 401, as sign-in needs (a tool error
+ *  inside a 200 would only be read out to the model) */
+export const KEYED_TOOLS = new Set(["check_page", "fix_html"]);
+/** the names a JSON-RPC body (one message or a batch) asks to call */
+export const toolsCalled = (body: unknown): string[] => (Array.isArray(body) ? body : [body])
+  .filter((m: any) => m && typeof m === "object" && m.method === "tools/call").map((m: any) => String(m.params?.name ?? ""));
 
 type Gate = (body: any) => Promise<{ status: number; body: any }>;
 const text = (t: string) => ({ content: [{ type: "text" as const, text: t }] });
 
 /** quota(): an error message when today's checks are used up (nothing counted); spend(): count one finished check */
-export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Promise<string | null>; spend: () => Promise<void> }): Promise<Response> {
+export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Promise<string | null>; spend: () => Promise<void>; origin: string }): Promise<Response> {
   const server = new McpServer({ name: "kumiui-page-check", version: "1.0.0" });
   const call = async (body: any) => {
     const over = await o.quota();
@@ -52,6 +63,44 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
     if (!f) return text("nothing to fix automatically");
     return text([`Before → after: ${f.before.errors}/${f.before.warns} → ${f.after.errors}/${f.after.warns} (errors/warnings)`, "", "Fixed:", ...f.done.map((d: string) => `- ${d}`),
       ...(f.left?.length ? ["", "Needs a person:", ...f.left.map((x: any) => `- ${x.safe ?? x.id}${x.why ? ` — ${x.why}` : ""}`)] : []), "", "```html", f.content, "```"].join("\n"));
+  });
+
+  // The page itself is made in the person's browser, by the same rules as when they type the request there: this
+  // tool reads the request the way the app will, says what it found and what is missing, and gives the link that
+  // opens it. Nothing is stored and no model is asked, so it is free and needs no account.
+  server.registerTool("make_page", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    description: "Make a web page from what a person told you: a shop's or studio's website, a product page, or a page to work in (dashboard, admin). Returns a link the person opens to see the page, change anything and download the site as one HTML file, with no account. KumiUI uses only the facts in the request and never invents a name, prices, hours, people or reviews: what is missing shows on the page as a marked gap. Put each fact they gave in its own field. The answer lists what was read and what is missing, so ask the person for those and call this again.",
+    inputSchema: {
+      request: z.string().min(4).max(600).describe("what the page is for, in the person's words and language (\"a website for my bakery\", \"an order admin\"). No web addresses."),
+      name: z.string().max(60).optional().describe("the business's or product's name, only if the person gave it"),
+      about: z.string().max(120).optional().describe("one line on what it is, in the person's words"),
+      hours: z.string().max(120).optional().describe("opening hours as the person wrote them"),
+      address: z.string().max(120).optional(), phone: z.string().max(40).optional(),
+      offers: z.array(z.string().max(90)).max(24).optional().describe("what they sell, one per entry, with its price when given: \"Croissant 280 yen\""),
+      lang: z.enum(["zh", "en", "ja", "es"]).optional().describe("language of the page and of the app when the link opens (default: the browser's)"),
+    },
+  }, async ({ request, lang: l, offers: lines, ...fields }) => {
+    const said = request.replace(/\s+/g, " ").trim();
+    if (/https?:\/\//i.test(said)) return { ...text("Leave web addresses out of the request: to check an existing page, use check_page."), isError: true };
+    // the same two things the front door works from: the sentence, and the facts filled in beside it
+    const given: Facts = tidyFacts({ ...fields, offers: lines?.length ? parseOffers(lines.join("\n")) : undefined });
+    const f = mergeFacts(said, given), u = understand(said, given);
+    const offers = f.offers ?? [];
+    const read = [
+      ["what it is", u.site ? `a public website${f.trade ? ` (${f.trade})` : ""}` : "a page to work in (dashboard, admin, tool)"],
+      ["name", f.name], ["hours", f.hours], ["address", f.address], ["phone", f.phone],
+      ["sells", offers.length ? `${offers.length} item${offers.length > 1 ? "s" : ""}, ${offers.filter((x) => x.price).length} with a price` : undefined],
+    ].filter(([, v]) => v) as [string, string][];
+    const link = new URL("/", o.origin); link.searchParams.set("ask", said); if (l) link.searchParams.set("lang", l);
+    const carried = Object.fromEntries(Object.entries({ name: given.name, about: given.about, hours: given.hours, address: given.address, phone: given.phone, offers: lines?.length ? lines : undefined }).filter(([, v]) => v));
+    if (Object.keys(carried).length) link.searchParams.set("facts", JSON.stringify(carried));
+    return text([
+      "Give the person this link. It opens the page in KumiUI, where they can change anything and download the site as one file; no account is needed:",
+      link.href, "",
+      "Read from the request:", ...read.map(([k, v]) => `- ${k}: ${v}`),
+      ...(u.missing.length ? ["", "Not in the request, so the page shows a marked gap there. Ask the person; do not make these up:", ...u.missing.map((k) => `- ${k}`)] : []),
+    ].join("\n"));
   });
 
   // no browser, nothing to count: a design brief is free

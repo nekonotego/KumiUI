@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose } from "../engine/compose";
 import { lint } from "../engine/lint";
-import { factsFromText, missingLabel, parseOffers, parsePeople, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
+import { factsFromText, missingLabel, parseOffers, parsePeople, tidyFacts, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
@@ -416,6 +416,25 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
     const at = x.match(/https?:\/\/[^\s，。、]+/i);
     if (at && p.onCheck) { p.onCheck(at[0].replace(/[),.;!?」』]+$/, ""), x.replace(at[0], " ").replace(/\s+/g, " ").trim()); return; }
     setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
+  // A link can bring the request with it (?ask=…): an assistant that worked the request out with the person hands
+  // them over this way (remote MCP tool make_page). It fills the box and starts the same intake as typing does. A
+  // sentence with an address in it is only put in the box: sending that one runs a page check, which is the person's to start.
+  useEffect(() => {
+    const u = new URL(location.href), a = (u.searchParams.get("ask") ?? "").replace(/\s+/g, " ").trim().slice(0, 600);
+    if (!a) return;
+    // the facts the assistant was told come along as the same fields the person would fill in here: text only, and
+    // only these (no pictures, no link for a button, nothing that decides the page's kind)
+    let told: Facts = {}, lines = "";
+    try {
+      const j = JSON.parse((u.searchParams.get("facts") ?? "").slice(0, 4000) || "{}") as Record<string, unknown>;
+      const str = (k: string) => (typeof j[k] === "string" ? (j[k] as string) : undefined);
+      lines = (Array.isArray(j.offers) ? j.offers : []).filter((x): x is string => typeof x === "string").slice(0, 24).join("\n");
+      told = tidyFacts({ name: str("name"), about: str("about"), hours: str("hours"), address: str("address"), phone: str("phone"), offers: lines ? parseOffers(lines) : undefined });
+    } catch { /* not ours: the sentence alone */ }
+    u.searchParams.delete("ask"); u.searchParams.delete("facts"); history.replaceState(null, "", u);
+    if (/https?:\/\//i.test(a)) { setText(a); return; }
+    begin(a); setFacts(told); setOfferText(lines);
+  }, []);
 
   return (
     <div className="start" ref={reveal}>

@@ -150,13 +150,25 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   /** remote MCP for AI builders and coding agents (server/remote-mcp.ts): the handshake is free, each check counts */
   app.all("/v1/mcp", async (c) => {
+    const { handleMcp, KEYED_TOOLS, toolsCalled } = await import("./remote-mcp");
+    const origin = (env.KUMI_PUBLIC_ORIGIN ?? "").replace(/\/$/, "") || new URL(c.req.url).origin;
+    // Without a key: connect, list the tools, call the ones that cost nothing. A tool that runs a browser is refused
+    // with a 401 here, before the MCP server runs: clients start sign-in on that status, not on a tool error.
+    if (!(c.req.header("authorization") ?? "").trim()) {
+      const called = c.req.method === "POST" ? toolsCalled(await c.req.raw.clone().json().catch(() => null)) : [];
+      if (called.some((n) => KEYED_TOOLS.has(n))) return c.json({ error: "invalid_token", error_description: "This tool runs a real browser and needs a KumiUI API key (Authorization: Bearer kumi_…)." }, 401, { "WWW-Authenticate": 'Bearer realm="kumiui", error="invalid_token", error_description="An API key is required for this tool"' });
+      // each call is cheap, but not free to repeat without end: a daily ceiling per calling address (only its hash is kept)
+      if (called.length && (await store.countCall("mcp-from:" + (await sha(c.req.header(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "unknown")))) > 300) return c.json({ error: "Too many calls from this address today." }, 429);
+      const closed = async () => ({ status: 401, body: { error: "API key required" } });
+      return handleMcp(c.req.raw, { gate: closed, quota: async () => "API key required", spend: async () => {}, origin });
+    }
     const a = await authed(c, false);
     if (a.err) return a.err;
     const tr = trReq(c);
     const daily = a.hash.startsWith("user:") ? await dailyOf(a.hash.slice(5)) : a.lim.daily;
     const today = () => todayOf(a.hash);
-    const { handleMcp } = await import("./remote-mcp");
     return handleMcp(c.req.raw, {
+      origin,
       gate,
       quota: async () => ((await today()) >= daily ? tr("今天的 {n} 次检查用完了", { n: daily }) : null),
       spend: async () => { await store.countCall(a.hash); },

@@ -2622,7 +2622,8 @@
    "dead": [],
    "moveOnly": [],
    "feel": {
-    "move+shade": 6
+    "move+shade": 5,
+    "shade": 1
    }
   },
   "quiet": {

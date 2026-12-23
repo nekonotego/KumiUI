@@ -75,7 +75,7 @@ export function parseOffers(text: string): Offer[] {
   for (const l of text.split(/\n|；|;/).map((x) => x.trim()).filter(Boolean).slice(0, 40)) {
     const head = /^(?:[【\[［](.{1,24})[】\]］]|(.{1,24})[:：])$/.exec(l);
     if (head) { group = (head[1] ?? head[2]).trim(); continue; }
-    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i.exec(l);
+    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|yen|dollars?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i.exec(l);
     const o: Offer = m && m[1].trim() ? { name: m[1].trim().slice(0, 60), price: m[2].trim().slice(0, 24) } : { name: l.slice(0, 60) };
     if (group) o.group = group;
     if (out.push(o) >= 24) break;
