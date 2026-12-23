@@ -41,5 +41,9 @@ async function make(): Promise<string> {
     },
   });
   const chunk = (Array.isArray(out) ? out[0] : (out as { output: { type: string; code?: string }[] })).output.find((o) => o.type === "chunk") as { code: string };
+  // the rule in AGENTS.md, kept by the build: this script reaches no network and keeps nothing. A component whose
+  // file brings such code along (a form that posts, a saved setting) does not belong in src/live/entry.tsx as it is.
+  const reach = chunk.code.match(/\bfetch\s*\(|XMLHttpRequest|WebSocket|EventSource|sendBeacon|localStorage|sessionStorage|indexedDB|document\.cookie|\bimport\s*\(/);
+  if (reach) throw new Error(`the script for downloaded pages must not fetch, send or store anything, but it contains "${reach[0]}" (see src/live/entry.tsx)`);
   return `export const code = ${JSON.stringify(chunk.code)};\nexport const keys = ${JSON.stringify([...keys.values()])};\n`;
 }

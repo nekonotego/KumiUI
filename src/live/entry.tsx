@@ -9,18 +9,23 @@
 import { Component, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { MotionRoot } from "../components/motion";
-import { CouponCode, SeatPrice } from "../components/forge1";
-import { Quantity } from "../components/controls";
+import { Accordion, MotionRoot } from "../components/motion";
+import { CookieNotice, CouponCode, SeatPrice } from "../components/forge1";
+import { DeliveryCutoff, SizePicker } from "../components/forge2";
+import { ChoiceGroup, Quantity, RangeSlider, SearchBox, TagInput } from "../components/controls";
+import { PasswordField } from "../components/controls3";
 import { LIVE } from "./ui";
 import { isLive, type LiveType } from "./parts";
 
-const LIVE_PARTS: Record<LiveType, ComponentType<any>> = { CouponCode, SeatPrice, Quantity };
+const LIVE_PARTS: Record<LiveType, ComponentType<any>> = {
+  CouponCode, SeatPrice, Quantity, ChoiceGroup, RangeSlider, SearchBox, TagInput, PasswordField, Accordion, CookieNotice, SizePicker, DeliveryCutoff,
+};
 
 /** a part that throws goes back to how the file drew it, instead of leaving a hole */
-class Keep extends Component<{ html: string; children: ReactNode }, { broken: boolean }> {
+class Keep extends Component<{ html: string; el: HTMLElement; children: ReactNode }, { broken: boolean }> {
   state = { broken: false };
   static getDerivedStateFromError() { return { broken: true }; }
+  componentDidCatch() { this.props.el.dataset.live = "failed"; }
   render() { return this.state.broken ? <div style={{ display: "contents" }} dangerouslySetInnerHTML={{ __html: this.props.html }} /> : this.props.children; }
 }
 
@@ -31,10 +36,10 @@ const theme = spots[0]?.el.closest<HTMLElement>(".k-theme");
 if (theme) {
   // the root sits inside the theme (hidden) so the motion level it reads is the page's own
   const host = document.createElement("div"); host.hidden = true; theme.append(host);
-  for (const s of spots) s.el.textContent = "";
+  for (const s of spots) { s.el.textContent = ""; s.el.dataset.live = ""; }
   createRoot(host).render(
     <MotionRoot>
-      {spots.map((s, i) => { const C = LIVE_PARTS[s.part.type as LiveType]; return createPortal(<Keep html={s.html}><C props={s.part.props} /></Keep>, s.el, String(i)); })}
+      {spots.map((s, i) => { const C = LIVE_PARTS[s.part.type as LiveType]; return createPortal(<Keep html={s.html} el={s.el}><C props={s.part.props} /></Keep>, s.el, String(i)); })}
     </MotionRoot>,
   );
 }

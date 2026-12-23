@@ -136,7 +136,7 @@
 .k-tip-row { display: flex; justify-content: space-between; gap: 12px; }
 
 /* blocks fill their grid cell so neighbours share a baseline */
-.k-row > div > .k-frame { flex: 1; }
+.k-row > div > .k-frame, .k-row > div > .k-island > .k-frame { flex: 1; } /* .k-island makes no box: the frame inside it is still the cell's item */
 
 /* ───────── interaction components ───────── */
 .k-iconbtn { display: inline-flex; align-items: center; justify-content: center; width: 28px; height: var(--ctl-h); border-radius: var(--radius); color: var(--text-2); }

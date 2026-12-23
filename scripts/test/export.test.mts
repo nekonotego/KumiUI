@@ -148,6 +148,45 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   ok(drawn.w >= 24 && drawn.display === "contents", `the live parts keep their styles (button ${Math.round(drawn.w)}px wide)`);
   ok(asked.length === 0 && errs.length === 0, `nothing is fetched and nothing breaks (${asked.length} requests, ${errs.join(" | ") || "no errors"})`);
   await c1.close();
+  // every other type the script draws: drawn by its component in the file (not put back as a still), and its first
+  // control answers (a control that changes nothing when used is the very thing this is for)
+  const more: Record<string, Record<string, unknown>> = {
+    ChoiceGroup: { title: "配送方式", options: [{ label: "到店自取" }, { label: "同城配送" }] }, RangeSlider: { label: "预算", min: 0, max: 100, value: 20 },
+    SearchBox: { label: "找门店", options: [{ label: "上海静安店" }, { label: "杭州西湖店" }] }, TagInput: { label: "口味", tags: ["微辣"], suggestions: ["不辣", "中辣"] },
+    PasswordField: { label: "新密码" },
+    Accordion: { items: [{ q: "几点开门？", a: "早上九点。" }, { q: "能带宠物吗？", a: "可以。" }] }, CookieNotice: { text: "我们用 Cookie 记住你的语言。" },
+    SizePicker: { title: "拿铁", currency: "JPY", sizes: [{ label: "S", amount: "240 ml", price: 480 }, { label: "M", amount: "350 ml", price: 560 }] },
+    DeliveryCutoff: { cutoff: "15:00", shipDays: [1, 2, 3, 4, 5], leadDays: 1 },
+  };
+  const { LIVE_TYPES } = await import("../../src/live/parts");
+  ok(LIVE_TYPES.every((t) => t in more || ["CouponCode", "SeatPrice", "Quantity"].includes(t)), "every type the script draws is tried in a downloaded file");
+  const spec3 = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", ...Object.keys(more)] }, h: { type: "Hero", props: { title: "t" } },
+    ...Object.fromEntries(Object.entries(more).map(([type, props]) => [type, { type, props }])) }, state: {} } as never;
+  await p.goto("about:blank"); await p.goto(APP + "#" + (await encodeShare({ spec: spec3, intent: "x", palette: null }))); await p.waitForTimeout(2500);
+  const file3 = await exportFrom(p, "live-more.html"); const said3 = await p.locator("#pg-toast").innerText();
+  const c3 = await b.newContext(); const p3 = await c3.newPage(); const asked3: string[] = [], errs3: string[] = [];
+  await p3.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:") || u.startsWith("data:")) return r.continue(); asked3.push(u); return r.abort(); });
+  p3.on("pageerror", (e) => errs3.push(String(e).slice(0, 160))); await p3.goto("file://" + file3); await p3.waitForTimeout(800);
+  const dead: string[] = [];
+  for (const type of Object.keys(more)) {
+    const part = p3.locator(`.k-island[data-island="${type}"]`);
+    if ((await part.getAttribute("data-live")) !== "") { dead.push(type + " not drawn"); continue; }
+    const snap = () => part.evaluate((el) => (el as HTMLElement).innerText + "|" + [...el.querySelectorAll("input")].map((i) => `${i.type}:${i.checked ? 1 : 0}:${i.value}`).join(",") + "|" + [...el.querySelectorAll("[aria-expanded],[aria-pressed],[aria-checked],[aria-selected]")].map((x) => ["aria-expanded", "aria-pressed", "aria-checked", "aria-selected"].map((a) => x.getAttribute(a)).join("")).join(","));
+    const before = await snap();
+    const kind = await part.evaluate((el) => {
+      const btn = [...el.querySelectorAll<HTMLButtonElement>("button")].find((x) => !x.disabled); if (btn) { btn.click(); return "button"; }
+      const pick = [...el.querySelectorAll<HTMLInputElement>("input[type=radio],input[type=checkbox]")].filter((x) => !x.checked).pop(); if (pick) { pick.click(); return "choice"; }
+      return el.querySelector("input[type=range]") ? "range" : el.querySelector("input") ? "text" : "none";
+    });
+    if (kind === "range") { await part.locator("input[type=range]").first().focus(); await p3.keyboard.press("ArrowRight"); }
+    if (kind === "text") { await part.locator("input").first().fill("静"); }
+    if (kind === "none") continue; // nothing to press: it only has to be drawn (a delivery cut-off works itself out from the clock)
+    await p3.waitForTimeout(500);
+    if ((await snap()) === before) dead.push(`${type} (${kind}) did not answer`);
+  }
+  ok(dead.length === 0, `each of them is drawn by its component and answers when used (${dead.join("; ") || Object.keys(more).length + " types"})`);
+  ok(asked3.length === 0 && errs3.length === 0 && !said3.includes("按了没反应"), `with nothing fetched, nothing broken and no warning about dead buttons (${asked3.length} requests, ${errs3.join(" | ") || "no errors"})`);
+  await c3.close();
   // in English the parts speak English
   await p.goto("about:blank"); await p.goto(APP.replace("lang=zh", "lang=en") + "#" + share); await p.waitForTimeout(2500);
   const en = await exportFrom(p, "live-en.html"); const c2 = await b.newContext(); const p2 = await c2.newPage(); await p2.goto("file://" + en); await p2.waitForTimeout(600);

@@ -3,7 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { kumiLive } from "./vite.live";
+import { kumiLive } from "./vite.live.ts";
 
 /**
  * `npm run dev` mounts the real backend (server/app.ts, Hono) at /api, with data in ./kumi.db.
