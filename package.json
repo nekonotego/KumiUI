@@ -69,6 +69,7 @@
     "test:controls": "tsx scripts/test/controls.test.mts",
     "test:all": "node scripts/test/all.mjs",
     "test:inbox": "tsx scripts/test/inbox.e2e.mts",
+    "test:mcp-client": "tsx scripts/test/mcp-client.test.mts",
     "test:react": "tsx scripts/test/react-export.test.mts",
     "registry": "tsx scripts/registry-build.mts"
   },

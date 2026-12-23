@@ -73,7 +73,11 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
       jwt({ disableSettingJwtHeader: true }),
       // allowPublicClientPrelogin: the sign-in page may show the name a client registered under before the person has
       // signed in (only for the request in its address, which this server signed)
-      mcp({ loginPage: OAUTH_SIGN_IN, consentPage: OAUTH_CONSENT, resource, allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true, allowPublicClientPrelogin: true }),
+      // clientRegistrationDefaultApplicationType "infer": a client that registers an address on the person's own
+      // machine (http://localhost:<port>/…, what desktop and command-line clients do) without saying what kind of
+      // client it is counts as a native one. The default would call it a web client and refuse it, and the official
+      // MCP client never says.
+      mcp({ loginPage: OAUTH_SIGN_IN, consentPage: OAUTH_CONSENT, resource, allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true, allowPublicClientPrelogin: true, clientRegistrationDefaultApplicationType: "infer" }),
     ],
     // the client address comes from a header nobody else can set: Cloudflare's own on Workers, and on Node one the
     // server writes from the socket (server/node.ts overwrites whatever the client sent). Never x-forwarded-for.
