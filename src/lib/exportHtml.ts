@@ -4,7 +4,9 @@
  *
  * It is the page a visitor reads, not the app: no script is included. What needed script is made plain:
  * a form is sent by the visitor's mail program to the address the owner gives (no address → the form and the
- * links to it are left out, never a form that does nothing), and gallery pictures are shown as pictures.
+ * links to it are left out, never a form that does nothing), gallery pictures are shown as pictures, and a control
+ * a component marks `data-export-skip="script"` (a copy button, the stars a visitor rates with) is left out, with a
+ * note for the person downloading.
  */
 const dataUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 const fetchData = async (url: string): Promise<string | null> => { try { const r = await fetch(url); return r.ok ? await dataUrl(await r.blob()) : null; } catch { return null; } };
@@ -115,6 +117,7 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   const notes: string[] = [];
   const css = styles(root), faces = await fonts(root);
   const page = root.cloneNode(true) as HTMLElement;
+  if (page.querySelector('[data-export-skip="script"]')) notes.push("script-parts");
   page.querySelectorAll("script, [data-export-skip]").forEach((x) => x.remove());
 
   // pictures go inside the file, with their real size written down so the page does not jump while they load

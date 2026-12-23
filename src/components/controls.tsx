@@ -525,7 +525,7 @@ export function Rating({ props }: Ctx<{ title: string; counts?: number[] | null;
   const noun = props.noun ?? tr("条评价");
   const stars = (n: number) => [1, 2, 3, 4, 5].map((i) => <i key={i} data-on={i <= Math.round(n) || undefined} aria-hidden><Icon name="star" size={14} /></i>);
   return (
-    <Frame title={props.title} meta={tr("{n} {noun}", { n: total.toLocaleString(), noun })}>
+    <Frame title={props.title} meta={tr("{n} {noun}", { n: total.toLocaleString(), noun })} needsScript={!total && !!props.input}>
       {total || props.input ? (
         <div className="k-rating">
           <div className="k-rating-avg"><b className="num">{total ? avg.toFixed(1) : "—"}</b><span className="k-stars" role="img" aria-label={total ? tr("平均 {avg} 星，满分 5 星", { avg: avg.toFixed(1) }) : tr("还没有评分")}>{stars(avg)}</span></div>
@@ -535,7 +535,7 @@ export function Rating({ props }: Ctx<{ title: string; counts?: number[] | null;
             ))}
           </ul>
           {props.input ? (
-            <fieldset className="k-rating-in" onPointerLeave={() => setHover(0)}>
+            <fieldset className="k-rating-in" data-export-skip="script" onPointerLeave={() => setHover(0)}>
               <legend>{mine ? tr("你的评分：{n} 星", { n: mine }) : tr("给个评分")}</legend>
               {[1, 2, 3, 4, 5].map((i) => (
                 <label key={i} data-on={i <= (hover || mine) || undefined} onPointerEnter={() => setHover(i)}><input type="radio" name={name} checked={mine === i} onChange={() => setMine(i)} /><span className="k-sr">{tr("{s} 星", { s: i })}</span><Icon name="star" size={20} /></label>

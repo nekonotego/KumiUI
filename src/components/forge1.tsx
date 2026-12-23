@@ -137,12 +137,11 @@ export function CookieNotice({ props }: Ctx<{ text: string; accept?: string | nu
 export function CouponCode({ props }: Ctx<{ code: string; title?: string | null; detail?: string | null; until?: string | null; look?: "ticket" | "plain" | "band" | null }>) {
   const [copied, flash] = useBriefly(2000);
   const [failed, setFailed] = useState(false);
-  const ref = useRef<HTMLInputElement>(null);
-  const id = useId();
+  const ref = useRef<HTMLSpanElement>(null);
   const code = txt(props.code);
   const copy = async () => {
     try { await navigator.clipboard.writeText(code); setFailed(false); flash(); }
-    catch { setFailed(true); ref.current?.select(); }
+    catch { setFailed(true); if (ref.current) getSelection()?.selectAllChildren(ref.current); }
   };
   return (
     <div className="k-coupon" data-look={props.look ?? "ticket"}>
@@ -152,9 +151,10 @@ export function CouponCode({ props }: Ctx<{ code: string; title?: string | null;
         {props.until ? <p className="k-coupon-until">{tr("有效期到 {date}", { date: props.until })}</p> : null}
       </div>
       <div className="k-coupon-code">
-        <label htmlFor={id} className="k-sr">{tr("优惠码")}</label>
-        <input id={id} ref={ref} className="num" readOnly value={code} style={{ width: `calc(${Math.max(6, code.length)}ch + ${Math.max(6, code.length) * 0.08}em + 28px)` }} onFocus={(e) => e.currentTarget.select()} />
-        <button type="button" className="k-btn" data-done={copied || undefined} onClick={copy}>
+        <span className="k-sr">{tr("优惠码")}</span>
+        {/* text, not a field: its box fits any code, and one press selects all of it (user-select: all) with no script */}
+        <span ref={ref} className="num k-coupon-value">{code}</span>
+        <button type="button" className="k-btn" data-export-skip="script" data-done={copied || undefined} onClick={copy}>
           {copied ? <span className="k-pc-tick"><Icon name="check" /></span> : <Icon name="copy" />}
           {copied ? tr("已复制") : tr("复制")}
         </button>

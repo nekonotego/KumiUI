@@ -16,9 +16,10 @@ export function useRows(source: string): { rows: Row[]; all: Row[]; dateField?: 
   return { rows, all, dateField };
 }
 
-export function Frame(p: { title?: string | null; meta?: ReactNode; flush?: boolean; children: ReactNode }) {
+/** `needsScript`: the whole block only works with script, so a downloaded page (which carries none) leaves it out */
+export function Frame(p: { title?: string | null; meta?: ReactNode; flush?: boolean; needsScript?: boolean; children: ReactNode }) {
   return (
-    <section className="k-frame">
+    <section className="k-frame" data-export-skip={p.needsScript ? "script" : undefined}>
       {p.title || p.meta ? (
         <header className="k-frame-head">
           <h2 className="k-frame-title">{p.title}</h2>

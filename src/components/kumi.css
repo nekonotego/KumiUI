@@ -1600,8 +1600,8 @@
 .k-coupon-title { font-size: var(--fs-md); font-weight: 600; color: var(--text-1); }
 .k-coupon-detail { font-size: var(--fs-sm); color: var(--text-2); }
 .k-coupon-until { font-size: var(--fs-xs); color: var(--text-3); }
-.k-coupon-code { display: flex; align-items: center; gap: 8px; }
-.k-coupon-code input { height: 40px; max-width: 100%; padding: 0 12px; border: 1px dashed var(--n-400); border-radius: var(--radius); background: var(--c-surface); font-size: var(--fs-lg); font-weight: 600; letter-spacing: .08em; color: var(--text-1); }
+.k-coupon-code { display: flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%; }
+.k-coupon-value { display: inline-flex; align-items: center; min-height: 40px; max-width: 100%; padding: 0 12px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; cursor: text; border: 1px dashed var(--n-400); border-radius: var(--radius); background: var(--c-surface); font-size: var(--fs-lg); font-weight: 600; letter-spacing: .08em; color: var(--text-1); }
 .k-coupon-fail { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
 .k-coupon[data-look=ticket] { padding: 16px; border: 2px dashed var(--n-400); border-radius: var(--radius); background: var(--c-acc-weak); }
 .k-coupon[data-look=band] { padding: 16px; border-radius: var(--radius); background: var(--c-sec); }

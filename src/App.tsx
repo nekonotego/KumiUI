@@ -439,7 +439,8 @@ export function App() {
       toast((gaps ? tr("注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。") : "") + (r.notes.includes("form-inbox") ? tr("已下载（{kb} KB）。访客提交的内容会存到你的账号里，在“我的页面”的“表单收件”查看。", { kb })
         : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
-        : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb })));
+        : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }))
+        + (r.notes.includes("script-parts") ? tr("复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。") : ""));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
     setExporting(false);
   };

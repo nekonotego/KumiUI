@@ -210,10 +210,10 @@
   "noPress": 1
  },
  "CouponCode": {
-  "controls": 2,
+  "controls": 1,
   "noFocus": [],
   "noHover": [],
-  "noPress": 1
+  "noPress": 0
  },
  "SeatPrice": {
   "controls": 2,

@@ -89,6 +89,28 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   await p.unroute("**/api/status"); await p.unroute("**/api/me");
 }
 
+// 2c. controls that need script: the file carries none, so a copy button and the stars a visitor rates with are left out
+//     (the code and the ratings already given stay), and the person downloading is told
+{
+  const { encodeShare } = await import("../../src/lib/share");
+  const spec = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "c", "r", "r0"] }, h: { type: "Hero", props: { title: "t" } },
+    c: { type: "CouponCode", props: { code: "WELCOME10", title: "首单九折" } }, r: { type: "Rating", props: { title: "大家的评分", counts: [0, 1, 2, 10, 30], input: true } },
+    r0: { type: "Rating", props: { title: "只为收评分", counts: [0, 0, 0, 0, 0], input: true } } }, state: {} } as never;
+  await p.goto("about:blank"); await p.goto(APP + "#" + (await encodeShare({ spec, intent: "x", palette: null }))); await p.waitForTimeout(2500);
+  const liveFacts = await p.evaluate(() => ({ copy: document.querySelectorAll(".k-coupon button").length, stars: document.querySelectorAll(".k-rating-in input").length }));
+  ok(liveFacts.copy === 1 && liveFacts.stars === 10, "in the app the coupon has its copy button and both ratings take a visitor's stars");
+  const file = await exportFrom(p, "controls.html"); const said = await p.locator("#pg-toast").innerText();
+  const c = await b.newContext(); const pg = await c.newPage(); await pg.goto("file://" + file);
+  const f = await pg.evaluate(() => ({ buttons: document.querySelectorAll("button").length, radios: document.querySelectorAll("input[type=radio]").length,
+    code: document.querySelector(".k-coupon-value")?.textContent ?? "", cut: (() => { const v = document.querySelector(".k-coupon-value"); return !v || v.scrollWidth > v.clientWidth + 1; })(), selectAll: getComputedStyle(document.querySelector(".k-coupon-value")!).userSelect,
+    avg: document.querySelector(".k-rating-avg b")?.textContent ?? "", ratings: document.querySelectorAll(".k-rating").length, text: document.body.innerText }));
+  await c.close();
+  ok(f.buttons === 0 && f.radios === 0, `the downloaded page has no copy button and no stars to press (buttons ${f.buttons}, radios ${f.radios})`);
+  ok(f.code === "WELCOME10" && !f.cut && f.selectAll === "all", "the whole code is there as text, not cut off, and one press selects it");
+  ok(f.ratings === 1 && f.avg === "4.6" && f.text.includes("大家的评分") && !f.text.includes("只为收评分"), "ratings already given stay; a rating block with nothing but the stars is left out whole");
+  ok(said.includes("没有放进去"), "and the download says such parts were left out");
+}
+
 // 3. the person's own photo at intake ends up in the page and in the file
 await p.goto(APP); await p.waitForTimeout(2000);
 await p.locator(".start-eg button").first().click(); await p.waitForTimeout(800);
