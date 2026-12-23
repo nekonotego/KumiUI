@@ -50,6 +50,15 @@ type Env = Record<string, string | undefined>;
 const lean = (s: Spec) => ({ ...s, state: { ...(s.state ?? {}), data: undefined } });
 const newId = () => Math.random().toString(36).slice(2, 10);
 
+/** /.well-known/…: the documents an MCP client reads to find where to sign in (served by the account system), and
+ *  a plain 404 for anything else there or when accounts are off. They live outside /api, so the Worker and the Node
+ *  server each hand such a request here. */
+export function discovery(req: Request, opts: { store: Store; env: Env; mail?: Mailer }): Promise<Response> | Response {
+  const none = () => new Response("Not found\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+  if (req.method !== "GET" || !accountsOn(opts.env, opts.store.raw)) return none();
+  return getAuth(opts.env, opts.store.raw as object, opts.mail ?? mailer(opts.env)).handler(req).then((r) => (r.status === 404 ? none() : r));
+}
+
 export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; mail?: Mailer }) {
   const { store, env } = opts;
   const model = () => {
@@ -156,15 +165,26 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     // with a 401 here, before the MCP server runs: clients start sign-in on that status, not on a tool error.
     if (!(c.req.header("authorization") ?? "").trim()) {
       const called = c.req.method === "POST" ? toolsCalled(await c.req.raw.clone().json().catch(() => null)) : [];
-      if (called.some((n) => KEYED_TOOLS.has(n))) return c.json({ error: "invalid_token", error_description: "This tool runs a real browser and needs a KumiUI API key (Authorization: Bearer kumi_…)." }, 401, { "WWW-Authenticate": 'Bearer realm="kumiui", error="invalid_token", error_description="An API key is required for this tool"' });
+      if (called.some((n) => KEYED_TOOLS.has(n))) {
+        // with accounts: the 401 that tells an MCP client where a person signs in (Claude shows its Connect card on it)
+        if (acct) return getAuth(env, store.raw as object, mail).mcp(async () => new Response(null, { status: 401 }))(c.req.raw);
+        return c.json({ error: "invalid_token", error_description: "This tool runs a real browser and needs a KumiUI API key (Authorization: Bearer kumi_…)." }, 401, { "WWW-Authenticate": 'Bearer realm="kumiui", error="invalid_token", error_description="An API key is required for this tool"' });
+      }
       // each call is cheap, but not free to repeat without end: a daily ceiling per calling address (only its hash is kept)
       if (called.length && (await store.countCall("mcp-from:" + (await sha(c.req.header(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "unknown")))) > 300) return c.json({ error: "Too many calls from this address today." }, 429);
       const closed = async () => ({ status: 401, body: { error: "API key required" } });
       return handleMcp(c.req.raw, { gate: closed, quota: async () => "API key required", spend: async () => {}, origin });
     }
+    const tr = trReq(c);
+    // A bearer that is not one of our API keys is a token a person got by signing in for their assistant. It stands
+    // for that account here and nowhere else: same daily checks as the account's own key and the web page.
+    const bearer = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
+    if (acct && !keys()[bearer] && !bearer.startsWith("kumi_")) return getAuth(env, store.raw as object, mail).mcp(async (req, userId) => {
+      const h = "user:" + userId, daily = await dailyOf(userId);
+      return handleMcp(req, { origin, gate, quota: async () => ((await todayOf(h)) >= daily ? tr("今天的 {n} 次检查用完了", { n: daily }) : null), spend: async () => { await store.countCall(h); } });
+    })(c.req.raw);
     const a = await authed(c, false);
     if (a.err) return a.err;
-    const tr = trReq(c);
     const daily = a.hash.startsWith("user:") ? await dailyOf(a.hash.slice(5)) : a.lim.daily;
     const today = () => todayOf(a.hash);
     return handleMcp(c.req.raw, {

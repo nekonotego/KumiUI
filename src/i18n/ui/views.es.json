@@ -1002,5 +1002,22 @@
   "下载的网站放在哪里？": "¿Dónde se pone la web descargada?",
   "任何能放一个网页文件的地方。下载按钮旁边写着最省事的几种做法。": "En cualquier sitio que admita un archivo de página web. Las formas más sencillas están escritas junto al botón de descarga.",
   "一次检查是什么？": "¿Qué es una comprobación?",
-  "行业": "Sector"
+  "行业": "Sector",
+  "用你的 KumiUI 账号登录。没有账号就在这里注册一个，免费。": "Inicia sesión con tu cuenta de KumiUI. Si no tienes una, créala aquí. Es gratis.",
+  "让助手使用你的 KumiUI 账号": "Permitir que un asistente use tu cuenta de KumiUI",
+  "一个助手": "Un asistente",
+  "{who} 想用你的 KumiUI 账号": "{who} quiere usar tu cuenta de KumiUI",
+  "同意以后，你会被带回 {host}。不认识这个地址就不要同意。": "Si aceptas, volverás a {host}. Si no reconoces esa dirección, no aceptes.",
+  "这个站点没有开账号功能，没法登录。": "Este sitio no tiene las cuentas activadas, así que no se puede iniciar sesión.",
+  "这一步没有走通。请回到助手那里重新连接一次。": "Ese paso no se completó. Vuelve al asistente y conéctalo otra vez.",
+  "已登录，正在继续…": "Sesión iniciada. Continuando…",
+  "同意的话，它可以": "Si aceptas, podrá",
+  "用真浏览器检查网页、修网页的 HTML。每检查一次，算你今天的一次（今天已用 {used} / {daily}）。": "Revisar páginas web en un navegador real y corregir su HTML. Cada revisión cuenta como una de las tuyas del día (hoy: {used} de {daily}).",
+  "知道这个账号的名字和邮箱。": "Ver el nombre y el correo de esta cuenta.",
+  "它不能": "No podrá",
+  "看或改你存在“我的页面”里的页面。": "Ver ni cambiar las páginas que guardaste en «Mis páginas».",
+  "改你的密码、套餐，或者替你创建 API key。": "Cambiar tu contraseña o tu plan, ni crear claves de API por ti.",
+  "当前账号：{email}": "Cuenta actual: {email}",
+  "同意": "Aceptar",
+  "不同意": "No aceptar"
 }

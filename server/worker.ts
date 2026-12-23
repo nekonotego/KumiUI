@@ -9,7 +9,7 @@
  *   Accounts (docs/接入.md): npx wrangler secret put BETTER_AUTH_SECRET, then set KUMI_ACCOUNTS=1 and KUMI_PUBLIC_ORIGIN
  *   npm run build && npm run deploy
  */
-import { createApp } from "./app";
+import { createApp, discovery } from "./app";
 import { d1Store } from "./store";
 import { workerPageRunner } from "./worker-pages";
 
@@ -17,9 +17,9 @@ export default {
   async fetch(req: Request, env: Record<string, any>) {
     const url = new URL(req.url);
     if (url.pathname.startsWith("/api/")) return createApp({ store: d1Store(env.DB), env, pages: env.BROWSER ? workerPageRunner(env.BROWSER) : undefined }).fetch(req);
-    // Discovery documents (OAuth for the MCP endpoint, and whatever else lives under /.well-known) are looked up by
-    // programs. There are none yet, and the app's page with a 200 is the wrong answer for a missing one.
-    if (url.pathname.startsWith("/.well-known/")) return new Response("Not found\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
+    // Discovery documents (where an MCP client signs a person in) are looked up by programs: the account system
+    // serves the ones it has, and a missing one is a 404, never the app's page with a 200.
+    if (url.pathname.startsWith("/.well-known/")) return discovery(req, { store: d1Store(env.DB), env });
     return env.ASSETS.fetch(req);
   },
 };

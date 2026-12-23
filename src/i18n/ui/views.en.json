@@ -1002,5 +1002,22 @@
   "下载的网站放在哪里？": "Where does the downloaded website go?",
   "任何能放一个网页文件的地方。下载按钮旁边写着最省事的几种做法。": "Anywhere that takes a web page file. The easiest ways are written next to the download button.",
   "一次检查是什么？": "What is one check?",
-  "行业": "Trade"
+  "行业": "Trade",
+  "用你的 KumiUI 账号登录。没有账号就在这里注册一个，免费。": "Sign in with your KumiUI account. If you do not have one, make one here. It is free.",
+  "让助手使用你的 KumiUI 账号": "Let an assistant use your KumiUI account",
+  "一个助手": "An assistant",
+  "{who} 想用你的 KumiUI 账号": "{who} wants to use your KumiUI account",
+  "同意以后，你会被带回 {host}。不认识这个地址就不要同意。": "If you agree, you will be taken back to {host}. If you do not know that address, do not agree.",
+  "这个站点没有开账号功能，没法登录。": "Accounts are not turned on for this site, so there is nothing to sign in to.",
+  "这一步没有走通。请回到助手那里重新连接一次。": "That step did not go through. Go back to the assistant and connect again.",
+  "已登录，正在继续…": "Signed in. Continuing…",
+  "同意的话，它可以": "If you agree, it can",
+  "用真浏览器检查网页、修网页的 HTML。每检查一次，算你今天的一次（今天已用 {used} / {daily}）。": "Check web pages in a real browser and fix a page's HTML. Each check counts as one of yours for the day (used today: {used} of {daily}).",
+  "知道这个账号的名字和邮箱。": "See this account's name and email address.",
+  "它不能": "It cannot",
+  "看或改你存在“我的页面”里的页面。": "See or change the pages you saved under “My pages”.",
+  "改你的密码、套餐，或者替你创建 API key。": "Change your password or plan, or create API keys for you.",
+  "当前账号：{email}": "Signed in as {email}",
+  "同意": "Agree",
+  "不同意": "Do not agree"
 }

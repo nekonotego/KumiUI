@@ -1,9 +1,10 @@
+import { createHash, randomBytes } from "node:crypto";
 /**
  * Accounts (KUMI_ACCOUNTS=1): what a signed-up visitor can and cannot reach, quotas, API keys.
  *   npx tsx scripts/test/accounts.test.mts
  */
 import { readFileSync } from "node:fs";
-import { createApp } from "../../server/app";
+import { createApp, discovery } from "../../server/app";
 import { sqliteStore } from "../../server/store";
 
 const schema = readFileSync(new URL("../../server/schema.sql", import.meta.url), "utf8");
@@ -32,7 +33,8 @@ async function make(env: Record<string, string>, outbox?: Sent[]) {
     if (set.length) cookie = set.map((c) => c.split(";")[0]).join("; ");
     return r;
   };
-  return { call, store, signOutLocal: () => { cookie = ""; } };
+  const well = async (path: string) => discovery(new Request(`${ORIGIN}${path}`), { store, env, mail });
+  return { call, well, store, signOutLocal: () => { cookie = ""; } };
 }
 
 const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIGIN, BETTER_AUTH_SECRET: "s".repeat(16) + "0123456789abcdef", KUMI_FREE_DAILY: "2" };
@@ -279,6 +281,68 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await open([msg(6, "tools/call", { name: "list_palettes", arguments: {} }), msg(7, "tools/call", { name: "check_page", arguments: { html: SPEC } })])).status === 401, "4b. a batch cannot carry a keyed tool past the door");
   ok((await open(msg(8, "tools/list"), { authorization: "Bearer kumi_not-a-key" })).status === 401, "4b. a wrong key is refused, not treated as no key");
   ok((await (await a.call("/api/me")).json()).usedToday === 1, "4b. none of this counts against anyone's checks");
+}
+
+// 4d. signing in for an assistant: the walk an MCP client (Claude, ChatGPT) does from the first refusal to a working
+// token, and what that token is good for: the costly tools of this endpoint, on that person's daily count, nothing else
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "3" });
+  const RES = ORIGIN + "/api/v1/mcp", BACK = "https://claude.ai/api/mcp/auth_callback";
+  const mcp = (body: unknown, headers: Record<string, string> = {}) => a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
+  const check = (id: number) => ({ jsonrpc: "2.0", id, method: "tools/call", params: { name: "check_page", arguments: { html: SPEC, lang: "en" } } });
+  const ch = await mcp(check(1));
+  const rm = /resource_metadata="([^"]+)"/.exec(ch.headers.get("www-authenticate") ?? "")?.[1] ?? "";
+  ok(ch.status === 401 && rm === ORIGIN + "/.well-known/oauth-protected-resource/api/v1/mcp", `4d. a costly tool without sign-in is refused with a pointer to where sign-in is described (${rm})`);
+  const prm = await (await a.well(new URL(rm).pathname)).json();
+  ok(prm.resource === RES && prm.authorization_servers?.[0] === ORIGIN + "/api/auth", "4d. that document names this endpoint and this server as the one that signs people in");
+  const asm = await (await a.well("/.well-known/oauth-authorization-server/api/auth")).json();
+  ok(!!asm.registration_endpoint && asm.code_challenge_methods_supported?.includes("S256") && asm.token_endpoint_auth_methods_supported?.includes("none") && !asm.client_id_metadata_document_supported, "4d. the sign-in server offers self-registration and PKCE to public clients, and no metadata documents (it fetches nothing)");
+  const nope = await a.well("/.well-known/security.txt");
+  ok(nope.status === 404 && (nope.headers.get("content-type") ?? "").startsWith("text/plain"), "4d. any other /.well-known document is a plain 404");
+  const path = (u: string) => new URL(u).pathname + new URL(u).search;
+  const client = await (await a.call(path(asm.registration_endpoint), { method: "POST", origin: null, keepCookie: false, body: JSON.stringify({ client_name: "Claude", redirect_uris: [BACK], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+  const verifier = randomBytes(32).toString("base64url");
+  const q = new URLSearchParams({ response_type: "code", client_id: client.client_id ?? "", redirect_uri: BACK, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", state: "s1", scope: "openid profile offline_access", resource: RES });
+  const az0 = await a.call(path(asm.authorization_endpoint) + "?" + q, { origin: null, keepCookie: false });
+  const signIn = az0.headers.get("location") ?? "";
+  ok(!!client.client_id && az0.status === 302 && signIn.startsWith("/sign-in?"), "4d. a client registers itself, and a person who is not signed in is sent to the sign-in page");
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "oauth@b.co", password: "long-password-4", name: "o" }) });
+  const cont = await (await a.call("/api/auth/oauth2/continue", { method: "POST", body: JSON.stringify({ postLogin: true, oauth_query: signIn.slice(signIn.indexOf("?") + 1) }) })).json();
+  const consent: string = cont.url ?? "";
+  ok(consent.startsWith("/consent?") || new URL(consent, ORIGIN).pathname === "/consent", `4d. once signed in, the walk goes on to the page that asks yes or no (${consent.slice(0, 24)})`);
+  const oauth_query = consent.slice(consent.indexOf("?") + 1);
+  const no = await (await a.call("/api/auth/oauth2/consent", { method: "POST", body: JSON.stringify({ accept: false, oauth_query }) })).json();
+  ok(new URL(no.url).searchParams.get("error") === "access_denied" && !new URL(no.url).searchParams.has("code"), "4d. no means no: the assistant gets an error and no code");
+  const yes = new URL((await (await a.call("/api/auth/oauth2/consent", { method: "POST", body: JSON.stringify({ accept: true, oauth_query }) })).json()).url);
+  ok(yes.origin + yes.pathname === BACK && yes.searchParams.get("state") === "s1" && !!yes.searchParams.get("code"), "4d. yes sends a code back to the address the client registered, and only there");
+  const form = (o: Record<string, string>) => ({ method: "POST", origin: null, keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+  ok((await a.call(path(asm.token_endpoint), form({ grant_type: "authorization_code", code: yes.searchParams.get("code")!, redirect_uri: BACK, client_id: client.client_id, code_verifier: "not-the-verifier-not-the-verifier-not-the-verifier", resource: RES }))).status >= 400, "4d. a code without its verifier buys nothing");
+  const yes2 = new URL((await (await a.call("/api/auth/oauth2/consent", { method: "POST", body: JSON.stringify({ accept: true, oauth_query }) })).json()).url ?? BACK);
+  const code = yes2.searchParams.get("code") ?? "";
+  const tok = code ? await (await a.call(path(asm.token_endpoint), form({ grant_type: "authorization_code", code, redirect_uri: BACK, client_id: client.client_id, code_verifier: verifier, resource: RES }))).json() : {};
+  ok(!!tok.access_token && !!tok.refresh_token, `4d. the code and its verifier give an access token and a refresh token${tok.access_token ? "" : " (" + JSON.stringify(tok).slice(0, 120) + ")"}`);
+  const bearer = { authorization: `Bearer ${tok.access_token}` };
+  const res = await mcp(check(2), bearer);
+  const rj = res.status === 200 ? await res.json() : null;
+  ok(!!rj && !rj.result?.isError && /Please fix this page|Check/i.test(rj.result?.content?.[0]?.text ?? ""), `4d. with the token, check_page runs (${res.status})`);
+  ok((await (await a.call("/api/me")).json()).usedToday === 1, "4d. and counts as one of that person's checks for the day");
+  ok((await a.call("/api/me", { origin: null, keepCookie: false, headers: bearer })).status === 401 && (await a.call("/api/me/projects", { origin: null, keepCookie: false, headers: bearer })).status === 401
+    && (await a.call("/api/v1/check-page", { method: "POST", origin: null, keepCookie: false, headers: bearer, body: JSON.stringify({ content: SPEC }) })).status === 401 && (await a.call("/api/admin/stats", { origin: null, keepCookie: false, headers: bearer })).status === 401,
+    "4d. the token opens nothing else: not the account's pages, not the HTTP check, not the operator's rooms");
+  const junk = await mcp(check(3), { authorization: "Bearer eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4In0." });
+  ok(junk.status === 401 && /resource_metadata=/.test(junk.headers.get("www-authenticate") ?? ""), "4d. a token this server did not sign is refused");
+  const again = await (await a.call(path(asm.token_endpoint), form({ grant_type: "refresh_token", refresh_token: tok.refresh_token ?? "", client_id: client.client_id, resource: RES }))).json();
+  ok(!!again.access_token && again.access_token !== tok.access_token, "4d. the refresh token gives a new access token without asking the person again");
+}
+
+// 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed
+// there, and that must not take the accounts down with it
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_PUBLIC_ORIGIN: "http://kumi.test:8791" });
+  const su = await a.call("/api/auth/sign-up/email", { method: "POST", origin: "http://kumi.test:8791", body: JSON.stringify({ email: "lan@b.co", password: "long-password-5", name: "l" }) });
+  const r = await a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream", "content-type": "application/json" }, body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "check_page", arguments: { html: SPEC } } }) });
+  ok(su.status === 200 && r.status === 401 && !/resource_metadata/.test(r.headers.get("www-authenticate") ?? "") && (await a.well("/.well-known/oauth-protected-resource/api/v1/mcp")).status === 404,
+    `4e. over plain http accounts still work (${su.status}); assistants are told a key is needed, and no sign-in is advertised`);
 }
 
 // 4c. free is not endless: a daily ceiling per calling address

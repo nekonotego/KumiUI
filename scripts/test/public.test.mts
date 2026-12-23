@@ -128,6 +128,37 @@ try {
     await c3.close();
   }
 
+  // 4f. an assistant asks for a person's account: the browser's part of the walk (the server's part is test:accounts 4d).
+  // The assistant's address answers nowhere, so its page is stood in for; what matters is what the browser is sent there with.
+  {
+    const BACK = "http://127.0.0.1:9/callback";
+    const reg = await (await fetch(base + "/api/auth/oauth2/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Walk Assistant", application_type: "native", redirect_uris: [BACK], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+    const ask = (state: string) => base + "/api/auth/oauth2/authorize?" + new URLSearchParams({ response_type: "code", client_id: reg.client_id, redirect_uri: BACK, code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", code_challenge_method: "S256", state, scope: "openid profile offline_access", resource: base + "/api/v1/mcp" });
+    const c5 = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "zh-CN" });
+    const p5 = await c5.newPage();
+    await p5.route("http://127.0.0.1:9/**", (r) => r.fulfill({ status: 200, contentType: "text/plain", body: "back at the assistant" }));
+    await p5.goto(ask("first"), { waitUntil: "networkidle" });
+    await p5.waitForSelector("main.og form.gt-acct");
+    const front = await p5.locator("main.og").innerText();
+    ok(new URL(p5.url()).pathname === "/sign-in" && front.includes("Walk Assistant") && front.includes("127.0.0.1:9") && (await p5.locator(".tb").count()) === 0, "an assistant's request opens a sign-in page that names the assistant and the address it leads back to, and nothing of the app");
+    await p5.locator("button", { hasText: "还没有账号？注册" }).click();
+    await p5.locator("form.gt-acct input[type=email]").fill("asked@example.com");
+    await p5.locator("form.gt-acct input[type=password]").fill("a-long-password-2");
+    await Promise.all([p5.waitForURL((u) => u.pathname === "/consent"), p5.locator("form.gt-acct button[type=submit]").click()]);
+    await p5.waitForSelector(".og-actions");
+    const asks = await p5.locator("main.og").innerText(), btns = p5.locator(".og-actions button");
+    ok(asks.includes("它不能") && asks.includes("asked@example.com") && (await btns.count()) === 2 && (await btns.nth(0).getAttribute("class")) === (await btns.nth(1).getAttribute("class")), "once signed in, the person is asked yes or no: what it may do, what it may not, which account, and two buttons of the same weight");
+    await Promise.all([p5.waitForURL((u) => u.host === "127.0.0.1:9"), btns.filter({ hasText: "不同意" }).click()]);
+    const no = new URL(p5.url());
+    ok(no.searchParams.get("error") === "access_denied" && !no.searchParams.has("code") && no.searchParams.get("state") === "first", "“do not agree” sends the browser back with a refusal and no code");
+    await p5.goto(ask("second"), { waitUntil: "networkidle" });
+    await p5.waitForSelector(".og-actions");
+    await Promise.all([p5.waitForURL((u) => u.host === "127.0.0.1:9"), p5.locator(".og-actions button", { hasText: /^同意$/ }).click()]);
+    const yes = new URL(p5.url());
+    ok(!!yes.searchParams.get("code") && yes.searchParams.get("state") === "second" && !yes.searchParams.has("error"), "“agree” sends the browser back with a code for the assistant to exchange");
+    await c5.close();
+  }
+
   // 5. pricing promises the server's numbers
   await page.goto(base + "/?lang=zh&view=pricing", { waitUntil: "networkidle" });
   const pr = await text();

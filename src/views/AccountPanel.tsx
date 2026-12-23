@@ -38,8 +38,10 @@ const resetToken = () => new URLSearchParams(location.search).get("token");
 
 /** `why`: what the person was doing when an account was needed. It decides the words above the form and where the
  *  confirmation link in the mail comes back to. */
-export function SignIn({ github, mail, onDone, why = "check" }: { github: boolean; mail?: boolean; onDone: () => void; why?: "check" | "save" }) {
-  const back = why === "save" ? "/?view=projects" : "/?view=gate";
+export function SignIn({ github, mail, onDone, why = "check" }: { github: boolean; mail?: boolean; onDone: () => void; why?: "check" | "save" | "assistant" }) {
+  // "assistant": signing in because an assistant asked (src/views/OAuthGate.tsx); the way back is this very address,
+  // which carries what the assistant asked for
+  const back = why === "assistant" ? location.pathname + location.search : why === "save" ? "/?view=projects" : "/?view=gate";
   const [mode, setMode] = useState<"in" | "up" | "forgot" | "reset">(() => (resetToken() ? "reset" : "in"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
@@ -83,7 +85,7 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
   return (
     <form className="gt-form gt-acct" onSubmit={submit} aria-labelledby={ids.title}>
       <h2 id={ids.title}>{title}</h2>
-      {mode === "in" || mode === "up" ? <p className="gt-muted">{why === "save" ? tr("账号免费。页面存在账号里，换一台电脑也能接着改。不想注册也可以：用“下载备份”把这一页存成文件，以后在这里打开。") : tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
+      {mode === "in" || mode === "up" ? <p className="gt-muted">{why === "assistant" ? tr("用你的 KumiUI 账号登录。没有账号就在这里注册一个，免费。") : why === "save" ? tr("账号免费。页面存在账号里，换一台电脑也能接着改。不想注册也可以：用“下载备份”把这一页存成文件，以后在这里打开。") : tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
       {mode !== "reset" ? <div className="gt-row"><label htmlFor={ids.email}>{tr("邮箱")}</label><input id={ids.email} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div> : null}
       {mode !== "forgot" ? <div className="gt-row"><label htmlFor={ids.pw}>{mode === "reset" ? tr("新密码（至少 10 个字符）") : mode === "up" ? tr("密码（至少 10 个字符）") : tr("密码")}</label><input id={ids.pw} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={mode === "in" ? undefined : 10} required value={password} onChange={(e) => setPassword(e.target.value)} /></div> : null}
       {err ? <p className="gt-err" role="alert">{err}</p> : null}

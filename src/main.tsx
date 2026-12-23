@@ -8,9 +8,12 @@ import "./playground.css";
 import "./packs";
 import "./custom";
 import { App } from "./App";
+import { OAuthGate, oauthStep } from "./views/OAuthGate";
 
+// an assistant asking for a person's account gets its own two pages, not the app
+const asked = oauthStep();
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
+    {asked ? <OAuthGate step={asked} /> : <App />}
   </StrictMode>,
 );

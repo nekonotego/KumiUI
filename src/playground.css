@@ -1317,3 +1317,14 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 @media (max-width: 640px) {
   :where(.tb, .start, .start-take, .gl, .gt, .pj, .lp, .op, .ed-right, .im, .st, .tv) :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-md); }
 }
+
+/* The two pages an assistant sends a person to (sign in, then yes or no): one narrow column, nothing else on the page */
+.og { max-width: 480px; margin: 0 auto; padding: 48px 24px; display: flex; flex-direction: column; gap: 16px; }
+.og-brand { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.og h1 { margin: 0; font-size: var(--fs-xl); line-height: 1.25; }
+.og h2 { margin: 0; font-size: var(--fs-sm); font-weight: 600; color: var(--text-2); }
+.og ul { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 4px; }
+.og-to { margin: 0; color: var(--text-1); }
+/* yes and no carry the same weight: neither is dressed as the one to press */
+.og-actions { display: flex; gap: 12px; }
+.og-actions .k-btn { flex: 1; justify-content: center; min-height: 44px; }

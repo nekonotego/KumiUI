@@ -13,11 +13,19 @@
  *   GITHUB_CLIENT_ID / GITHUB_CLIENT_SECRET    (optional: "sign in with GitHub")
  */
 import { betterAuth } from "better-auth";
+import { jwt } from "better-auth/plugins";
+import { mcp, requireMcpAuth } from "@better-auth/mcp";
 import { linkMail, type Mailer } from "./email";
 
 type Env = Record<string, string | undefined>;
 /** the two calls we use (Better Auth's own types depend on the exact options and do not widen) */
-export type Auth = { handler(req: Request): Promise<Response>; api: { getSession(o: { headers: Headers }): Promise<{ user: { id: string; email: string; name: string } } | null> } };
+export type Auth = { handler(req: Request): Promise<Response>; api: { getSession(o: { headers: Headers }): Promise<{ user: { id: string; email: string; name: string } } | null> };
+  /** the remote MCP endpoint behind sign-in: `run` gets the account's id when the request carries a token this server
+   *  issued for that endpoint; otherwise the answer is the 401 that tells an MCP client where to sign in */
+  mcp(run: (req: Request, userId: string) => Promise<Response>): (req: Request) => Promise<Response> };
+
+/** where a person signs in for an assistant, and where they say yes or no to it (pages of the app, `src/views/OAuthGate.tsx`) */
+export const OAUTH_SIGN_IN = "/sign-in", OAUTH_CONSENT = "/consent";
 
 export const accountsOn = (env: Env, raw: unknown) => env.KUMI_ACCOUNTS === "1" && !!env.BETTER_AUTH_SECRET && (env.BETTER_AUTH_SECRET?.length ?? 0) >= 32 && !!raw;
 
@@ -28,10 +36,16 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
   const hit = cache.get(raw);
   if (hit) return hit;
   const origin = env.KUMI_PUBLIC_ORIGIN;
+  const base = origin ?? "http://localhost:8787";
+  // the address a person adds as a connector; tokens are issued for it and for nothing else
+  const resource = base.replace(/\/$/, "") + "/api/v1/mcp";
+  // OAuth is only allowed over https, or on this machine. A server reached by plain http under another name (a box on
+  // the office network) keeps its accounts and API keys; assistants just cannot sign people in there.
+  const forAssistants = (() => { try { const u = new URL(base); return u.protocol === "https:" || ["localhost", "127.0.0.1", "[::1]"].includes(u.hostname); } catch { return false; } })();
   const auth = betterAuth({
     database: raw as any,
     secret: env.BETTER_AUTH_SECRET,
-    baseURL: origin ?? "http://localhost:8787",
+    baseURL: base,
     basePath: "/api/auth",
     trustedOrigins: origin ? [origin] : ["http://localhost:8787"],
     // with a real mail provider: confirm the address before the first sign-in, and allow password reset
@@ -48,13 +62,27 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
     socialProviders: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } } : undefined,
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     // brute force: a few sign-in / sign-up attempts per minute per address
-    rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 } } },
+    rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/oauth2/register": { window: 3600, max: 10 } } },
+    // Sign-in for assistants (Claude, ChatGPT and other MCP clients): this server is the OAuth 2.1 authorization server
+    // for its own MCP endpoint. A client registers itself (RFC 7591), which needs nothing fetched from it: the other
+    // way, a client metadata document, would have this server fetch an address a stranger names, and it never does that.
+    // The jwt plugin signs the access tokens; its own /token route would hand a browser session a token signed with
+    // the same key, so it is off.
+    disabledPaths: forAssistants ? ["/token"] : [],
+    plugins: !forAssistants ? [] : [
+      jwt({ disableSettingJwtHeader: true }),
+      // allowPublicClientPrelogin: the sign-in page may show the name a client registered under before the person has
+      // signed in (only for the request in its address, which this server signed)
+      mcp({ loginPage: OAUTH_SIGN_IN, consentPage: OAUTH_CONSENT, resource, allowDynamicClientRegistration: true, allowUnauthenticatedClientRegistration: true, allowPublicClientPrelogin: true }),
+    ],
     // the client address comes from a header nobody else can set: Cloudflare's own on Workers, and on Node one the
     // server writes from the socket (server/node.ts overwrites whatever the client sent). Never x-forwarded-for.
     advanced: { useSecureCookies: !!origin?.startsWith("https://"), ipAddress: { ipAddressHeaders: [env.KUMI_IP_HEADER ?? "cf-connecting-ip"] } },
     telemetry: { enabled: false },
   });
   const a = auth as unknown as Auth;
+  a.mcp = !forAssistants ? () => async () => new Response(JSON.stringify({ error: "invalid_token", error_description: "This tool needs a KumiUI API key (Authorization: Bearer kumi_…)." }), { status: 401, headers: { "content-type": "application/json", "WWW-Authenticate": 'Bearer realm="kumiui", error="invalid_token"' } })
+    : (run) => requireMcpAuth(auth as never, (req, claims) => (typeof claims.sub === "string" && claims.sub ? run(req, claims.sub) : Promise.resolve(new Response(null, { status: 401 }))), { resource });
   cache.set(raw, a);
   return a;
 }

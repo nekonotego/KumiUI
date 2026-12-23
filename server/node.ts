@@ -6,7 +6,8 @@ import { existsSync, readFileSync } from "node:fs";
 import { serve } from "@hono/node-server";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { Hono } from "hono";
-import { createApp } from "./app";
+import { createApp, discovery } from "./app";
+import { OAUTH_CONSENT, OAUTH_SIGN_IN } from "./auth";
 import { pageRunner } from "./pages";
 import { sqliteStore } from "./store";
 
@@ -25,7 +26,11 @@ root.use("*", async (c, next) => {
 const hostname = process.env.KUMI_HOST ?? "127.0.0.1";
 const local = ["127.0.0.1", "localhost", "::1"].includes(hostname);
 if (!local && !process.env.KUMI_ACCESS_TOKEN) console.warn(`注意：服务对网络开放（${hostname}），但没有设置 KUMI_ACCESS_TOKEN，除 /api/status 外的接口都会拒绝。`); // i18n-skip: operator console
-root.route("/", createApp({ store, env: { ...process.env, KUMI_LOCAL: local ? "1" : "", KUMI_IP_HEADER: "x-kumi-client-ip" }, pages: pageRunner() }));
+const env = { ...process.env, KUMI_LOCAL: local ? "1" : "", KUMI_IP_HEADER: "x-kumi-client-ip" };
+root.route("/", createApp({ store, env, pages: pageRunner() }));
+root.all("/.well-known/*", (c) => discovery(c.req.raw, { store, env }));
+// the two pages an assistant sends a person to are pages of the app (on Workers the asset fallback serves them)
+for (const p of [OAUTH_SIGN_IN, OAUTH_CONSENT]) root.get(p, serveStatic({ path: "./dist/index.html" }));
 root.use("/*", serveStatic({ root: "./dist" }));
 const port = Number(process.env.PORT ?? 8787);
 serve({ fetch: root.fetch, port, hostname });
