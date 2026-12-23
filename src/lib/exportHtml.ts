@@ -2,32 +2,41 @@
  * A finished website as one file: the page as it is drawn here, with its styles, the fonts it uses and its pictures
  * inside the file, so it can be opened from a disk or put on any host with nothing else beside it.
  *
- * It is the page a visitor reads, not the app: no script is included. What needed script is made plain:
- * a form is sent by the visitor's mail program to the address the owner gives (no address → the form and the
- * links to it are left out, never a form that does nothing), gallery pictures are shown as pictures, and a control
- * a component marks `data-export-skip="script"` (a copy button, the stars a visitor rates with) is left out, with a
- * note for the person downloading.
+ * It is the page a visitor reads, not the app, and it is whole without script: a form is sent by the visitor's mail
+ * program to the address the owner gives (no address → the form and the links to it are left out, never a form
+ * that does nothing), gallery pictures are shown as pictures, and a control a component marks
+ * `data-export-skip="script"` (a copy button, the stars a visitor rates with) is left out of what is drawn.
+ *
+ * One script may come along: when the page holds parts that only work with script and the app can draw them again
+ * in a file (src/live/: the types in `LIVE_TYPES`, with plain settings), the file carries that script, each such
+ * part's settings and the strings it says. It runs in the visitor's browser only, fetches nothing and sends nothing.
+ * A page with no such part carries no script, and a part not on that list stays as drawn, with a note for the
+ * person downloading that its buttons do nothing.
  */
+import { dictKey, isLive, type Payload } from "../live/parts";
+
 const dataUrl = (b: Blob) => new Promise<string>((ok, no) => { const r = new FileReader(); r.onload = () => ok(String(r.result)); r.onerror = () => no(r.error); r.readAsDataURL(b); });
 const fetchData = async (url: string): Promise<string | null> => { try { const r = await fetch(url); return r.ok ? await dataUrl(await r.blob()) : null; } catch { return null; } };
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fam = (s: string) => s.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
+export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; /** the page's elements, its language and the app's translator, for the parts a script draws again (src/live/) */ live?: { elements: Record<string, { type: string; props?: Record<string, unknown> }>; lang: Payload["lang"]; say: (group: string, zh: string) => string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
 export interface ExportResult { html: string; notes: string[]; bytes: number }
 
 /** the font faces this page really uses, as @font-face rules with the font inside */
-async function fonts(root: HTMLElement): Promise<string> {
+async function fonts(root: HTMLElement, live: HTMLElement[]): Promise<string> {
   const used = new Set<string>();
   // the characters each family really draws on this page: a Chinese or Japanese face comes in about a hundred
   // pieces by character range, and the browser may have loaded pieces for text outside this page (the app around it)
   const chars = new Map<string, Set<number>>();
   for (const el of [root, ...root.querySelectorAll<HTMLElement>("*")].slice(0, 4000)) {
     const own = [...el.childNodes].filter((n) => n.nodeType === 3).map((n) => n.textContent ?? "").join("") + (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement ? el.placeholder + el.value : "");
+    // a live part counts and adds up: where it draws text, every digit may come to be drawn there
+    const more = own && live.some((l) => l.contains(el)) ? "0123456789" : "";
     for (const f of getComputedStyle(el).fontFamily.split(",")) {
       const k = fam(f); used.add(k);
       if (!own) continue;
-      const set = chars.get(k) ?? new Set<number>(); for (const ch of own) set.add(ch.codePointAt(0)!); chars.set(k, set);
+      const set = chars.get(k) ?? new Set<number>(); for (const ch of own + more) set.add(ch.codePointAt(0)!); chars.set(k, set);
     }
   }
   const needed = (family: string, range: string): boolean => {
@@ -63,7 +72,11 @@ async function fonts(root: HTMLElement): Promise<string> {
  *  it, or the document itself (custom properties on :root). The rest of the app's styles (the editor, the front
  *  door, the workshop) stay behind; they were most of a downloaded file. Pseudo-classes are dropped before matching
  *  (":hover", "::before", ":focus-visible" match nothing at rest), which can only keep more, never less. */
-function styles(root: HTMLElement): string {
+function styles(root: HTMLElement, live: HTMLElement[]): string {
+  // a part the script draws again changes after the download (pressed, copied, counted up): every rule that names one
+  // of its classes is kept, not only the rules that match how it stands now
+  const names = [...new Set(live.flatMap((l) => [...l.querySelectorAll("[class]")]).flatMap((el) => [...el.classList]).filter((c) => c.startsWith("k-")))];
+  const liveRule = names.length ? new RegExp("\\.(" + names.map((c) => c.replace(/[^\w-]/g, "\\$&")).join("|") + ")") : null;
   const doc = document.documentElement, body = document.body;
   const seen = new Map<string, boolean>();
   const near = (el: Element) => el === doc || el === body || el === root || root.contains(el);
@@ -84,7 +97,7 @@ function styles(root: HTMLElement): string {
     const out: string[] = [];
     for (const r of [...rules]) {
       if (r instanceof CSSFontFaceRule) continue;
-      if (r instanceof CSSStyleRule) { if (fits(r.selectorText)) out.push(r.cssText); continue; }
+      if (r instanceof CSSStyleRule) { if (fits(r.selectorText) || liveRule?.test(r.selectorText)) out.push(r.cssText); continue; }
       if (r instanceof CSSMediaRule || r instanceof CSSSupportsRule) {
         const inner = walk(r.cssRules); if (inner.length) out.push(`${r instanceof CSSMediaRule ? "@media " + r.conditionText : "@supports " + r.conditionText}{${inner.join("\n")}}`);
         continue;
@@ -115,9 +128,20 @@ function placeData(p: NonNullable<ExportOptions["place"]>): string {
 
 export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<ExportResult> {
   const notes: string[] = [];
-  const css = styles(root), faces = await fonts(root);
+  // the parts a script draws again: marked by the registry, of a type the script holds, with plain settings (nothing
+  // read from page state or a data source), and not inside another such part
+  const parts: Payload["islands"] = {};
+  const plain = (props: unknown) => !/"(\$\w+|source)"\s*:/.test(JSON.stringify(props ?? {}));
+  const liveParts = [...root.querySelectorAll<HTMLElement>(".k-island[data-island]")].filter((el) => {
+    const k = el.dataset.island!, e = o.live?.elements[k], outer = el.parentElement?.closest<HTMLElement>(".k-island[data-island]");
+    if (!e || !isLive(e.type) || !plain(e.props) || (outer && parts[outer.dataset.island!])) return false;
+    const { __k: _, ...props } = e.props ?? {}; parts[k] = { type: e.type, props }; return true;
+  });
+  const css = styles(root, liveParts), faces = await fonts(root, liveParts);
   const page = root.cloneNode(true) as HTMLElement;
-  if (page.querySelector('[data-export-skip="script"]')) notes.push("script-parts");
+  page.querySelectorAll<HTMLElement>(".k-island[data-island]").forEach((el) => { if (!parts[el.dataset.island!]) el.removeAttribute("data-island"); });
+  const inLive = (el: Element) => !!el.closest(".k-island[data-island]");
+  if ([...page.querySelectorAll('[data-export-skip="script"]')].some((x) => !inLive(x))) notes.push("script-parts");
   page.querySelectorAll("script, [data-export-skip]").forEach((x) => x.remove());
 
   // pictures go inside the file, with their real size written down so the page does not jump while they load
@@ -161,10 +185,22 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   page.querySelectorAll<HTMLAnchorElement>('a[href^="#"]').forEach((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); if (!id || !page.querySelector(`[id="${CSS.escape(id)}"]`)) a.remove(); });
   // whatever button is left has nothing behind it in a file: say so to the person exporting, do not hide it
   // (the button that sends a kept form is the one that does work)
-  if ([...page.querySelectorAll<HTMLButtonElement>("button:not([disabled])")].some((b) => !(b.closest("form[action]") && b.getAttribute("type") !== "button"))) notes.push("buttons");
+  if ([...page.querySelectorAll<HTMLButtonElement>("button:not([disabled])")].some((b) => !inLive(b) && !(b.closest("form[action]") && b.getAttribute("type") !== "button"))) notes.push("buttons");
   // a link past the navigation to the content, the first thing the keyboard reaches
   const mainEl = page.querySelector<HTMLElement>("main"); let main = "";
   if (mainEl) { main = mainEl.id || "kumi-main"; mainEl.id = main; mainEl.setAttribute("tabindex", "-1"); }
+
+  // the script for the parts it draws again, with their settings and the strings they say in the page's language
+  // ("<" is escaped in the data so no text inside can close its block; the same for the script's own text)
+  let script = "";
+  if (liveParts.length && o.live) {
+    const { code, keys } = await import("virtual:kumi-live");
+    const dict: Record<string, string> = {};
+    if (o.live.lang !== "zh") for (const [group, zh] of keys) { const said = o.live.say(group, zh); if (said !== zh) dict[dictKey(group, zh)] = said; }
+    const data: Payload = { lang: o.live.lang, dict, islands: parts };
+    script = `<script type="application/json" id="kumi-live">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n<script>${code.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}</script>\n`;
+    notes.push("live");
+  }
 
   const html = `<!doctype html>
 <html lang="${esc(o.lang)}">
@@ -180,7 +216,7 @@ ${css}
 </head>
 <body>
 ${main ? `<a class="kumi-skip" href="#${main}">${esc(SKIP[o.lang] ?? SKIP[o.lang.split("-")[0]] ?? SKIP.en)}</a>\n` : ""}${page.outerHTML}
-</body>
+${script}</body>
 </html>
 `;
   return { html, notes: [...new Set(notes)], bytes: new Blob([html]).size };

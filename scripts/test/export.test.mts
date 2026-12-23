@@ -90,8 +90,8 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   await p.unroute("**/api/status"); await p.unroute("**/api/me");
 }
 
-// 2c. controls that need script: the file carries none, so a copy button and the stars a visitor rates with are left out
-//     (the code and the ratings already given stay), and the person downloading is told
+// 2c. the stars a visitor rates with would store nothing in a file: they are left out (the ratings already given stay),
+//     and the person downloading is told; the coupon's copy button is drawn by the file's script (2d)
 {
   const { encodeShare } = await import("../../src/lib/share");
   const spec = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "c", "r", "r0"] }, h: { type: "Hero", props: { title: "t" } },
@@ -102,19 +102,58 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   ok(liveFacts.copy === 1 && liveFacts.stars === 10, "in the app the coupon has its copy button and both ratings take a visitor's stars");
   const file = await exportFrom(p, "controls.html"); const said = await p.locator("#pg-toast").innerText();
   const c = await b.newContext(); const pg = await c.newPage(); await pg.goto("file://" + file);
-  const f = await pg.evaluate(() => ({ buttons: document.querySelectorAll("button").length, radios: document.querySelectorAll("input[type=radio]").length,
+  await pg.waitForTimeout(600);
+  const f = await pg.evaluate(() => ({ buttons: document.querySelectorAll("button").length, coupon: document.querySelectorAll(".k-coupon button").length, radios: document.querySelectorAll("input[type=radio]").length,
     code: document.querySelector(".k-coupon-value")?.textContent ?? "", cut: (() => { const v = document.querySelector(".k-coupon-value"); return !v || v.scrollWidth > v.clientWidth + 1; })(), selectAll: getComputedStyle(document.querySelector(".k-coupon-value")!).userSelect,
     avg: document.querySelector(".k-rating-avg b")?.textContent ?? "", ratings: document.querySelectorAll(".k-rating").length, text: document.body.innerText }));
   await c.close();
-  ok(f.buttons === 0 && f.radios === 0, `the downloaded page has no copy button and no stars to press (buttons ${f.buttons}, radios ${f.radios})`);
+  ok(f.buttons === f.coupon && f.radios === 0, `the downloaded page has no stars to press and no button besides the coupon's own (buttons ${f.buttons}, radios ${f.radios})`);
   ok(f.code === "WELCOME10" && !f.cut && f.selectAll === "all", "the whole code is there as text, not cut off, and one press selects it");
   ok(f.ratings === 1 && f.avg === "4.6" && f.text.includes("大家的评分") && !f.text.includes("只为收评分"), "ratings already given stay; a rating block with nothing but the stars is left out whole");
   ok(said.includes("没有放进去") && !said.includes("按了没反应"), "and the download says such parts were left out, with no warning about buttons since none is left");
-  // a control nobody has made plain yet (plus and minus) is still in the file: the person downloading must be told
-  const spec2 = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "q"] }, h: { type: "Hero", props: { title: "t" } }, q: { type: "Quantity", props: { label: "数量", value: 1 } } }, state: {} } as never;
+  // a control the file's script does not draw yet (page numbers) is still in the file: the person downloading must be told
+  const spec2 = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "q"] }, h: { type: "Hero", props: { title: "t" } }, q: { type: "Pagination", props: { total: 120 } } }, state: {} } as never;
   await p.goto("about:blank"); await p.goto(APP + "#" + (await encodeShare({ spec: spec2, intent: "x", palette: null }))); await p.waitForTimeout(2500);
   const left = (readFileSync(await exportFrom(p, "left.html"), "utf8").match(/<button/g) ?? []).length; const said2 = await p.locator("#pg-toast").innerText();
   ok(left > 0 && said2.includes("按了没反应"), `a page that still has buttons needing script says so on download (${left} left)`);
+}
+
+// 2d. parts that work with script in the file: the page is whole without script (as drawn at download), and with script
+//     the same components answer a press (count up, add up, copy) with nothing fetched; their words follow the page's language
+{
+  const { encodeShare } = await import("../../src/lib/share");
+  const spec = { root: "s", elements: { s: { type: "Site", props: { brand: "x" }, children: ["h", "c", "q", "t"] }, h: { type: "Hero", props: { title: "t" } },
+    c: { type: "CouponCode", props: { code: "WELCOME10", title: "首单九折" } }, q: { type: "Quantity", props: { label: "数量", value: 1, max: 5 } },
+    t: { type: "SeatPrice", props: { title: "团体票", unitPrice: 120, currency: "CNY", min: 1, max: 10, value: 2 } } }, state: {} } as never;
+  const share = await encodeShare({ spec, intent: "x", palette: null });
+  await p.goto("about:blank"); await p.goto(APP + "#" + share); await p.waitForTimeout(2500);
+  const file = await exportFrom(p, "live.html"); const said = await p.locator("#pg-toast").innerText(); const html = readFileSync(file, "utf8");
+  ok(!said.includes("按了没反应") && !said.includes("没有放进去"), "a page whose script-only parts all come alive in the file gets no warning about dead buttons or left-out parts");
+  ok((html.match(/\n<script>/g) ?? []).length === 1 && html.includes('<script type="application/json" id="kumi-live">'), `the file carries one script and its data (${Math.round(html.length / 1024)} KB in all)`);
+  // without script: whole, and nothing to press that would do nothing
+  const c0 = await b.newContext({ javaScriptEnabled: false }); const p0 = await c0.newPage(); await p0.goto("file://" + file);
+  ok(await p0.locator(".k-coupon-value").innerText() === "WELCOME10" && await p0.locator(".k-coupon button").count() === 0 && await p0.locator(".k-seat-title").innerText() === "团体票", "with script off the page is whole: the code and the price are drawn, and no copy button is offered");
+  await c0.close();
+  // with script, offline
+  const c1 = await b.newContext(); const p1 = await c1.newPage(); const asked: string[] = [], errs: string[] = [];
+  await p1.route("**/*", (r) => { const u = r.request().url(); if (u.startsWith("file:") || u.startsWith("data:")) return r.continue(); asked.push(u); return r.abort(); });
+  p1.on("pageerror", (e) => errs.push(String(e).slice(0, 160))); await p1.goto("file://" + file); await p1.waitForTimeout(600);
+  const qty = p1.locator(".k-qty input"); await p1.locator('.k-qty button[aria-label="增加数量"]').click();
+  ok(await qty.inputValue() === "2", "plus on the quantity counts up in the file");
+  const total = () => p1.locator(".k-seat").innerText(); const before = await total(); await p1.locator('.k-seat button[aria-label="增加人数"]').click(); await p1.waitForTimeout(900); const after = await total(); // the total counts up to its new figure
+  ok(before.includes("240") && after.includes("360"), "the seat price adds up when a seat is added (2 × 120 → 3 × 120)");
+  await p1.locator(".k-coupon button").click(); await p1.waitForTimeout(300);
+  ok((await p1.locator('.k-coupon [role="status"]').innerText()).trim().length > 0, "the copy button is back and answers a press");
+  const drawn = await p1.evaluate(() => { const el = document.querySelector(".k-qty-box button")!; const cs = getComputedStyle(el); return { w: el.getBoundingClientRect().width, radius: cs.borderRadius, display: getComputedStyle(document.querySelector(".k-island")!).display }; });
+  ok(drawn.w >= 24 && drawn.display === "contents", `the live parts keep their styles (button ${Math.round(drawn.w)}px wide)`);
+  ok(asked.length === 0 && errs.length === 0, `nothing is fetched and nothing breaks (${asked.length} requests, ${errs.join(" | ") || "no errors"})`);
+  await c1.close();
+  // in English the parts speak English
+  await p.goto("about:blank"); await p.goto(APP.replace("lang=zh", "lang=en") + "#" + share); await p.waitForTimeout(2500);
+  const en = await exportFrom(p, "live-en.html"); const c2 = await b.newContext(); const p2 = await c2.newPage(); await p2.goto("file://" + en); await p2.waitForTimeout(600);
+  const words = await p2.evaluate(() => [...document.querySelectorAll(".k-island button")].map((x) => (x.getAttribute("aria-label") ?? "") + (x.textContent ?? "")).join(" | "));
+  ok(!/[\u4e00-\u9fff]/.test(words.replace(/数量/g, "")) && /copy/i.test(words), `downloaded from the English app, the parts' own words are English (${words.slice(0, 90)})`);
+  await c2.close();
 }
 
 // 3. the person's own photo at intake ends up in the page and in the file

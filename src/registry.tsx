@@ -2,6 +2,7 @@ import { Component, type ComponentType, type ReactNode } from "react";
 import { defineRegistry } from "@json-render/react";
 import { shadcnComponents as sc } from "@json-render/shadcn";
 import { getCatalog } from "./catalog";
+import { isLive } from "./live/parts";
 import { kitVersion, packImpls } from "./kit";
 import { Page, Panel, Row, Shell } from "./components/layout";
 import { Alert as KAlert, BookingSlots, Breadcrumb, CompareTable, FileList, Form, PeopleList, PostList, RecordHeader, Input as KInput, Select as KSelect, Switch as KSwitch, Tabs as KTabs } from "./components/more";
@@ -62,11 +63,16 @@ const SHAPES: Record<string, "chart" | "hbars" | "grid" | "table" | "metric" | "
 };
 const shapeOf = (type: string) => SHAPES[type] ?? (defs[type]?.meta?.group === "chart" ? "chart" : defs[type]?.meta?.group === "table" ? "table" : "list");
 function guarded(map: Record<string, ComponentType<any>>) {
-  return Object.fromEntries(Object.entries(map).map(([type, C]) => [type, (ctx: any) => (
-    <Guard type={type}>
-      <SourceGate source={ctx.props?.source} title={ctx.props?.title} shape={shapeOf(type)}><C {...ctx} /></SourceGate>
-    </Guard>
-  )]));
+  return Object.fromEntries(Object.entries(map).map(([type, C]) => [type, (ctx: any) => {
+    const body = (
+      <Guard type={type}>
+        <SourceGate source={ctx.props?.source} title={ctx.props?.title} shape={shapeOf(type)}><C {...ctx} /></SourceGate>
+      </Guard>
+    );
+    // a part a downloaded page draws again with script (src/live/) is marked with its element's key, where the
+    // page was rendered with keys (tagKeys); the wrapper makes no box of its own (.k-island)
+    return isLive(type) && ctx.props?.__k ? <div className="k-island" data-island={ctx.props.__k}>{body}</div> : body;
+  }]));
 }
 
 function wrapForEditor(map: Record<string, ComponentType<any>>) {

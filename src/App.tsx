@@ -50,14 +50,14 @@ import { Studio } from "./views/Studio";
 import { decodeShare } from "./lib/share";
 import { Icon } from "./components/icons";
 import { ZH } from "./views/galleryCopy";
-import { insert } from "./editor/ops";
+import { insert, tagKeys } from "./editor/ops";
 import { defaultProps } from "./editor/defaults";
 import { isDemo } from "./lib/api";
 import { api, lean } from "./lib/api";
 import { brandPalette, effective, loadTaste, saveTaste, tasteForPrompt, type Feedback, type Taste } from "./taste/taste";
 import { learn } from "./taste/learn";
 import aiIsh from "../examples/ai-ish.spec.json";
-import { UI_CODE, UI_LANG, isLatin, trIn } from "./i18n/ui";
+import { UI_CODE, UI_LANG, isLatin, tr as trAny, trIn, type UiGroup } from "./i18n/ui";
 const tr = trIn("app");
 
 // translated examples are still read by the recipes (their keywords cover English and Japanese words)
@@ -429,7 +429,8 @@ export function App() {
       const said = trIn("engine"); // the labels were written by the intake, in the engine's words (the app's own may differ: 电话 is "Call" on a button)
       const where = { address: loc?.address ?? fact(said("地址")), phone: loc?.phone ?? fact(said("电话")), hours: loc?.hours ?? fact(said("营业时间")) }; // i18n-skip
       const place = where.address || where.phone ? { type: schemaType(intent), name: site, address: where.address, phone: where.phone, hours: where.hours ? schemaHours(where.hours) : undefined } : undefined;
-      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction, place });
+      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction, place,
+        live: { elements: spec.elements as never, lang: UI_LANG, say: (group, zh) => (group ? trIn(group as UiGroup) : trAny)(zh) } });
       const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
@@ -440,6 +441,7 @@ export function App() {
         : r.notes.includes("form-left-out") ? tr("已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。", { kb })
         : r.notes.includes("form-mail") ? tr("已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。", { kb })
         : tr("已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。", { kb }))
+        + (r.notes.includes("live") ? tr("页面里有要靠脚本才能用的部分（比如复制、加减数量）：文件里带了让它们能用的脚本，只在访客的浏览器里运行，不联网。") : "")
         + (r.notes.includes("script-parts") ? tr("复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。") : "")
         + (r.notes.includes("buttons") ? tr("页面里还有要靠脚本才能用的按钮（比如标签页、加减数量、购物车）：在下载的网页里按了没反应，放到网上前先换掉或删掉。") : ""));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
@@ -508,6 +510,8 @@ export function App() {
   const specText = useMemo(() => JSON.stringify(lean(spec), null, 2), [spec]);
   const a2ui = useMemo(() => (view === "a2ui" ? toA2UI(spec).map((m) => JSON.stringify(m)).join("\n") : ""), [view, spec]);
   const { registry } = getRegistries();
+  // the page view renders with element keys so a download knows which drawn part is which element (src/live/)
+  const keyed = useMemo(() => tagKeys(spec), [spec]);
 
   return (
     <div>
@@ -764,7 +768,7 @@ export function App() {
         <div ref={previewRef} className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
           <MotionRoot>
             <JSONUIProvider key={nonce + spec.root + Object.keys(spec.elements).length} registry={registry} initialState={spec.state}>
-              <Renderer spec={spec as any} registry={registry} />
+              <Renderer spec={keyed as any} registry={registry} />
             </JSONUIProvider>
           </MotionRoot>
         </div>

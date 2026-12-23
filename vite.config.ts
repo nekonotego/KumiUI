@@ -3,6 +3,7 @@ import { resolve } from "node:path";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { kumiLive } from "./vite.live";
 
 /**
  * `npm run dev` mounts the real backend (server/app.ts, Hono) at /api, with data in ./kumi.db.
@@ -67,7 +68,7 @@ function kumiCustom(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom()],
+  plugins: [woff2Only(), react(), tailwindcss(), kumiBackend(), kumiCustom(), kumiLive()],
   base: "./",
   // KUMI_INLINE_CJK=1 (preview builds only, into dist-preview): the Chinese and Japanese display faces come as about a
   // hundred small files a family; a host that takes files one by one gets each family inside its stylesheet instead.

@@ -130,6 +130,7 @@ export async function exportReact(root: HTMLElement, o: ReactExportOptions): Pro
   const page = root.cloneNode(true) as HTMLElement;
   // a control that needs script stays here: this is code its owner wires up (see the "buttons" note); only the app's own parts go
   page.querySelectorAll('[data-export-skip="script"]').forEach((x) => x.removeAttribute("data-export-skip"));
+  page.querySelectorAll("[data-island]").forEach((x) => x.removeAttribute("data-island")); // the download's own marker (src/live/)
   page.querySelectorAll("script, style, [data-export-skip]").forEach((x) => x.remove());
   page.classList.remove("pg-preview"); // the app's own frame around the page
   page.classList.add("kumi-root");
