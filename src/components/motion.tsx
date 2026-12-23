@@ -84,7 +84,7 @@ export function AnimatedNumber({ value, format }: { value: number; format: (n: n
 }
 
 /* ───────────────────────── Upload ───────────────────────── */
-type UpFile = { id: string; name: string; size: number; progress: number; status: "uploading" | "done" | "error"; error?: string };
+type UpFile = { id: string; name: string; size: number; error?: string };
 export function Upload({ props, emit }: Ctx<{ title: string; label?: string | null; accept?: string | null; maxSizeMB?: number | null; multiple?: boolean | null; hint?: string | null }>) {
   const [files, setFiles] = useState<UpFile[]>([]);
   const [over, setOver] = useState(false);
@@ -97,21 +97,11 @@ export function Upload({ props, emit }: Ctx<{ title: string; label?: string | nu
       id: `${f.name}-${f.size}-${Math.random().toString(36).slice(2, 7)}`,
       name: f.name,
       size: f.size,
-      progress: 0,
-      status: f.size > max ? "error" : "uploading",
       error: f.size > max ? tr("超过 {n} MB", { n: props.maxSizeMB ?? 20 }) : undefined,
     }));
     setFiles((cur) => (props.multiple === false ? picked : [...cur, ...picked]));
-    emit?.("upload");
-    // demo progress; replace with your real upload (XHR progress events) in production
-    picked.filter((f) => f.status === "uploading").forEach((f) => {
-      let p = 0;
-      const t = setInterval(() => {
-        p = Math.min(1, p + 0.08 + Math.random() * 0.12);
-        setFiles((cur) => cur.map((x) => (x.id === f.id ? { ...x, progress: p, status: p >= 1 ? "done" : "uploading" } : x)));
-        if (p >= 1) clearInterval(t);
-      }, 160);
-    });
+    // chosen, not sent: nothing here has a place to send files to, so no progress and no "done" is shown
+    if (picked.some((f) => !f.error)) emit?.("upload");
   };
 
   const kb = (n: number) => (n > 1e6 ? `${(n / 1e6).toFixed(1)} MB` : `${Math.max(1, Math.round(n / 1e3))} KB`);
@@ -141,25 +131,18 @@ export function Upload({ props, emit }: Ctx<{ title: string; label?: string | nu
             {props.accept ? ` · ${props.accept}` : ""} · {tr("单个不超过 {n} MB", { n: props.maxSizeMB ?? 20 })}
           </div>
         </div>
-        <input ref={input} type="file" hidden accept={props.accept ?? undefined} multiple={props.multiple !== false} onChange={(e) => add(e.target.files)} />
+        <input ref={input} type="file" hidden accept={props.accept ?? undefined} multiple={props.multiple !== false} onChange={(e) => { add(e.target.files); e.target.value = ""; }} />
       </div>
       <ul className="k-files">
         <AnimatePresence initial={false}>
           {files.map((f) => (
             <motion.li key={f.id} className="k-file" initial={{ opacity: 0, y: -4 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0 }} layout="position">
-              <Icon name={f.status === "done" ? "done" : f.status === "error" ? "warning" : "document"} />
+              <Icon name={f.error ? "warning" : "document"} />
               <div className="k-file-main">
                 <div className="k-file-row">
                   <span className="k-file-name">{f.name}</span>
-                  <span className={`num k-file-meta ${f.status === "error" ? "k-neg" : ""}`}>
-                    {f.status === "error" ? f.error : f.status === "done" ? kb(f.size) : `${Math.round(f.progress * 100)}%`}
-                  </span>
+                  <span className={`num k-file-meta ${f.error ? "k-neg" : ""}`}>{f.error ?? kb(f.size)}</span>
                 </div>
-                {f.status !== "error" ? (
-                  <div className="k-file-track">
-                    <motion.div className="k-file-fill" initial={{ scaleX: 0 }} animate={{ scaleX: f.progress }} transition={EASE} data-done={f.status === "done" || undefined} />
-                  </div>
-                ) : null}
               </div>
               <button className="k-iconbtn" aria-label={tr("移除 {name}", { name: f.name })} onClick={() => setFiles((c) => c.filter((x) => x.id !== f.id))}>
                 <Icon name="close" size={14} />

@@ -69,6 +69,32 @@ try {
   await page.keyboard.press("Escape");
   ok((await page.getByRole("menu").count()) === 0 && (await focusIs(".k-menu-wrap > .k-btn")), "Menu: Esc closes it and focus returns");
 
+  // the page hears what happened: each event writes a value, and the choice of the menu lands in its statePath
+  const heard = async (type: string, event: string, over: Record<string, unknown> = {}, path = "/ui/heard", eq = event) => {
+    const spec = demo(type, over); const mark = demo("Pagination").elements.demo;
+    spec.elements = { page: { type: "Row", props: { spans: [6, 6] }, children: ["it", "mark"] } as never, it: { ...spec.elements.demo, on: { [event]: { action: "setState", params: { statePath: "/ui/heard", value: event } } } } as never, mark: { ...mark, visible: { $state: path, eq } } as never };
+    spec.root = "page";
+    const h = await encodeShare({ spec, intent: type, palette: null, title: type }); await page.evaluate((x) => { location.hash = x; }, h); await page.waitForTimeout(500);
+    return () => page.locator(".k-pages").count();
+  };
+  const toldConfirm = await heard("ConfirmAction", "confirm"); const early = await toldConfirm();
+  await page.locator(".k-confirm .k-btn").click(); await page.locator(".k-danger").click(); await page.waitForTimeout(200);
+  ok(early === 0 && (await toldConfirm()) > 0, "ConfirmAction: the page hears 'confirm', and only after confirming");
+  const toldSelect = await heard("Menu", "select"); const before2 = await toldSelect();
+  await page.locator(".k-menu-wrap > .k-btn").click(); await page.getByRole("menuitem").first().click(); await page.waitForTimeout(200);
+  ok(before2 === 0 && (await toldSelect()) > 0, "Menu: the page hears 'select'");
+  const label = (demo("Menu").elements.demo.props as { items: { label: string }[] }).items[0].label, landed = await heard("Menu", "select", { statePath: "/ui/chose" }, "/ui/chose", label), empty = await landed();
+  await page.locator(".k-menu-wrap > .k-btn").click(); await page.getByRole("menuitem").first().click(); await page.waitForTimeout(200);
+  ok(empty === 0 && (await landed()) > 0, "Menu: with statePath the chosen label is written there");
+
+  await show("Upload", { maxSizeMB: 1 });
+  const file = (name: string, n: number) => ({ name, mimeType: "text/csv", buffer: Buffer.alloc(n) }), pick = page.locator(".k-drop input[type=file]");
+  await pick.setInputFiles([file("a.csv", 2000), file("big.csv", 2e6)]); await page.waitForTimeout(400);
+  const up = await page.locator(".k-files").innerText();
+  ok(/a\.csv/.test(up) && !/%/.test(up) && (await page.locator(".k-file-meta.k-neg").count()) === 1, "Upload: lists the chosen files, refuses the one over the limit, and claims no progress it does not have");
+  await page.locator(".k-file .k-iconbtn").first().click(); await page.waitForTimeout(400); await pick.setInputFiles([file("a.csv", 2000)]); await page.waitForTimeout(400);
+  ok(/a\.csv/.test(await page.locator(".k-files").innerText()), "Upload: a file taken off the list can be chosen again");
+
   await show("Sheet");
   await page.locator(".k-sheet-wrap > .k-btn").click();
   ok((await page.getByRole("dialog").count()) === 1, "Sheet: opens as a dialog");

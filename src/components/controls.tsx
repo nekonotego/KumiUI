@@ -20,13 +20,14 @@
  * Motion uses the tokens only (--dur-*, --ease, --ease-exit, --dist-*), so the quiet level and reduced motion apply.
  */
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react";
+import { useStateBinding } from "@json-render/react";
 import { Empty, Frame } from "./shared";
 import { Icon } from "./icons";
 import { txt, uniqueBy } from "../lib/data";
 import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
-type Ctx<P> = { props: P };
+type Ctx<P> = { props: P; emit?: (e: string) => void };
 const num = (v: unknown, d: number) => (typeof v === "number" && Number.isFinite(v) ? v : d);
 const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 const list = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v.filter((x) => x != null) : []);
@@ -106,7 +107,7 @@ export function BulkList({ props }: Ctx<{ title: string; items: BulkItem[]; noun
 }
 
 /* ─────────────── ConfirmAction ─────────────── */
-export function ConfirmAction({ props }: Ctx<{ label: string; title: string; message?: string | null; mode?: "dialog" | "hold" | "type" | null; word?: string | null; confirm?: string | null; done?: string | null }>) {
+export function ConfirmAction({ props, emit }: Ctx<{ label: string; title: string; message?: string | null; mode?: "dialog" | "hold" | "type" | null; word?: string | null; confirm?: string | null; done?: string | null }>) {
   const mode = props.mode ?? "dialog";
   const [open, setOpen] = useState(false);
   const [done, setDone] = useState(false);
@@ -119,14 +120,14 @@ export function ConfirmAction({ props }: Ctx<{ label: string; title: string; mes
   const word = (props.word ?? "").trim();
   useLayer(open, () => setOpen(false), panel);
   useEffect(() => () => { if (hold.current) clearTimeout(hold.current); }, []);
-  const finish = () => { setOpen(false); setHolding(false); setDone(true); setTyped(""); };
+  const finish = () => { setOpen(false); setHolding(false); setDone(true); setTyped(""); emit?.("confirm"); };
   const down = () => { if (mode !== "hold") return; setHint(false); setHolding(true); hold.current = setTimeout(finish, 1000); };
   const up = () => { if (!holding) return; if (hold.current) clearTimeout(hold.current); setHolding(false); setHint(true); };
   const needWord = mode === "type" && word.length > 0;
   if (done) return (
     <div className="k-confirm" role="status">
       <span className="k-confirm-done"><Icon name="done" />{props.done ?? tr("已完成")}</span>
-      <button className="k-btn" onClick={() => setDone(false)}>{tr("撤销")}</button>
+      <button className="k-btn" onClick={() => { setDone(false); emit?.("undo"); }}>{tr("撤销")}</button>
     </div>
   );
   return (
@@ -200,7 +201,8 @@ export function Sheet({ props }: Ctx<{ trigger: string; title: string; descripti
 
 /* ─────────────── Menu ─────────────── */
 type MenuItem = { label: string; icon?: string | null; shortcut?: string | null; danger?: boolean | null; disabled?: boolean | null };
-export function Menu({ props }: Ctx<{ label: string; icon?: string | null; items: MenuItem[] }>) {
+export function Menu({ props, emit }: Ctx<{ label: string; icon?: string | null; items: MenuItem[]; statePath?: string | null }>) {
+  const [, write] = useStateBinding<string>(props.statePath ?? "/ui/menu");
   const [open, setOpen] = useState(false);
   const [up, setUp] = useState(false);
   const [at, setAt] = useState(0);
@@ -221,7 +223,7 @@ export function Menu({ props }: Ctx<{ label: string; icon?: string | null; items
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => { if (open) wrap.current?.querySelector<HTMLElement>(`[data-i="${at}"]`)?.focus(); }, [open, at]);
   const close = (focus = true) => { setOpen(false); if (focus) btn.current?.focus(); };
-  const choose = (i: number) => { const it = items[i]; if (!it || it.disabled) return; setPicked(String(it.label)); close(); };
+  const choose = (i: number) => { const it = items[i]; if (!it || it.disabled) return; setPicked(String(it.label)); if (props.statePath) write(String(it.label)); close(); emit?.("select"); };
   const key = (e: KeyboardEvent) => {
     const p = live.indexOf(at);
     if (e.key === "ArrowDown") { e.preventDefault(); setAt(live[(p + 1) % live.length] ?? at); }
@@ -238,7 +240,7 @@ export function Menu({ props }: Ctx<{ label: string; icon?: string | null; items
         onKeyDown={(e) => { if (e.key === "ArrowDown" && !open) { e.preventDefault(); setOpen(true); } }}>
         {props.icon ? <Icon name={props.icon} /> : null}{props.label}<Icon name="expand" />
       </button>
-      {picked ? <span className="k-menu-picked" role="status">{tr("已执行：{label}", { label: picked })}</span> : null}
+      {picked ? <span className="k-menu-picked" role="status">{tr("已选：{label}", { label: picked })}</span> : null}
       {open ? (
         <ul id={`${id}-m`} className="k-menu k-float" role="menu" aria-label={props.label} data-up={up || undefined} onKeyDown={key}>
           {items.length ? items.map((it, i) => (
