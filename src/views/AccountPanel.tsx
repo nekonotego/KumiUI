@@ -81,7 +81,7 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
     const j = await r.json().catch(() => ({}));
     if (j.url) location.href = j.url; else setErr(tr("现在用不了 GitHub 登录"));
   };
-  const title = { in: why === "save" ? tr("登录后存到你的账号") : tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
+  const title = { in: why === "assistant" ? tr("登录") : why === "save" ? tr("登录后存到你的账号") : tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
   return (
     <form className="gt-form gt-acct" onSubmit={submit} aria-labelledby={ids.title}>
       <h2 id={ids.title}>{title}</h2>
