@@ -11,7 +11,7 @@
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
 import { defs, metaOf } from "../catalog/defs";
-import { lint, type Issue } from "../engine/lint";
+import { deadAnchors, lint, type Issue } from "../engine/lint";
 import { score } from "../engine/score";
 import { walk, type Spec } from "../engine/spec";
 import type { Taste } from "../taste/taste";
@@ -102,6 +102,20 @@ function fixOne(spec: Spec, i: Issue): { title: string; apply: (s: Spec) => Spec
             return v;
           };
           for (const [k] of walk(c)) c.elements[k].props = fix(c.elements[k].props);
+          return c;
+        },
+      };
+    case "L11":
+      // links to a part that is gone: taken off this element (the menu's entries, the main button's target, its own buttons)
+      return {
+        title: tr("去掉指向已经不在的块的链接"),
+        apply: (s) => {
+          const c = clone(s), gone = new Set(deadAnchors(c).filter((d) => d.at === i.at).map((d) => d.id));
+          const dead = (href: unknown, label?: string) => { const h = typeof href === "string" ? href : label ? "#" + label : ""; if (!h.startsWith("#")) return false; let id = h.slice(1); try { id = decodeURIComponent(id); } catch { /* as written */ } return gone.has(id); };
+          const p = c.elements[i.at].props as { nav?: { label: string; href?: string | null }[] | null; ctaHref?: string | null; actions?: { href?: string | null }[] | null };
+          if (Array.isArray(p.nav)) p.nav = p.nav.filter((n) => !dead(n.href, n.label));
+          if (dead(p.ctaHref)) p.ctaHref = null;
+          if (Array.isArray(p.actions)) p.actions = p.actions.filter((a) => !dead(a?.href));
           return c;
         },
       };

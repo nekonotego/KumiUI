@@ -285,5 +285,23 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   for (const q of ["blog page", "关于我们页面", "careers page", "paywall"]) { const t = types(q).t; ok(t.has("AxEmptyState") && !t.has("PlanPicker") && !t.has("PostList"), `“${q}” with nothing listed: a gap that says what to write`); }
 }
 
+// a block deleted in the editor leaves the menu pointing at nothing: the editor's own check says so (a visitor would
+// press a link that does nothing; before, only the browser check of the drawn page noticed) and offers to remove it
+{
+  const { deadAnchors } = await import("../../src/engine/lint");
+  const { coach } = await import("../../src/editor/coach");
+  const { remove } = await import("../../src/editor/ops");
+  const page = compose("给青叶咖啡做个官网。拿铁 520 日元，可颂 320 日元。营业时间 9:00-18:00，地址 东京都涩谷区 1-2-3，电话 03-1234-5678", samples as never).spec;
+  const nav = (s: typeof page) => ((s.elements[s.root].props as any).nav ?? []).map((n: any) => n.href).join();
+  ok(deadAnchors(page).length === 0 && nav(page).includes("#offers"), `a page as it is made has no link to a part that is not there (${nav(page)})`);
+  const offers = Object.entries(page.elements).find(([, e]) => (e.props as any)?.id === "offers")?.[0] ?? "";
+  const cut = remove(page, offers);
+  const said = lint(cut).filter((i) => i.rule === "L11");
+  ok(said.length >= 1 && said.every((i) => i.severity === "warn" && i.message.includes("offers")), `with the price list deleted, the check names every link that still points at it (${said.length})`);
+  const fix = coach(cut, "x", undefined, samples as never).suggestions.find((x: any) => x.title.includes("链接"));
+  const mended = fix ? (fix as any).apply(cut) : cut;
+  ok(!!fix && deadAnchors(mended).filter((d) => d.at === said[0]?.at).length === 0 && !nav(mended).includes("#offers") && nav(mended).includes("#visit"), `and one press takes those links off, leaving the others (${nav(mended)})`);
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

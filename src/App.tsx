@@ -685,6 +685,7 @@ export function App() {
       {view === "home" && (
         <Start
           datasets={samples}
+          ai={!!model && !demoModel}
           themeStyle={themeStyle}
           density={density}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}

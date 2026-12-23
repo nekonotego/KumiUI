@@ -66,6 +66,27 @@ function boundFields(el: UIElement): string[] {
   return f.filter((x): x is string => !!x);
 }
 
+/**
+ * Links on a site that lead to a part of the page which is no longer there (the block was deleted or renamed):
+ * the element that holds the link, the link's own words, and the part it names. A section answers to its `id`,
+ * or to its title when it has none, as it is drawn (marketing.tsx).
+ */
+export function deadAnchors(spec: Spec): { at: string; label: string; id: string }[] {
+  const there = new Set<string>(), out: { at: string; label: string; id: string }[] = [];
+  for (const [, el] of walk(spec)) { const p = el.props as Record<string, unknown>; const id = p?.id ?? (el.type === "Section" ? p?.title : null); if (typeof id === "string" && id) there.add(id); }
+  const look = (at: string, href: unknown, label: unknown) => {
+    if (typeof href !== "string" || !href.startsWith("#") || href.length < 2) return;
+    let id = href.slice(1); try { id = decodeURIComponent(id); } catch { /* as written */ }
+    if (!there.has(id)) out.push({ at, label: String(label ?? ""), id });
+  };
+  for (const [k, el] of walk(spec)) {
+    const p = (el.props ?? {}) as { nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; actions?: { label?: string; href?: string | null }[] | null };
+    if (el.type === "Site") { (p.nav ?? []).forEach((n) => look(k, n.href ?? "#" + n.label, n.label)); look(k, p.ctaHref, p.cta); }
+    if (Array.isArray(p.actions)) p.actions.forEach((a) => look(k, a?.href, a?.label));
+  }
+  return out;
+}
+
 export function lint(spec: Spec, datasets?: Record<string, Row[]>, taste?: Taste): Issue[] {
   const issues: Issue[] = [];
   const eff = taste ? effective(taste) : null;
@@ -249,6 +270,7 @@ export function lint(spec: Spec, datasets?: Record<string, Row[]>, taste?: Taste
     }
   }
 
+  for (const d of deadAnchors(spec)) add("L11", "warn", d.at, tr("“{label}”指向的那一块（{id}）已经不在这一页上了。删掉这个链接，或者把它指到现在有的块。", { label: d.label, id: d.id }));
   if (!pages.length) add("L00", "error", spec.root, tr("没有 Page 或 Site。根节点必须是 Page、Site 或 Shell。"));
   return issues;
 }

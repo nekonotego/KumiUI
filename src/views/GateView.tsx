@@ -117,11 +117,14 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   const [copied, setCopied] = useState(false);
   // React refuses javascript: URLs in JSX; a bookmarklet is exactly that, set it on the element directly
   const [code, setCode] = useState(BOOKMARKLET);
-  // offer the pinned build when it can be read: it is checked by the browser and never changes under the user
-  useEffect(() => { let on = true; void pinnedBookmarklet().then((b) => { if (on && b) setCode(b); }); return () => { on = false; }; }, []);
+  // offer the pinned build when it can be read: it is checked by the browser and never changes under the user.
+  // It is asked for (one small file on the CDN the bookmark itself loads from) only once this card is opened:
+  // opening the check page reaches no outside host.
+  const asked = useRef(false);
+  const pin = (open: boolean) => { if (!open || asked.current) return; asked.current = true; void pinnedBookmarklet().then((b) => { if (b) setCode(b); }); };
   useEffect(() => { ref.current?.setAttribute("href", code); }, [code]);
   return (
-    <details className="gt-bm">
+    <details className="gt-bm" onToggle={(e) => pin(e.currentTarget.open)}>
       <summary><h2 id="gt-bm-h">{t.bmH}</h2></summary>
       <ol>
         <li>{t.bm1}</li>

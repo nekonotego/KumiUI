@@ -132,7 +132,7 @@ function editedShop(packId: string, added: number[], datasets: Record<string, Ro
   });
   return { spec, style: base.style, pack };
 }
-function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
+function TwoUp({ datasets, ai, onEdit }: { datasets: Record<string, Row[]>; /** a model is connected and designs the page; without one the look comes from the trade (`autoPack`), and the page says so */ ai: boolean; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   // (1) say it: the request is typed out, then the page for it appears
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -159,7 +159,7 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
     <section className="twoup" aria-label={tr("KumiUI 做的两件事")}>
       <div className="twoup-in">
         <article className="twoup-card" aria-labelledby="twoup-1">
-          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2><p>{tr("写一句你要什么。AI 来定颜色、字体和排法，只用你给的内容。")}</p></div></header>
+          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2><p>{ai ? tr("写一句你要什么。AI 来定颜色、字体和排法，只用你给的内容。") : tr("写一句你要什么。颜色、字体和排法按你的行业配成一整套，只用你给的内容。")}</p></div></header>
           <div className="twoup-tools"><div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div></div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-ready={done || undefined}>{done ? <FitThumb key={at} spec={made[at].spec} style={made[at].style} /> : <div className="twoup-wait" />}</div>
           <div className="twoup-ctl" role="group" aria-label={tr("换一句话")}>
@@ -312,7 +312,7 @@ const FEEL_MOTION: Record<Feel, "quiet" | "standard" | "expressive"> = { quiet: 
 const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], ["CouponCode", 4], ["BookingSlots", 5], ["DeliveryCutoff", 3], ["Cart", 4]];
 
 const INTAKE = "kumi.intake";
-export function Start(p: { datasets: Record<string, Row[]>; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
+export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
   const home = useMemo(() => homeSpec("faq"), []);
   const foot = useMemo(() => homeSpec("foot"), []);
   const [again, setAgain] = useState("");
@@ -443,7 +443,7 @@ export function Start(p: { datasets: Record<string, Row[]>; density: string; the
           </div>
         </div>
       </section>
-      <TwoUp datasets={p.datasets} onEdit={(look, made) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } }} />
+      <TwoUp datasets={p.datasets} ai={p.ai} onEdit={(look, made) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } }} />
 
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">

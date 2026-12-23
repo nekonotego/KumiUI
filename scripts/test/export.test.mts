@@ -239,6 +239,18 @@ ok(/<img[^>]+alt="手冲咖啡的吧台"[^>]+src="data:image\/jpeg|<img[^>]+src=
 // 4. the page as drawn is checked in this browser, and that line never ends up in the file
 ok(await p.locator(".pg-rendered").count() === 1 && !(await p.locator(".pg-rendered").innerText()).includes("…"), `the page view reports a check of the drawn page (${((await p.locator(".pg-rendered").textContent()) ?? "").replace(/\n+/g, " / ").slice(0, 200)})`);
 ok(!own.includes('class="pg-rendered"'), "the check line is not part of the downloaded file");
+// 5b. the check page reaches no outside host just by being opened; the pinned build of the bookmark is asked for
+//     (one small file on the CDN the bookmark loads from) only when its card is opened
+{
+  const c = await b.newContext(); const pg = await c.newPage(); const out: string[] = [];
+  pg.on("request", (r) => { const h = new URL(r.url()).host; if (!h.startsWith("localhost") && !r.url().startsWith("data:") && !r.url().startsWith("blob:")) out.push(h); });
+  await pg.goto(APP + "&view=gate"); await pg.waitForTimeout(2500);
+  const opening = [...out];
+  await pg.locator("details.gt-bm summary").click(); await pg.waitForTimeout(1500);
+  ok(opening.length === 0 && out.includes("cdn.jsdelivr.net"), `opening the check page asks no outside host (${opening.join() || "none"}); opening the bookmark card asks for its pinned build`);
+  await c.close();
+}
+
 await b.close();
 
 // 5. a share link leaves the person's own photos out and says how many; without that it would not fit in an address
