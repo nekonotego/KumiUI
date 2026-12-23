@@ -5,7 +5,7 @@
  */
 import { dictKey, type Payload } from "./parts";
 export const LIVE: Payload = (() => {
-  try { return JSON.parse(document.getElementById("kumi-live")!.textContent!) as Payload; } catch { return { lang: "zh", dict: {}, islands: {} }; }
+  try { return JSON.parse(document.getElementById("kumi-live")!.textContent!) as Payload; } catch { return { lang: "zh", dict: {}, islands: {}, state: {} }; }
 })();
 export const UI_LANG = LIVE.lang;
 export const UI_CODE = { zh: "zh-CN", en: "en", ja: "ja", es: "es" } as const;

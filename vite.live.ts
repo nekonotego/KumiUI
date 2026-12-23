@@ -4,8 +4,8 @@ import { build, type Plugin } from "vite";
 /**
  * `virtual:kumi-live`: the script a downloaded page carries (src/live/entry.tsx), built into one string, and the
  * list of strings its components say (`keys`: [group, Chinese source]) so the download can bring them in the
- * page's language, and the class names they can draw (`classes`) so the download keeps their style rules. Inside this build src/i18n/ui.ts is replaced by src/live/ui.ts and the sample-data dictionaries
- * by nothing: the page's own content is never translated.
+ * page's language, and the class names they can draw (`classes`) so the download keeps their style rules. Inside this build src/i18n/ui.ts is replaced by src/live/ui.ts, the sample-data dictionaries by nothing
+ * (the page's own content is never translated), @json-render/react by src/live/state.ts and src/lib/api.ts by src/live/api.ts.
  */
 const ID = "virtual:kumi-live", RID = "\0" + ID;
 export function kumiLive(): Plugin {
@@ -14,13 +14,15 @@ export function kumiLive(): Plugin {
 }
 
 async function make(): Promise<string> {
-  const root = process.cwd(), ui = resolve(root, "src/i18n/ui"), keys = new Map<string, [string, string]>();
+  const root = process.cwd(), ui = resolve(root, "src/i18n/ui"), api = resolve(root, "src/lib/api"), keys = new Map<string, [string, string]>();
   const swap: Plugin = {
     name: "kumi-live-swap", enforce: "pre",
     resolveId(source, importer) {
+      if (source === "@json-render/react") return resolve(root, "src/live/state.ts");
       if (!importer || !source.startsWith(".")) return null;
       const to = resolve(importer, "..", source);
       if (to === ui || to === ui + ".ts") return resolve(root, "src/live/ui.ts");
+      if (to === api || to === api + ".ts") return resolve(root, "src/live/api.ts");
       if (/[\\/]i18n[\\/]ui[\\/]values\.\w+\.json$/.test(to)) return resolve(root, "src/live/empty.json");
       return null;
     },
@@ -33,12 +35,7 @@ async function make(): Promise<string> {
   };
   const out = await build({
     configFile: false, root, logLevel: "error", plugins: [swap], define: { "process.env.NODE_ENV": '"production"' },
-    build: {
-      write: false, minify: true, lib: { entry: resolve(root, "src/live/entry.tsx"), formats: ["iife"], name: "KumiLive" },
-      // the page renderer's packages do work when merely imported, so a bundler keeps them even when nothing in the
-      // script calls them; the parts made live here take plain settings and never read page state
-      rollupOptions: { treeshake: { moduleSideEffects: (id: string) => !/node_modules[\\/](@json-render|zod)[\\/]/.test(id) } },
-    },
+    build: { write: false, minify: true, lib: { entry: resolve(root, "src/live/entry.tsx"), formats: ["iife"], name: "KumiLive" } },
   });
   const chunk = (Array.isArray(out) ? out[0] : (out as { output: { type: string; code?: string }[] })).output.find((o) => o.type === "chunk") as { code: string };
   // the rule in AGENTS.md, kept by the build: this script reaches no network and keeps nothing. A component whose

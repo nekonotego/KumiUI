@@ -157,6 +157,10 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     Accordion: { items: [{ q: "几点开门？", a: "早上九点。" }, { q: "能带宠物吗？", a: "可以。" }] }, CookieNotice: { text: "我们用 Cookie 记住你的语言。" },
     SizePicker: { title: "拿铁", currency: "JPY", sizes: [{ label: "S", amount: "240 ml", price: 480 }, { label: "M", amount: "350 ml", price: 560 }] },
     DeliveryCutoff: { cutoff: "15:00", shipDays: [1, 2, 3, 4, 5], leadDays: 1 },
+    PlanPicker: { currency: "JPY", plans: [{ id: "a", name: "基础", monthly: 980, yearly: 9800, features: ["一个门店"] }, { id: "b", name: "专业", monthly: 2980, yearly: 29800, features: ["三个门店"], recommended: true }] },
+    FeatureTabs: { items: [{ label: "预约", title: "网上预约", body: "选好时间就行。", image: "demo/studio-desk.webp" }, { label: "提醒", title: "到店提醒", body: "前一天发消息。", image: "demo/studio-room.webp" }] },
+    CoverFlow: { items: [{ title: "湖边", image: "demo/stay-lake.webp" }, { title: "木屋", image: "demo/stay-cabin.webp" }, { title: "栈桥", image: "demo/stay-pier.webp" }] },
+    ExpandGrid: { items: [{ title: "独木舟", body: "两人一条。", image: "demo/stay-canoe.webp" }, { title: "露营", body: "自带睡袋。", image: "demo/stay-tents.webp" }] },
     // with pictures (the app's own example photos stand in for a person's)
     FilterGallery: { title: "作品", items: [{ title: "拿铁", tag: "咖啡", image: "demo/cafe-pour.webp" }, { title: "可颂", tag: "面包", image: "demo/cafe-plate.webp" }] },
     ProductZoom: { src: "demo/cafe-beans.webp", alt: "咖啡豆" }, ProductHotspots: { image: "demo/cafe-lamp.webp", alt: "店内", spots: [{ x: 30, y: 40, label: "吊灯", text: "手工玻璃" }] },
@@ -178,7 +182,7 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     const before = await snap();
     const kind = await part.evaluate((el) => {
       const all = [...el.querySelectorAll<HTMLButtonElement>("button")].filter((x) => !x.disabled);
-      const btn = all.find((x) => x.getAttribute("aria-pressed") === "false" || x.getAttribute("aria-expanded") === "false") ?? all[0]; if (btn) { btn.click(); return "button"; } // one that is not already on
+      const btn = all.find((x) => ["aria-pressed", "aria-expanded", "aria-checked", "aria-selected"].some((a) => x.getAttribute(a) === "false")) ?? all[0]; if (btn) { btn.click(); return "button"; } // one that is not already on
       const pick = [...el.querySelectorAll<HTMLInputElement>("input[type=radio],input[type=checkbox]")].filter((x) => !x.checked).pop(); if (pick) { pick.click(); return "choice"; }
       return el.querySelector("input[type=range]") ? "range" : el.querySelector("input") ? "text" : "none";
     });
@@ -189,11 +193,15 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
     if ((await snap()) === before) dead.push(`${type} (${kind}) did not answer`);
     // what a part shows only after a press must be styled too: a hotspot's note is laid over the picture
     if (type === "ProductHotspots" && (await part.evaluate((el) => { const note = el.querySelector(".k-spot-note"); return note ? getComputedStyle(note).position : "none"; })) === "static") dead.push("ProductHotspots' opened note is not styled");
+    // a choice kept in page state (which plan is picked) is kept in the file too
+    if (type === "PlanPicker") { await part.locator('.k-plan[aria-checked="false"]').first().click(); await p3.waitForTimeout(300); if ((await part.locator('.k-plan[aria-checked="true"]').innerText()).includes("专业")) dead.push("PlanPicker did not keep the plan that was picked"); }
     await p3.keyboard.press("Escape");
   }
   const pics = await p3.evaluate(() => { const imgs = [...document.querySelectorAll<HTMLImageElement>(".k-island img")]; return { n: imgs.length, bad: imgs.filter((i) => !i.src.startsWith("data:") || !i.complete || !i.naturalWidth).length, first: document.querySelector<HTMLImageElement>('[data-island="ProductHotspots"] img')?.src.slice(40, 140) ?? "" }; });
   const html3 = readFileSync(file3, "utf8");
   ok(pics.n >= 3 && pics.bad === 0 && pics.first.length === 100 && html3.split(pics.first).length === 2, `the parts' pictures are drawn from inside the file, and a picture is in the file once, not again in the part's settings (${pics.n} pictures, ${pics.bad} not from the file, the hotspot picture ${html3.split(pics.first).length - 1}×)`);
+  const nowhere = await p3.evaluate(() => [...document.querySelectorAll<HTMLElement>(".k-plans-foot button")].filter((x) => x.offsetParent !== null).length);
+  ok(nowhere === 0 && said3.includes("没有去处"), "a button with nowhere to go on a page of its own (the plan picker's “continue”) is not shown in the file, and the download says so");
   ok(dead.length === 0, `each of them is drawn by its component and answers when used (${dead.join("; ") || Object.keys(more).length + " types"})`);
   ok(asked3.length === 0 && errs3.length === 0 && !said3.includes("按了没反应"), `with nothing fetched, nothing broken and no warning about dead buttons (${asked3.length} requests, ${errs3.join(" | ") || "no errors"})`);
   await c3.close();

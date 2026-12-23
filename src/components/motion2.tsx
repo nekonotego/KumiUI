@@ -605,7 +605,7 @@ export function ExpandGrid({ props }: Ctx<{ title?: string | null; items: Tile[]
                 {cur.caption ? <p className="k-xcard-cap">{cur.caption}</p> : null}
                 {cur.body ? <p>{cur.body}</p> : null}
                 <div className="k-inbox-actions">
-                  <button className="k-btn primary">{tr("使用这个")}</button>
+                  <button className="k-btn primary" data-export-skip="file">{tr("使用这个")}</button>
                   <button className="k-btn" onClick={() => setOpen(null)}>
                     {tr("关闭")}
                   </button>

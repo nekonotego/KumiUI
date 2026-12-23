@@ -100,6 +100,7 @@
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Downloaded ({kb} KB). When a visitor sends the form, their own mail program sends it to the address you gave.",
   "已下载（{kb} KB）。这一个文件就是整个网页，放到任何网站空间都能打开。": "Downloaded ({kb} KB). This one file is the whole page; it opens from any web host.",
   "页面里有要靠脚本才能用的部分（比如复制、加减数量）：文件里带了让它们能用的脚本，只在访客的浏览器里运行，不联网。": "The page has parts that only work with script (copying, plus and minus, for example): the file carries the script that makes them work. It runs in the visitor's browser only and connects to nothing.",
+  "有按钮在单独一个网页里没有去处（比如选好套餐后的“继续”），没有放进去。": "A button with nowhere to go on a page of its own (such as “Continue” after picking a plan) was left out.",
   "复制按钮、访客打分这类要靠脚本才能用的部分没有放进去。": "Parts that only work with script, such as copy buttons and visitor ratings, were left out.",
   "页面里还有要靠脚本才能用的按钮（比如标签页、加减数量、购物车）：在下载的网页里按了没反应，放到网上前先换掉或删掉。": "The page still has buttons that only work with script (tabs, plus and minus, a cart, for example): in the downloaded page they do nothing when pressed. Replace or remove them before putting it online.",
   "没有导出成功：{msg}": "The export did not work: {msg}",

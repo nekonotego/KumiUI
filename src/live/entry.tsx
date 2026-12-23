@@ -9,7 +9,9 @@
 import { Component, type ComponentType, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { createRoot } from "react-dom/client";
-import { Accordion, MotionRoot } from "../components/motion";
+import { Accordion, CoverFlow, MotionRoot, PlanPicker } from "../components/motion";
+import { ExpandGrid } from "../components/motion2";
+import { FeatureTabs } from "../components/motion3";
 import { CookieNotice, CouponCode, FilterGallery, SeatPrice } from "../components/forge1";
 import { DeliveryCutoff, ProductHotspots, ProductZoom, SizePicker } from "../components/forge2";
 import { ChoiceGroup, Quantity, RangeSlider, SearchBox, TagInput } from "../components/controls";
@@ -19,7 +21,7 @@ import { isLive, type LiveType } from "./parts";
 
 const LIVE_PARTS: Record<LiveType, ComponentType<any>> = {
   CouponCode, SeatPrice, Quantity, ChoiceGroup, RangeSlider, SearchBox, TagInput, PasswordField, Accordion, CookieNotice, SizePicker, DeliveryCutoff,
-  FilterGallery, ProductZoom, ProductHotspots,
+  FilterGallery, ProductZoom, ProductHotspots, PlanPicker, FeatureTabs, CoverFlow, ExpandGrid,
 };
 
 /** a part that throws goes back to how the file drew it, instead of leaving a hole */

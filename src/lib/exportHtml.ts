@@ -5,7 +5,8 @@
  * It is the page a visitor reads, not the app, and it is whole without script: a form is sent by the visitor's mail
  * program to the address the owner gives (no address → the form and the links to it are left out, never a form
  * that does nothing), gallery pictures are shown as pictures, and a control a component marks
- * `data-export-skip="script"` (a copy button, the stars a visitor rates with) is left out of what is drawn.
+ * `data-export-skip="script"` (a copy button, the stars a visitor rates with) is left out of what is drawn, as is a
+ * button with nowhere to go on a page of its own (`data-export-skip="file"`).
  *
  * One script may come along: when the page holds parts that only work with script and the app can draw them again
  * in a file (src/live/: the types in `LIVE_TYPES`, with plain settings), the file carries that script, each such
@@ -20,7 +21,7 @@ const fetchData = async (url: string): Promise<string | null> => { try { const r
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fam = (s: string) => s.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
-export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; /** the page's elements, its language and the app's translator, for the parts a script draws again (src/live/) */ live?: { elements: Record<string, { type: string; props?: Record<string, unknown> }>; lang: Payload["lang"]; say: (group: string, zh: string) => string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
+export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; /** the page's elements, its language and the app's translator, for the parts a script draws again (src/live/) */ live?: { elements: Record<string, { type: string; props?: Record<string, unknown> }>; state: Payload["state"]; lang: Payload["lang"]; say: (group: string, zh: string) => string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
 export interface ExportResult { html: string; notes: string[]; bytes: number }
 
 /** the font faces this page really uses, as @font-face rules with the font inside */
@@ -148,6 +149,9 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   page.querySelectorAll<HTMLElement>(".k-island[data-island]").forEach((el) => { if (!parts[el.dataset.island!]) el.removeAttribute("data-island"); });
   const inLive = (el: Element) => !!el.closest(".k-island[data-island]");
   if ([...page.querySelectorAll('[data-export-skip="script"]')].some((x) => !inLive(x))) notes.push("script-parts");
+  // a button with nowhere to go on a page of its own (`data-export-skip="file"`) is left out, also when the script
+  // draws its part again (the rule in the file's own styles below)
+  if (page.querySelector('[data-export-skip="file"]')) notes.push("no-target");
   page.querySelectorAll("script, [data-export-skip]").forEach((x) => x.remove());
 
   // pictures go inside the file, with their real size written down so the page does not jump while they load
@@ -163,8 +167,17 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
     const d = await fetchData(src);
     if (d) { img.setAttribute("src", d); img.removeAttribute("srcset"); } else notes.push("image");
   }));
+  const where = (v: string) => { if (v.startsWith("data:")) return v; try { return new URL(v, document.baseURI).href; } catch { return v; } };
+  // a picture a part shows only later (another tab's, the next card's) is not drawn yet: it goes into the settings itself
+  const later = new Map<string, string>();
+  const find = (v: unknown): void => {
+    if (typeof v === "string") { if (/\.(webp|png|jpe?g|gif|svg|avif)([?#].*)?$/i.test(v) && !drawn.has(where(v))) later.set(where(v), ""); }
+    else if (v && typeof v === "object") Object.values(v).forEach(find);
+  };
+  Object.values(parts).forEach((part) => find(part.props));
+  await Promise.all([...later.keys()].map(async (src) => { const d = await fetchData(src); if (d) later.set(src, d); else notes.push("image"); }));
   const pointAt = (v: unknown): unknown => {
-    if (typeof v === "string") { let at = v; if (!v.startsWith("data:")) { try { at = new URL(v, document.baseURI).href; } catch { /* not an address */ } } return drawn.has(at) ? `kumi-img:${drawn.get(at)}` : v; }
+    if (typeof v === "string") { const at = where(v); return drawn.has(at) ? `kumi-img:${drawn.get(at)}` : later.get(at) || v; }
     if (Array.isArray(v)) return v.map(pointAt);
     return v && typeof v === "object" ? Object.fromEntries(Object.entries(v).map(([k, x]) => [k, pointAt(x)])) : v;
   };
@@ -213,7 +226,7 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
     const { code, keys } = script;
     const dict: Record<string, string> = {};
     if (o.live.lang !== "zh") for (const [group, zh] of keys) { const said = o.live.say(group, zh); if (said !== zh) dict[dictKey(group, zh)] = said; }
-    const data: Payload = { lang: o.live.lang, dict, islands: parts };
+    const data: Payload = { lang: o.live.lang, dict, islands: parts, state: o.live.state };
     tail = `<script type="application/json" id="kumi-live">${JSON.stringify(data).replace(/</g, "\\u003c")}</script>\n<script>${code.replace(/<\/script/gi, "<\\/script").replace(/<!--/g, "<\\!--")}</script>\n`;
     notes.push("live");
   }
@@ -225,7 +238,7 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
 <meta name="viewport" content="width=device-width, initial-scale=1">
 ${notes.includes("form-inbox") ? `<meta name="referrer" content="no-referrer-when-downgrade">\n` : "" /* so the answer page after sending can link back to this very page, not only to the site */}<title>${esc(o.title)}</title>${o.place ? "\n" + placeData(o.place).trimEnd() : ""}${o.description ? `\n<meta name="description" content="${esc(o.description.slice(0, 300))}">` : ""}
 <style>
-html,body{margin:0}html{scroll-behavior:smooth}.kumi-skip{position:absolute;left:8px;top:-64px;z-index:100;padding:8px 16px;background:var(--c-page,#fff);color:var(--text-1,#111);border:2px solid currentColor}.kumi-skip:focus{top:8px}main:focus{outline:none}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
+html,body{margin:0}html{scroll-behavior:smooth}[data-export-skip=file]{display:none!important}.kumi-skip{position:absolute;left:8px;top:-64px;z-index:100;padding:8px 16px;background:var(--c-page,#fff);color:var(--text-1,#111);border:2px solid currentColor}.kumi-skip:focus{top:8px}main:focus{outline:none}@media (prefers-reduced-motion: reduce){html{scroll-behavior:auto}}
 ${faces}
 ${css}
 </style>

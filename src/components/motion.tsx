@@ -362,7 +362,8 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
       </div>
       <div className="k-plans-foot">
         <span className="k-frame-meta">{tr("已选：{when}", { when: chosen?.name ?? "" })}</span>
-        <button className="k-btn primary">{props.cta ?? tr("继续")}</button>
+        {/* nothing is behind this button on a page of its own: a downloaded file leaves it out (exportHtml) */}
+        <button className="k-btn primary" data-export-skip="file">{props.cta ?? tr("继续")}</button>
       </div>
     </div>
   );
