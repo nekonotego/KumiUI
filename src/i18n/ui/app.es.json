@@ -185,5 +185,8 @@
   "写一句你要的页面，KumiUI 只用你给的内容把它做出来，不替你编。做好以后自己改，再把网站下载成一个文件带走。": "Escribe en una frase la página que necesitas. KumiUI la hace con lo que le diste y no inventa nada. Después cambias lo que quieras y descargas la web en un solo archivo.",
   "登录": "Iniciar sesión",
   "AI 设计好了，这一页已经换上。": "El diseño de la IA está listo; esta página ya lo lleva.",
-  "AI 这次没有设计出来。现在这一页是按你的行业配的。": "Esta vez la IA no llegó a un diseño. La página que ves se ha montado según tu sector."
+  "AI 这次没有设计出来。现在这一页是按你的行业配的。": "Esta vez la IA no llegó a un diseño. La página que ves se ha montado según tu sector.",
+  "{model} 设计好了，但页面在这期间已经改过，没有换上": "{model} terminó un diseño, pero la página había cambiado entretanto; no se aplicó",
+  "AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Eligió el estilo «{name}»; puedes elegirlo arriba, en «Estilo».",
+  "AI 设计好了，但你在这期间已经改了页面，所以没有换上。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó."
 }

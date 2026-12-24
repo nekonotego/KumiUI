@@ -106,7 +106,8 @@ try {
   await page.waitForTimeout(3800);   // well past the 4.2 seconds an ordinary notice lasts, counted from when it was shown
   const waiting = await notice();
   ok(waiting.on && waiting.text.includes("AI 正在设计这一页") && !!before, `while the model is still at it, the notice that says so is still up (${JSON.stringify(waiting)})`);
-  await answered; await page.waitForTimeout(600);
+  const designed = await (await answered).text();   // the real answer, played back below so those checks do not spend the day's designs
+  await page.waitForTimeout(600);
   const done = await notice();
   ok(done.on && done.text.includes("AI 设计好了") && (await pack()) !== "", `when the design arrives the notice says it has been put on (${done.text}; ${before} → ${await pack()})`);
   await page.waitForTimeout(5200);
@@ -122,6 +123,45 @@ try {
   await refused; await page.waitForTimeout(600);
   const failed = await notice();
   ok(failed.on && failed.text.includes("没有设计出来") && failed.text.includes("按你的行业配的") && (await pack()) === kept && kept !== "", `when no design comes, the notice says so and the page stays the one dressed for the trade (${failed.text})`);
+  await page.unroute("**/api/me/design");
+  // What the person changes while the model works is theirs: the design, made from what they first gave, is not put
+  // over it. (Before 2026-12-25 it was: a name retyped in the editor during those seconds went back to the old one.)
+  const slow = async () => { await page.unroute("**/api/me/design").catch(() => undefined); await page.route("**/api/me/design", async (route) => { await new Promise((r) => setTimeout(r, 4500)); await route.fulfill({ status: 200, contentType: "application/json", body: designed }); });
+    const arrives = page.waitForResponse((r) => r.url().endsWith("/api/me/design")); await make(); return { arrives }; };   // wrapped: returning the promise itself would wait for it
+  const name = () => page.evaluate(() => document.querySelector(".k-site h1")?.textContent ?? "");
+  // (d) another page asked for meanwhile: the answer is for a page that is gone. It touches nothing, and nothing goes on
+  // saying that a design is on its way
+  let got = await slow();
+  const cmd = page.locator(".tb-cmd input");
+  await cmd.fill("电商订单后台"); await cmd.press("Enter"); await page.waitForTimeout(500);
+  const other = await page.evaluate(() => ({ site: !!document.querySelector(".k-site"), head: document.querySelector("#pg-toast")?.textContent ?? "", h: (document.querySelector("main h1, .pg-preview h1, h1")?.textContent ?? "").slice(0, 20) }));
+  await got.arrives; await page.waitForTimeout(600);
+  const after = await page.evaluate(() => ({ site: !!document.querySelector(".k-site"), h: (document.querySelector("main h1, .pg-preview h1, h1")?.textContent ?? "").slice(0, 20) }));
+  const quiet = await notice();
+  ok(!other.site && !after.site && after.h === other.h && !other.head.includes("正在设计") && !quiet.text.includes("换上") && !quiet.text.includes("正在设计"), `another page asked for meanwhile is left alone when the first design arrives, and no notice still says a design is coming (${after.h}; “${quiet.text}”)`);
+  // (a) another style chosen by hand
+  got = await slow();
+  await page.locator(".tb-style select").first().selectOption("washi");
+  await got.arrives; await page.waitForTimeout(600);
+  const a1 = await notice();
+  ok((await pack()) === "washi" && a1.on && a1.text.includes("没有换上") && /它选的风格是“.+”/.test(a1.text) && a1.text.includes("“风格”里选"), `a style the person chose while the model worked stays; the notice says the design was not put on, what it picked and where to choose it (${a1.text})`);
+  // (b) a word changed in the editor
+  got = await slow();
+  await page.locator("button:visible", { hasText: "编辑这一页" }).first().click();
+  await page.waitForTimeout(600);
+  await page.locator(".k-site h1").first().click();
+  await page.waitForTimeout(300);
+  const fields = page.locator("input:not([type=checkbox]):not([type=radio]):not([type=file]), textarea");
+  for (let i = 0; i < await fields.count(); i++) if ((await fields.nth(i).inputValue()) === "山茶咖啡") { await fields.nth(i).fill("山茶咖啡 本店"); await fields.nth(i).blur(); break; }
+  const typed = await name();
+  await got.arrives; await page.waitForTimeout(600);
+  ok(typed === "山茶咖啡 本店" && (await name()) === "山茶咖啡 本店" && (await notice()).text.includes("没有换上"), `a name retyped in the editor while the model worked is still there when the design arrives (${await name()})`);
+  // (c) a complaint about the look, answered while the model worked
+  got = await slow();
+  await cmd.fill("太土了"); await cmd.press("Enter"); await page.waitForTimeout(300);
+  const lookThen = await page.evaluate(() => document.querySelector(".k-site")?.getAttribute("data-kstyle") + "|" + getComputedStyle(document.querySelector(".k-site")!).fontFamily.slice(0, 24));
+  await got.arrives; await page.waitForTimeout(600);
+  ok((await page.evaluate(() => document.querySelector(".k-site")?.getAttribute("data-kstyle") + "|" + getComputedStyle(document.querySelector(".k-site")!).fontFamily.slice(0, 24))) === lookThen && (await notice()).text.includes("没有换上"), `a look changed on the person's word (“太土了”) while the model worked is not undone by the design (${lookThen})`);
   await page.unroute("**/api/me/design");
   const me = await (await ctx.request.get(base + "/api/me")).json();
   ok(me.designs?.used === 1, `and counts against today's designs (${JSON.stringify(me.designs)})`);

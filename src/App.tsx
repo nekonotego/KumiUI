@@ -219,6 +219,10 @@ export function App() {
   const [dataName, setDataName] = useState<string | null>(null);
   const initial = useMemo(() => (saved ? withData(saved.spec, sampleData) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
   const h = useHistory(initial);
+  // The page on screen right now, for work that comes back seconds later (the model's design): what it comes back to
+  // may no longer be the page it left. `pageRuns` counts the times a request put a new page on screen.
+  const onScreen = useRef(h.spec); onScreen.current = h.spec;
+  const pageRuns = useRef(0);
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
@@ -316,7 +320,10 @@ export function App() {
       setTimeout(() => toast(tr("没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。")), 300);
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
-    h.reset(look?.style ? withStyle(s, look.style) : s);
+    const mine = look?.style ? withStyle(s, look.style) : s;
+    const my = ++pageRuns.current;
+    dropHeldToast(); // an earlier request's "AI is designing" is about a page that this one replaces
+    h.reset(mine); onScreen.current = mine;
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
     setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
@@ -326,14 +333,27 @@ export function App() {
       setPath(tr("{model} 正在设计这个页面…", { model: siteModel }));
       // said for as long as the model is at it (it takes several seconds), and followed by how it ended on every way out
       if (!opModel) toast(tr("AI 正在设计这一页，好了会换上。"), true);
+      const looks = prevLook.current.length;
       try {
         const j = await api(opModel ? "/api/design" : "/api/me/design", { intent: text, facts });
         if (!opModel) void acct.reload(); // today's count of designs
+        // another request has put its own page on screen since: this answer is for a page that is gone, and the newer
+        // request holds the notice
+        if (my !== pageRuns.current) return;
         if (j.path === "design" && j.spec) {
-          h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           const pl = j.plan ?? {};
+          const pack = styleById(pl.style);
+          // The design was made from what the person first gave. If they have changed the page while the model worked
+          // (a word in the editor, another style, another page opened), putting it on would throw their change away:
+          // their page stays, and they are told what the model picked and where to choose it themselves.
+          if (onScreen.current !== mine || prevLook.current.length !== looks) {
+            setPath(tr("{model} 设计好了，但页面在这期间已经改过，没有换上", { model: siteModel }));
+            if (!opModel) toast(pack ? tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。", { name: pack.name }) : tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。"));
+            return;
+          }
+          h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           // a style pack brings its palette, type voice, material, surface and motion; the plan may still name others
-          const pack = styleById(pl.style); appliedStyle.current = pl.style;
+          appliedStyle.current = pl.style;
           if (pack) { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); }
           if (pl.palette && (!pack || pl.palette !== pack.palette.id)) setPaletteId(pl.palette);
           if (pl.type) setVoice(pl.type);
@@ -346,6 +366,7 @@ export function App() {
           if (!opModel) toast(tr("AI 这次没有设计出来。现在这一页是按你的行业配的。"));
         }
       } catch (e) {
+        if (my !== pageRuns.current) return; // as above: the newer request holds the notice
         setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
         if (!opModel) toast(tr("AI 设计没有用上：{msg}。现在这一页是按你的行业配的。", { msg: (e as Error).message }));
       }
@@ -950,13 +971,22 @@ let toastTimer: ReturnType<typeof setTimeout> | undefined;
  *  stands in is read out as the current status, so words left there keep saying something that is over. `hold` keeps
  *  it up for work that is still going on, until the notice that says how the work ended takes its place: whoever
  *  holds a notice owes that second one on every way out. A newer notice always replaces an older one's timer. */
+let toastHeld = false;
+/** takes a held notice down without a word: for when the work it spoke of no longer concerns the page on screen */
+function dropHeldToast() {
+  const el = document.getElementById("pg-toast");
+  if (!el || !toastHeld) return;
+  toastHeld = false; clearTimeout(toastTimer); delete el.dataset.on; el.textContent = "";
+}
 function toast(msg: string, hold = false) {
   const el = document.getElementById("pg-toast");
   if (!el) return;
   clearTimeout(toastTimer);
+  toastHeld = hold;
   el.textContent = msg;
   el.dataset.on = "1";
-  if (!hold) toastTimer = setTimeout(() => { delete el.dataset.on; toastTimer = setTimeout(() => { el.textContent = ""; }, 400); }, 4200);
+  // long enough to read: a longer notice stays longer (a sentence that also says what to do next needs more than a glance)
+  if (!hold) toastTimer = setTimeout(() => { delete el.dataset.on; toastTimer = setTimeout(() => { el.textContent = ""; }, 400); }, Math.min(12000, Math.max(4200, msg.length * 160)));
 }
 
 const FITS: Record<Palette["fits"][number], string> = { tool: tr("工具"), marketing: tr("官网"), content: tr("内容"), commerce: tr("电商") };
