@@ -25,9 +25,11 @@ export interface Store {
   sessionsOf(userId: string): Promise<{ id: string; createdAt: string; expiresAt: string; ipAddress: string | null; userAgent: string | null }[]>;
   /** signs one device out; false when that session is not this account's */
   endSession(userId: string, id: string): Promise<boolean>;
-  assistantsOf(userId: string): Promise<{ clientId: string; name: string | null; createdAt: string }[]>;
-  /** whether the account still lets this assistant in: asked on every call, so taking it back works at once */
-  assistantAllowed(userId: string, clientId: string): Promise<boolean>;
+  assistantsOf(userId: string): Promise<{ clientId: string; name: string | null; createdAt: string; redirectUris: string | null }[]>;
+  /** whether the account still lets this assistant in: asked on every call, so taking it back works at once. With
+   *  `issuedAt` (the token's own issue time, in seconds) a token from before the present yes is refused too: letting
+   *  the same assistant in again must not bring a token back that was taken away. */
+  assistantAllowed(userId: string, clientId: string, issuedAt?: number): Promise<boolean>;
   /** takes an assistant's permission back: the yes, and every token it was given */
   revokeAssistant(userId: string, clientId: string): Promise<boolean>;
   /** what the user's row does not take with it when the account is deleted: the pages themselves and the daily counts */
@@ -49,6 +51,9 @@ export interface Store {
   planOf(userId: string): Promise<string>;
   /** the account behind an address, for writing down a wrong password against it (null: no such account) */
   userIdByEmail(email: string): Promise<string | null>;
+  /** whose password a reset link is for (the sign-in library keeps the link's token with the account's id), before the
+   *  link is used up: so that a reset leaves its line in that account's history */
+  userIdByResetToken(token: string): Promise<string | null>;
   /** writes one line of the account's sign-in history; wrong passwords in a row from one address within an hour count
    *  up on one line; keeps the newest `KEEP_EVENTS` per account */
   addEvent(e: { userId: string; kind: EventKind; ip: string; agent: string }): Promise<void>;
@@ -83,8 +88,18 @@ export interface JudgmentRow { id?: number; at: string; intent: string; candidat
 type Exec = { all<T>(sql: string, ...a: unknown[]): Promise<T[]>; first<T>(sql: string, ...a: unknown[]): Promise<T | null>; run(sql: string, ...a: unknown[]): Promise<{ lastId?: number }> };
 
 const now = () => new Date().toISOString();
-/** lines of sign-in history kept per account */
-export const KEEP_EVENTS = 200;
+/** lines of sign-in history kept per account: what happened, and wrong passwords apart, so that guessing can push
+ *  out only other guesses, never the account's real history */
+export const KEEP_EVENTS = 200, KEEP_FAILED = 50;
+/** the caller a line of history is written against: an IPv4 address as it is, an IPv6 address by its /64 (one home or
+ *  one phone has the whole /64, and the sign-in limiter counts it as one caller too) */
+export function callerOf(ip: string): string {
+  if (!ip.includes(":")) return ip.slice(0, 64);
+  const [head, tail = ""] = ip.toLowerCase().split("%")[0].split("::");
+  const a = head ? head.split(":") : [], b = tail ? tail.split(":") : [];
+  const groups = ip.includes("::") ? [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill("0"), ...b] : a;
+  return groups.slice(0, 4).map((g) => g.replace(/^0+(?=.)/, "")).join(":") + "::/64";
+}
 
 function makeStore(x: Exec): Store {
   return {
@@ -112,8 +127,11 @@ function makeStore(x: Exec): Store {
       if (!(await x.first('SELECT 1 AS y FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId))) return false;
       await x.run('DELETE FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId); return true;
     },
-    assistantsOf: (userId) => x.all('SELECT c."clientId", o."name", c."createdAt" FROM "oauthConsent" c LEFT JOIN "oauthClient" o ON o."clientId" = c."clientId" WHERE c."userId" = ? ORDER BY c."createdAt" DESC', userId),
-    assistantAllowed: async (userId, clientId) => !!(await x.first('SELECT 1 AS y FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId)),
+    assistantsOf: (userId) => x.all('SELECT c."clientId", o."name", c."createdAt", o."redirectUris" FROM "oauthConsent" c LEFT JOIN "oauthClient" o ON o."clientId" = c."clientId" WHERE c."userId" = ? ORDER BY c."createdAt" DESC', userId),
+    async assistantAllowed(userId, clientId, issuedAt) {
+      const yes = await x.first<{ createdAt: string }>('SELECT "createdAt" FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ? ORDER BY "createdAt" DESC LIMIT 1', userId, clientId);
+      return !!yes && (issuedAt === undefined || Math.floor(Date.parse(yes.createdAt) / 1000) <= issuedAt);
+    },
     async revokeAssistant(userId, clientId) {
       if (!(await x.first('SELECT 1 AS y FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId))) return false;
       // access tokens first: they point at the refresh tokens
@@ -124,7 +142,8 @@ function makeStore(x: Exec): Store {
       await x.run("DELETE FROM versions WHERE project_id IN (SELECT project_id FROM user_projects WHERE user_id = ?)", userId);
       await x.run("DELETE FROM projects WHERE id IN (SELECT project_id FROM user_projects WHERE user_id = ?)", userId);
       await x.run("DELETE FROM user_projects WHERE user_id = ?", userId);
-      await x.run("DELETE FROM usage WHERE key_hash IN (?, ?, ?)", "user:" + userId, "design:" + userId, "pw:" + userId);
+      // the password tries are counted per sign-in: pw:<account>:<session>
+      await x.run("DELETE FROM usage WHERE key_hash IN (?, ?) OR substr(key_hash, 1, ?) = ?", "user:" + userId, "design:" + userId, ("pw:" + userId + ":").length, "pw:" + userId + ":");
     },
     async deleteProject(id) {
       await x.run("DELETE FROM versions WHERE project_id = ?", id);
@@ -177,18 +196,31 @@ function makeStore(x: Exec): Store {
       await x.run("DELETE FROM form_submissions WHERE key = ? AND id = ?", key, id); return true;
     },
     async userIdByEmail(email) { return (await x.first<{ id: string }>('SELECT "id" FROM "user" WHERE "email" = ?', email.trim().toLowerCase()))?.id ?? null; },
+    async userIdByResetToken(token) { return (await x.first<{ value: string }>('SELECT "value" FROM "verification" WHERE "identifier" = ?', "reset-password:" + token))?.value ?? null; },
     async addEvent({ userId, kind, ip, agent }) {
-      const at = now(), ua = agent.slice(0, 300);
-      if (kind === "signin-failed") {
-        const last = await x.first<{ id: number; kind: string; ip: string; at: string }>("SELECT id, kind, ip, at FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT 1", userId);
-        if (last && last.kind === kind && last.ip === ip && Date.parse(at) - Date.parse(last.at) < 3600_000) { await x.run("UPDATE account_events SET n = n + 1, at = ?, agent = ? WHERE id = ?", at, ua, last.id); return; }
+      const at = now(), ua = agent.slice(0, 300), from = callerOf(ip), failed = kind === "signin-failed";
+      if (failed) {
+        // wrong passwords from one caller within an hour are one line that counts up, wherever that line is among the others
+        const same = await x.first<{ id: number }>("SELECT id FROM account_events WHERE user_id = ? AND kind = 'signin-failed' AND ip = ? AND at > ? ORDER BY id DESC LIMIT 1", userId, from, new Date(Date.parse(at) - 3600_000).toISOString());
+        if (same) { await x.run("UPDATE account_events SET n = n + 1, at = ?, agent = ? WHERE id = ?", at, ua, same.id); return; }
       }
-      await x.run("INSERT INTO account_events (user_id, at, kind, ip, agent) VALUES (?, ?, ?, ?, ?)", userId, at, kind, ip.slice(0, 64), ua);
-      await x.run("DELETE FROM account_events WHERE user_id = ? AND id NOT IN (SELECT id FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT ?)", userId, userId, KEEP_EVENTS);
+      await x.run("INSERT INTO account_events (user_id, at, kind, ip, agent) VALUES (?, ?, ?, ?, ?)", userId, at, kind, from, ua);
+      const which = failed ? "kind = 'signin-failed'" : "kind <> 'signin-failed'";
+      await x.run(`DELETE FROM account_events WHERE user_id = ? AND ${which} AND id NOT IN (SELECT id FROM account_events WHERE user_id = ? AND ${which} ORDER BY id DESC LIMIT ?)`, userId, userId, failed ? KEEP_FAILED : KEEP_EVENTS);
     },
-    eventsOf: (userId, limit) => x.all<EventRow>("SELECT at, kind, ip, agent, n FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT ?", userId, limit),
-    listEvents: ({ q = "", limit }) => x.all<EventRow>(`SELECT e.at, e.kind, e.ip, e.agent, e.n, u."email" FROM account_events e JOIN "user" u ON u."id" = e.user_id
-      WHERE ? = '' OR instr(lower(u."email"), lower(?)) > 0 ORDER BY e.id DESC LIMIT ?`, q, q, limit),
+    // what happened and the wrong passwords are read apart and put together by time: a run of wrong passwords, however
+    // long and from however many callers, cannot push a real sign-in out of what the account or the operator is shown
+    async eventsOf(userId, limit) {
+      const part = (which: string, n: number) => x.all<EventRow>(`SELECT at, kind, ip, agent, n FROM account_events WHERE user_id = ? AND ${which} ORDER BY id DESC LIMIT ?`, userId, n);
+      const failed = Math.floor(limit / 3);
+      return [...await part("kind <> 'signin-failed'", limit - failed), ...await part("kind = 'signin-failed'", failed)].sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
+    },
+    async listEvents({ q = "", limit }) {
+      const part = (which: string, n: number) => x.all<EventRow>(`SELECT e.at, e.kind, e.ip, e.agent, e.n, u."email" FROM account_events e JOIN "user" u ON u."id" = e.user_id
+        WHERE ${which} AND (? = '' OR instr(lower(u."email"), lower(?)) > 0) ORDER BY e.id DESC LIMIT ?`, q, q, n);
+      const failed = Math.floor(limit / 3);
+      return [...await part("e.kind <> 'signin-failed'", limit - failed), ...await part("e.kind = 'signin-failed'", failed)].sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
+    },
     async listAccounts({ q = "", limit }) {
       const day = new Date().toISOString().slice(0, 10);
       // dates are ISO text (Better Auth writes them so on SQLite and on D1), so "not expired" is a text comparison

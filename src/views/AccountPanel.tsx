@@ -108,7 +108,7 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
 
 /** one line of an account's sign-in history (server/store.ts `account_events`) */
 export type AccountEvent = { at: string; kind: "signup" | "signin" | "signin-failed" | "signout" | "password-changed"; ip: string; agent: string; n: number; email?: string };
-type Safety = { sessions: { id: string; current: boolean; since: string; ip: string; agent: string }[]; assistants: { id: string; name: string; since: string }[]; events: AccountEvent[] };
+type Safety = { sessions: { id: string; current: boolean; since: string; ip: string; agent: string }[]; assistants: { id: string; name: string; since: string; to: string }[]; events: AccountEvent[] };
 
 /** the day and minute of something that happened, in the reader's own time and language */
 export const whenText = (at: string) => new Date(at).toLocaleString(UI_CODE[UI_LANG], { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
@@ -141,7 +141,7 @@ function Safety({ onChange }: { onChange: () => void }) {
     e.preventDefault();
     if (next !== twice) return said("", tr("两次输入的密码不一样"));
     const r = await post("/api/auth/change-password", { currentPassword: now, newPassword: next, revokeOtherSessions: true });
-    if (!r.ok) return said("", r.status === 429 ? tr("尝试次数太多，过一分钟再试") : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对"));
+    if (!r.ok) return said("", r.status === 429 ? ((await r.json().catch(() => ({}))).need === "pw-day" ? tr("今天试的次数太多，明天再来") : tr("尝试次数太多，过一分钟再试")) : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对"));
     setNow(""); setNext(""); setTwice(""); said(tr("密码已经改好，其他设备都已经退出")); void load();
   };
   const remove = async (e: React.FormEvent) => {
@@ -174,7 +174,7 @@ function Safety({ onChange }: { onChange: () => void }) {
       <h3>{tr("让进来的助手")}</h3>
       {data?.assistants.length ? (
         <ul>{data.assistants.map((x) => (
-          <li key={x.id}>{x.name || tr("没有名字的助手")} <span className="gt-muted">· {tr("{date} 同意", { date: x.since.slice(0, 10) })}</span>{" "}
+          <li key={x.id}>{x.name || tr("没有名字的助手")} <span className="gt-muted">{x.to ? <>· {tr("带回 {host}", { host: x.to })} </> : null}· {tr("{date} 同意", { date: x.since.slice(0, 10) })}</span>{" "}
             <button className="k-btn" aria-label={tr("收回 {name} 的许可", { name: x.name || tr("没有名字的助手") })} onClick={() => takeBack(x.id, x.name || tr("没有名字的助手"))}>{tr("收回")}</button></li>
         ))}</ul>
       ) : <p className="gt-muted">{tr("还没有让任何助手进来。助手只能替你检查网页和修 HTML，看不到你存的页面。")}</p>}

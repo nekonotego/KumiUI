@@ -27,7 +27,7 @@ export type Auth = { handler(req: Request): Promise<Response>;
   /** the remote MCP endpoint behind sign-in: `run` gets the account's id when the request carries a token this server
    *  issued for that endpoint, and the id of the assistant it was issued to; otherwise, and when `run` answers null
    *  (the account took that assistant's permission back), the answer is the 401 that tells an MCP client where to sign in */
-  mcp(run: (req: Request, userId: string, clientId: string) => Promise<Response | null>): (req: Request) => Promise<Response> };
+  mcp(run: (req: Request, userId: string, clientId: string, issuedAt: number) => Promise<Response | null>): (req: Request) => Promise<Response> };
 
 /** where a person signs in for an assistant, and where they say yes or no to it (pages of the app, `src/views/OAuthGate.tsx`) */
 export const OAUTH_SIGN_IN = "/sign-in", OAUTH_CONSENT = "/consent";
@@ -58,6 +58,8 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
       enabled: true, minPasswordLength: 10, maxPasswordLength: 128, autoSignIn: true,
       requireEmailVerification: !!mail?.real,
       resetPasswordTokenExpiresIn: 60 * 60,
+      // "forgot password" is what a person does when someone else may be in: the new password signs every device out
+      revokeSessionsOnPasswordReset: true,
       ...(mail?.real ? { sendResetPassword: async ({ user, url }: { user: { email: string }; url: string }) => { await mail.send(linkMail("reset", user.email, url)); } } : {}),
     },
     emailVerification: mail?.real ? {
@@ -68,7 +70,8 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
     user: { deleteUser: { enabled: true } },
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     // brute force: a few sign-in / sign-up attempts per minute per address
-    rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/oauth2/register": { window: 3600, max: 10 } } },
+    // kept in the database (table rateLimit): in memory they would be per Worker instance, and gone with it
+    rateLimit: { enabled: true, storage: "database", window: 60, max: 30, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/oauth2/register": { window: 3600, max: 10 } } },
     // Sign-in for assistants (Claude, ChatGPT and other MCP clients): this server is the OAuth 2.1 authorization server
     // for its own MCP endpoint. A client registers itself (RFC 7591), which needs nothing fetched from it: the other
     // way, a client metadata document, would have this server fetch an address a stranger names, and it never does that.
@@ -77,7 +80,9 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
     // Off over HTTP, because the app has its own routes under /api/me/ that are stricter:
     // /list-sessions and /revoke-session hand the page's script the session tokens of every other device, which the
     // cookie keeps away from script on purpose; /delete-user deletes without a password while the session is a day old.
-    disabledPaths: [...(forAssistants ? ["/token"] : []), "/list-sessions", "/revoke-session", "/delete-user", "/delete-user/callback"],
+    // /verify-password answers "is this the password?" thirty times a minute to whoever holds a session: a stolen
+    // session would be a way to guess the password. The app asks it only from inside (server/app.ts, /me/delete).
+    disabledPaths: [...(forAssistants ? ["/token"] : []), "/list-sessions", "/revoke-session", "/delete-user", "/delete-user/callback", "/verify-password"],
     plugins: !forAssistants ? [] : [
       jwt({ disableSettingJwtHeader: true }),
       // allowPublicClientPrelogin: the sign-in page may show the name a client registered under before the person has
@@ -101,7 +106,7 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
         { status: 401, headers: { "content-type": "application/json", "www-authenticate": `Bearer error="invalid_token", resource_metadata="${base}/.well-known/oauth-protected-resource/api/v1/mcp"` } });
       return requireMcpAuth(auth as never, async (req, claims) => {
         const who = typeof claims.sub === "string" ? claims.sub : "", client = typeof claims.azp === "string" ? claims.azp : typeof claims.client_id === "string" ? claims.client_id : "";
-        return (who && client ? await run(req, who, client) : null) ?? again();
+        return (who && client ? await run(req, who, client, typeof claims.iat === "number" ? claims.iat : 0) : null) ?? again();
       }, { resource });
     };
   cache.set(raw, a);

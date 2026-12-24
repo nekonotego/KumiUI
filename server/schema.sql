@@ -97,10 +97,15 @@ CREATE TABLE IF NOT EXISTS user_plan (
   note TEXT NOT NULL DEFAULT ''
 );
 
+-- the sign-in library's own counters for "too many tries" (sign-in, sign-up, registering an assistant). Kept here and not
+-- in memory: on Workers memory is per instance and forgotten when one is replaced, so a limit kept there is no limit.
+CREATE TABLE IF NOT EXISTS "rateLimit" ("id" text not null primary key, "key" text not null unique, "count" integer not null, "lastRequest" integer not null);
+
 -- what happened to an account's sign-in: signed up, signed in, a wrong password, signed out, password changed.
 -- Shown to the account itself ("账号和安全") and to the operator. `n` counts wrong passwords in a row from one address
--- (one line that counts up, so that guessing cannot push the account's real history out); the newest 200 per account
--- are kept, and all of them go with the account when it is deleted.
+-- (one line that counts up; an IPv6 caller is its /64). Kept per account: the newest 200 lines of what happened and,
+-- apart from them, the newest 50 lines of wrong passwords, so that guessing pushes out only other guesses. All of them
+-- go with the account when it is deleted.
 CREATE TABLE IF NOT EXISTS account_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,

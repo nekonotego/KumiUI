@@ -165,6 +165,17 @@ try {
     const yes = new URL(p5.url());
     ok(!!yes.searchParams.get("code") && yes.searchParams.get("state") === "second" && !yes.searchParams.has("error"), "“agree” sends the browser back with a code for the assistant to exchange");
 
+    // an assistant may register any name and any address: a look-alike address must not read as the real one
+    {
+      const fake = await (await fetch(base + "/api/auth/oauth2/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Claude", redirect_uris: ["evil-app://claude.ai/api/mcp/auth_callback"], grant_types: ["authorization_code"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+      if (fake.client_id) {
+        await p5.goto(base + "/api/auth/oauth2/authorize?" + new URLSearchParams({ response_type: "code", client_id: fake.client_id, redirect_uri: "evil-app://claude.ai/api/mcp/auth_callback", code_challenge: "E9Melhoa2OwvFrEMTJguCHaoeK1t8URWbuGJSstw-cM", code_challenge_method: "S256", state: "x", scope: "openid profile offline_access", resource: base + "/api/v1/mcp" }), { waitUntil: "networkidle" });
+        await p5.waitForSelector(".og-actions");
+        const told = await p5.locator(".og-to").innerText();
+        ok(told.includes("evil-app://claude.ai") && !/带回 claude\.ai/.test(told), `an assistant that leads back to an app's own address is shown with that address in full, not as the site it imitates (${told.slice(0, 60)})`);
+      } else ok(true, "(the server refused to register an app address at all)");
+    }
+
     // 4g. the account's own safety page, as the person meets it (what each button really does on the server is
     // test:accounts 6; here: is it all on the page, does the page tell the truth, can it be used on a phone)
     const me5 = async (c: typeof c5) => (await c.request.get(base + "/api/me")).status();
@@ -176,7 +187,7 @@ try {
     await p5.waitForSelector(".gt-safe li");
     const safe = p5.locator(".gt-safe"), read = async () => (await safe.innerText()).replace(/\s+/g, " ");
     const t1 = await read();
-    ok(t1.includes("这台设备") && t1.includes("iPhone") && (await safe.locator("li", { hasText: "这台设备" }).locator("button").count()) === 0 && t1.includes("Walk Assistant"), "“account and safety” lists this device (with no button to sign it out there), the phone, and the assistant that was let in");
+    ok(t1.includes("这台设备") && t1.includes("iPhone") && (await safe.locator("li", { hasText: "这台设备" }).locator("button").count()) === 0 && t1.includes("Walk Assistant") && t1.includes("带回 http://127.0.0.1:9"), "“account and safety” lists this device (with no button to sign it out there), the phone, and the assistant that was let in");
     const lines = await safe.locator(".gt-events li").allInnerTexts();
     ok(lines.length === 3 && /登录成功.*iPhone/.test(lines[0]) && lines[1].includes("密码不对") && (await safe.locator(".gt-events li").nth(1).locator("strong").count()) === 1 && lines[2].includes("注册了账号") && lines.every((x) => /\d{4}.\d\d.\d\d \d\d:\d\d/.test(x)),
       `the panel shows the account's sign-in history, newest first: the phone's sign-in, the wrong password before it (set apart), the sign-up (${lines.map((x) => x.replace(/\s+/g, " ").slice(17, 40)).join(" | ")})`);

@@ -90,6 +90,11 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const INBOX_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   const INBOX_PATH = /^\/api\/inbox\/fi_[A-Za-z0-9]{32}$/;
   const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
+  /** where an assistant's sign-in leads back to, as a person can check it: the host for https, scheme and host for anything else */
+  const backTo = (stored: string | null): string => {
+    const first = (() => { try { const v = JSON.parse(stored ?? ""); return Array.isArray(v) ? String(v[0] ?? "") : String(v); } catch { return (stored ?? "").split(",")[0]; } })();
+    try { const u = new URL(first.trim()); return (u.protocol === "https:" ? u.host : `${u.protocol}//${u.host}`).slice(0, 120); } catch { return ""; }
+  };
   const users = new WeakMap<Request, { id: string; email: string; name: string; sid: string }>();
   const mail = opts.mail ?? mailer(env);
   // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
@@ -147,12 +152,13 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
    * Only a SHA-256 of the key is written to the usage table.
    */
   const PLANS: Record<string, { daily: number; fixes: boolean }> = { free: { daily: 50, fixes: false }, pro: { daily: 5000, fixes: true } };
-  const keys = () => Object.fromEntries((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"]; }));
+  // a Map, never a plain object: looked up with what a stranger sends, and an object answers to "constructor"
+  const keys = () => new Map((env.KUMI_API_KEYS ?? "").split(",").map((x) => x.trim()).filter(Boolean).map((x) => { const [k, p] = x.split(":"); return [k, p || "pro"] as [string, string]; }));
   type Auth = { err: Response; plan?: undefined } | { err?: undefined; plan: string; lim: { daily: number; fixes: boolean }; used: number; hash: string };
   const authed = async (c: any, count = true): Promise<Auth> => {
     const tr = trReq(c);
     const key = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    let plan = keys()[key];
+    let plan = keys().get(key);
     let h = key ? await sha(key) : "";
     // a key an account holder created: free plan, counted against that account (shared with the web page)
     if (key && !plan && acct && key.startsWith("kumi_")) {
@@ -189,10 +195,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     // A bearer that is not one of our API keys is a token a person got by signing in for their assistant. It stands
     // for that account here and nowhere else: same daily checks as the account's own key and the web page.
     const bearer = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (acct && !keys()[bearer] && !bearer.startsWith("kumi_")) return getAuth(env, store.raw as object, mail).mcp(async (req, userId, clientId) => {
+    if (acct && !keys().has(bearer) && !bearer.startsWith("kumi_")) return getAuth(env, store.raw as object, mail).mcp(async (req, userId, clientId, issuedAt) => {
       // a token is good for an hour by its signature alone; the account's yes is asked for on every call, so that
       // taking an assistant's permission back (or deleting the account) stops it at once
-      if (!(await store.assistantAllowed(userId, clientId))) return null;
+      if (!(await store.assistantAllowed(userId, clientId, issuedAt))) return null;
       const h = "user:" + userId, daily = await dailyOf(userId);
       return handleMcp(req, { origin, gate, quota: async () => ((await todayOf(h)) >= daily ? tr("今天的 {n} 次检查用完了", { n: daily }) : null), spend: async () => { await store.countCall(h); } });
     })(c.req.raw);
@@ -352,21 +358,49 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     // how the sign-in library answered, nothing of the library's inside. A wrong password is written against the
     // account it was tried on (an address with no account leaves nothing); a request refused for trying too often is
     // not written at all, so guessing cannot fill the history.
-    const WATCHED: Record<string, true> = { "/sign-up/email": true, "/sign-in/email": true, "/sign-out": true, "/change-password": true };
+    const WATCHED: Record<string, true> = { "/sign-up/email": true, "/sign-in/email": true, "/sign-out": true, "/change-password": true, "/reset-password": true };
+    // a wrong current password counts against the sign-in it was tried from: ten a day, for changing the password and
+    // for deleting the account together. Per sign-in and not per account, so that someone holding a copied sign-in
+    // can use up only their own tries, never the owner's.
+    const PW_TRIES = 10, pwKey = (userId: string, sid: string) => `pw:${userId}:${sid}`;
+    const tooMany = (c: any) => { const tr = trReq(c); return c.json({ error: tr("今天试的次数太多，明天再来"), need: "pw-day" }, 429); };
+    /** what a bearer token says about itself, unverified: only ever used to refuse more, never to let in */
+    const claimsOf = (bearer: string): { sub?: unknown; azp?: unknown; client_id?: unknown; iat?: unknown } | null => {
+      try { const part = bearer.split(".")[1]; return part ? JSON.parse(new TextDecoder().decode(Uint8Array.from(atob(part.replace(/-/g, "+").replace(/_/g, "/")), (ch) => ch.charCodeAt(0)))) : null; } catch { return null; }
+    };
     app.on(["GET", "POST"], "/auth/*", async (c) => {
       const auth = getAuth(env, store.raw as object, mail), req = c.req.raw;
       const path = new URL(req.url).pathname.slice("/api/auth".length);
+      // nothing sent to sign in with is large: refuse a large body before anything reads it
+      if (req.method === "POST" && Number(req.headers.get("content-length") ?? 0) > 65536) return c.json({ error: "too large" }, 413);
+      // "who is this token for" is asked of the sign-in library, which only looks at the signature: a token whose
+      // assistant the account took back, or whose account is gone, gets the same no here as at the MCP endpoint
+      if (path === "/oauth2/userinfo") {
+        const t = claimsOf((req.headers.get("authorization") ?? "").replace(/^Bearer\s+/i, ""));
+        const client = typeof t?.azp === "string" ? t.azp : typeof t?.client_id === "string" ? t.client_id : "";
+        if (t && typeof t.sub === "string" && client && !(await store.assistantAllowed(t.sub, client, typeof t.iat === "number" ? t.iat : 0))) return c.json({ error: "invalid_token" }, 401);
+        return auth.handler(req);
+      }
       if (req.method !== "POST" || !WATCHED[path]) return auth.handler(req);
-      const asked = await req.clone().json().catch(() => ({})) as { email?: unknown };
+      // the sign-in library reads a form as well as JSON, so the address is read from either
+      const asked: { email?: unknown; token?: unknown } = (req.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded")
+        ? Object.fromEntries(new URLSearchParams(await req.clone().text().catch(() => ""))) : await req.clone().json().catch(() => ({}));
       // who is signing out or changing the password is only known before it is done
-      const was = path === "/sign-out" || path === "/change-password" ? (await auth.api.getSession({ headers: req.headers }).catch(() => null))?.user.id ?? null : null;
+      const was = path === "/sign-out" || path === "/change-password" ? await auth.api.getSession({ headers: req.headers }).catch(() => null) : null;
+      // whose password a reset link sets is only known while the link is still unused
+      const reset = path === "/reset-password" && typeof asked.token === "string" ? await store.userIdByResetToken(asked.token).catch(() => null) : null;
+      const key = path === "/change-password" && was ? pwKey(was.user.id, was.session.id) : "";
+      if (key && (await store.countCall(key)) > PW_TRIES) return tooMany(c);
       const res = await auth.handler(req);
       try {
+        // only a wrong current password is a try at the password; anything else that went wrong, and success, is not
+        if (key && !(res.status === 400 && (await res.clone().json().catch(() => ({})))?.code === "INVALID_PASSWORD")) await store.uncountCall(key);
         const ip = req.headers.get(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "", agent = req.headers.get("user-agent") ?? "";
         const write = (userId: string | null | undefined, kind: EventKind) => (userId ? store.addEvent({ userId, kind, ip, agent }) : undefined);
         if (res.ok && (path === "/sign-up/email" || path === "/sign-in/email")) await write((await res.clone().json().catch(() => ({})))?.user?.id, path === "/sign-up/email" ? "signup" : "signin");
-        else if (res.ok) await write(was, path === "/sign-out" ? "signout" : "password-changed");
-        else if (path === "/sign-in/email" && (res.status === 401 || res.status === 403) && typeof asked.email === "string") await write(await store.userIdByEmail(asked.email), "signin-failed");
+        else if (res.ok) await write(path === "/reset-password" ? reset : was?.user.id, path === "/sign-out" ? "signout" : "password-changed");
+        // 401 is the wrong password. 403 is the right one on an address not confirmed yet: not a wrong password, not written
+        else if (path === "/sign-in/email" && res.status === 401 && typeof asked.email === "string") await write(await store.userIdByEmail(asked.email), "signin-failed");
       } catch { /* the history is a record of the sign-in, never a reason for it to fail */ }
       return res;
     });
@@ -388,7 +422,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const live = (await store.sessionsOf(u.id)).filter((x) => new Date(x.expiresAt).getTime() > Date.now());
       return c.json({ sessions: live.map((x) => ({ id: x.id, current: x.id === u.sid, since: x.createdAt, ip: x.ipAddress ?? "", agent: (x.userAgent ?? "").slice(0, 300) })),
-        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt })),
+        // an assistant names itself, so two can carry the same name: the address each leads back to tells them apart
+        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt, to: backTo(x.redirectUris) })),
         events: await store.eventsOf(u.id, 30) });
     });
     app.post("/me/sessions/end", async (c) => {
@@ -411,8 +446,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const password = String((await c.req.json<any>().catch(() => ({})))?.password ?? "");
       const auth = getAuth(env, store.raw as object, mail), headers = c.req.raw.headers;
-      // a stolen session must not be a way to try passwords without end
-      if ((await store.countCall("pw:" + u.id)) > 10) return c.json({ error: tr("今天试的次数太多，明天再来") }, 429);
+      // a stolen session must not be a way to try passwords without end (counted first, so that tries sent together
+      // cannot slip under the limit)
+      if ((await store.countCall(pwKey(u.id, u.sid))) > PW_TRIES) return tooMany(c);
       if (!password || !(await auth.api.verifyPassword({ headers, body: { password } }).then(() => true, () => false))) return c.json({ error: tr("密码不对") }, 403);
       await store.forgetUserData(u.id);
       await auth.api.deleteUser({ headers, body: { password } });

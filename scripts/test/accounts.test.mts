@@ -569,9 +569,109 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const uid = (await (await home.call("/api/me")).json()).user.id as string;
   for (let i = 0; i < 205; i++) await a.store.addEvent({ userId: uid, kind: i % 2 ? "signin" : "signout", ip: "198.51.100.3", agent: "t" });
   const kept = (a.store.raw as any).prepare("SELECT COUNT(*) AS n, MIN(kind) AS k FROM account_events WHERE user_id = ?").get(uid);
-  ok(kept.n === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ? AND kind = 'signup'").get(uid).n === 0 && (await mine()).length === 30 && (await mine(other)).length === 1, `8. an account keeps its newest 200 lines: the oldest drop off, another account's are untouched (${kept.n})`);
+  const real = (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ? AND kind <> 'signin-failed'").get(uid).n;
+  ok(real === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ? AND kind = 'signup'").get(uid).n === 0 && (await mine()).length <= 30 && (await mine(other)).length === 1, `8. an account keeps its newest 200 lines of what happened: the oldest drop off, another account's are untouched (${real} of ${kept.n} with the wrong passwords)`);
   // gone with the account
   ok((await home.call("/api/me/delete", J({ password: "another-long-one-8" }))).status === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ?").get(uid).n === 0 && total() === 1, "8. deleting the account takes its history with it, addresses and browsers included");
+}
+
+// 9. what an independent review broke (2026-12-24), each now a check. The reviewer had not seen the code written and was
+// asked to break the four account features; these are its confirmed findings, by its numbers.
+{
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const from = (ip: string, agent = "t") => ({ headers: { "cf-connecting-ip": ip, "user-agent": agent } });
+  // 9.1 a key table looked up with what a stranger sends must not answer to the names every object has
+  for (const env of [{ ...base, KUMI_ACCOUNTS: "1" }, { ...base }, { ...base, KUMI_API_KEYS: "real-key-0123456789:pro" }] as Record<string, string>[]) {
+    const a = await make(env);
+    const got: number[] = [];
+    for (const word of ["constructor", "__proto__", "toString", "hasOwnProperty", "valueOf"]) {
+      got.push((await a.call("/api/v1/check-page", { method: "POST", origin: null, keepCookie: false, headers: { authorization: `Bearer ${word}` }, body: JSON.stringify({ content: SPEC }) })).status);
+      got.push((await a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", authorization: `Bearer ${word}` },
+        body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fix_html", arguments: { html: "<p>x</p>" } } }) })).status);
+    }
+    ok(got.every((x) => x === 401), `9.1 “Bearer constructor” and its kind are not API keys (${env.KUMI_API_KEYS ? "keys configured" : env.KUMI_ACCOUNTS ? "accounts on" : "accounts off"}: ${[...new Set(got)].join(" ")})`);
+  }
+  const { callerOf } = await import("../../server/store");
+  ok(callerOf("203.0.113.9") === "203.0.113.9" && callerOf("2001:db8:1:2:3:4:5:6") === "2001:db8:1:2::/64" && callerOf("2001:DB8:1:2::9") === "2001:db8:1:2::/64" && callerOf("2001:db8::1") === "2001:db8:0:0::/64" && callerOf("::1") === "0:0:0:0::/64" && callerOf("") === "",
+    "9.2 a caller is an IPv4 address as it is, and an IPv6 address by its /64");
+  {
+    const a = await make({ ...base, KUMI_ACCOUNTS: "1" });
+    const PW = "long-password-9";
+    const home = a, thief = a.device();
+    await home.call("/api/auth/sign-up/email", { ...J({ email: "flood@b.co", password: PW, name: "f" }), ...from("198.51.100.1") });
+    const uid = (await (await home.call("/api/me")).json()).user.id as string;
+    const mine = async () => (await (await home.call("/api/me/security")).json()).events as any[];
+    for (let i = 0; i < 8; i++) await a.store.addEvent({ userId: uid, kind: "signin-failed", ip: i % 2 ? "203.0.113.66" : "203.0.113.67", agent: "t" });
+    const two = (await mine()).filter((x) => x.kind === "signin-failed");
+    ok(two.length === 2 && two.every((x) => x.n === 4), `9.2 wrong passwords taking turns between two addresses are two lines that count up, not eight (${two.map((x) => x.n).join("+")})`);
+    for (let i = 0; i < 5; i++) await a.store.addEvent({ userId: uid, kind: "signin-failed", ip: `2001:db8:aa:bb::${i + 1}`, agent: "t" });
+    ok((await mine()).filter((x) => x.ip === "2001:db8:aa:bb::/64").length === 1 && (await mine()).find((x) => x.ip === "2001:db8:aa:bb::/64").n === 5, "9.2 five addresses of one IPv6 /64 are one caller, as they are for the sign-in limit");
+    // the thief: signs in with the real password, then buries it under wrong guesses from many callers
+    await thief.call("/api/auth/sign-in/email", { ...J({ email: "flood@b.co", password: PW }), ...from("192.0.2.200", "thief-browser") });
+    for (let i = 0; i < 120; i++) await a.store.addEvent({ userId: uid, kind: "signin-failed", ip: `192.0.2.${i + 1}`, agent: "t" });
+    const view = await mine(), counts = (a.store.raw as any).prepare("SELECT SUM(kind = 'signin-failed') AS failed, SUM(kind <> 'signin-failed') AS realLines FROM account_events WHERE user_id = ?").get(uid);
+    ok(view.some((x) => x.kind === "signin" && x.agent === "thief-browser") && view.some((x) => x.kind === "signup") && view.filter((x) => x.kind === "signin-failed").length === 10 && view.length === 12,
+      `9.2 a sign-in buried under 120 wrong guesses from 120 callers is still in what the account is shown (${view.length} lines, ${view.filter((x) => x.kind !== "signin-failed").length} of them real)`);
+    ok(counts.failed === 50 && counts.realLines === 2, `9.2 guesses push out only other guesses: 50 lines of them are kept, the real lines are all there (${JSON.stringify(counts)})`);
+    (a.store.raw as any).prepare("INSERT INTO operators (user_id, added_at, note) VALUES (?, ?, 't')").run(uid, new Date().toISOString());
+    const feed = (await (await home.call("/api/admin/events")).json()).events as any[];
+    ok(feed.some((x) => x.kind === "signin") && feed.some((x) => x.kind === "signup") && feed.length <= 100, "9.2 and it is still in what the operator is shown");
+    // 9.4 a wrong password sent as a form is a wrong password
+    const form = await a.call("/api/auth/sign-in/email", { method: "POST", keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded", "cf-connecting-ip": "198.51.100.77" }, body: new URLSearchParams({ email: "flood@b.co", password: "a-form-guess-1" }).toString() });
+    const line = (a.store.raw as any).prepare("SELECT n FROM account_events WHERE user_id = ? AND kind = 'signin-failed' AND ip = ?").get(uid, "198.51.100.77");
+    ok(form.status === 401 && line?.n === 1, `9.4 a wrong password sent as a form leaves its line like any other (${form.status}, ${line ? "written" : "nothing written"})`);
+    // 9.10 nothing sent to sign in with is large
+    const big = await a.call("/api/auth/sign-in/email", { method: "POST", keepCookie: false, headers: { "content-length": "70000", "cf-connecting-ip": "198.51.100.78" }, body: JSON.stringify({ email: "flood@b.co", password: "x".repeat(69000) }) });
+    ok(big.status === 413, `9.10 a 70 KB sign-in body is refused before it is read (${big.status})`);
+    // 9.3 a copied sign-in is not a way to guess the password, and not a way to lock the owner out
+    ok((await thief.call("/api/auth/verify-password", J({ password: PW }))).status === 404, "9.3 the library's “is this the password?” route is off");
+    let st = 0, n429 = 0;
+    for (let i = 0; i < 12; i++) { st = (await thief.call("/api/auth/change-password", { ...J({ currentPassword: "thief-guess-number-" + i, newPassword: "thief-wants-this-pw-1", revokeOtherSessions: true }), ...from(`198.51.100.${100 + i}`) })).status; if (st === 429) n429++; }
+    const rightButLate = await thief.call("/api/auth/change-password", { ...J({ currentPassword: PW, newPassword: "thief-wants-this-pw-1", revokeOtherSessions: true }), ...from("198.51.100.130") });
+    ok(n429 === 2 && rightButLate.status === 429 && (await rightButLate.json()).need === "pw-day" && (await thief.call("/api/me/delete", J({ password: PW }))).status === 429,
+      `9.3 ten wrong current passwords from one sign-in, and that sign-in may try no more today, to change the password or to delete, even with the right one (${n429} of 12 refused)`);
+    ok((await home.call("/api/me")).status === 200 && (await home.call("/api/auth/change-password", { ...J({ currentPassword: PW, newPassword: "owners-new-password-2", revokeOtherSessions: true }), ...from("198.51.100.1") })).status === 200 && (await thief.call("/api/me")).status === 401,
+      "9.3 the owner, on their own sign-in, is not locked out by it: they change the password, and the copied sign-in is out");
+    ok((await home.call("/api/auth/change-password", { ...J({ currentPassword: "owners-new-password-2", newPassword: "short", revokeOtherSessions: true }), ...from("198.51.100.2") })).status >= 400 && (await home.call("/api/me/delete", J({ password: "owners-new-password-2" }))).status === 200
+      && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM usage WHERE key_hash LIKE ?").get("pw:" + uid + ":%").n === 0, "9.3 a change refused for another reason is not a try at the password, and the tries counted go with the account");
+    // 9.6 the "too many tries" counters are in the database, where every instance of the server reads the same ones
+    const rl = (a.store.raw as any).prepare('SELECT COUNT(*) AS n, MAX("count") AS most FROM "rateLimit"').get();
+    ok(rl.n > 0 && rl.most >= 1, `9.6 the sign-in library's limits are counted in the database, not in one instance's memory (${rl.n} counters)`);
+  }
+  // 9.5 an assistant taken back is out, also when the same assistant is let in again
+  {
+    const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "9" });
+    await a.call("/api/auth/sign-up/email", J({ email: "again@b.co", password: "long-password-9", name: "a" }));
+    const RES = ORIGIN + "/api/v1/mcp", BACK = "https://claude.ai/api/mcp/auth_callback";
+    const form = (o: Record<string, string>) => ({ method: "POST", origin: null, keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+    const client = await (await a.call("/api/auth/oauth2/register", { method: "POST", origin: null, keepCookie: false, body: JSON.stringify({ client_name: "Claude", redirect_uris: [BACK], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+    const code = async () => {
+      const verifier = randomBytes(32).toString("base64url");
+      const q = new URLSearchParams({ response_type: "code", client_id: client.client_id, redirect_uri: BACK, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", state: "s", scope: "openid profile offline_access", resource: RES });
+      const az = await a.call("/api/auth/oauth2/authorize?" + q);
+      const loc = az.headers.get("location") ?? "";
+      // a consent already given sends the code straight back; otherwise the person says yes
+      const back = loc.startsWith(BACK) ? new URL(loc) : new URL((await (await a.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: loc.slice(loc.indexOf("?") + 1) }))).json()).url);
+      return { code: back.searchParams.get("code") ?? "", verifier };
+    };
+    const exchange = async (c: { code: string; verifier: string }) => (await a.call("/api/auth/oauth2/token", form({ grant_type: "authorization_code", code: c.code, redirect_uri: BACK, client_id: client.client_id, code_verifier: c.verifier, resource: RES }))).json();
+    const tool = (access: string) => a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", authorization: `Bearer ${access}` },
+      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fix_html", arguments: { html: "<!doctype html><html lang=en><title>t</title><p>x</p>" } } }) });
+    const who = (access: string) => a.call("/api/auth/oauth2/userinfo", { origin: null, keepCookie: false, headers: { authorization: `Bearer ${access}` } });
+    const first = await exchange(await code());
+    ok(!!first.access_token && (await tool(first.access_token)).status === 200 && (await who(first.access_token)).status === 200, "9.5 (an assistant is let in: its token works at the tools and at “who is this”)");
+    const list1 = (await (await a.call("/api/me/security")).json()).assistants;
+    ok(list1.length === 1 && list1[0].to === "claude.ai", `9.8 the account's list says where each assistant leads back to, so two of one name can be told apart (${list1[0].to})`);
+    const pending = await code();   // a code handed out before the permission is taken back
+    await a.call("/api/me/assistants/revoke", J({ id: client.client_id }));
+    ok((await tool(first.access_token)).status === 401 && (await who(first.access_token)).status === 401, "9.5 taken back: the token is refused at the tools and at “who is this” alike");
+    const late = await exchange(pending);
+    ok(!late.access_token || ((await tool(late.access_token)).status === 401 && (await who(late.access_token)).status === 401), `9.5 a code handed out before that and cashed in after buys nothing that works (${late.access_token ? "a token, refused everywhere" : "no token"})`);
+    await new Promise((r) => setTimeout(r, 1100));   // the yes below is a later second than the first token
+    const second = await exchange(await code());
+    ok(!!second.access_token && (await tool(second.access_token)).status === 200 && (await who(second.access_token)).status === 200, "9.5 the same assistant let in again gets a token that works");
+    ok((await tool(first.access_token)).status === 401 && (await who(first.access_token)).status === 401, "9.5 and the token that was taken away stays dead: a new yes does not bring it back");
+  }
 }
 
 // 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed
@@ -603,10 +703,14 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call("/api/me")).status === 401, "not confirmed yet: no session");
   const signIn = await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4" }) });
   ok(signIn.status === 403, `not confirmed yet: sign-in is refused (${signIn.status})`);
+  ok((a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE kind = 'signin-failed'").get().n === 0, "the right password on an address not confirmed yet is not written down as a wrong password");
   const link = new URL(outbox[0].text.match(/https?:\/\/\S+/)![0]);
   const verify = await a.call(link.pathname + link.search, { method: "GET", origin: null });
   ok(verify.status < 400, `the confirmation link works (${verify.status})`);
   ok((await a.call("/api/me")).status === 200, "confirmed: signed in");
+  // someone else is signed in on another device when the owner uses “forgot password”
+  const elsewhere = a.device();
+  await elsewhere.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4" }) });
   a.signOutLocal();
 
   const req = await a.call("/api/auth/request-password-reset", { method: "POST", body: JSON.stringify({ email: "v@b.co", redirectTo: "/?view=gate" }) });
@@ -615,7 +719,11 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const hop = await a.call(r1.pathname + r1.search, { method: "GET", origin: null, redirect: "manual" });
   const token = new URL(hop.headers.get("location") ?? "", ORIGIN).searchParams.get("token");
   ok(!!token, "the reset link hands a token to the page");
+  ok((await elsewhere.call("/api/me")).status === 200, "(the other device is still signed in before the reset)");
   ok((await a.call("/api/auth/reset-password", { method: "POST", body: JSON.stringify({ newPassword: "new-password-55", token }) })).status === 200, "a new password can be set");
+  ok((await elsewhere.call("/api/me")).status === 401, "the reset signs every device out: “forgot password” is what a person does when someone else may be in");
+  const lastLine = (a.store.raw as any).prepare("SELECT kind FROM account_events ORDER BY id DESC LIMIT 1").get();
+  ok(lastLine?.kind === "password-changed", `and it leaves “password changed” in the account's history (${lastLine?.kind})`);
   ok((await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "long-password-4" }) })).status === 401, "the old password no longer works");
   ok((await a.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify({ email: "v@b.co", password: "new-password-55" }) })).status === 200, "the new password works");
   ok((await a.call("/api/auth/request-password-reset", { method: "POST", body: JSON.stringify({ email: "nobody@b.co", redirectTo: "/" }) })).status === 200, "reset for an unknown address answers the same (no account probing)");

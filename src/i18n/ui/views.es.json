@@ -1086,5 +1086,6 @@
   "邮箱里有“{q}”的账号最近的 100 条：注册、登录、密码不对、退出、改密码。": "Las 100 líneas más recientes de las cuentas con «{q}» en el correo: registros, inicios de sesión, contraseñas incorrectas, cierres de sesión y cambios de contraseña.",
   "时间": "Hora",
   "设备": "Dispositivo",
-  "来源地址": "Dirección de origen"
+  "来源地址": "Dirección de origen",
+  "带回 {host}": "vuelve a {host}"
 }

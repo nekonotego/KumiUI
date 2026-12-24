@@ -1086,5 +1086,6 @@
   "邮箱里有“{q}”的账号最近的 100 条：注册、登录、密码不对、退出、改密码。": "The latest 100 lines of accounts with “{q}” in the email: sign-ups, sign-ins, wrong passwords, sign-outs, password changes.",
   "时间": "Time",
   "设备": "Device",
-  "来源地址": "From address"
+  "来源地址": "From address",
+  "带回 {host}": "leads back to {host}"
 }

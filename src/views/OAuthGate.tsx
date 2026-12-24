@@ -24,7 +24,8 @@ export function OAuthGate({ step }: { step: OAuthStep }) {
   const acct = useAccount();
   const q = new URLSearchParams(location.search), query = location.search.slice(1);
   // where the person lands afterwards: said plainly, because that address is who really gets the access
-  const backTo = (() => { try { return new URL(q.get("redirect_uri") ?? "").host; } catch { return ""; } })();
+  // the host for an https address; scheme and host for anything else, so that "evil-app://claude.ai" is not read as claude.ai
+  const backTo = (() => { try { const u = new URL(q.get("redirect_uri") ?? ""); return u.protocol === "https:" ? u.host : `${u.protocol}//${u.host}`; } catch { return ""; } })();
   const scopes = (q.get("scope") ?? "").split(/\s+/);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
