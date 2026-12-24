@@ -241,6 +241,34 @@ try {
     await page.waitForSelector(".op-stats");
     const held = await page.evaluate(() => sessionStorage.getItem("kumi.accessToken"));
     ok(dialogs.length === 0 && held === null && /账号 1/.test(await text(".op-stats")), `marked as the operator, the account sees the back office with its own sign-in: no token asked for or kept (${(await text(".op-stats")).slice(0, 40)})`);
+    // the account list in the back office
+    await page.waitForSelector(".op-scroll tbody tr");
+    const row = (await page.locator(".op-scroll tbody tr").first().innerText()).replace(/\s+/g, " ");
+    ok((await page.locator(".op-scroll tbody tr").count()) === 1 && row.includes("walker@example.com") && row.includes("运营者") && /free 1 1 /.test(row), `the back office lists the accounts: address, plan, pages kept, devices signed in (${row.slice(0, 80)})`);
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const bad6 = await page.evaluate(async () => (await (window as any).axe.run(document.querySelector(".op"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
+    ok(bad6.length === 0, `the back office has no serious accessibility finding${bad6.length ? ": " + bad6.join(", ") : ""}`);
+    const wide = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-scroll")!; return { cut: r.scrollWidth - r.clientWidth, cols: r.querySelectorAll("thead th").length }; });
+    ok(wide.cut <= 0 && wide.cols === 10, `on a wide screen all ten columns are in sight without scrolling sideways (${JSON.stringify(wide)})`);
+    await page.locator(".op-find input").fill("nobody-by-this-name");
+    await Promise.all([page.waitForResponse((r) => r.url().includes("/api/admin/accounts?q=")), page.locator(".op-find button", { hasText: /^找$/ }).click()]);
+    await page.waitForTimeout(300);
+    ok((await text(".op")).includes("邮箱里有“nobody-by-this-name”的账号：0 个（一共 1 个）") && (await page.locator(".op-scroll").count()) === 0, "looking for an address nobody has says so, with no empty table");
+    await page.locator(".op-find button", { hasText: "看全部" }).click();
+    await page.waitForSelector(".op-scroll tbody tr");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(300);
+    const narrow = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-scroll")!; return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: r.scrollWidth > r.clientWidth, reach: r.tabIndex === 0 && !!r.getAttribute("aria-label"),
+      low: [...document.querySelectorAll<HTMLElement>(".op-find button")].filter((x) => x.getBoundingClientRect().height < 44).length, small: parseFloat(getComputedStyle(document.querySelector(".op-find input")!).fontSize) < 16,
+      address: Math.round(r.querySelector("tbody th")!.getBoundingClientRect().width) }; });
+    ok(narrow.page <= 0 && narrow.inside && narrow.reach && narrow.low === 0 && !narrow.small && narrow.address >= 170, `on a phone the wide table scrolls inside its own region (reachable by keyboard, named), not the page (${JSON.stringify(narrow)})`);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.goto(base + "/?lang=en&view=ops", { waitUntil: "networkidle" });
+    await page.waitForSelector(".op-scroll thead");
+    const heads = await page.locator(".op-scroll thead th").allInnerTexts();
+    ok(heads.includes("Signed up") && !heads.includes("Sign up") && heads.includes("Assistants") && heads.every((h) => !/[\u4e00-\u9fff]/.test(h)), `in English the columns read as columns (${heads.join(" | ")})`);
+    await page.goto(base + "/?lang=zh&view=ops", { waitUntil: "networkidle" });
+    await page.waitForSelector(".op-stats");
     await page.locator(".tb-more > summary").click();
     const menu = await text(".tb-pop-back");
     ok(menu.includes("运营后台") && !menu.includes("规则和评审"), "its menu gains the back office and none of the operator's other rooms");

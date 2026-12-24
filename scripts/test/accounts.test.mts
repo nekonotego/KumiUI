@@ -488,11 +488,35 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call("/api/admin/stats", { origin: null, keepCookie: false, headers: { authorization: `Bearer ${key}` } })).status === 401 && (await owner.call("/api/admin/stats", { headers: { authorization: `Bearer ${key}` } })).status === 401
     && (await owner.call("/api/admin/stats", { headers: { "x-kumi-token": "guess" } })).status === 401, "7. the operator's API key opens nothing there, and a request that carries a key or a wrong token is judged by that, not by the sign-in beside it");
   ok((await a.call("/api/admin/stats", { origin: null, keepCookie: false, headers: { "x-kumi-token": base.KUMI_ACCESS_TOKEN } })).status === 200, "7. the access token still works as before");
+  // 7b. the back office's account list: what each account is and has, and nothing it could be signed in with
+  const vid = (await me(visitor)).user.id as string;
+  await visitor.call("/api/me/projects", J({ name: "v", intent: "x", spec: JSON.parse(SPEC) }));
+  const vkey = (await (await visitor.call("/api/me/keys", J({ name: "ci" }))).json()).key as string;
+  await a.store.countCall("user:" + vid); await a.store.countCall("design:" + vid); await a.store.countCall("design:" + vid);
+  const v2 = a.device();
+  await v2.call("/api/auth/sign-in/email", { ...J({ email: "visitor@b.co", password: "long-password-7" }), headers: { "cf-connecting-ip": "203.0.113.242" } });
+  const rows = async (q = "", d: { call: typeof a.call } = owner) => (await d.call("/api/admin/accounts" + (q ? "?q=" + encodeURIComponent(q) : ""))).json();
+  const l1 = await rows(), raw7 = JSON.stringify(l1);
+  const vr = l1.accounts?.find((x: any) => x.email === "visitor@b.co"), or = l1.accounts?.find((x: any) => x.email === "owner@b.co");
+  ok(l1.total === 2 && l1.accounts.length === 2 && l1.accounts[0].email === "visitor@b.co", "7b. the list has every account, the newest first, and says how many there are");
+  ok(!!vr && vr.plan === "pro" && vr.pages === 1 && vr.keys === 1 && vr.devices === 2 && vr.checks === 1 && vr.designs === 2 && vr.operator === false && vr.verified === false && /^\d{4}-\d\d-\d\d/.test(vr.since) && /^\d{4}-\d\d-\d\d/.test(vr.seen ?? ""),
+    `7b. an account's row says its plan, pages kept, keys, devices signed in, today's checks and designs, and when it signed up and was last here (${JSON.stringify(vr)})`);
+  ok(!!or && or.operator === true && or.plan === "free" && or.pages === 0 && or.devices === 1, "7b. the operator's own row is marked as the operator's");
+  const secrets = [vkey, key, ...[owner.cookie(), visitor.cookie(), v2.cookie()].map((c) => decodeURIComponent(/session_token=([^;]+)/.exec(c)?.[1] ?? "").split(".")[0])].filter(Boolean);
+  ok(secrets.length === 5 && secrets.every((x) => !raw7.includes(x)) && !/password|token|hash|secret/i.test(raw7) && !raw7.includes(vid), "7b. the list carries no key, no session token, no password hash, and not even the accounts' ids");
+  (a.store.raw as any).prepare('UPDATE "session" SET "expiresAt" = ? WHERE "userId" = ? AND "ipAddress" = ?').run(new Date(Date.now() - 1000).toISOString(), vid, "203.0.113.242");
+  ok((await rows()).accounts.find((x: any) => x.email === "visitor@b.co").devices === 1, "7b. a sign-in that has run out is not counted as a device");
+  ok((await rows("VISIT")).accounts.length === 1 && (await rows("b.co")).accounts.length === 2 && (await rows("nobody-here")).accounts.length === 0 && (await rows("nobody-here")).total === 2, "7b. looking for a piece of an address finds the accounts that have it, whatever the letter case");
+  ok((await rows("%")).accounts.length === 0 && (await rows("_")).accounts.length === 0 && (await rows("' OR 1=1 --")).accounts.length === 0, "7b. what is typed is looked for as it is: no wildcard and no SQL of the visitor's");
+  ok((await visitor.call("/api/admin/accounts")).status === 401 && (await nobody.call("/api/admin/accounts")).status === 401 && (await a.call("/api/admin/accounts", { origin: null, keepCookie: false, headers: { authorization: `Bearer ${vkey}` } })).status === 401,
+    "7b. only the operator gets the list: not another account, not its key, not a visitor");
   const phone = a.device();
   await phone.call("/api/auth/sign-in/email", { ...J({ email: "owner@b.co", password: "long-password-7" }), headers: { "cf-connecting-ip": "203.0.113.240" } });
   const sid = (await (await owner.call("/api/me/security")).json()).sessions.find((x: any) => !x.current).id;
   ok((await phone.call("/api/admin/stats")).status === 200 && (await owner.call("/api/me/sessions/end", J({ id: sid }))).status === 200 && (await phone.call("/api/admin/stats")).status === 401, "7. signing a device out takes the back office away from it at once");
   ok((await owner.call("/api/me/delete", J({ password: "long-password-7" }))).status === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM operators").get().n === 0, "7. deleting the account takes the mark with it");
+  const l2 = await (await a.call("/api/admin/accounts", { origin: null, keepCookie: false, headers: { "x-kumi-token": base.KUMI_ACCESS_TOKEN } })).json();
+  ok(l2.total === 1 && l2.accounts.length === 1 && l2.accounts[0].email === "visitor@b.co", "7b. a deleted account is gone from the list");
   const taker = a.device();
   await taker.call("/api/auth/sign-up/email", { ...J({ email: "owner@b.co", password: "someone-elses-pw-1", name: "t" }), headers: { "cf-connecting-ip": "203.0.113.241" } });
   ok((await taker.call("/api/me")).status === 200 && (await me(taker)).operator === undefined && (await taker.call("/api/admin/stats")).status === 401, "7. whoever signs up with that address afterwards is not the operator: the mark was the account's, not the address's");

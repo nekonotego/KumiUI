@@ -897,7 +897,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-kind { margin-inline-start: 12px; }
 
 /* 运营后台 */
-.op { max-width: 880px; padding: 0 24px 48px; margin-inline: 0; display: grid; gap: 16px; }
+.op { max-width: 1120px; padding: 0 24px 48px; margin-inline: 0; display: grid; gap: 16px; }
 .op-box { padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--n-50); display: grid; gap: 8px; }
 .op-box p { margin: 0; }
 .op-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }
@@ -907,6 +907,19 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .op-h { margin: 8px 0 0; font-size: var(--fs-md); }
 .op-table { width: 100%; border-collapse: collapse; font-size: var(--fs-sm); }
 .op-table th, .op-table td { padding: 8px 12px; text-align: start; border-bottom: 1px solid var(--n-100); }
+/* the account list: a wide table that scrolls inside its own region, never the page */
+.op-scroll { overflow-x: auto; border: 1px solid var(--n-100); border-radius: var(--radius); }
+.op-scroll .op-table { min-width: 880px; }
+/* a long address wraps inside its own column, so the columns after it stay in sight; dates and numbers never break */
+.op-scroll .op-table th[scope="row"] { font-weight: 400; color: var(--text-1); min-width: 200px; max-width: 280px; overflow-wrap: anywhere; }
+.op-scroll .op-table td { white-space: nowrap; }
+.op-scroll .op-table thead th { white-space: nowrap; color: var(--text-2); font-weight: 400; }
+.op-dim { color: var(--text-2); }
+.op-find { display: flex; flex-wrap: wrap; align-items: end; gap: 8px; }
+.op-find label { display: grid; gap: 4px; font-size: var(--fs-sm); }
+.op-find input { padding: 8px 12px; font-size: var(--fs-md); border: 1px solid var(--n-200); border-radius: var(--radius); min-width: 240px; }
+.op-find .k-btn { min-height: 40px; }
+@media (max-width: 640px) { .op-find .k-btn { min-height: 44px; } .op-find input { min-width: 0; width: 100%; } .op-find label { flex: 1 1 100%; } .op-scroll .op-table th[scope="row"] { min-width: 176px; max-width: 176px; } }
 .op-form { display: grid; gap: 12px; max-width: 420px; }
 .op-form label { display: grid; gap: 4px; font-size: var(--fs-sm); }
 .op-form input, .op-form select { padding: 8px 12px; font-size: var(--fs-md); border: 1px solid var(--n-200); border-radius: var(--radius); }

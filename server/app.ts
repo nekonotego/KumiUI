@@ -326,6 +326,13 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: tr("需要 { email, plan: free | pro }") }, 400);
     return (await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个邮箱的账号") }, 404);
   });
+  // who has an account and what each one has: the newest hundred, or those whose address holds `q`
+  app.get("/admin/accounts", async (c) => {
+    const tr = trReq(c);
+    if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
+    const { total, accounts } = await store.listAccounts({ q: (c.req.query("q") ?? "").trim().slice(0, 120), limit: 100 });
+    return c.json({ total, accounts: accounts.map((a) => ({ ...a, verified: !!a.verified, operator: !!a.operator })) });
+  });
   app.get("/admin/stats", async (c) => {
     const tr = trReq(c);
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);

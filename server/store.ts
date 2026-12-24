@@ -2,6 +2,7 @@
 export interface ProjectRow { id: string; name: string; intent: string; palette: string | null; created_at: string; updated_at: string; versions?: number }
 export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
 
+export interface AccountRow { email: string; name: string; since: string; verified: number; plan: string; operator: number; pages: number; devices: number; seen: string | null; keys: number; assistants: number; checks: number; designs: number }
 export interface Store {
   /** the underlying database (node:sqlite DatabaseSync or a D1 binding), for Better Auth */
   raw?: unknown;
@@ -44,6 +45,9 @@ export interface Store {
   keyOwner(hash: string): Promise<string | null>;
   /** accounts: plan per user, and counts for the operator */
   planOf(userId: string): Promise<string>;
+  /** the back office's account list, newest first: what each account is and has, never anything it could be signed in
+   *  with (no password hash, session token or key). `q` is a piece of an address, taken literally. */
+  listAccounts(o: { q?: string; limit: number }): Promise<{ total: number; accounts: AccountRow[] }>;
   /** whether this account is the operator (table `operators`; rows are added by hand, never through a route) */
   isOperator(userId: string): Promise<boolean>;
   setPlan(email: string, plan: string, note: string): Promise<boolean>;
@@ -158,6 +162,22 @@ function makeStore(x: Exec): Store {
     async deleteSubmission(userId, key, id) {
       if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
       await x.run("DELETE FROM form_submissions WHERE key = ? AND id = ?", key, id); return true;
+    },
+    async listAccounts({ q = "", limit }) {
+      const day = new Date().toISOString().slice(0, 10);
+      // dates are ISO text (Better Auth writes them so on SQLite and on D1), so "not expired" is a text comparison
+      const accounts = await x.all<AccountRow>(`SELECT u."email", u."name", u."createdAt" AS since, u."emailVerified" AS verified, COALESCE(p.plan, 'free') AS plan,
+        EXISTS (SELECT 1 FROM operators o WHERE o.user_id = u."id") AS operator,
+        (SELECT COUNT(*) FROM user_projects up WHERE up.user_id = u."id") AS pages,
+        (SELECT COUNT(*) FROM "session" s WHERE s."userId" = u."id" AND s."expiresAt" > ?) AS devices,
+        (SELECT MAX(s."updatedAt") FROM "session" s WHERE s."userId" = u."id" AND s."expiresAt" > ?) AS seen,
+        (SELECT COUNT(*) FROM api_keys k WHERE k.user_id = u."id") AS keys,
+        (SELECT COUNT(*) FROM "oauthConsent" c WHERE c."userId" = u."id") AS assistants,
+        COALESCE((SELECT calls FROM usage WHERE key_hash = 'user:' || u."id" AND day = ?), 0) AS checks,
+        COALESCE((SELECT calls FROM usage WHERE key_hash = 'design:' || u."id" AND day = ?), 0) AS designs
+        FROM "user" u LEFT JOIN user_plan p ON p.user_id = u."id"
+        WHERE ? = '' OR instr(lower(u."email"), lower(?)) > 0 ORDER BY u."createdAt" DESC LIMIT ?`, now(), now(), day, day, q, q, limit);
+      return { total: (await x.first<{ n: number }>('SELECT COUNT(*) AS n FROM "user"'))?.n ?? 0, accounts };
     },
     isOperator: async (userId) => !!(await x.first("SELECT 1 AS y FROM operators WHERE user_id = ?", userId)),
     async planOf(userId) { return (await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", userId))?.plan ?? "free"; },

@@ -1055,5 +1055,20 @@
   "账号和安全": "Account and safety",
   "运营者": "operator",
   "运营后台：给运行这个 KumiUI 服务的人看。从注册到存下页面有多少人、每天的 AI 设计和检查次数、改账号的方案。普通使用者看不到这里的数据：服务器只让标成运营者的账号、带访问口令的请求或本机的请求进来。": "Operator view: for whoever runs this KumiUI service. How many people go from signing up to keeping a page, AI designs and checks per day, and changing an account's plan. Ordinary users cannot see this data: the server only lets in an account marked as the operator, requests that carry the access token, or requests from this machine.",
-  "这里只给运营者看：用标成运营者的账号登录，或者输入这台服务器的访问口令（KUMI_ACCESS_TOKEN）。": "This room is for the operator: sign in with an account marked as the operator, or enter this server's access token (KUMI_ACCESS_TOKEN)."
+  "这里只给运营者看：用标成运营者的账号登录，或者输入这台服务器的访问口令（KUMI_ACCESS_TOKEN）。": "This room is for the operator: sign in with an account marked as the operator, or enter this server's access token (KUMI_ACCESS_TOKEN).",
+  "一共 {total} 个，新注册的在前。": "{total} in all, newest first.",
+  "今天的 AI 设计": "AI designs today",
+  "今天的检查": "Checks today",
+  "存的页面": "Pages kept",
+  "找": "Find",
+  "按邮箱找": "Find by email",
+  "最新注册的 {n} 个，一共 {total} 个。更早的用邮箱找。": "The newest {n} of {total}. Find earlier ones by email.",
+  "最近来过": "Last here",
+  "看全部": "Show all",
+  "账号列表": "Account list",
+  "邮箱没确认": "email not confirmed",
+  "邮箱里有“{q}”的账号：{n} 个（一共 {total} 个）。": "Accounts with “{q}” in the email: {n} (of {total}).",
+  "都退出了": "signed out everywhere",
+  "注册日期": "Signed up",
+  "接进来的助手": "Assistants"
 }

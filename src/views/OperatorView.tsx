@@ -12,6 +12,8 @@ const tr = trIn("views");
 type Day = { day: string; calls: number; who: number };
 type Stats = { accounts: { users: number; verified: number; pro: number; keys: number; keepers: number; pages: number }; checksByDay: Day[]; designsByDay: Day[]; signupsByDay: { day: string; n: number }[];
   plans: Record<string, number>; limits: { pages: Record<string, number>; designs: Record<string, number> }; mail: boolean; model: boolean };
+type Account = { email: string; name: string; since: string; verified: boolean; plan: string; operator: boolean; pages: number; devices: number; seen: string | null; keys: number; assistants: number; checks: number; designs: number };
+type Accounts = { total: number; accounts: Account[] };
 type State = { kind: "loading" } | { kind: "none" } | { kind: "off" } | { kind: "token" } | { kind: "error"; msg: string } | { kind: "ok"; s: Stats };
 
 async function call(path: string, body?: unknown): Promise<{ status: number; json: any } | null> {
@@ -25,6 +27,11 @@ async function call(path: string, body?: unknown): Promise<{ status: number; jso
 export function OperatorView({ onToken }: { onToken?: () => void }) {
   const [st, setSt] = useState<State>({ kind: "loading" });
   const [email, setEmail] = useState(""), [plan, setPlan] = useState("pro"), [note, setNote] = useState(""), [said, setSaid] = useState("");
+  const [list, setList] = useState<Accounts | null>(null), [q, setQ] = useState(""), [asked, setAsked] = useState("");
+  const loadAccounts = async (find: string) => {
+    const r = await call("/api/admin/accounts" + (find ? `?q=${encodeURIComponent(find)}` : ""));
+    setList(r?.status === 200 ? r.json as Accounts : null); setAsked(find);
+  };
   const load = async () => {
     setSt({ kind: "loading" });
     const r = await call("/api/admin/stats");
@@ -33,6 +40,7 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
     if (r.status === 400) return setSt({ kind: "off" });
     if (r.status !== 200 || r.json.error) return setSt({ kind: "error", msg: String(r.json.error ?? `HTTP ${r.status}`) });
     setSt({ kind: "ok", s: r.json as Stats });
+    void loadAccounts("");
   };
   useEffect(() => { void load(); }, []);
   const setAccountPlan = async (e: React.FormEvent) => {
@@ -73,6 +81,30 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
           {" "}{tr("能存的页面：{list}", { list: Object.entries(st.s.limits.pages).map(([k, v]) => `${k} ${v}`).join(" / ") })}
           {" "}{st.s.model ? tr("每天的 AI 设计：{list}", { list: Object.entries(st.s.limits.designs).map(([k, v]) => `${k} ${v}`).join(" / ") }) : tr("AI 设计：服务器没有接模型，访客得到的是规则配的页面。")}</p>
         <p className="pg-note">{tr("没登录的人在浏览器里做页面和下载，服务器看不到，也不计数；这里从注册开始算。来了多少人，看 Cloudflare 控制台的访问统计。")}</p>
+        <h2 className="op-h">{tr("账号")}</h2>
+        <form className="op-find" role="search" onSubmit={(e) => { e.preventDefault(); void loadAccounts(q.trim()); }}>
+          <label>{tr("按邮箱找")}<input type="search" value={q} maxLength={120} onChange={(e) => setQ(e.target.value)} /></label>
+          <button className="k-btn">{tr("找")}</button>
+          {asked ? <button type="button" className="k-btn" onClick={() => { setQ(""); void loadAccounts(""); }}>{tr("看全部")}</button> : null}
+        </form>
+        {list ? (<>
+          <p className="pg-note" role="status">{asked ? tr("邮箱里有“{q}”的账号：{n} 个（一共 {total} 个）。", { q: asked, n: list.accounts.length, total: list.total })
+            : list.accounts.length < list.total ? tr("最新注册的 {n} 个，一共 {total} 个。更早的用邮箱找。", { n: list.accounts.length, total: list.total }) : tr("一共 {total} 个，新注册的在前。", { total: list.total })}</p>
+          {list.accounts.length ? (
+            <div className="op-scroll" tabIndex={0} role="region" aria-label={tr("账号列表")}>
+              <table className="op-table">
+                <thead><tr><th scope="col">{tr("邮箱")}</th><th scope="col">{tr("注册日期")}</th><th scope="col">{tr("方案")}</th><th scope="col">{tr("存的页面")}</th><th scope="col">{tr("登录着的设备")}</th><th scope="col">{tr("最近来过")}</th>
+                  <th scope="col">{tr("今天的检查")}</th><th scope="col">{tr("今天的 AI 设计")}</th><th scope="col">{tr("API 密钥")}</th><th scope="col">{tr("接进来的助手")}</th></tr></thead>
+                <tbody>{list.accounts.map((a) => (
+                  <tr key={a.email}><th scope="row">{a.email}{a.operator ? <> · {tr("运营者")}</> : null}{a.verified ? null : <span className="op-dim"> · {tr("邮箱没确认")}</span>}</th>
+                    <td className="num">{a.since.slice(0, 10)}</td><td>{a.plan}</td><td className="num">{a.pages}</td><td className="num">{a.devices}</td>
+                    <td className="num">{a.seen ? a.seen.slice(0, 10) : <span className="op-dim">{tr("都退出了")}</span>}</td>
+                    <td className="num">{a.checks}</td><td className="num">{a.designs}</td><td className="num">{a.keys}</td><td className="num">{a.assistants}</td></tr>
+                ))}</tbody>
+              </table>
+            </div>
+          ) : null}
+        </>) : <p role="status">{tr("正在读取…")}</p>}
         <h2 className="op-h">{tr("最近 14 天")}</h2>
         {st.s.signupsByDay.length || st.s.designsByDay.length ? (
           <table className="op-table">
