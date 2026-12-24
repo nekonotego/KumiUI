@@ -2,6 +2,8 @@
 export interface ProjectRow { id: string; name: string; intent: string; palette: string | null; created_at: string; updated_at: string; versions?: number }
 export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
 
+export type EventKind = "signup" | "signin" | "signin-failed" | "signout" | "password-changed";
+export interface EventRow { at: string; kind: EventKind; ip: string; agent: string; n: number; email?: string }
 export interface AccountRow { email: string; name: string; since: string; verified: number; plan: string; operator: number; pages: number; devices: number; seen: string | null; keys: number; assistants: number; checks: number; designs: number }
 export interface Store {
   /** the underlying database (node:sqlite DatabaseSync or a D1 binding), for Better Auth */
@@ -45,6 +47,15 @@ export interface Store {
   keyOwner(hash: string): Promise<string | null>;
   /** accounts: plan per user, and counts for the operator */
   planOf(userId: string): Promise<string>;
+  /** the account behind an address, for writing down a wrong password against it (null: no such account) */
+  userIdByEmail(email: string): Promise<string | null>;
+  /** writes one line of the account's sign-in history; wrong passwords in a row from one address within an hour count
+   *  up on one line; keeps the newest `KEEP_EVENTS` per account */
+  addEvent(e: { userId: string; kind: EventKind; ip: string; agent: string }): Promise<void>;
+  /** an account's own history, newest first */
+  eventsOf(userId: string, limit: number): Promise<EventRow[]>;
+  /** every account's history for the back office, newest first, with the address; `q` as in listAccounts */
+  listEvents(o: { q?: string; limit: number }): Promise<EventRow[]>;
   /** the back office's account list, newest first: what each account is and has, never anything it could be signed in
    *  with (no password hash, session token or key). `q` is a piece of an address, taken literally. */
   listAccounts(o: { q?: string; limit: number }): Promise<{ total: number; accounts: AccountRow[] }>;
@@ -72,6 +83,8 @@ export interface JudgmentRow { id?: number; at: string; intent: string; candidat
 type Exec = { all<T>(sql: string, ...a: unknown[]): Promise<T[]>; first<T>(sql: string, ...a: unknown[]): Promise<T | null>; run(sql: string, ...a: unknown[]): Promise<{ lastId?: number }> };
 
 const now = () => new Date().toISOString();
+/** lines of sign-in history kept per account */
+export const KEEP_EVENTS = 200;
 
 function makeStore(x: Exec): Store {
   return {
@@ -163,6 +176,19 @@ function makeStore(x: Exec): Store {
       if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
       await x.run("DELETE FROM form_submissions WHERE key = ? AND id = ?", key, id); return true;
     },
+    async userIdByEmail(email) { return (await x.first<{ id: string }>('SELECT "id" FROM "user" WHERE "email" = ?', email.trim().toLowerCase()))?.id ?? null; },
+    async addEvent({ userId, kind, ip, agent }) {
+      const at = now(), ua = agent.slice(0, 300);
+      if (kind === "signin-failed") {
+        const last = await x.first<{ id: number; kind: string; ip: string; at: string }>("SELECT id, kind, ip, at FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT 1", userId);
+        if (last && last.kind === kind && last.ip === ip && Date.parse(at) - Date.parse(last.at) < 3600_000) { await x.run("UPDATE account_events SET n = n + 1, at = ?, agent = ? WHERE id = ?", at, ua, last.id); return; }
+      }
+      await x.run("INSERT INTO account_events (user_id, at, kind, ip, agent) VALUES (?, ?, ?, ?, ?)", userId, at, kind, ip.slice(0, 64), ua);
+      await x.run("DELETE FROM account_events WHERE user_id = ? AND id NOT IN (SELECT id FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT ?)", userId, userId, KEEP_EVENTS);
+    },
+    eventsOf: (userId, limit) => x.all<EventRow>("SELECT at, kind, ip, agent, n FROM account_events WHERE user_id = ? ORDER BY id DESC LIMIT ?", userId, limit),
+    listEvents: ({ q = "", limit }) => x.all<EventRow>(`SELECT e.at, e.kind, e.ip, e.agent, e.n, u."email" FROM account_events e JOIN "user" u ON u."id" = e.user_id
+      WHERE ? = '' OR instr(lower(u."email"), lower(?)) > 0 ORDER BY e.id DESC LIMIT ?`, q, q, limit),
     async listAccounts({ q = "", limit }) {
       const day = new Date().toISOString().slice(0, 10);
       // dates are ISO text (Better Auth writes them so on SQLite and on D1), so "not expired" is a text comparison

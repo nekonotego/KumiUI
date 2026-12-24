@@ -4,7 +4,7 @@
  * (/api/status → accounts). Talks to Better Auth at /api/auth/*.
  */
 import { useCallback, useEffect, useId, useState } from "react";
-import { trIn } from "../i18n/ui";
+import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
 const tr = trIn("views");
 
 export type Me = { user: { email: string; name: string }; plan?: string;
@@ -106,10 +106,18 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
   );
 }
 
-type Safety = { sessions: { id: string; current: boolean; since: string; ip: string; agent: string }[]; assistants: { id: string; name: string; since: string }[] };
+/** one line of an account's sign-in history (server/store.ts `account_events`) */
+export type AccountEvent = { at: string; kind: "signup" | "signin" | "signin-failed" | "signout" | "password-changed"; ip: string; agent: string; n: number; email?: string };
+type Safety = { sessions: { id: string; current: boolean; since: string; ip: string; agent: string }[]; assistants: { id: string; name: string; since: string }[]; events: AccountEvent[] };
+
+/** the day and minute of something that happened, in the reader's own time and language */
+export const whenText = (at: string) => new Date(at).toLocaleString(UI_CODE[UI_LANG], { year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit" });
+/** what a line of the history says happened */
+export const eventText = (e: AccountEvent) => e.kind === "signup" ? tr("注册了账号") : e.kind === "signin" ? tr("登录成功") : e.kind === "signout" ? tr("退出了登录") : e.kind === "password-changed" ? tr("改了密码")
+  : e.n > 1 ? tr("密码不对，连着 {n} 次", { n: e.n }) : tr("密码不对");
 
 /** "Chrome · Windows" from a browser's user-agent line; the line itself is noise to a person. */
-function deviceName(agent: string): string {
+export function deviceName(agent: string): string {
   const browser = /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "";
   const system = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? "Android" : /Windows/.test(agent) ? "Windows" : /Mac OS X/.test(agent) ? "Mac" : /Linux/.test(agent) ? "Linux" : "";
   return [browser, system].filter(Boolean).join(" · ") || tr("认不出的设备");
@@ -143,16 +151,26 @@ function Safety({ onChange }: { onChange: () => void }) {
     onChange();
   };
   const others = (data?.sessions ?? []).filter((x) => !x.current).length;
+  const [more, setMore] = useState(false);
+  const events = data?.events ?? [], shown = more ? events : events.slice(0, 8);
   return (
     <>
       <h3>{tr("登录着的设备")}</h3>
       {data ? (
         <ul>{data.sessions.map((x) => (
-          <li key={x.id}>{deviceName(x.agent)}{x.current ? <strong> · {tr("这台设备")}</strong> : null} <span className="gt-muted">· {x.ip} · {tr("{date} 登录", { date: x.since.slice(0, 10) })}</span>{" "}
+          <li key={x.id}>{deviceName(x.agent)}{x.current ? <> · <strong>{tr("这台设备")}</strong></> : null} <span className="gt-muted">· {x.ip} · {tr("{date} 登录", { date: x.since.slice(0, 10) })}</span>{" "}
             {x.current ? null : <button className="k-btn" aria-label={tr("让 {device}（{date} 登录）退出", { device: deviceName(x.agent), date: x.since.slice(0, 10) })} onClick={() => end(x.id)}>{tr("退出")}</button>}</li>
         ))}</ul>
       ) : <p className="gt-muted">{tr("正在读取")}</p>}
       {others ? <div className="gt-actions"><button className="k-btn" onClick={endOthers}>{tr("退出其他所有设备")}</button></div> : null}
+      <h3>{tr("最近的登录记录")}</h3>
+      <p className="gt-muted">{tr("看到不是你的登录，或者不是你输错的“密码不对”，就在下面改密码。")}</p>
+      {events.length ? (
+        <ul className="gt-events">{shown.map((e, i) => (
+          <li key={`${e.at}-${i}`}><span className="num">{whenText(e.at)}</span> · {e.kind === "signin-failed" ? <strong>{eventText(e)}</strong> : eventText(e)} <span className="gt-muted">· {deviceName(e.agent)} · {e.ip}</span></li>
+        ))}</ul>
+      ) : data ? <p className="gt-muted">{tr("还没有记录。")}</p> : null}
+      {events.length > shown.length ? <div className="gt-actions"><button className="k-btn" onClick={() => setMore(true)}>{tr("再看 {n} 条", { n: events.length - shown.length })}</button></div> : null}
       <h3>{tr("让进来的助手")}</h3>
       {data?.assistants.length ? (
         <ul>{data.assistants.map((x) => (

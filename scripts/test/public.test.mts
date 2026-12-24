@@ -169,6 +169,7 @@ try {
     // test:accounts 6; here: is it all on the page, does the page tell the truth, can it be used on a phone)
     const me5 = async (c: typeof c5) => (await c.request.get(base + "/api/me")).status();
     const c6 = await b.newContext({ viewport: { width: 390, height: 800 }, locale: "zh-CN", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+    await c6.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "not-the-password-9" }, headers: { origin: base } });
     await c6.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "a-long-password-2" }, headers: { origin: base } });
     await p5.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" });
     await p5.locator("button", { hasText: "账号和安全" }).click();
@@ -176,13 +177,16 @@ try {
     const safe = p5.locator(".gt-safe"), read = async () => (await safe.innerText()).replace(/\s+/g, " ");
     const t1 = await read();
     ok(t1.includes("这台设备") && t1.includes("iPhone") && (await safe.locator("li", { hasText: "这台设备" }).locator("button").count()) === 0 && t1.includes("Walk Assistant"), "“account and safety” lists this device (with no button to sign it out there), the phone, and the assistant that was let in");
+    const lines = await safe.locator(".gt-events li").allInnerTexts();
+    ok(lines.length === 3 && /登录成功.*iPhone/.test(lines[0]) && lines[1].includes("密码不对") && (await safe.locator(".gt-events li").nth(1).locator("strong").count()) === 1 && lines[2].includes("注册了账号") && lines.every((x) => /\d{4}.\d\d.\d\d \d\d:\d\d/.test(x)),
+      `the panel shows the account's sign-in history, newest first: the phone's sign-in, the wrong password before it (set apart), the sign-up (${lines.map((x) => x.replace(/\s+/g, " ").slice(17, 40)).join(" | ")})`);
     ok(!/[A-Za-z0-9_-]{32}\./.test(await safe.innerHTML()) && (await p5.evaluate(() => document.cookie)) === "", "nothing on the page or within script's reach is a session token");
     await p5.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const bad = await p5.evaluate(async () => (await (window as any).axe.run(document.querySelector(".gt-safe"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
     ok(bad.length === 0, `the open panel has no serious accessibility finding${bad.length ? ": " + bad.join(", ") : ""}`);
-    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/sessions/end")), safe.locator("li", { hasText: "iPhone" }).locator("button").click()]);
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/sessions/end")), safe.locator("ul").first().locator("li", { hasText: "iPhone" }).locator("button").click()]);
     await p5.waitForTimeout(500);
-    ok((await read()).includes("那台设备已经退出") && !(await read()).includes("iPhone") && (await me5(c6)) === 401 && (await me5(c5)) === 200, "signing the phone out from here: the page says so, the phone is really out, this browser stays in");
+    ok((await read()).includes("那台设备已经退出") && !(await safe.locator("ul").first().innerText()).includes("iPhone") && (await me5(c6)) === 401 && (await me5(c5)) === 200, "signing the phone out from here: the page says so, the phone is really out, this browser stays in");
     await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/assistants/revoke")), safe.locator("li", { hasText: "Walk Assistant" }).locator("button").click()]);
     await p5.waitForTimeout(500);
     ok((await read()).includes("已经收回 Walk Assistant 的许可") && (await read()).includes("还没有让任何助手进来"), "taking the assistant's permission back: the page says so and the list is empty");
@@ -243,17 +247,19 @@ try {
     ok(dialogs.length === 0 && held === null && /账号 1/.test(await text(".op-stats")), `marked as the operator, the account sees the back office with its own sign-in: no token asked for or kept (${(await text(".op-stats")).slice(0, 40)})`);
     // the account list in the back office
     await page.waitForSelector(".op-scroll tbody tr");
-    const row = (await page.locator(".op-scroll tbody tr").first().innerText()).replace(/\s+/g, " ");
-    ok((await page.locator(".op-scroll tbody tr").count()) === 1 && row.includes("walker@example.com") && row.includes("运营者") && /free 1 1 /.test(row), `the back office lists the accounts: address, plan, pages kept, devices signed in (${row.slice(0, 80)})`);
+    const row = (await page.locator(".op-scroll:not(.op-events) tbody tr").first().innerText()).replace(/\s+/g, " ");
+    ok((await page.locator(".op-scroll:not(.op-events) tbody tr").count()) === 1 && row.includes("walker@example.com") && row.includes("运营者") && /free 1 1 /.test(row), `the back office lists the accounts: address, plan, pages kept, devices signed in (${row.slice(0, 80)})`);
     await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const bad6 = await page.evaluate(async () => (await (window as any).axe.run(document.querySelector(".op"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
     ok(bad6.length === 0, `the back office has no serious accessibility finding${bad6.length ? ": " + bad6.join(", ") : ""}`);
     const wide = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-scroll")!; return { cut: r.scrollWidth - r.clientWidth, cols: r.querySelectorAll("thead th").length }; });
     ok(wide.cut <= 0 && wide.cols === 10, `on a wide screen all ten columns are in sight without scrolling sideways (${JSON.stringify(wide)})`);
+    const hist = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-events")!; return { rows: [...r.querySelectorAll("tbody tr")].map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ")), cut: r.scrollWidth - r.clientWidth, reach: r.tabIndex === 0 && !!r.getAttribute("aria-label") }; });
+    ok(hist.rows.length >= 1 && hist.rows.every((x) => x.includes("walker@example.com")) && hist.rows.some((x) => x.includes("注册了账号")) && hist.cut <= 0 && hist.reach, `the back office shows the sign-in history of the accounts: time, address, what happened, device, where from (${hist.rows[hist.rows.length - 1]?.slice(0, 70)})`);
     await page.locator(".op-find input").fill("nobody-by-this-name");
     await Promise.all([page.waitForResponse((r) => r.url().includes("/api/admin/accounts?q=")), page.locator(".op-find button", { hasText: /^找$/ }).click()]);
     await page.waitForTimeout(300);
-    ok((await text(".op")).includes("邮箱里有“nobody-by-this-name”的账号：0 个（一共 1 个）") && (await page.locator(".op-scroll").count()) === 0, "looking for an address nobody has says so, with no empty table");
+    ok((await text(".op")).includes("邮箱里有“nobody-by-this-name”的账号：0 个（一共 1 个）") && (await page.locator(".op-scroll").count()) === 0 && (await text(".op")).includes("还没有记录"), "looking for an address nobody has says so, for the accounts and for the history, with no empty table");
     await page.locator(".op-find button", { hasText: "看全部" }).click();
     await page.waitForSelector(".op-scroll tbody tr");
     await page.setViewportSize({ width: 390, height: 800 });

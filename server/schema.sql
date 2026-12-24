@@ -97,6 +97,21 @@ CREATE TABLE IF NOT EXISTS user_plan (
   note TEXT NOT NULL DEFAULT ''
 );
 
+-- what happened to an account's sign-in: signed up, signed in, a wrong password, signed out, password changed.
+-- Shown to the account itself ("账号和安全") and to the operator. `n` counts wrong passwords in a row from one address
+-- (one line that counts up, so that guessing cannot push the account's real history out); the newest 200 per account
+-- are kept, and all of them go with the account when it is deleted.
+CREATE TABLE IF NOT EXISTS account_events (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
+  at TEXT NOT NULL,
+  kind TEXT NOT NULL,          -- signup | signin | signin-failed | signout | password-changed
+  ip TEXT NOT NULL DEFAULT '',
+  agent TEXT NOT NULL DEFAULT '',
+  n INTEGER NOT NULL DEFAULT 1
+);
+CREATE INDEX IF NOT EXISTS account_events_user ON account_events(user_id, id);
+
 -- accounts that are the operator: they reach /api/admin/* with their own sign-in instead of the shared access token.
 -- A row is added by hand in the database, by the account's id (never by address: an address can be signed up again
 -- by someone else once its account is deleted), and goes with the account when it is deleted. No route writes here.

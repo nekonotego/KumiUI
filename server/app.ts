@@ -29,7 +29,7 @@ import { consequences } from "../src/engine/consequence";
 import { CONNECTORS } from "./connectors";
 import { loadSources, pullSource, kindLabel, normalizeAll, writeForm, WriteRefused } from "./sources";
 import { samples } from "../src/data/samples";
-import type { Store } from "./store";
+import type { EventKind, Store } from "./store";
 import { accountsOn, getAuth, newApiKey } from "./auth";
 import { mailer, type Mailer } from "./email";
 import { privateHostname } from "../src/check/page/addr";
@@ -333,6 +333,12 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const { total, accounts } = await store.listAccounts({ q: (c.req.query("q") ?? "").trim().slice(0, 120), limit: 100 });
     return c.json({ total, accounts: accounts.map((a) => ({ ...a, verified: !!a.verified, operator: !!a.operator })) });
   });
+  // the sign-in history of every account, newest first: who signed up, signed in, got a password wrong, signed out
+  app.get("/admin/events", async (c) => {
+    const tr = trReq(c);
+    if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
+    return c.json({ events: await store.listEvents({ q: (c.req.query("q") ?? "").trim().slice(0, 120), limit: 100 }) });
+  });
   app.get("/admin/stats", async (c) => {
     const tr = trReq(c);
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
@@ -342,7 +348,28 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   /* ── accounts: Better Auth handler, the signed-in user's own usage and API keys ─────────────────────────────── */
   if (acct) {
-    app.on(["GET", "POST"], "/auth/*", (c) => getAuth(env, store.raw as object, mail).handler(c.req.raw));
+    // Every sign-in goes through here, so this is where an account's sign-in history is written: what was asked and
+    // how the sign-in library answered, nothing of the library's inside. A wrong password is written against the
+    // account it was tried on (an address with no account leaves nothing); a request refused for trying too often is
+    // not written at all, so guessing cannot fill the history.
+    const WATCHED: Record<string, true> = { "/sign-up/email": true, "/sign-in/email": true, "/sign-out": true, "/change-password": true };
+    app.on(["GET", "POST"], "/auth/*", async (c) => {
+      const auth = getAuth(env, store.raw as object, mail), req = c.req.raw;
+      const path = new URL(req.url).pathname.slice("/api/auth".length);
+      if (req.method !== "POST" || !WATCHED[path]) return auth.handler(req);
+      const asked = await req.clone().json().catch(() => ({})) as { email?: unknown };
+      // who is signing out or changing the password is only known before it is done
+      const was = path === "/sign-out" || path === "/change-password" ? (await auth.api.getSession({ headers: req.headers }).catch(() => null))?.user.id ?? null : null;
+      const res = await auth.handler(req);
+      try {
+        const ip = req.headers.get(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "", agent = req.headers.get("user-agent") ?? "";
+        const write = (userId: string | null | undefined, kind: EventKind) => (userId ? store.addEvent({ userId, kind, ip, agent }) : undefined);
+        if (res.ok && (path === "/sign-up/email" || path === "/sign-in/email")) await write((await res.clone().json().catch(() => ({})))?.user?.id, path === "/sign-up/email" ? "signup" : "signin");
+        else if (res.ok) await write(was, path === "/sign-out" ? "signout" : "password-changed");
+        else if (path === "/sign-in/email" && (res.status === 401 || res.status === 403) && typeof asked.email === "string") await write(await store.userIdByEmail(asked.email), "signin-failed");
+      } catch { /* the history is a record of the sign-in, never a reason for it to fail */ }
+      return res;
+    });
     const me = (c: any) => users.get(c.req.raw);
     app.get("/me", async (c) => {
       const tr = trReq(c);
@@ -361,7 +388,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const live = (await store.sessionsOf(u.id)).filter((x) => new Date(x.expiresAt).getTime() > Date.now());
       return c.json({ sessions: live.map((x) => ({ id: x.id, current: x.id === u.sid, since: x.createdAt, ip: x.ipAddress ?? "", agent: (x.userAgent ?? "").slice(0, 300) })),
-        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt })) });
+        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt })),
+        events: await store.eventsOf(u.id, 30) });
     });
     app.post("/me/sessions/end", async (c) => {
       const tr = trReq(c), u = me(c);

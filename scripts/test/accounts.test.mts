@@ -522,6 +522,58 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await taker.call("/api/me")).status === 200 && (await me(taker)).operator === undefined && (await taker.call("/api/admin/stats")).status === 401, "7. whoever signs up with that address afterwards is not the operator: the mark was the account's, not the address's");
 }
 
+// 8. sign-in history: every sign-up, sign-in, wrong password, sign-out and password change of an account is written
+// down where every sign-in passes, shown to that account and to the operator, and to nobody else
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const from = (ip: string, agent = "Mozilla/5.0 (Windows NT 10.0) Chrome/131.0 Safari/537.36") => ({ headers: { "cf-connecting-ip": ip, "user-agent": agent } });
+  const PW = "long-password-8";
+  const home = a, thief = a.device(), other = a.device();
+  const up = await home.call("/api/auth/sign-up/email", { ...J({ email: "log@b.co", password: PW, name: "l" }), ...from("198.51.100.1") });
+  ok(up.status === 200 && !!(await up.clone().json()).user?.id && /session_token/.test(home.cookie()), "8. signing up still answers as before: the history is written beside the sign-in, not in its way");
+  await other.call("/api/auth/sign-up/email", { ...J({ email: "else8@b.co", password: PW, name: "e" }), ...from("198.51.100.9") });
+  const mine = async (d: { call: typeof a.call } = home) => (await (await d.call("/api/me/security")).json()).events as any[];
+  const e1 = await mine();
+  ok(e1.length === 1 && e1[0].kind === "signup" && e1[0].ip === "198.51.100.1" && /Chrome/.test(e1[0].agent) && /^\d{4}-\d\d-\d\dT/.test(e1[0].at) && e1[0].n === 1, `8. signing up is the first line: what, when, from which address, with which browser (${JSON.stringify(e1[0])})`);
+  for (let i = 0; i < 3; i++) await thief.call("/api/auth/sign-in/email", { ...J({ email: "log@b.co", password: "a-wrong-guess-" + i }), ...from("203.0.113.66", "curl/8.5") });
+  const e2 = await mine();
+  ok(e2.length === 2 && e2[0].kind === "signin-failed" && e2[0].n === 3 && e2[0].ip === "203.0.113.66" && e2[0].agent === "curl/8.5", `8. three wrong passwords from one address are one line that says three, and where they came from (${JSON.stringify(e2[0])})`);
+  await thief.call("/api/auth/sign-in/email", { ...J({ email: "log@b.co", password: "a-wrong-guess-x" }), ...from("203.0.113.67", "curl/8.5") });
+  ok((await mine()).length === 3 && (await mine())[0].ip === "203.0.113.67" && (await mine())[0].n === 1, "8. a wrong password from another address is a line of its own");
+  const gone = await thief.call("/api/auth/sign-in/email", { ...J({ email: "nobody-at-all@b.co", password: "a-wrong-guess-y" }), ...from("203.0.113.68") });
+  const total = () => (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events").get().n as number;
+  ok(gone.status === 401 && total() === 4, "8. a wrong password for an address with no account leaves no line anywhere");
+  // the address has now used up its sign-ins for the minute: what is refused for trying too often is not written
+  let limited = 0; for (let i = 0; i < 8; i++) if ((await thief.call("/api/auth/sign-in/email", { ...J({ email: "log@b.co", password: "flood-" + i }), ...from("203.0.113.70") })).status === 429) limited++;
+  const flood = (await mine()).find((x) => x.ip === "203.0.113.70");
+  ok(limited >= 3 && !!flood && flood.n === 8 - limited && (await mine()).length === 4, `8. guesses refused for coming too fast are not written: the line counts the ${8 - limited} that were tried, not the ${limited} turned away`);
+  const phone = a.device();
+  const inn = await phone.call("/api/auth/sign-in/email", { ...J({ email: "log@b.co", password: PW }), ...from("198.51.100.2", "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) Version/18.1 Mobile/15E148 Safari/604.1") });
+  ok(inn.status === 200 && (await mine())[0].kind === "signin" && (await mine())[0].ip === "198.51.100.2" && /iPhone/.test((await mine())[0].agent), "8. a sign-in that works is a line, with the phone it came from");
+  ok((await phone.call("/api/auth/sign-out", { ...J({}), ...from("198.51.100.2") })).status === 200 && (await phone.call("/api/me")).status === 401 && (await mine())[0].kind === "signout", "8. signing out is a line");
+  ok((await home.call("/api/auth/change-password", { ...J({ currentPassword: "not-it-at-all-1", newPassword: "another-long-one-8", revokeOtherSessions: true }), ...from("198.51.100.1") })).status >= 400 && (await mine())[0].kind === "signout", "8. a password change that did not happen leaves no “password changed” line");
+  ok((await home.call("/api/auth/change-password", { ...J({ currentPassword: PW, newPassword: "another-long-one-8", revokeOtherSessions: true }), ...from("198.51.100.1") })).status === 200 && (await mine())[0].kind === "password-changed", "8. changing the password is a line");
+  const all = await mine(), rawE = JSON.stringify(all);
+  ok(all.map((x) => x.kind).join(" ") === "password-changed signout signin signin-failed signin-failed signin-failed signup" && !/token|password"|hash|secret/i.test(rawE) && !rawE.includes(PW) && !rawE.includes("a-wrong-guess"), `8. the account sees its own history, newest first, and no line holds a password or a token (${all.map((x) => x.kind).join(" ")})`);
+  const theirs = await mine(other);
+  ok(theirs.length === 1 && theirs[0].kind === "signup" && theirs[0].ip === "198.51.100.9", "8. another account sees only its own");
+  // the operator's view
+  const oid = (await (await other.call("/api/me")).json()).user.id as string;
+  ok((await other.call("/api/admin/events")).status === 401, "8. the history of all accounts is not for an ordinary account");
+  (a.store.raw as any).prepare("INSERT INTO operators (user_id, added_at, note) VALUES (?, ?, 't')").run(oid, new Date().toISOString());
+  const feed = (await (await other.call("/api/admin/events")).json()).events as any[], only = (await (await other.call("/api/admin/events?q=log%40")).json()).events as any[];
+  ok(feed.length === 8 && feed[0].email === "log@b.co" && feed[0].kind === "password-changed" && feed.some((x) => x.email === "else8@b.co") && only.length === 7 && only.every((x) => x.email === "log@b.co") && !/token|hash|secret/i.test(JSON.stringify(feed)),
+    "8. the operator sees every account's history with its address, newest first, and can look for one address");
+  // kept: the newest 200 lines per account
+  const uid = (await (await home.call("/api/me")).json()).user.id as string;
+  for (let i = 0; i < 205; i++) await a.store.addEvent({ userId: uid, kind: i % 2 ? "signin" : "signout", ip: "198.51.100.3", agent: "t" });
+  const kept = (a.store.raw as any).prepare("SELECT COUNT(*) AS n, MIN(kind) AS k FROM account_events WHERE user_id = ?").get(uid);
+  ok(kept.n === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ? AND kind = 'signup'").get(uid).n === 0 && (await mine()).length === 30 && (await mine(other)).length === 1, `8. an account keeps its newest 200 lines: the oldest drop off, another account's are untouched (${kept.n})`);
+  // gone with the account
+  ok((await home.call("/api/me/delete", J({ password: "another-long-one-8" }))).status === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ?").get(uid).n === 0 && total() === 1, "8. deleting the account takes its history with it, addresses and browsers included");
+}
+
 // 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed
 // there, and that must not take the accounts down with it
 {

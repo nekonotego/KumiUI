@@ -7,6 +7,7 @@
 import { useEffect, useState } from "react";
 import { askToken, authHeaders } from "../lib/api";
 import { trIn } from "../i18n/ui";
+import { deviceName, eventText, whenText, type AccountEvent } from "./AccountPanel";
 const tr = trIn("views");
 
 type Day = { day: string; calls: number; who: number };
@@ -28,9 +29,12 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
   const [st, setSt] = useState<State>({ kind: "loading" });
   const [email, setEmail] = useState(""), [plan, setPlan] = useState("pro"), [note, setNote] = useState(""), [said, setSaid] = useState("");
   const [list, setList] = useState<Accounts | null>(null), [q, setQ] = useState(""), [asked, setAsked] = useState("");
+  const [events, setEvents] = useState<AccountEvent[] | null>(null);
   const loadAccounts = async (find: string) => {
     const r = await call("/api/admin/accounts" + (find ? `?q=${encodeURIComponent(find)}` : ""));
     setList(r?.status === 200 ? r.json as Accounts : null); setAsked(find);
+    const e = await call("/api/admin/events" + (find ? `?q=${encodeURIComponent(find)}` : ""));
+    setEvents(e?.status === 200 ? e.json.events as AccountEvent[] : null);
   };
   const load = async () => {
     setSt({ kind: "loading" });
@@ -105,6 +109,18 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
             </div>
           ) : null}
         </>) : <p role="status">{tr("正在读取…")}</p>}
+        <h2 className="op-h">{tr("登录记录")}</h2>
+        <p className="pg-note">{asked ? tr("邮箱里有“{q}”的账号最近的 100 条：注册、登录、密码不对、退出、改密码。", { q: asked }) : tr("所有账号最近的 100 条：注册、登录、密码不对、退出、改密码。每个账号留最新的 200 条，删号时一起删。")}</p>
+        {events?.length ? (
+          <div className="op-scroll op-events" tabIndex={0} role="region" aria-label={tr("登录记录")}>
+            <table className="op-table">
+              <thead><tr><th scope="col">{tr("时间")}</th><th scope="col">{tr("邮箱")}</th><th scope="col">{tr("发生了什么")}</th><th scope="col">{tr("设备")}</th><th scope="col">{tr("来源地址")}</th></tr></thead>
+              <tbody>{events.map((e, i) => (
+                <tr key={`${e.at}-${i}`}><td className="num">{whenText(e.at)}</td><th scope="row">{e.email}</th><td>{e.kind === "signin-failed" ? <strong>{eventText(e)}</strong> : eventText(e)}</td><td>{deviceName(e.agent)}</td><td className="num">{e.ip}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : events ? <p>{tr("还没有记录。")}</p> : null}
         <h2 className="op-h">{tr("最近 14 天")}</h2>
         {st.s.signupsByDay.length || st.s.designsByDay.length ? (
           <table className="op-table">

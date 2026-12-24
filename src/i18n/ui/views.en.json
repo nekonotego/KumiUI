@@ -1070,5 +1070,21 @@
   "邮箱里有“{q}”的账号：{n} 个（一共 {total} 个）。": "Accounts with “{q}” in the email: {n} (of {total}).",
   "都退出了": "signed out everywhere",
   "注册日期": "Signed up",
-  "接进来的助手": "Assistants"
+  "接进来的助手": "Assistants",
+  "再看 {n} 条": "Show {n} more",
+  "发生了什么": "What happened",
+  "密码不对，连着 {n} 次": "Wrong password, {n} times in a row",
+  "所有账号最近的 100 条：注册、登录、密码不对、退出、改密码。每个账号留最新的 200 条，删号时一起删。": "The latest 100 lines across all accounts: sign-ups, sign-ins, wrong passwords, sign-outs, password changes. Each account keeps its newest 200 lines; they are deleted with the account.",
+  "改了密码": "Password changed",
+  "最近的登录记录": "Recent sign-in history",
+  "注册了账号": "Signed up",
+  "登录成功": "Signed in",
+  "登录记录": "Sign-in history",
+  "看到不是你的登录，或者不是你输错的“密码不对”，就在下面改密码。": "If you see a sign-in that was not you, or a “wrong password” you did not type, change your password below.",
+  "还没有记录。": "Nothing recorded yet.",
+  "退出了登录": "Signed out",
+  "邮箱里有“{q}”的账号最近的 100 条：注册、登录、密码不对、退出、改密码。": "The latest 100 lines of accounts with “{q}” in the email: sign-ups, sign-ins, wrong passwords, sign-outs, password changes.",
+  "时间": "Time",
+  "设备": "Device",
+  "来源地址": "From address"
 }
