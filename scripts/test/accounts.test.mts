@@ -65,6 +65,10 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) });
   const over = await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) });
   ok(over.status === 429, `daily quota (2) is enforced (${over.status})`);
+  // a check that was refused is not a check: asked five more times, the day still says two
+  for (let i = 0; i < 5; i++) await call("/api/gate/check", { method: "POST", body: JSON.stringify({ content: SPEC }) });
+  const day = (await (await call("/api/me")).json()).usedToday;
+  ok(day === 2, `checks refused for being over the day's number are not counted as checks (${day} of 2)`);
 
   // API keys: shown once, stored hashed, work for /api/v1/check-page and share the account's quota
   const k = await (await call("/api/me/keys", { method: "POST", body: JSON.stringify({ name: "ci" }) })).json();
@@ -162,14 +166,26 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(me1.designs?.used === 1 && me1.designs?.max === 1, `and is told today's count (${JSON.stringify(me1.designs)})`);
   const d2 = await design();
   ok(d2.status === 429 && (await d2.json()).need === "quota", "free plan: the day's designs run out");
+  // a design that was refused is not a design: asked three more times, the account and the operator still read one
+  for (let i = 0; i < 3; i++) await design();
+  const told = (await (await a.call("/api/me")).json()).designs?.used;
+  const opRow = ((await (await a.call("/api/admin/accounts?q=des@", { headers: { "x-kumi-token": "operator-token-123" } })).json()).accounts as { email: string; designs: number }[]).find((x) => x.email === "des@b.co");
+  ok(told === 1 && opRow?.designs === 1, `designs refused for being over the day's number are not counted: the account reads ${told}, the back office ${opRow?.designs}`);
   await a.call("/api/admin/plan", { method: "POST", body: JSON.stringify({ email: "des@b.co", plan: "pro" }), headers: { "x-kumi-token": "operator-token-123" } });
-  ok((await design()).status === 429, "pro plan: its own number a day (2), already reached by the three asks");
+  const d3 = await design();
+  ok(d3.status === 200 && (await d3.json()).path === "design" && (await design()).status === 429, "pro plan: its own number a day (2): the one design made so far leaves one more, and then no more");
+  // asked for at once, exactly as many are made as the day has left, and the day ends on its number
+  const many = a.device();
+  await many.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "many@b.co", password: "long-password-1", name: "m" }), headers: { "cf-connecting-ip": "198.51.100.150" } });
+  const atOnce = await Promise.all([0, 1, 2, 3, 4].map(() => many.call("/api/me/design", { method: "POST", body: JSON.stringify(ask) })));
+  const usedAfter = (await (await many.call("/api/me")).json()).designs;
+  ok(atOnce.filter((r) => r.status === 200).length === usedAfter.max && atOnce.filter((r) => r.status === 429).length === 5 - usedAfter.max && usedAfter.used === usedAfter.max, `five designs asked for at once: ${atOnce.filter((r) => r.status === 200).length} made, the rest refused, the day reads ${usedAfter.used} of ${usedAfter.max}`);
   ok((await a.call("/api/me/design", { method: "POST", body: JSON.stringify({ intent: "x", facts: { name: "y".repeat(2_000_001) } }) })).status === 413, "an oversized request is refused before anything is counted or sent");
   const st = await (await a.call("/api/status")).json();
   ok(st.limits?.designs?.free === 1 && st.limits?.pages?.free === 3, `the public status carries the limits the pricing page shows (${JSON.stringify(st.limits)})`);
   const stats = await (await a.call("/api/admin/stats", { headers: { "x-kumi-token": "operator-token-123" } })).json();
   const today = new Date().toISOString().slice(0, 10);
-  ok(stats.signupsByDay?.[0]?.day === today && stats.signupsByDay[0].n === 1 && stats.designsByDay?.[0]?.calls >= 1 && stats.accounts.keepers === 0, `the operator sees sign-ups and designs by day (${JSON.stringify([stats.signupsByDay, stats.designsByDay])})`);
+  ok(stats.signupsByDay?.[0]?.day === today && stats.signupsByDay[0].n === 2 && stats.designsByDay?.[0]?.calls === 3 && stats.designsByDay[0].who === 2 && stats.accounts.keepers === 0, `the operator sees sign-ups and designs by day, and the designs are the ones that were made (two for one account, one for the other), not the ones that were asked for (${JSON.stringify([stats.signupsByDay, stats.designsByDay])})`);
   // without a model nothing is promised and nothing is counted
   const b = await make({ ...base, KUMI_ACCOUNTS: "1" });
   await b.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "nom@b.co", password: "long-password-1", name: "n" }) });

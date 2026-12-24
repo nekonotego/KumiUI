@@ -325,8 +325,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const u = users.get(c.req.raw);
     if (u) {
       const daily = await dailyOf(u.id);
+      // counted first, so that requests at once cannot all slip under the limit; a request that is refused did nothing
+      // and is taken back off the day, or the account's count and the operator's numbers would show work never done
       const n = await store.countCall("user:" + u.id);
-      if (n > daily) return c.json({ error: tr("今天的 {n} 次检查用完了，明天再来", { n: daily }), need: "quota" }, 429);
+      if (n > daily) { await store.uncountCall("user:" + u.id); return c.json({ error: tr("今天的 {n} 次检查用完了，明天再来", { n: daily }), need: "quota" }, 429); }
     }
     const r = await gate(await c.req.json<any>().catch(() => null), reqLang(c));
     return c.json(r.body, r.status);
@@ -745,10 +747,11 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const raw = await c.req.text();
     if (raw.length > 2_000_000) return c.json({ error: tr("页面定义太大，存不下") }, 413); // the person's photos ride along to be placed; the model sees only their descriptions
     const max = PLAN_DESIGNS[await store.planOf(u.id)] ?? PLAN_DESIGNS.free;
-    if ((await store.countCall("design:" + u.id)) > max) return c.json({ error: tr("今天的 {n} 次 AI 设计用完了，明天再来", { n: max }), need: "quota" }, 429);
+    if ((await store.countCall("design:" + u.id)) > max) { await store.uncountCall("design:" + u.id); return c.json({ error: tr("今天的 {n} 次 AI 设计用完了，明天再来", { n: max }), need: "quota" }, 429); }
     let b: any = {}; try { b = JSON.parse(raw); } catch { /* an empty request designs nothing */ }
-    // counted before the model is asked, so that many requests at once cannot all slip under the limit; a design the
-    // model failed to make gave the person nothing, and is taken back off their day
+    // counted before the model is asked, so that many requests at once cannot all slip under the limit; a request
+    // refused for being over it (above) and a design the model failed to make gave the person nothing, and are taken
+    // back off their day
     const out = await design(b);
     if (out.path !== "design") await store.uncountCall("design:" + u.id);
     return c.json(out);
