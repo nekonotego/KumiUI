@@ -387,5 +387,7 @@
   "这里写你最想说的一件事": "Aquí lo que más quieres decir",
   "这里贴客人的原话": "Pega aquí las palabras de un cliente",
   "选项一写在这里": "Opción uno aquí",
-  "选项二写在这里": "Opción dos aquí"
+  "选项二写在这里": "Opción dos aquí",
+  "模型写的名字不在清单里，按它指的那一个读：{list}": "El modelo escribió nombres que no están en la lista; cada uno se leyó como el que claramente quiere decir: {list}",
+  "模型设计第 {n} 次没有选出清单里的风格": "Diseño del modelo, intento {n}: no eligió ningún estilo de la lista"
 }

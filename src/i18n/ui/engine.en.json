@@ -387,5 +387,7 @@
   "这里写你最想说的一件事": "The one thing you most want to say goes here",
   "这里贴客人的原话": "Paste a customer's own words here",
   "选项一写在这里": "Option one goes here",
-  "选项二写在这里": "Option two goes here"
+  "选项二写在这里": "Option two goes here",
+  "模型写的名字不在清单里，按它指的那一个读：{list}": "The model wrote names that are not on the list; each was read as the one it plainly means: {list}",
+  "模型设计第 {n} 次没有选出清单里的风格": "The model's design, try {n}: no style from the list was chosen"
 }

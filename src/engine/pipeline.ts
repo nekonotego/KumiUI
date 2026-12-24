@@ -138,9 +138,21 @@ export async function designSite(intent: string, facts: Facts, datasets: Record<
   let retry: string | undefined;
   try {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const { plan, dropped } = await askDesign(callModel, intent, facts, choices, retry);
+      const { plan, dropped, read } = await askDesign(callModel, intent, facts, choices, retry);
+      if (read.length) log.push(tr("模型写的名字不在清单里，按它指的那一个读：{list}", { list: read.join(", ") }));
       if (dropped.length) log.push(tr("设计方案里有 {n} 项不存在或不合用，已去掉：{list}", { n: dropped.length, list: dropped.join(", ") }));
-      const built = compose(intent, datasets, { facts, plan, ...(plan.hero ? { hero: plan.hero } : {}) }).spec;
+      // A whole look is the plan's first choice. Without one the page would be barer than the page the rules dress by
+      // themselves, so a plan that names no style on the list has not passed: the model is told the ids and asked again.
+      const pack = choices.styles?.find((x) => x.id === plan.style);
+      if (choices.styles?.length && !pack) {
+        log.push(tr("模型设计第 {n} 次没有选出清单里的风格", { n: attempt }));
+        retry = `"style" must be exactly one of these ids, written as it is here and nothing else: ${choices.styles.map((x) => x.id).join(", ")}`;
+        continue;
+      }
+      // the pack's own order, tones and layouts stand wherever the model's plan says nothing: a plan that only names
+      // the style gives the page that pack would have made, never a flat one
+      const full = pack?.plan ? { ...plan, order: plan.order?.length ? plan.order : pack.plan.order, tone: { ...pack.plan.tone, ...plan.tone }, look: { ...pack.plan.look, ...plan.look } } : plan;
+      const built = compose(intent, datasets, { facts, plan: full, ...(plan.hero ? { hero: plan.hero } : {}) }).spec;
       const spec = plan.style ? withKstyle(built, plan.style) : built;
       const errors = lint(spec, datasets).filter((i) => i.severity === "error");
       if (!errors.length) { log.unshift(tr("模型设计，第 {n} 次通过检查", { n: attempt })); return { spec, plan, path: "design", log }; }

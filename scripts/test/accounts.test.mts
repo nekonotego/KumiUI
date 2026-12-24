@@ -251,6 +251,21 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(r2.status === 200 && d2.path !== "design" && JSON.stringify(d2.spec).includes("山茶咖啡"), `3c4. when the model cannot meet the schema the person still gets the rules' page, not an error (${r2.status} ${d2.path})`);
   const used = (await (await a.call("/api/me")).json()).designs?.used;
   ok(used === 1, `3c4. and a design that failed is not taken off the day's count (${used})`);
+  // what the live model answered the first time it was really asked (2026-12-24): the style by name inside a phrase, a
+  // first screen the same way, nothing for tones and layouts. Through the whole route: the page wears that pack.
+  fail = false;
+  let answer: Record<string, unknown> = { style: "Bento grid style", hero: "product hero", order: [], tone: {}, look: {}, motion: "standard", density: "comfortable", why: "fits" };
+  const AI2 = { run: async () => ({ response: answer }) };
+  const c = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DESIGNS: "3", AI: AI2 } as never);
+  await c.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "lazy@b.co", password: "long-password-6", name: "l" }) });
+  const d3 = await (await c.call("/api/me/design", { method: "POST", body: JSON.stringify({ ...ask, facts: { ...ask.facts, offers: [{ name: "拿铁", price: "¥580" }] } }) })).json();
+  const site3 = Object.values(d3.spec?.elements ?? {}).find((e: any) => e.type === "Site") as any;
+  const toned = Object.values(d3.spec?.elements ?? {}).filter((e: any) => e.type === "Section" && e.props.tone).length;
+  ok(d3.path === "design" && d3.plan?.style === "bento" && site3?.props.kstyle === "bento" && (d3.log as string[]).some((l) => l.includes("Bento grid style")), `3c4. a style the model names inside a phrase is the pack it means, and the page wears it (${d3.plan?.style}, ${toned} toned sections)`);
+  answer = { ...answer, style: "something modern" };
+  const d4 = await (await c.call("/api/me/design", { method: "POST", body: JSON.stringify(ask) })).json();
+  const used2 = (await (await c.call("/api/me")).json()).designs?.used;
+  ok(d4.path !== "design" && !Object.values(d4.spec?.elements ?? {}).some((e: any) => e.type === "Site" && e.props.kstyle) && used2 === 1, `3c4. a model that names no style on the list designs nothing: the answer says so and the day's count is not spent on it (${d4.path}; used ${used2})`);
   const b = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_PRESET: "mock", AI } as never);
   ok(!String((await (await b.call("/api/status")).json()).model).startsWith("workers-ai/"), "3c4. a configured provider comes before the binding");
 }

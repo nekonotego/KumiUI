@@ -227,7 +227,33 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const made = (id: string) => { const pk = STYLES.find((x) => x.id === id)!; return withStyle(compose("一家咖啡店的官网", samples, { facts, plan: pk.plan }).spec, id); };
     const off = STYLES.filter((to) => { const direct = shape(made(to.id));
       return [STYLES[0], STYLES[3], STYLES[STYLES.length - 1]].some((from) => shape(into(made(from.id), to)) !== direct); }).map((x) => x.id);
-    ok(off.length === 0, `switching into a pack gives the page made in it, from any pack (off: ${off.join(", ")})`); }
+    ok(off.length === 0, `switching into a pack gives the page made in it, from any pack (off: ${off.join(", ")})`);
+    // What the first real design on the live site answered (2026-12-24): the style by its name inside a phrase, the first
+    // screen the same way, and nothing for the tones and layouts. The page it gave was barer than the rules' own.
+    const full = { ...choices, styles: STYLES.map((x) => ({ id: x.id, name: x.en, recipe: x.recipe, fits: x.fits, plan: x.plan })) };
+    const lazy = { style: "Bento grid style", hero: "product hero", order: [], tone: {}, look: {}, motion: "standard", density: "comfortable", why: "fits a café" };
+    let asked: string[] = [];
+    const says = (answers: unknown[]) => { asked = []; return async (_sys: string, user: string) => { asked.push(user); return JSON.stringify(answers[Math.min(asked.length, answers.length) - 1]); }; };
+    const lz = await designSite("一家咖啡店的官网", facts, samples, says([lazy]), full);
+    ok(lz.path === "design" && lz.plan?.style === "bento" && asked.length === 1 && shape(lz.spec) === shape(made("bento")),
+      `a model that names the style inside a phrase and says nothing else gets the page that pack would have made, in one call (${lz.plan?.style}; ${lz.log.join(" / ").slice(0, 90)})`);
+    ok(lz.log.some((l) => l.includes("Bento grid style") && l.includes("bento")) && lz.log.some((l) => l.includes("product")), "and the log says what was read as what, and that the first screen without its photo was left out");
+    const withPhoto = await designSite("一家咖啡店的官网", { ...facts, images: [{ src: "data:image/png;base64,AA==", alt: "店面" }] }, samples, says([lazy]), full);
+    ok(JSON.stringify(withPhoto.spec).includes('"layout":"product"'), "with a photo to show, “product hero” is the product first screen");
+    // what the model does say still wins over the pack's own
+    const firm = await designSite("一家咖啡店的官网", facts, samples, says([{ ...lazy, style: "bento", tone: { offers: "deep" }, look: { offers: "large" } }]), full);
+    const fe = Object.values(firm.spec.elements);
+    ok(fe.some((e) => e.type === "Section" && (e.props as { id?: string }).id === "offers" && e.props.tone === "deep") && fe.some((e) => e.type === "PriceMenu" && e.props.look === "large"), "a tone and a layout the model names stand over the pack's");
+    // no style on the list: asked once more with the ids; still none, the rules' page stays and nothing barer is shown
+    const lost = await designSite("一家咖啡店的官网", facts, samples, says([{ ...lazy, style: "something modern and clean" }]), full);
+    ok(lost.path === "rules (design failed)" && asked.length === 2 && asked[1].includes("exactly one of these ids") && asked[1].includes("bento") && !Object.values(lost.spec.elements).some((e) => e.type === "Site" && e.props.kstyle),
+      `a model that names no style on the list is asked once more with the ids, and after that the answer is “not designed” (${lost.path}, ${asked.length} calls)`);
+    const second = await designSite("一家咖啡店的官网", facts, samples, says([{ ...lazy, style: "modern" }, { ...lazy, style: "swiss" }]), full);
+    ok(second.path === "design" && second.plan?.style === "swiss" && asked.length === 2, "and one that gets it right the second time is used");
+    const { nearest } = await import("../../src/engine/design");
+    const ids = full.styles;
+    ok(nearest("bento", ids) === "bento" && nearest("Bento grid", ids) === "bento" && nearest("the BENTO-grid look", ids) === "bento" && nearest("bento or swiss", ids) === undefined && nearest("bentobox", ids) === undefined && nearest("", ids) === undefined && nearest("grid", ids) === undefined,
+      "a name is read as an id only when exactly one pack's id or name stands in it as whole words"); }
   const down = await designSite("一家咖啡店的官网", facts, samples, async () => { throw new Error("offline"); }, choices);
   ok(down.path === "rules (design failed)" && Object.keys(down.spec.elements).length > 3, "a model that fails leaves the rules' page, and says so");
 }

@@ -18,7 +18,9 @@ import type { CallModel } from "./providers";
 
 export interface DesignChoices {
   /** whole looks (src/theme/styles.ts): ground, type, edges, depth, signature details; the plan's first choice */
-  styles?: { id: string; name: string; recipe: string; fits: string[]; family?: string; guard?: string }[];
+  styles?: { id: string; name: string; recipe: string; fits: string[]; family?: string; guard?: string;
+    /** the pack's own section order, tones and layouts: what the page gets wherever the model's plan says nothing (never sent to the model) */
+    plan?: SitePlan }[];
   palettes: { id: string; name: string; mode: string; note?: string }[];
   types: { id: string; name: string; kind: string; moods: string[] }[];
 }
@@ -97,10 +99,28 @@ ${choices.styles?.length ? `STYLES (id: name: recipe; suits):\n${choices.styles.
 TYPE VOICES: ${choices.types.map((t) => `${t.id} (${t.name}, ${t.kind}, ${t.moods.join("/")})`).join("; ")}`;
 }
 
-/** keep only what exists and fits; say what was dropped */
-export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { plan: DesignPlan; dropped: string[] } {
+/** A model asked for one id from a list sometimes writes the thing's name, or the id inside a phrase ("Bento grid
+ *  style" for `bento`, "product hero" for `product`). Its choice is clear, only the spelling is off: when exactly one
+ *  option's id or name stands in what it wrote as whole words, that is the one. Two that fit, or none, is no choice. */
+export function nearest(v: string, options: readonly { id: string; name?: string }[]): string | undefined {
+  if (options.some((o) => o.id === v)) return v;
+  const words = (x: string) => ` ${x.toLowerCase().replace(/[^\p{L}\p{N}]+/gu, " ").trim()} `;
+  const said = words(v);
+  const hits = options.filter((o) => said.includes(words(o.id)) || (!!o.name && said.includes(words(o.name))));
+  return hits.length === 1 ? hits[0].id : undefined;
+}
+
+/** keep only what exists and fits; say what was dropped, and what was read as the nearest thing on the list */
+export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { plan: DesignPlan; dropped: string[]; read: string[] } {
   const p = (raw && typeof raw === "object" ? raw : {}) as Record<string, any>;
-  const dropped: string[] = [];
+  const dropped: string[] = [], read: string[] = [];
+  /** the two choices that decide most of the page: a name that is not on the list is read as the one it plainly means */
+  const named = <T extends string>(k: string, options: readonly { id: string; name?: string }[]): T | undefined => {
+    const v = p[k]; if (v == null) return undefined;
+    const id = typeof v === "string" ? nearest(v, options) : undefined;
+    if (!id) dropped.push(`${k}=${JSON.stringify(v)}`); else if (id !== v) read.push(`${k}=${JSON.stringify(v)} → ${id}`);
+    return id as T | undefined;
+  };
   const plan: DesignPlan = {};
   const pick = <T extends string>(k: string, ok: readonly T[] | ((v: string) => boolean)): T | undefined => {
     const v = p[k]; if (v == null) return undefined;
@@ -108,10 +128,10 @@ export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { pla
     if (!fine) dropped.push(`${k}=${JSON.stringify(v)}`);
     return fine ? (v as T) : undefined;
   };
-  plan.style = pick("style", (v) => !!choices.styles?.some((x) => x.id === v));
+  plan.style = named("style", choices.styles ?? []);
   plan.palette = pick("palette", (v) => choices.palettes.some((x) => x.id === v));
   plan.type = pick("type", (v) => choices.types.some((x) => x.id === v));
-  const hero = pick<HeroLayout>("hero", HERO_LAYOUTS);
+  const hero = named<HeroLayout>("hero", HERO_LAYOUTS.map((id) => ({ id })));
   if (hero && HERO_PICS[hero] > (f.images?.length ?? 0)) dropped.push(`hero=${hero} (needs ${HERO_PICS[hero]} photos)`); else plan.hero = hero;
   plan.motion = pick("motion", ["quiet", "standard", "expressive"] as const);
   plan.density = pick("density", ["compact", "comfortable"] as const);
@@ -125,11 +145,11 @@ export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { pla
     plan.look = look;
   }
   if (typeof p.why === "string") plan.why = p.why.slice(0, 400);
-  return { plan, dropped };
+  return { plan, dropped, read };
 }
 
 /** ask the model for a plan; the caller builds the page from it and gates it with lint */
-export async function askDesign(callModel: CallModel, text: string, f: Facts, choices: DesignChoices, retry?: string): Promise<{ plan: DesignPlan; dropped: string[] }> {
+export async function askDesign(callModel: CallModel, text: string, f: Facts, choices: DesignChoices, retry?: string): Promise<{ plan: DesignPlan; dropped: string[]; read: string[] }> {
   const user = designBrief(text, f, choices) + (retry ? `\nYOUR LAST PLAN FAILED THE CHECKS:\n${retry}\nSend a corrected plan.` : "");
   const out = await callModel(DESIGN_SYSTEM, user, { schema: PLAN_SCHEMA as never, maxTokens: 1200 });
   const json = out.trim().replace(/^```\w*\n?|```$/g, "");

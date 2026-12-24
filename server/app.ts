@@ -729,7 +729,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     const m = model();
     if (!m.call) return { path: "no-model", model: null };
     const choices = {
-      styles: STYLES.map((x) => { const r = refForPack(x.id); return { id: x.id, name: x.en, recipe: x.recipe, fits: x.fits, ...(r ? { family: FAMILY_NAMES[r.family], ...(r.caveat ? { guard: r.caveat } : {}) } : {}) }; }),
+      styles: STYLES.map((x) => { const r = refForPack(x.id); return { id: x.id, name: x.en, recipe: x.recipe, fits: x.fits, plan: x.plan, ...(r ? { family: FAMILY_NAMES[r.family], ...(r.caveat ? { guard: r.caveat } : {}) } : {}) }; }),
       palettes: [...palettes, ...LIBRARY].filter((p) => p.fits.includes("marketing") || p.fits.includes("commerce")).map((p) => ({ id: p.id, name: p.name, mode: p.mode, note: p.note })),
       types: TYPE_PAIRS.map((t) => ({ id: t.id, name: t.name, kind: t.kind, moods: [...t.moods] })),
     };
