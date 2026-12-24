@@ -324,7 +324,8 @@ export function App() {
     // check it; an example opened in the look it was shown in stays as shown
     if (facts && siteModel && !given) {
       setPath(tr("{model} 正在设计这个页面…", { model: siteModel }));
-      if (!opModel) toast(tr("AI 正在设计这一页，好了会换上。"));
+      // said for as long as the model is at it (it takes several seconds), and followed by how it ended on every way out
+      if (!opModel) toast(tr("AI 正在设计这一页，好了会换上。"), true);
       try {
         const j = await api(opModel ? "/api/design" : "/api/me/design", { intent: text, facts });
         if (!opModel) void acct.reload(); // today's count of designs
@@ -339,7 +340,11 @@ export function App() {
           if (pl.motion) setMotionLevel(pl.motion);
           if (pl.density) setDensity(pl.density);
           setPath(tr("{model} 设计，规则检查通过", { model: siteModel }) + (pl.why ? tr("：{why}", { why: pl.why }) : ""));
-        } else if (j.path !== "no-model") setPath(tr("模型的设计没通过检查，用的是规则拼的页面（{log}）", { log: (j.log ?? []).join(SEP) }));
+          if (!opModel) toast(tr("AI 设计好了，这一页已经换上。"));
+        } else {
+          if (j.path !== "no-model") setPath(tr("模型的设计没通过检查，用的是规则拼的页面（{log}）", { log: (j.log ?? []).join(SEP) }));
+          if (!opModel) toast(tr("AI 这次没有设计出来。现在这一页是按你的行业配的。"));
+        }
       } catch (e) {
         setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
         if (!opModel) toast(tr("AI 设计没有用上：{msg}。现在这一页是按你的行业配的。", { msg: (e as Error).message }));
@@ -940,12 +945,18 @@ export function App() {
   );
 }
 
-function toast(msg: string) {
+let toastTimer: ReturnType<typeof setTimeout> | undefined;
+/** A short notice at the foot of the window. It goes after a few seconds and takes its words with it: the place it
+ *  stands in is read out as the current status, so words left there keep saying something that is over. `hold` keeps
+ *  it up for work that is still going on, until the notice that says how the work ended takes its place: whoever
+ *  holds a notice owes that second one on every way out. A newer notice always replaces an older one's timer. */
+function toast(msg: string, hold = false) {
   const el = document.getElementById("pg-toast");
   if (!el) return;
+  clearTimeout(toastTimer);
   el.textContent = msg;
   el.dataset.on = "1";
-  setTimeout(() => delete el.dataset.on, 4200);
+  if (!hold) toastTimer = setTimeout(() => { delete el.dataset.on; toastTimer = setTimeout(() => { el.textContent = ""; }, 400); }, 4200);
 }
 
 const FITS: Record<Palette["fits"][number], string> = { tool: tr("工具"), marketing: tr("官网"), content: tr("内容"), commerce: tr("电商") };

@@ -95,9 +95,34 @@ try {
 
   // 3. a signed-in account: the model designs its site through the account's own door, and it is counted
   calls.length = 0;
+  // the model takes several seconds on the live site (6 and 9 measured): held back here for longer than a notice
+  // lasts, to see what the person is told while it works and when it ends
+  const notice = () => page.evaluate(() => { const el = document.getElementById("pg-toast")!; return { on: el.dataset.on === "1" && getComputedStyle(el).opacity !== "0", text: el.textContent ?? "" }; });
+  const pack = () => page.evaluate(() => document.querySelector(".k-site")?.getAttribute("data-kstyle") ?? "");
+  await page.route("**/api/me/design", async (route) => { await new Promise((r) => setTimeout(r, 6000)); await route.continue(); });
+  const answered = page.waitForResponse((r) => r.url().endsWith("/api/me/design"));
   await make();
-  await page.waitForTimeout(1500);
+  const before = await pack();
+  await page.waitForTimeout(3800);   // well past the 4.2 seconds an ordinary notice lasts, counted from when it was shown
+  const waiting = await notice();
+  ok(waiting.on && waiting.text.includes("AI 正在设计这一页") && !!before, `while the model is still at it, the notice that says so is still up (${JSON.stringify(waiting)})`);
+  await answered; await page.waitForTimeout(600);
+  const done = await notice();
+  ok(done.on && done.text.includes("AI 设计好了") && (await pack()) !== "", `when the design arrives the notice says it has been put on (${done.text}; ${before} → ${await pack()})`);
+  await page.waitForTimeout(5200);
+  const gone = await notice();
+  ok(!gone.on && gone.text === "", `a few seconds later the notice is gone, and its words with it: nothing on the page still says “AI is designing” (${JSON.stringify(gone)})`);
+  await page.unroute("**/api/me/design");
   ok(calls.includes("200 POST /api/me/design") && !calls.some((c) => c.endsWith(" /api/design")), `an account's site goes to the model through /api/me/design (${calls.filter((c) => c.includes("design")).join(", ") || "no call"})`);
+  // a design that does not come: the person is told that too, and what the page they see is
+  await page.route("**/api/me/design", async (route) => { await new Promise((r) => setTimeout(r, 5000)); await route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ path: "rules (design failed)", log: ["x"], spec: null, plan: null, model: "x" }) }); });
+  const refused = page.waitForResponse((r) => r.url().endsWith("/api/me/design"));
+  await make();
+  const kept = await pack();
+  await refused; await page.waitForTimeout(600);
+  const failed = await notice();
+  ok(failed.on && failed.text.includes("没有设计出来") && failed.text.includes("按你的行业配的") && (await pack()) === kept && kept !== "", `when no design comes, the notice says so and the page stays the one dressed for the trade (${failed.text})`);
+  await page.unroute("**/api/me/design");
   const me = await (await ctx.request.get(base + "/api/me")).json();
   ok(me.designs?.used === 1, `and counts against today's designs (${JSON.stringify(me.designs)})`);
   ok(dialogs.length === 0, "still no prompt");

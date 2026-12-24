@@ -183,5 +183,7 @@
   "AI 设计没有用上：{msg}。现在这一页是按你的行业配的。": "No se usó el diseño de la IA: {msg}. La página que ves se ha montado según tu sector.",
   "工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。": "Taller: ajuste fino de colores y datos y salida para desarrolladores. Para cambiar la página, usa «Editar».",
   "写一句你要的页面，KumiUI 只用你给的内容把它做出来，不替你编。做好以后自己改，再把网站下载成一个文件带走。": "Escribe en una frase la página que necesitas. KumiUI la hace con lo que le diste y no inventa nada. Después cambias lo que quieras y descargas la web en un solo archivo.",
-  "登录": "Iniciar sesión"
+  "登录": "Iniciar sesión",
+  "AI 设计好了，这一页已经换上。": "El diseño de la IA está listo; esta página ya lo lleva.",
+  "AI 这次没有设计出来。现在这一页是按你的行业配的。": "Esta vez la IA no llegó a un diseño. La página que ves se ha montado según tu sector."
 }
