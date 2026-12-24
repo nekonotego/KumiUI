@@ -339,8 +339,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
     const b = await c.req.json<any>().catch(() => ({}));
     if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: tr("需要 { email, plan: free | pro }") }, 400);
-    const whose = await store.userIdByEmail(b.email), before = whose ? await store.planOf(whose) : "";
-    if (!whose || !(await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200)))) return c.json({ error: tr("没有这个邮箱的账号") }, 404);
+    // what the plan was before comes from the change itself, so the two records below say what really happened
+    const was = await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200));
+    if (!was) return c.json({ error: tr("没有这个邮箱的账号") }, 404);
+    const whose = was.userId, before = was.before;
     // written for the operator (who did it) and for the account (what happened to it); a record, never a reason to fail
     try {
       await store.addAdminLog({ actor: users.get(c.req.raw)?.email ?? (env.KUMI_ACCESS_TOKEN ? "access token" : "this machine"), action: "plan-changed", target: b.email.trim().toLowerCase(), detail: `${before} → ${b.plan}${b.note ? " · " + String(b.note).slice(0, 200) : ""}` });

@@ -78,7 +78,8 @@ export interface Store {
   listAccounts(o: { q?: string; limit: number }): Promise<{ total: number; accounts: AccountRow[] }>;
   /** whether this account is the operator (table `operators`; rows are added by hand, never through a route) */
   isOperator(userId: string): Promise<boolean>;
-  setPlan(email: string, plan: string, note: string): Promise<boolean>;
+  /** null when no account has the address; otherwise whose plan it was and what it was just before this change */
+  setPlan(email: string, plan: string, note: string): Promise<{ userId: string; before: string } | null>;
   accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number; keepers: number; pages: number }>;
   signupsByDay(days: number): Promise<{ day: string; n: number }[]>;
   usageByDay(prefix: string, days: number): Promise<{ day: string; calls: number; who: number }[]>;
@@ -280,11 +281,19 @@ function makeStore(x: Exec): Store {
     },
     isOperator: async (userId) => !!(await x.first("SELECT 1 AS y FROM operators WHERE user_id = ?", userId)),
     async planOf(userId) { return (await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", userId))?.plan ?? "free"; },
+    // Says what the plan was before, and that is true of this very change: the write only lands if the plan is still
+    // what was read (or still unset), and is tried again if someone else changed it in between. Two changes that
+    // overlap are therefore two transitions in a row, whichever order they land in, never two from the same start.
     async setPlan(email, plan, note) {
       const u = await x.first<{ id: string }>('SELECT id FROM "user" WHERE email = ?', email.toLowerCase());
-      if (!u) return false;
-      await x.run("INSERT INTO user_plan (user_id, plan, updated_at, note) VALUES (?, ?, ?, ?) ON CONFLICT(user_id) DO UPDATE SET plan = excluded.plan, updated_at = excluded.updated_at, note = excluded.note", u.id, plan, new Date().toISOString(), note);
-      return true;
+      if (!u) return null;
+      for (let i = 0; i < 8; i++) {
+        const at = new Date().toISOString(), row = await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", u.id);
+        const landed = row ? (await x.run("UPDATE user_plan SET plan = ?, updated_at = ?, note = ? WHERE user_id = ? AND plan = ?", plan, at, note, u.id, row.plan)).changes
+          : (await x.run("INSERT OR IGNORE INTO user_plan (user_id, plan, updated_at, note) VALUES (?, ?, ?, ?)", u.id, plan, at, note)).changes;
+        if (landed) return { userId: u.id, before: row?.plan ?? "free" };
+      }
+      throw new Error("the plan kept changing under this request");
     },
     async accountStats() {
       const n = async (sql: string) => (await x.first<{ n: number }>(sql))?.n ?? 0;

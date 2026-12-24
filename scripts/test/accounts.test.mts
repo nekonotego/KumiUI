@@ -899,6 +899,27 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "pro", note: "n" }), ...tok });
   await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "free", note: "n2" }), ...tok });
   ok(raw.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE action = 'plan-changed' AND target = 'second@b.co'").get().n === 2, "11.7 (plan changes stay one line each: the one-a-day rule is for the deletions only)");
+  raw.prepare("DELETE FROM admin_log WHERE action = 'plan-changed'").run();
+  // (Codex, third pass) two plan changes that overlap are two transitions in a row, each saying what the plan really
+  // was just before it: never two from the same start
+  {
+    const chained = (steps: { before: string; to: string }[], start: string, end: string) => steps.length === 2 && [0, 1].some((f) => steps[f].before === start && steps[1 - f].before === steps[f].to && steps[1 - f].to === end);
+    await a.store.setPlan("second@b.co", "free", "");
+    const asked = ["pro", "free"];
+    const got = await Promise.all(asked.map((p) => a.store.setPlan("second@b.co", p, "")));
+    const end = await a.store.planOf(uid);
+    ok(chained(got.map((g, i) => ({ before: g!.before, to: asked[i] })), "free", end), `11.11 two overlapping changes in the store form a chain from where it started to where it ended (${got.map((g, i) => `${g!.before} → ${asked[i]}`).join(", ")}; now ${end})`);
+    raw.prepare("DELETE FROM admin_log WHERE action = 'plan-changed'").run();
+    await a.store.setPlan("second@b.co", "free", "");
+    const rs = await Promise.all(asked.map((p) => a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: p }), ...tok })));
+    const rows = raw.prepare("SELECT detail FROM admin_log WHERE action = 'plan-changed' ORDER BY id").all() as { detail: string }[];
+    const steps = rows.map((r) => { const [before, to] = r.detail.split(" → "); return { before, to }; });
+    const end2 = await a.store.planOf(uid);
+    ok(rs.every((r) => r.status === 200) && chained(steps, "free", end2), `11.11 and through the back office the record's two lines are the two changes that happened (${rows.map((r) => r.detail).join(", ")}; now ${end2})`);
+    raw.prepare("DELETE FROM admin_log WHERE action = 'plan-changed'").run();
+  }
+  await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "pro", note: "n" }), ...tok });
+  await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "free", note: "n2" }), ...tok });
   const byWord = (await (await a.call("/api/admin/log?q=token", tok)).json()).log as unknown[], byAddr = (await (await a.call("/api/admin/log?q=second@", tok)).json()).log as unknown[];
   ok(byWord.length === 0 && byAddr.length === 2, "11.10 looking for “token” does not list what was done with the access token; looking for an address lists its lines");
   // 11.2 (also what Codex's review of the pull request found) a database file made by an older version is refused at the
