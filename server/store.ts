@@ -186,8 +186,9 @@ function makeStore(x: Exec): Store {
     },
     async countCall(keyHash) {
       const day = now().slice(0, 10);
-      await x.run("INSERT INTO usage (key_hash, day, calls) VALUES (?, ?, 1) ON CONFLICT(key_hash, day) DO UPDATE SET calls = calls + 1", keyHash, day);
-      return (await x.first<{ calls: number }>("SELECT calls FROM usage WHERE key_hash = ? AND day = ?", keyHash, day))?.calls ?? 1;
+      // one statement: counted and read at once, so calls that overlap each get their own number (read in a second
+      // statement, three at once could all read 3, and "the first" would be nobody)
+      return (await x.first<{ calls: number }>("INSERT INTO usage (key_hash, day, calls) VALUES (?, ?, 1) ON CONFLICT(key_hash, day) DO UPDATE SET calls = calls + 1 RETURNING calls", keyHash, day))?.calls ?? 1;
     },
     async uncountCall(keyHash) {
       await x.run("UPDATE usage SET calls = calls - 1 WHERE key_hash = ? AND day = ? AND calls > 0", keyHash, now().slice(0, 10));
@@ -223,10 +224,9 @@ function makeStore(x: Exec): Store {
     async addAdminLog({ actor, action, target = "", detail = "" }) {
       const at = now();
       if (action === "account-deleted") {
-        // one line a day that counts up, with nobody's address in it
-        const today = await x.first<{ id: number }>("SELECT id FROM admin_log WHERE action = 'account-deleted' AND substr(at, 1, 10) = ? ORDER BY id DESC LIMIT 1", at.slice(0, 10));
-        if (today) { await x.run("UPDATE admin_log SET n = n + 1, at = ? WHERE id = ?", at, today.id); return; }
-        await x.run("INSERT INTO admin_log (at, actor, action) VALUES (?, '', 'account-deleted')", at);
+        // one line a day that counts up, with nobody's address in it; one statement on a unique (action, day), so
+        // accounts that leave at the same moment land on the same line
+        await x.run("INSERT INTO admin_log (at, actor, action, day) VALUES (?, '', 'account-deleted', ?) ON CONFLICT (action, day) DO UPDATE SET n = n + 1, at = excluded.at", at, at.slice(0, 10));
       } else await x.run("INSERT INTO admin_log (at, actor, action, target, detail) VALUES (?, ?, ?, ?, ?)", at, cut(actor, ADDR), action, cut(target, ADDR), cut(detail, 300));
       await x.run("DELETE FROM admin_log WHERE action = ? AND id NOT IN (SELECT id FROM admin_log WHERE action = ? ORDER BY id DESC LIMIT 1000)", action, action);
     },

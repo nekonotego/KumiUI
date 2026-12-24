@@ -132,8 +132,10 @@ CREATE TABLE IF NOT EXISTS admin_log (
   action TEXT NOT NULL,        -- plan-changed | account-deleted
   target TEXT NOT NULL DEFAULT '',
   detail TEXT NOT NULL DEFAULT '',
-  n INTEGER NOT NULL DEFAULT 1
+  n INTEGER NOT NULL DEFAULT 1,
+  day TEXT                     -- the date, on the account-deleted line only (one a day); empty on every other line
 );
+CREATE UNIQUE INDEX IF NOT EXISTS admin_log_day ON admin_log (action, day);
 
 -- accounts that are the operator: they reach /api/admin/* with their own sign-in instead of the shared access token.
 -- A row is added by hand in the database, by the account's id (never by address: an address can be signed up again

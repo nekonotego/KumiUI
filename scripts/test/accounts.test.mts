@@ -885,9 +885,22 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const dels = await Promise.all([0, 1, 2].map(() => many.call("/api/me/delete", J({ password: PW }))));
   const after = ((await (await a.call("/api/admin/log", tok)).json()).log as { action: string; n: number }[]).find((x) => x.action === "account-deleted")?.n ?? 0;
   ok(dels.every((r) => r.status === 200) && after - before === 1 && raw.prepare('SELECT COUNT(*) AS n FROM "user" WHERE email = ?').get("thrice@b.co").n === 0 && raw.prepare("SELECT COUNT(*) AS n FROM usage WHERE key_hash LIKE 'del:%'").get().n === 0, `11.7 one account deleted by three requests at once is counted once (${dels.map((r) => r.status).join(" ")}; +${after - before})`);
+  // (what Codex's review found) counting is one statement, so overlapping calls each get their own number and exactly
+  // one is "the first"; accounts that leave at the same moment land on the one line of the day
+  const nums = (await Promise.all([0, 1, 2, 3, 4].map(() => a.store.countCall("claim:test")))).sort();
+  ok(nums.join(" ") === "1 2 3 4 5", `11.7 five overlapping counts are five different numbers (${nums.join(" ")})`);
+  await a.store.dropCount("claim:test");
+  const goneBefore = raw.prepare("SELECT COALESCE(SUM(n), 0) AS n FROM admin_log WHERE action = 'account-deleted'").get().n as number;
+  raw.prepare("DELETE FROM admin_log WHERE action = 'account-deleted'").run();
+  const leavers = await Promise.all([0, 1, 2].map(async (i) => { const d = a.device(); await d.call("/api/auth/sign-up/email", { ...J({ email: `leave${i}@b.co`, password: PW, name: "x" }), ...from(`198.51.100.${90 + i}`) }); return d; }));
+  const left = await Promise.all(leavers.map((d) => d.call("/api/me/delete", J({ password: PW }))));
+  const dayLines = raw.prepare("SELECT n FROM admin_log WHERE action = 'account-deleted'").all() as { n: number }[];
+  ok(left.every((r) => r.status === 200) && dayLines.length === 1 && dayLines[0].n === 3 && goneBefore >= 1, `11.7 three accounts leaving at the same moment are one line that says three (${dayLines.map((x) => x.n).join(" ")})`);
   await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "pro", note: "n" }), ...tok });
+  await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "free", note: "n2" }), ...tok });
+  ok(raw.prepare("SELECT COUNT(*) AS n FROM admin_log WHERE action = 'plan-changed' AND target = 'second@b.co'").get().n === 2, "11.7 (plan changes stay one line each: the one-a-day rule is for the deletions only)");
   const byWord = (await (await a.call("/api/admin/log?q=token", tok)).json()).log as unknown[], byAddr = (await (await a.call("/api/admin/log?q=second@", tok)).json()).log as unknown[];
-  ok(byWord.length === 0 && byAddr.length === 1, "11.10 looking for “token” does not list what was done with the access token; looking for an address lists its lines");
+  ok(byWord.length === 0 && byAddr.length === 2, "11.10 looking for “token” does not list what was done with the access token; looking for an address lists its lines");
   // 11.2 (also what Codex's review of the pull request found) a database file made by an older version is refused at the
   // door with the statement that brings it up to date; the same statement run on it, it opens
   {
