@@ -345,10 +345,11 @@ export function App() {
           const pack = styleById(pl.style);
           // The design was made from what the person first gave. If they have changed the page while the model worked
           // (a word in the editor, another style, another page opened), putting it on would throw their change away:
-          // their page stays, and they are told what the model picked and where to choose it themselves.
+          // their page stays, and they are told what the model picked and where to choose it themselves, and that the
+          // design counted against the day all the same (the owner's rule: what the model made is counted).
           if (onScreen.current !== mine || prevLook.current.length !== looks) {
             setPath(tr("{model} 设计好了，但页面在这期间已经改过，没有换上", { model: siteModel }));
-            if (!opModel) toast(pack ? tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。", { name: pack.name }) : tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。"));
+            if (!opModel) toast(pack ? tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。今天的 AI 设计次数用了一次。", { name: pack.name }) : tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。"));
             return;
           }
           h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });

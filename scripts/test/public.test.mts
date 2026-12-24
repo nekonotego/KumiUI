@@ -144,7 +144,7 @@ try {
   await page.locator(".tb-style select").first().selectOption("washi");
   await got.arrives; await page.waitForTimeout(600);
   const a1 = await notice();
-  ok((await pack()) === "washi" && a1.on && a1.text.includes("没有换上") && /它选的风格是“.+”/.test(a1.text) && a1.text.includes("“风格”里选"), `a style the person chose while the model worked stays; the notice says the design was not put on, what it picked and where to choose it (${a1.text})`);
+  ok((await pack()) === "washi" && a1.on && a1.text.includes("没有换上") && /它选的风格是“.+”/.test(a1.text) && a1.text.includes("“风格”里选") && a1.text.includes("次数用了一次"), `a style the person chose while the model worked stays; the notice says the design was not put on, what it picked, where to choose it, and that it counted (${a1.text})`);
   // (b) a word changed in the editor
   got = await slow();
   await page.locator("button:visible", { hasText: "编辑这一页" }).first().click();
