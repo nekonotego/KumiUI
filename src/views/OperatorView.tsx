@@ -44,7 +44,7 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
 
   return (
     <div className="op">
-      <p className="pg-note">{tr("运营后台：给运行这个 KumiUI 服务的人看。从注册到存下页面有多少人、每天的 AI 设计和检查次数、改账号的方案。普通使用者看不到这里的数据，服务器只让带访问口令或本机的请求进来。")}</p>
+      <p className="pg-note">{tr("运营后台：给运行这个 KumiUI 服务的人看。从注册到存下页面有多少人、每天的 AI 设计和检查次数、改账号的方案。普通使用者看不到这里的数据：服务器只让标成运营者的账号、带访问口令的请求或本机的请求进来。")}</p>
       {st.kind === "loading" ? <p role="status">{tr("正在读取…")}</p> : null}
       {st.kind === "none" ? (
         <div className="op-box" role="status">
@@ -55,7 +55,7 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
       {st.kind === "off" ? <div className="op-box" role="status"><p>{tr("服务器的账号功能没有打开。在 .env 里设 KUMI_ACCOUNTS=1，重启后这里才有数据。")}</p></div> : null}
       {st.kind === "token" ? (
         <div className="op-box" role="status">
-          <p>{tr("这台服务器需要访问口令（KUMI_ACCESS_TOKEN）。")}</p>
+          <p>{tr("这里只给运营者看：用标成运营者的账号登录，或者输入这台服务器的访问口令（KUMI_ACCESS_TOKEN）。")}</p>
           <button type="button" className="k-btn" onClick={() => { if (askToken()) { onToken?.(); void load(); } }}>{tr("输入口令")}</button>
         </div>
       ) : null}

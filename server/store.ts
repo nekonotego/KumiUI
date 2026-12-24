@@ -44,6 +44,8 @@ export interface Store {
   keyOwner(hash: string): Promise<string | null>;
   /** accounts: plan per user, and counts for the operator */
   planOf(userId: string): Promise<string>;
+  /** whether this account is the operator (table `operators`; rows are added by hand, never through a route) */
+  isOperator(userId: string): Promise<boolean>;
   setPlan(email: string, plan: string, note: string): Promise<boolean>;
   accountStats(): Promise<{ users: number; verified: number; pro: number; keys: number; keepers: number; pages: number }>;
   signupsByDay(days: number): Promise<{ day: string; n: number }[]>;
@@ -157,6 +159,7 @@ function makeStore(x: Exec): Store {
       if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
       await x.run("DELETE FROM form_submissions WHERE key = ? AND id = ?", key, id); return true;
     },
+    isOperator: async (userId) => !!(await x.first("SELECT 1 AS y FROM operators WHERE user_id = ?", userId)),
     async planOf(userId) { return (await x.first<{ plan: string }>("SELECT plan FROM user_plan WHERE user_id = ?", userId))?.plan ?? "free"; },
     async setPlan(email, plan, note) {
       const u = await x.first<{ id: string }>('SELECT id FROM "user" WHERE email = ?', email.toLowerCase());

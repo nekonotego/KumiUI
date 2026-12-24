@@ -97,6 +97,15 @@ CREATE TABLE IF NOT EXISTS user_plan (
   note TEXT NOT NULL DEFAULT ''
 );
 
+-- accounts that are the operator: they reach /api/admin/* with their own sign-in instead of the shared access token.
+-- A row is added by hand in the database, by the account's id (never by address: an address can be signed up again
+-- by someone else once its account is deleted), and goes with the account when it is deleted. No route writes here.
+CREATE TABLE IF NOT EXISTS operators (
+  user_id TEXT PRIMARY KEY REFERENCES "user"("id") ON DELETE CASCADE,
+  added_at TEXT NOT NULL,
+  note TEXT NOT NULL DEFAULT ''
+);
+
 -- pages saved by an account (the project row itself is shared with the operator's own projects; this says whose it is)
 CREATE TABLE IF NOT EXISTS user_projects (
   project_id TEXT PRIMARY KEY REFERENCES projects(id) ON DELETE CASCADE,

@@ -462,6 +462,42 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(last === 429 && (await again.call("/api/me/delete", J({ password: "a-brand-new-one-1" }))).status === 429 && (await again.call("/api/me")).status === 200, "6d. after ten wrong passwords in a day the delete door stays shut, even for the right one");
 }
 
+// 7. the operator as an account: one marked in the database reaches the back office with its own sign-in, and only
+// the back office. The mark is by account id and made by hand; nothing a browser can send makes an operator.
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const owner = a, visitor = a.device(), nobody = a.device();
+  await owner.call("/api/auth/sign-up/email", J({ email: "owner@b.co", password: "long-password-7", name: "o" }));
+  await visitor.call("/api/auth/sign-up/email", J({ email: "visitor@b.co", password: "long-password-7", name: "v" }));
+  const me = async (d: { call: typeof a.call }) => (await d.call("/api/me")).json();
+  const oid = (await me(owner)).user.id as string;
+  ok((await owner.call("/api/admin/stats")).status === 401 && (await me(owner)).operator === undefined, "7. an ordinary account does not reach the back office, and is not told it could");
+  for (const body of [{ operator: true }, { role: "operator" }, { user: { operator: true } }]) await owner.call("/api/auth/update-user", J(body));
+  ok((await owner.call("/api/admin/stats")).status === 401 && (await me(owner)).operator === undefined, "7. nothing an account can send about itself makes it the operator");
+  (a.store.raw as any).prepare("INSERT INTO operators (user_id, added_at, note) VALUES (?, ?, ?)").run(oid, new Date().toISOString(), "test");
+  const stats = await owner.call("/api/admin/stats");
+  ok(stats.status === 200 && (await stats.json()).accounts.users === 2 && (await me(owner)).operator === true, "7. once marked in the database, the account opens the back office with its own sign-in and is told so");
+  ok((await owner.call("/api/admin/plan", J({ email: "visitor@b.co", plan: "pro" }))).status === 200 && (await me(visitor)).plan === "pro", "7. and can move an account to another plan there");
+  const shut = await Promise.all([owner.call("/api/projects"), owner.call("/api/taste"), owner.call("/api/design", J({ intent: "x" })), owner.call("/api/generate", J({ intent: "x" })), owner.call("/api/critique", J({})), owner.call("/api/edit-block", J({}))]);
+  ok(shut.every((r) => r.status === 401), `7. the mark opens the back office only: the operator's own pages, taste and model routes still want the access token (${shut.map((r) => r.status).join(" ")})`);
+  ok((await visitor.call("/api/admin/stats")).status === 401 && (await visitor.call("/api/admin/plan", J({ email: "visitor@b.co", plan: "pro" }))).status === 401 && (await me(visitor)).operator === undefined && (await nobody.call("/api/admin/stats")).status === 401,
+    "7. another account and a visitor who is not signed in stay outside");
+  ok((await owner.call("/api/admin/plan", { ...J({ email: "visitor@b.co", plan: "free" }), origin: "https://evil.example" })).status === 403 && (await me(visitor)).plan === "pro", "7. another site cannot use the operator's sign-in: a request that comes from elsewhere is refused");
+  const key = (await (await owner.call("/api/me/keys", J({ name: "k" }))).json()).key as string;
+  ok((await a.call("/api/admin/stats", { origin: null, keepCookie: false, headers: { authorization: `Bearer ${key}` } })).status === 401 && (await owner.call("/api/admin/stats", { headers: { authorization: `Bearer ${key}` } })).status === 401
+    && (await owner.call("/api/admin/stats", { headers: { "x-kumi-token": "guess" } })).status === 401, "7. the operator's API key opens nothing there, and a request that carries a key or a wrong token is judged by that, not by the sign-in beside it");
+  ok((await a.call("/api/admin/stats", { origin: null, keepCookie: false, headers: { "x-kumi-token": base.KUMI_ACCESS_TOKEN } })).status === 200, "7. the access token still works as before");
+  const phone = a.device();
+  await phone.call("/api/auth/sign-in/email", { ...J({ email: "owner@b.co", password: "long-password-7" }), headers: { "cf-connecting-ip": "203.0.113.240" } });
+  const sid = (await (await owner.call("/api/me/security")).json()).sessions.find((x: any) => !x.current).id;
+  ok((await phone.call("/api/admin/stats")).status === 200 && (await owner.call("/api/me/sessions/end", J({ id: sid }))).status === 200 && (await phone.call("/api/admin/stats")).status === 401, "7. signing a device out takes the back office away from it at once");
+  ok((await owner.call("/api/me/delete", J({ password: "long-password-7" }))).status === 200 && (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM operators").get().n === 0, "7. deleting the account takes the mark with it");
+  const taker = a.device();
+  await taker.call("/api/auth/sign-up/email", { ...J({ email: "owner@b.co", password: "someone-elses-pw-1", name: "t" }), headers: { "cf-connecting-ip": "203.0.113.241" } });
+  ok((await taker.call("/api/me")).status === 200 && (await me(taker)).operator === undefined && (await taker.call("/api/admin/stats")).status === 401, "7. whoever signs up with that address afterwards is not the operator: the mark was the account's, not the address's");
+}
+
 // 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed
 // there, and that must not take the accounts down with it
 {

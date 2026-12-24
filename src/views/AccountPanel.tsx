@@ -7,7 +7,9 @@ import { useCallback, useEffect, useId, useState } from "react";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
-export type Me = { user: { email: string; name: string }; plan?: string; checkout?: string | null; usedToday: number; daily: number;
+export type Me = { user: { email: string; name: string }; plan?: string;
+  /** this account is the operator: it reaches the back office (工作台 → 运营) with its own sign-in */
+  operator?: boolean; checkout?: string | null; usedToday: number; daily: number;
   /** pages kept in the account, and how many its plan allows */
   pages?: { used: number; max: number; versions: number };
   /** sites the model designed for the account today and the plan's number a day; null when the server has no model */
@@ -198,7 +200,7 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   const mcp = `${location.origin}/api/v1/mcp`;
   return (
     <div className="gt-acctbar">
-      <p className="gt-muted" role="status">{me.user.email} · {me.plan === "pro" ? "Pro" : tr("免费")}
+      <p className="gt-muted" role="status">{me.user.email}{me.operator ? <> · {tr("运营者")}</> : null} · {me.plan === "pro" ? "Pro" : tr("免费")}
         {me.pages ? <> · {tr("存了 {used} 个页面（最多 {max} 个）", { used: me.pages.used, max: me.pages.max })}</> : null}
         {me.designs ? <> · {tr("今天还能让 AI 设计 {left} 次", { left: Math.max(0, me.designs.max - me.designs.used) })}</> : null}
         {" · "}{tr("今天还能检查 {left} 次（每天 {daily} 次）", { left, daily: me.daily })}</p>

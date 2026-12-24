@@ -123,6 +123,13 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (s?.user) { users.set(c.req.raw, { ...s.user, sid: s.session.id }); return next(); }
       if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: tr("请先登录"), need: "signin" }, 401);
     }
+    // An account marked as the operator (table `operators`) reaches the back office with its own sign-in: /api/admin/*
+    // and nothing else of the operator's. Only a session counts: with a token or key in the request this is skipped,
+    // so an API key or an assistant's token of that account opens nothing here.
+    if (acct && path.startsWith("/api/admin/") && !c.req.header("x-kumi-token") && !c.req.header("authorization")) {
+      const s = await getAuth(env, store.raw as object, mail).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
+      if (s?.user && (await store.isOperator(s.user.id))) { users.set(c.req.raw, { ...s.user, sid: s.session.id }); return next(); }
+    }
     const token = env.KUMI_ACCESS_TOKEN as string | undefined;
     if (!token) {
       if (env.KUMI_LOCAL === "1" && LOOPBACK.test(host)) return next();
@@ -310,7 +317,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     return c.json(r.body, r.status);
   });
 
-  /* ── operator only (behind the access token like every route outside USER_PATHS) ─────────────────────────────── */
+  /* ── operator only: behind the access token like every route outside USER_PATHS, or the session of an account
+        marked as the operator (the guard above) ───────────────────────────────────────────────────────────────── */
   app.post("/admin/plan", async (c) => {
     const tr = trReq(c);
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
@@ -334,7 +342,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const u = me(c);
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const plan = await store.planOf(u.id);
-      return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
+      return c.json({ user: { id: u.id, email: u.email, name: u.name }, plan, operator: (await store.isOperator(u.id)) || undefined, usedToday: await todayOf("user:" + u.id), daily: PLAN_DAILY[plan] ?? PLAN_DAILY.free,
         pages: { used: (await store.listUserProjects(u.id)).length, max: PLAN_PAGES[plan] ?? PLAN_PAGES.free, versions: KEEP_VERSIONS },
         designs: model().call ? { used: await todayOf("design:" + u.id), max: PLAN_DESIGNS[plan] ?? PLAN_DESIGNS.free } : null,
         keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });

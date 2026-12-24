@@ -1052,5 +1052,8 @@
   "存的页面和它们的版本、API key、给助手的许可会一起删掉，不能恢复。想留着页面，先用“下载备份”。": "Se eliminan también tus páginas guardadas y sus versiones, las claves de API y los permisos dados a asistentes, y no se pueden recuperar. Para conservar una página, usa antes «Descargar copia».",
   "输入密码确认": "Escribe tu contraseña para confirmar",
   "删除账号，不能恢复": "Eliminar la cuenta definitivamente",
-  "账号和安全": "Cuenta y seguridad"
+  "账号和安全": "Cuenta y seguridad",
+  "运营者": "operador",
+  "运营后台：给运行这个 KumiUI 服务的人看。从注册到存下页面有多少人、每天的 AI 设计和检查次数、改账号的方案。普通使用者看不到这里的数据：服务器只让标成运营者的账号、带访问口令的请求或本机的请求进来。": "Vista del operador: para quien gestiona este servicio de KumiUI. Cuántas personas pasan de registrarse a guardar una página, diseños con IA y comprobaciones por día, y cambio de plan de una cuenta. Los usuarios normales no ven estos datos: el servidor solo admite una cuenta marcada como operador, peticiones con el token de acceso o hechas desde esta máquina.",
+  "这里只给运营者看：用标成运营者的账号登录，或者输入这台服务器的访问口令（KUMI_ACCESS_TOKEN）。": "Esta sala es solo para el operador: entra con una cuenta marcada como operador o escribe el token de acceso de este servidor (KUMI_ACCESS_TOKEN)."
 }

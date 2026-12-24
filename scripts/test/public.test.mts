@@ -14,6 +14,7 @@
 import { spawn } from "node:child_process";
 import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
+import { DatabaseSync } from "node:sqlite";
 import { join } from "node:path";
 import { chromium } from "playwright-core";
 import { findChrome } from "../../src/check/page/node";
@@ -226,7 +227,30 @@ try {
 
   // 6. the operator: the token is asked for only where the operator goes, and the view shows the path
   await page.goto(base + "/?lang=zh&view=ops", { waitUntil: "networkidle" });
-  ok(dialogs.length === 0 && (await text()).includes("需要访问口令"), "the operator view says it needs the token and waits to be asked");
+  ok(dialogs.length === 0 && (await text()).includes("这里只给运营者看") && (await text()).includes("访问口令"), "the operator view tells a signed-in ordinary account that the room is the operator's, and waits to be asked");
+  await page.locator(".tb-more > summary").click();
+  ok(!(await text(".tb-pop-back")).includes("运营"), "an ordinary account's menu has no back office");
+  await page.keyboard.press("Escape");
+  // 6b. the operator as an account: marked in the database by hand (this test's own server only), the same person gets
+  // the back office with their sign-in, and no other operator's room
+  if (!outside) {
+    const db = new DatabaseSync(join(dir, "walk.db"));
+    const mark = (on: boolean) => on ? db.prepare(`INSERT INTO operators (user_id, added_at, note) SELECT id, ?, 'walk' FROM "user" WHERE email = ?`).run(new Date().toISOString(), "walker@example.com") : db.prepare("DELETE FROM operators").run();
+    mark(true);
+    await page.goto(base + "/?lang=zh&view=ops", { waitUntil: "networkidle" });
+    await page.waitForSelector(".op-stats");
+    const held = await page.evaluate(() => sessionStorage.getItem("kumi.accessToken"));
+    ok(dialogs.length === 0 && held === null && /账号 1/.test(await text(".op-stats")), `marked as the operator, the account sees the back office with its own sign-in: no token asked for or kept (${(await text(".op-stats")).slice(0, 40)})`);
+    await page.locator(".tb-more > summary").click();
+    const menu = await text(".tb-pop-back");
+    ok(menu.includes("运营后台") && !menu.includes("规则和评审"), "its menu gains the back office and none of the operator's other rooms");
+    await page.keyboard.press("Escape");
+    await page.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" });
+    ok((await text(".pj-acct")).includes("运营者"), "and its account line says it is the operator");
+    mark(false); db.close();
+    await page.goto(base + "/?lang=zh&view=ops", { waitUntil: "networkidle" });
+    ok((await text()).includes("这里只给运营者看") && (await page.locator(".op-stats").count()) === 0, "the mark taken away, the back office is shut on the next request");
+  }
   answer = TOKEN;
   await page.locator("button", { hasText: "输入口令" }).click();
   await page.waitForTimeout(800);

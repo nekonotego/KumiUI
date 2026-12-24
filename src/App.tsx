@@ -559,7 +559,8 @@ export function App() {
             <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : tr("工作台 · {view}", { view: VIEW_LABEL[view] })}</summary>
             <div className="tb-pop tb-pop-back">
               <p className="tb-pop-note">{isOperator() ? tr("工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。") : tr("工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。")}</p>
-              {BACK.filter((g) => isOperator() || !OPERATOR_GROUPS.includes(g)).map((g) => (
+              {/* an account marked as the operator gets the back office (and only that room) with its own sign-in */}
+              {BACK.filter((g) => isOperator() || !OPERATOR_GROUPS.includes(g) || (g === BACK[3] && !!acct.me?.operator)).map((g) => (
                 <div key={g.label} role="group" aria-label={g.label} className="tb-pop-group">
                   <span className="tb-pop-h" aria-hidden>{g.label}</span>
                   {g.views.map((v) => (
