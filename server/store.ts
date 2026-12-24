@@ -317,6 +317,20 @@ export async function sqliteStore(file = "kumi.db", schema: string): Promise<Sto
   const { DatabaseSync } = await import("node:sqlite");
   const db = new DatabaseSync(file);
   db.exec(schema);
+  // `CREATE TABLE IF NOT EXISTS` leaves a table from an older version as it was. There are no migrations here, so a
+  // file that lacks a column the schema names is refused at the door, with the statement that brings it up to date:
+  // otherwise whatever writes that column fails later, quietly, for as long as nobody looks.
+  if (file !== ":memory:") {
+    const fresh = new DatabaseSync(":memory:"); fresh.exec(schema);
+    const cols = (d: InstanceType<typeof DatabaseSync>, t: string) => d.prepare(`SELECT name, type, "notnull" AS nn, dflt_value AS dflt FROM pragma_table_info('${t.replace(/'/g, "''")}')`).all() as { name: string; type: string; nn: number; dflt: string | null }[];
+    const fix: string[] = [];
+    for (const { name: t } of fresh.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]) {
+      const have = new Set(cols(db, t).map((c) => c.name));
+      for (const c of cols(fresh, t)) if (!have.has(c.name)) fix.push(`ALTER TABLE "${t}" ADD COLUMN "${c.name}" ${c.type}${c.nn ? " NOT NULL" : ""}${c.dflt !== null ? ` DEFAULT ${c.dflt}` : ""};`);
+    }
+    fresh.close();
+    if (fix.length) { db.close(); throw new Error(`${file} was made by an older version and lacks ${fix.length} column(s). Run on it:\n  ${fix.join("\n  ")}\nor move the file away to start with an empty one.`); }
+  }
   return Object.assign(makeStore({
     all: async (sql, ...a) => db.prepare(sql).all(...(a as any[])) as any[],
     first: async (sql, ...a) => (db.prepare(sql).get(...(a as any[])) as any) ?? null,

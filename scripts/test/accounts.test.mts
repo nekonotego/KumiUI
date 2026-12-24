@@ -888,6 +888,22 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "pro", note: "n" }), ...tok });
   const byWord = (await (await a.call("/api/admin/log?q=token", tok)).json()).log as unknown[], byAddr = (await (await a.call("/api/admin/log?q=second@", tok)).json()).log as unknown[];
   ok(byWord.length === 0 && byAddr.length === 1, "11.10 looking for “token” does not list what was done with the access token; looking for an address lists its lines");
+  // 11.2 (also what Codex's review of the pull request found) a database file made by an older version is refused at the
+  // door with the statement that brings it up to date; the same statement run on it, it opens
+  {
+    const { DatabaseSync } = await import("node:sqlite");
+    const { mkdtempSync, rmSync } = await import("node:fs"), { tmpdir } = await import("node:os"), { join } = await import("node:path");
+    const dir = mkdtempSync(join(tmpdir(), "kumi-old-")), file = join(dir, "old.db");
+    try {
+      const older = schema.replace(/,\s*detail TEXT NOT NULL DEFAULT ''[^\n]*\n/, "\n");
+      const d = new DatabaseSync(file); d.exec(older); d.close();
+      const msg = await sqliteStore(file, schema).then(() => "", (e: Error) => e.message);
+      ok(older !== schema && msg.includes(`ALTER TABLE "account_events" ADD COLUMN "detail" TEXT NOT NULL DEFAULT ''`) && !msg.includes("admin_log"), `11.2 a database from the version before is not opened; the message names the one statement to run (${msg.split("\n")[1]?.trim()})`);
+      const d2 = new DatabaseSync(file); d2.exec(msg.split("\n")[1]); d2.close();
+      const opened = await sqliteStore(file, schema).then((st) => { (st.raw as any).close(); return true; }, () => false);
+      ok(opened, "11.2 with that statement run on it, it opens");
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  }
   // 11.2 a record that cannot be written is said out loud on the server, never dropped in silence
   const said: string[] = [], keep = console.error; console.error = (...x: unknown[]) => { said.push(x.join(" ")); };
   try {

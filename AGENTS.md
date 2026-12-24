@@ -121,6 +121,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - The check waits for the page to stop changing (`SETTLE` in `assets.ts`: no pending requests, then a quiet window), never for a fixed number of milliseconds — a fixed pause makes the same page pass one run and fail the next. When the page is still moving at the cap, the report says so (`skip.unsettled`). Do not replace it with `waitForTimeout`.
 - The example businesses on the home page are made up and say so; their photos are only for our own pages. A customer's page never gets a picture the customer did not give.
 - No contact address in the source: the pricing page reads `VITE_PILOT_EMAIL` at build time and hides the button without it.
+- There are no migrations. A new column or table goes into `server/schema.sql`; on Node, `sqliteStore` refuses a database file that lacks a column the schema names and prints the `ALTER TABLE` statement to run on it (never make it add the column itself, and never catch that error); on the live D1 the same statement is run by hand before the push that needs it (`docs/运营.md`), because code that writes a column the database does not have loses those writes for as long as nobody looks.
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.
 - Customer components are read, never modified. Do not "fix" files under a `KUMI_COMPONENTS` folder.
