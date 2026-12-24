@@ -67,5 +67,9 @@
   "这个服务没有开启表单收件": "Este servidor no tiene activada la bandeja de formularios",
   "收件箱最多 10 个，先删掉不用的": "Como máximo 10 bandejas: elimina antes una que ya no uses",
   "没有这个收件箱": "No existe esa bandeja",
-  "今天的 {n} 次 AI 设计用完了，明天再来": "Ya has usado los {n} diseños con IA de hoy; vuelve mañana"
+  "今天的 {n} 次 AI 设计用完了，明天再来": "Ya has usado los {n} diseños con IA de hoy; vuelve mañana",
+  "这是你现在用的这台设备，用“退出登录”": "Este es el dispositivo que estás usando. Usa «Cerrar sesión»",
+  "没有找到": "No encontrado",
+  "今天试的次数太多，明天再来": "Demasiados intentos hoy. Vuelve mañana",
+  "密码不对": "Contraseña incorrecta"
 }

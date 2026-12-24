@@ -18,6 +18,17 @@ export interface Store {
   listUserProjects(userId: string): Promise<ProjectRow[]>;
   ownsProject(userId: string, projectId: string): Promise<boolean>;
   claimProject(userId: string, projectId: string): Promise<void>;
+  /** the account's own safety page: where it is signed in (never the session tokens), which assistants it let in */
+  sessionsOf(userId: string): Promise<{ id: string; createdAt: string; expiresAt: string; ipAddress: string | null; userAgent: string | null }[]>;
+  /** signs one device out; false when that session is not this account's */
+  endSession(userId: string, id: string): Promise<boolean>;
+  assistantsOf(userId: string): Promise<{ clientId: string; name: string | null; createdAt: string }[]>;
+  /** whether the account still lets this assistant in: asked on every call, so taking it back works at once */
+  assistantAllowed(userId: string, clientId: string): Promise<boolean>;
+  /** takes an assistant's permission back: the yes, and every token it was given */
+  revokeAssistant(userId: string, clientId: string): Promise<boolean>;
+  /** what the user's row does not take with it when the account is deleted: the pages themselves and the daily counts */
+  forgetUserData(userId: string): Promise<void>;
   getVersion(id: number): Promise<VersionRow | null>;
   getTaste(): Promise<unknown | null>;
   putTaste(json: unknown): Promise<void>;
@@ -76,6 +87,25 @@ function makeStore(x: Exec): Store {
     async updateProject(id, p) {
       if (p.name !== undefined) await x.run("UPDATE projects SET name = ?, updated_at = ? WHERE id = ?", p.name, now(), id);
       if (p.palette !== undefined) await x.run("UPDATE projects SET palette = ?, updated_at = ? WHERE id = ?", p.palette, now(), id);
+    },
+    sessionsOf: (userId) => x.all('SELECT "id", "createdAt", "expiresAt", "ipAddress", "userAgent" FROM "session" WHERE "userId" = ? ORDER BY "createdAt" DESC LIMIT 50', userId),
+    async endSession(userId, id) {
+      if (!(await x.first('SELECT 1 AS y FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId))) return false;
+      await x.run('DELETE FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId); return true;
+    },
+    assistantsOf: (userId) => x.all('SELECT c."clientId", o."name", c."createdAt" FROM "oauthConsent" c LEFT JOIN "oauthClient" o ON o."clientId" = c."clientId" WHERE c."userId" = ? ORDER BY c."createdAt" DESC', userId),
+    assistantAllowed: async (userId, clientId) => !!(await x.first('SELECT 1 AS y FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId)),
+    async revokeAssistant(userId, clientId) {
+      if (!(await x.first('SELECT 1 AS y FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId))) return false;
+      // access tokens first: they point at the refresh tokens
+      for (const t of ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"]) await x.run(`DELETE FROM "${t}" WHERE "userId" = ? AND "clientId" = ?`, userId, clientId);
+      return true;
+    },
+    async forgetUserData(userId) {
+      await x.run("DELETE FROM versions WHERE project_id IN (SELECT project_id FROM user_projects WHERE user_id = ?)", userId);
+      await x.run("DELETE FROM projects WHERE id IN (SELECT project_id FROM user_projects WHERE user_id = ?)", userId);
+      await x.run("DELETE FROM user_projects WHERE user_id = ?", userId);
+      await x.run("DELETE FROM usage WHERE key_hash IN (?, ?, ?)", "user:" + userId, "design:" + userId, "pw:" + userId);
     },
     async deleteProject(id) {
       await x.run("DELETE FROM versions WHERE project_id = ?", id);

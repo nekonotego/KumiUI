@@ -90,7 +90,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const INBOX_ABC = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789";
   const INBOX_PATH = /^\/api\/inbox\/fi_[A-Za-z0-9]{32}$/;
   const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
-  const users = new WeakMap<Request, { id: string; email: string; name: string }>();
+  const users = new WeakMap<Request, { id: string; email: string; name: string; sid: string }>();
   const mail = opts.mail ?? mailer(env);
   // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
   const PLAN_DAILY: Record<string, number> = { free: Number(env.KUMI_FREE_DAILY ?? 5), pro: Number(env.KUMI_PRO_DAILY ?? 100) };
@@ -120,7 +120,7 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (acct && path.startsWith("/api/auth/")) return next();
     if (acct && USER_PATHS.test(path)) {
       const s = await getAuth(env, store.raw as object, mail).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
-      if (s?.user) { users.set(c.req.raw, s.user); return next(); }
+      if (s?.user) { users.set(c.req.raw, { ...s.user, sid: s.session.id }); return next(); }
       if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: tr("请先登录"), need: "signin" }, 401);
     }
     const token = env.KUMI_ACCESS_TOKEN as string | undefined;
@@ -182,7 +182,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     // A bearer that is not one of our API keys is a token a person got by signing in for their assistant. It stands
     // for that account here and nowhere else: same daily checks as the account's own key and the web page.
     const bearer = (c.req.header("authorization") ?? "").replace(/^Bearer\s+/i, "");
-    if (acct && !keys()[bearer] && !bearer.startsWith("kumi_")) return getAuth(env, store.raw as object, mail).mcp(async (req, userId) => {
+    if (acct && !keys()[bearer] && !bearer.startsWith("kumi_")) return getAuth(env, store.raw as object, mail).mcp(async (req, userId, clientId) => {
+      // a token is good for an hour by its signature alone; the account's yes is asked for on every call, so that
+      // taking an assistant's permission back (or deleting the account) stops it at once
+      if (!(await store.assistantAllowed(userId, clientId))) return null;
       const h = "user:" + userId, daily = await dailyOf(userId);
       return handleMcp(req, { origin, gate, quota: async () => ((await todayOf(h)) >= daily ? tr("今天的 {n} 次检查用完了", { n: daily }) : null), spend: async () => { await store.countCall(h); } });
     })(c.req.raw);
@@ -335,6 +338,42 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
         pages: { used: (await store.listUserProjects(u.id)).length, max: PLAN_PAGES[plan] ?? PLAN_PAGES.free, versions: KEEP_VERSIONS },
         designs: model().call ? { used: await todayOf("design:" + u.id), max: PLAN_DESIGNS[plan] ?? PLAN_DESIGNS.free } : null,
         keys: await store.listKeys(u.id), checkout: plan === "free" ? env.KUMI_PRO_CHECKOUT_URL ?? null : null });
+    });
+    /* the account's own safety page: where it is signed in, which assistants it let in, and the way out. The sign-in
+       library has routes for some of this; they are switched off (server/auth.ts says why) and these are used instead. */
+    app.get("/me/security", async (c) => {
+      const tr = trReq(c), u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const live = (await store.sessionsOf(u.id)).filter((x) => new Date(x.expiresAt).getTime() > Date.now());
+      return c.json({ sessions: live.map((x) => ({ id: x.id, current: x.id === u.sid, since: x.createdAt, ip: x.ipAddress ?? "", agent: (x.userAgent ?? "").slice(0, 300) })),
+        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt })) });
+    });
+    app.post("/me/sessions/end", async (c) => {
+      const tr = trReq(c), u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const id = String((await c.req.json<any>().catch(() => ({})))?.id ?? "");
+      if (id === u.sid) return c.json({ error: tr("这是你现在用的这台设备，用“退出登录”") }, 400);
+      return (await store.endSession(u.id, id)) ? c.json({ ok: true }) : c.json({ error: tr("没有找到") }, 404);
+    });
+    app.post("/me/assistants/revoke", async (c) => {
+      const tr = trReq(c), u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const id = String((await c.req.json<any>().catch(() => ({})))?.id ?? "");
+      return (await store.revokeAssistant(u.id, id)) ? c.json({ ok: true }) : c.json({ error: tr("没有找到") }, 404);
+    });
+    // Deleting the account always asks for the password, however fresh the session. The pages go first: the user's
+    // row takes only the note of whose they were with it, and a page nobody owns would show up among the operator's.
+    app.post("/me/delete", async (c) => {
+      const tr = trReq(c), u = me(c);
+      if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
+      const password = String((await c.req.json<any>().catch(() => ({})))?.password ?? "");
+      const auth = getAuth(env, store.raw as object, mail), headers = c.req.raw.headers;
+      // a stolen session must not be a way to try passwords without end
+      if ((await store.countCall("pw:" + u.id)) > 10) return c.json({ error: tr("今天试的次数太多，明天再来") }, 429);
+      if (!password || !(await auth.api.verifyPassword({ headers, body: { password } }).then(() => true, () => false))) return c.json({ error: tr("密码不对") }, 403);
+      await store.forgetUserData(u.id);
+      await auth.api.deleteUser({ headers, body: { password } });
+      return c.json({ ok: true });
     });
     app.post("/me/keys", async (c) => {
       const tr = trReq(c);

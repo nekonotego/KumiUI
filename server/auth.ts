@@ -19,10 +19,15 @@ import { linkMail, type Mailer } from "./email";
 
 type Env = Record<string, string | undefined>;
 /** the two calls we use (Better Auth's own types depend on the exact options and do not widen) */
-export type Auth = { handler(req: Request): Promise<Response>; api: { getSession(o: { headers: Headers }): Promise<{ user: { id: string; email: string; name: string } } | null> };
+export type Auth = { handler(req: Request): Promise<Response>;
+  api: { getSession(o: { headers: Headers }): Promise<{ user: { id: string; email: string; name: string }; session: { id: string } } | null>;
+    /** throws when the password is not the account's */
+    verifyPassword(o: { headers: Headers; body: { password: string } }): Promise<unknown>;
+    deleteUser(o: { headers: Headers; body: { password: string } }): Promise<unknown> };
   /** the remote MCP endpoint behind sign-in: `run` gets the account's id when the request carries a token this server
-   *  issued for that endpoint; otherwise the answer is the 401 that tells an MCP client where to sign in */
-  mcp(run: (req: Request, userId: string) => Promise<Response>): (req: Request) => Promise<Response> };
+   *  issued for that endpoint, and the id of the assistant it was issued to; otherwise, and when `run` answers null
+   *  (the account took that assistant's permission back), the answer is the 401 that tells an MCP client where to sign in */
+  mcp(run: (req: Request, userId: string, clientId: string) => Promise<Response | null>): (req: Request) => Promise<Response> };
 
 /** where a person signs in for an assistant, and where they say yes or no to it (pages of the app, `src/views/OAuthGate.tsx`) */
 export const OAUTH_SIGN_IN = "/sign-in", OAUTH_CONSENT = "/consent";
@@ -60,6 +65,7 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
       sendVerificationEmail: async ({ user, url }: { user: { email: string }; url: string }) => { await mail.send(linkMail("verify", user.email, url)); },
     } : undefined,
     socialProviders: env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET ? { github: { clientId: env.GITHUB_CLIENT_ID, clientSecret: env.GITHUB_CLIENT_SECRET } } : undefined,
+    user: { deleteUser: { enabled: true } },
     session: { expiresIn: 60 * 60 * 24 * 14, updateAge: 60 * 60 * 24 },
     // brute force: a few sign-in / sign-up attempts per minute per address
     rateLimit: { enabled: true, window: 60, max: 30, customRules: { "/sign-in/email": { window: 60, max: 5 }, "/sign-up/email": { window: 60, max: 3 }, "/oauth2/register": { window: 3600, max: 10 } } },
@@ -68,7 +74,10 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
     // way, a client metadata document, would have this server fetch an address a stranger names, and it never does that.
     // The jwt plugin signs the access tokens; its own /token route would hand a browser session a token signed with
     // the same key, so it is off.
-    disabledPaths: forAssistants ? ["/token"] : [],
+    // Off over HTTP, because the app has its own routes under /api/me/ that are stricter:
+    // /list-sessions and /revoke-session hand the page's script the session tokens of every other device, which the
+    // cookie keeps away from script on purpose; /delete-user deletes without a password while the session is a day old.
+    disabledPaths: [...(forAssistants ? ["/token"] : []), "/list-sessions", "/revoke-session", "/delete-user", "/delete-user/callback"],
     plugins: !forAssistants ? [] : [
       jwt({ disableSettingJwtHeader: true }),
       // allowPublicClientPrelogin: the sign-in page may show the name a client registered under before the person has
@@ -86,7 +95,15 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
   });
   const a = auth as unknown as Auth;
   a.mcp = !forAssistants ? () => async () => new Response(JSON.stringify({ error: "invalid_token", error_description: "This tool needs a KumiUI API key (Authorization: Bearer kumi_…)." }), { status: 401, headers: { "content-type": "application/json", "WWW-Authenticate": 'Bearer realm="kumiui", error="invalid_token"' } })
-    : (run) => requireMcpAuth(auth as never, (req, claims) => (typeof claims.sub === "string" && claims.sub ? run(req, claims.sub) : Promise.resolve(new Response(null, { status: 401 }))), { resource });
+    : (run) => {
+      // the same answer a request with no token gets: the client is told where to sign in again
+      const again = () => new Response(JSON.stringify({ error: "invalid_token", error_description: "This assistant's permission was taken back, or the token is not one of ours. Sign in again." }),
+        { status: 401, headers: { "content-type": "application/json", "www-authenticate": `Bearer error="invalid_token", resource_metadata="${base}/.well-known/oauth-protected-resource/api/v1/mcp"` } });
+      return requireMcpAuth(auth as never, async (req, claims) => {
+        const who = typeof claims.sub === "string" ? claims.sub : "", client = typeof claims.azp === "string" ? claims.azp : typeof claims.client_id === "string" ? claims.client_id : "";
+        return (who && client ? await run(req, who, client) : null) ?? again();
+      }, { resource });
+    };
   cache.set(raw, a);
   return a;
 }

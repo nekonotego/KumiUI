@@ -21,7 +21,8 @@ async function make(env: Record<string, string>, outbox?: Sent[]) {
   const store = await sqliteStore(":memory:", schema);
   const mail = outbox ? { real: true, send: async (m: Sent) => { outbox.push(m); } } : undefined;
   const app = createApp({ store, env, mail });
-  let cookie = "";
+  // one browser: its own cookie jar. `device()` is another browser of the same or another person on the same server.
+  const device = () => { let cookie = "";
   const call = async (path: string, init: RequestInit & { origin?: string | null; keepCookie?: boolean } = {}) => {
     const headers = new Headers(init.headers);
     headers.set("host", "check.example");
@@ -34,8 +35,9 @@ async function make(env: Record<string, string>, outbox?: Sent[]) {
     if (set.length) cookie = set.map((c) => c.split(";")[0]).join("; ");
     return r;
   };
+  return { call, signOutLocal: () => { cookie = ""; }, cookie: () => cookie }; };
   const well = async (path: string) => discovery(new Request(`${ORIGIN}${path}`), { store, env, mail });
-  return { call, well, store, signOutLocal: () => { cookie = ""; } };
+  return { ...device(), device, well, store };
 }
 
 const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIGIN, BETTER_AUTH_SECRET: "s".repeat(16) + "0123456789abcdef", KUMI_FREE_DAILY: "2" };
@@ -356,6 +358,108 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(junk.status === 401 && /resource_metadata=/.test(junk.headers.get("www-authenticate") ?? ""), "4d. a token this server did not sign is refused");
   const again = await (await a.call(path(asm.token_endpoint), form({ grant_type: "refresh_token", refresh_token: tok.refresh_token ?? "", client_id: client.client_id, resource: RES }))).json();
   ok(!!again.access_token && again.access_token !== tok.access_token, "4d. the refresh token gives a new access token without asking the person again");
+}
+
+// 6. the account's own safety page: where it is signed in, changing the password, the assistants it let in, and
+// deleting the account. Each of these is a promise to the person ("signed out", "taken back", "deleted"); the tests ask
+// whether the thing promised is true a moment later, from the other device's or the assistant's side.
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "9" });
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const PW = "long-password-6";
+  const laptop = a, phone = a.device(), other = a.device();
+  const up = await laptop.call("/api/auth/sign-up/email", { ...J({ email: "safe@b.co", password: PW, name: "s" }), headers: { "user-agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/131.0 Safari/537.36" } });
+  const setCookie = (up.headers.getSetCookie?.() ?? []).find((x) => /session_token/.test(x)) ?? "";
+  ok(/HttpOnly/i.test(setCookie) && /SameSite=Lax/i.test(setCookie) && /Secure/i.test(setCookie), "6a. the session cookie is out of script's reach, is not sent along by other sites' forms, and only travels over https");
+  await phone.call("/api/auth/sign-in/email", { ...J({ email: "safe@b.co", password: PW }), headers: { "user-agent": "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 Version/18.1 Mobile/15E148 Safari/604.1" } });
+  await other.call("/api/auth/sign-up/email", J({ email: "else@b.co", password: PW, name: "e" }));
+  const sec = async (d: { call: typeof a.call }) => (await d.call("/api/me/security")).json();
+  const s1 = await sec(laptop), raw1 = JSON.stringify(s1);
+  const tokens = [laptop.cookie(), phone.cookie()].map((c) => decodeURIComponent(/session_token=([^;]+)/.exec(c)?.[1] ?? "").split(".")[0]).filter(Boolean);
+  ok(s1.sessions?.length === 2 && s1.sessions.filter((x: any) => x.current).length === 1 && s1.sessions.some((x: any) => /iPhone/.test(x.agent)) && s1.sessions.every((x: any) => x.ip && x.since), "6a. the account sees both devices it is signed in on, which one is this one, and from where and since when");
+  ok(tokens.length === 2 && tokens.every((t) => !raw1.includes(t)) && !/token/i.test(raw1), "6a. that list never carries a session token: script on the page cannot lift another device's sign-in");
+  ok((await laptop.call("/api/auth/list-sessions")).status === 404 && (await laptop.call("/api/auth/revoke-session", J({ token: "x" }))).status === 404 && (await laptop.call("/api/auth/delete-user", J({}))).status === 404,
+    "6a. the sign-in library's own routes that hand tokens to script, or delete without a password, are off");
+  ok((await sec(other)).sessions.length === 1, "6a. another account sees only its own devices");
+  const phoneId = s1.sessions.find((x: any) => !x.current).id, laptopId = s1.sessions.find((x: any) => x.current).id;
+  ok((await other.call("/api/me/sessions/end", J({ id: phoneId }))).status === 404 && (await phone.call("/api/me")).status === 200, "6a. another account cannot sign this one's phone out");
+  ok((await laptop.call("/api/me/sessions/end", J({ id: laptopId }))).status === 400, "6a. the device in hand is not signed out by this list (that is what “sign out” is for)");
+  ok((await laptop.call("/api/me/sessions/end", J({ id: phoneId }))).status === 200 && (await phone.call("/api/me")).status === 401 && (await laptop.call("/api/me")).status === 200, "6a. signing the phone out from the laptop: the phone is out on its very next request, the laptop stays in");
+  const tablet = a.device();
+  await phone.call("/api/auth/sign-in/email", J({ email: "safe@b.co", password: PW }));
+  await tablet.call("/api/auth/sign-in/email", J({ email: "safe@b.co", password: PW }));
+  ok((await laptop.call("/api/auth/revoke-other-sessions", J({}))).status === 200 && (await phone.call("/api/me")).status === 401 && (await tablet.call("/api/me")).status === 401 && (await laptop.call("/api/me")).status === 200 && (await other.call("/api/me")).status === 200,
+    "6a. “sign out everywhere else” leaves exactly this device signed in, and nobody else's account is touched");
+
+  // 6b. the password
+  await phone.call("/api/auth/sign-in/email", J({ email: "safe@b.co", password: PW }));
+  ok((await laptop.call("/api/auth/change-password", J({ currentPassword: "not-the-password", newPassword: "another-long-one-9", revokeOtherSessions: true }))).status >= 400 && (await phone.call("/api/me")).status === 200, "6b. the password is not changed without the current one, and nothing else happens either");
+  ok((await laptop.call("/api/auth/change-password", J({ currentPassword: PW, newPassword: "short", revokeOtherSessions: true }))).status >= 400, "6b. a new password under ten characters is refused");
+  const NEW = "another-long-one-9";
+  ok((await laptop.call("/api/auth/change-password", J({ currentPassword: PW, newPassword: NEW, revokeOtherSessions: true }))).status === 200 && (await laptop.call("/api/me")).status === 200 && (await phone.call("/api/me")).status === 401,
+    "6b. changing it keeps this device in and signs every other device out");
+  // (from another address: this one has used up its five sign-ins a minute, which is the brute-force limit doing its job)
+  const far = { headers: { "cf-connecting-ip": "203.0.113.250" } };
+  const old = await tablet.call("/api/auth/sign-in/email", { ...J({ email: "safe@b.co", password: PW }), ...far }), fresh = await tablet.call("/api/auth/sign-in/email", { ...J({ email: "safe@b.co", password: NEW }), ...far });
+  ok(old.status === 401 && fresh.status === 200, `6b. the old password no longer signs in; the new one does (${old.status}, ${fresh.status})`);
+
+  const moved = await laptop.call("/api/auth/change-email", J({ newEmail: "taken-over@b.co" }));
+  ok(moved.status >= 400 && (await (await laptop.call("/api/me")).json()).user.email === "safe@b.co", `6b. the address of an account cannot be changed with a session alone: there is no mail to confirm the new one with (${moved.status})`);
+
+  // 6c. assistants: the walk of 4d, shortened
+  const RES = ORIGIN + "/api/v1/mcp", BACK = "https://claude.ai/api/mcp/auth_callback";
+  const form = (o: Record<string, string>) => ({ method: "POST", origin: null, keepCookie: false, headers: { "content-type": "application/x-www-form-urlencoded" }, body: new URLSearchParams(o).toString() });
+  const letIn = async (d: { call: typeof a.call }, name: string) => {
+    const client = await (await a.call("/api/auth/oauth2/register", { method: "POST", origin: null, keepCookie: false, body: JSON.stringify({ client_name: name, redirect_uris: [BACK], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+    const verifier = randomBytes(32).toString("base64url");
+    const q = new URLSearchParams({ response_type: "code", client_id: client.client_id, redirect_uri: BACK, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", state: "s", scope: "openid profile offline_access", resource: RES });
+    const az = await d.call("/api/auth/oauth2/authorize?" + q);
+    const loc = az.headers.get("location") ?? (await az.json().catch(() => ({}))).url ?? "";
+    const yes = new URL((await (await d.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: loc.slice(loc.indexOf("?") + 1) }))).json()).url);
+    const tok = await (await a.call("/api/auth/oauth2/token", form({ grant_type: "authorization_code", code: yes.searchParams.get("code") ?? "", redirect_uri: BACK, client_id: client.client_id, code_verifier: verifier, resource: RES }))).json();
+    return { id: client.client_id as string, access: tok.access_token as string, refresh: tok.refresh_token as string };
+  };
+  const tool = (access: string) => a.call("/api/v1/mcp", { method: "POST", origin: null, keepCookie: false, headers: { accept: "application/json, text/event-stream", "content-type": "application/json", authorization: `Bearer ${access}` },
+    body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "fix_html", arguments: { html: "<!doctype html><html lang=en><title>t</title><p>x</p>" } } }) });
+  const refresh = (x: { id: string; refresh: string }) => a.call("/api/auth/oauth2/token", form({ grant_type: "refresh_token", refresh_token: x.refresh, client_id: x.id, resource: RES }));
+  const claude = await letIn(laptop, "Claude"), cursor = await letIn(laptop, "Cursor"), theirs = await letIn(other, "Claude");
+  ok(!!claude.access && !!cursor.access && !!theirs.access && (await tool(claude.access)).status === 200, "6c. two assistants are let in by one account and one by another; a token works");
+  const s2 = await sec(laptop);
+  ok(s2.assistants?.length === 2 && s2.assistants.some((x: any) => x.name === "Claude" && x.id === claude.id && x.since) && (await sec(other)).assistants.length === 1 && !/token|secret/i.test(JSON.stringify(s2)), "6c. the account sees the assistants it let in, by name and since when, and only its own");
+  ok((await other.call("/api/me/assistants/revoke", J({ id: claude.id }))).status === 404 && (await tool(claude.access)).status === 200, "6c. another account cannot take this one's assistant away");
+  ok((await laptop.call("/api/me/assistants/revoke", J({ id: claude.id }))).status === 200, "6c. the account takes Claude's permission back");
+  const after = await tool(claude.access);
+  ok(after.status === 401 && /resource_metadata=/.test(after.headers.get("www-authenticate") ?? ""), `6c. the token Claude already holds stops working at once, not in an hour, and Claude is told where to sign in again (${after.status})`);
+  ok((await refresh(claude)).status >= 400, "6c. and its refresh token buys no new one");
+  ok((await tool(cursor.access)).status === 200 && (await refresh(cursor)).status === 200 && (await tool(theirs.access)).status === 200 && (await sec(laptop)).assistants.length === 1, "6c. the other assistant of the same account, and the other account's, go on working");
+  const back = await letIn(laptop, "Claude");
+  ok(!!back.access && (await tool(back.access)).status === 200 && (await tool(claude.access)).status === 401, "6c. letting an assistant in again is a new yes: the new token works, the one taken back stays dead");
+
+  // 6d. deleting the account
+  const key = (await (await laptop.call("/api/me/keys", J({ name: "ci" }))).json()).key as string;
+  const page = (await (await laptop.call("/api/me/projects", J({ name: "mine", intent: "x", spec: JSON.parse(SPEC) }))).json()).id as string;
+  const kept = (await (await other.call("/api/me/projects", J({ name: "theirs", intent: "x", spec: JSON.parse(SPEC) }))).json()).id as string;
+  await tool(cursor.access);
+  const uid = (await (await laptop.call("/api/me")).json()).user.id as string;
+  ok(!!key && !!page && !!(await a.store.getProject(page)), "6d. (the account has a key, a saved page, an assistant and a day's count)");
+  ok((await laptop.call("/api/me/delete", J({}))).status === 403 && (await laptop.call("/api/me/delete", J({ password: PW }))).status === 403 && (await laptop.call("/api/me")).status === 200 && !!(await a.store.getProject(page)),
+    "6d. no password or the wrong one deletes nothing, however fresh the sign-in");
+  ok((await other.call("/api/me/delete", J({ password: NEW }))).status === 403, "6d. one account's password does not delete another");
+  ok((await laptop.call("/api/me/delete", J({ password: NEW }))).status === 200, "6d. with the password, the account is deleted");
+  ok((await laptop.call("/api/me")).status === 401 && (await tablet.call("/api/me")).status === 401 && (await tablet.call("/api/auth/sign-in/email", { ...J({ email: "safe@b.co", password: NEW }), headers: { "cf-connecting-ip": "203.0.113.251" } })).status === 401, "6d. every device is out and the password signs in nowhere");
+  ok(!(await a.store.getProject(page)) && !(await a.store.listProjects()).some((x) => x.id === page), "6d. its saved pages are gone, and none of them turns up among the operator's own pages");
+  ok((await a.call("/api/v1/check-page", { method: "POST", origin: null, keepCookie: false, headers: { authorization: `Bearer ${key}` }, body: JSON.stringify({ content: SPEC }) })).status === 401, "6d. its API key opens nothing");
+  ok((await tool(cursor.access)).status === 401 && (await tool(back.access)).status === 401 && (await refresh(cursor)).status >= 400, "6d. the assistants it let in are out, tokens in hand included");
+  const left = (a.store.raw as any).prepare("SELECT (SELECT COUNT(*) FROM usage WHERE key_hash LIKE 'user:%' OR key_hash LIKE 'design:%') AS counts, (SELECT COUNT(*) FROM \"user\") AS users, (SELECT COUNT(*) FROM \"session\") AS sessions, (SELECT COUNT(*) FROM api_keys) AS keys, (SELECT COUNT(*) FROM \"oauthConsent\") AS yeses, (SELECT COUNT(*) FROM \"account\") AS logins").get();
+  const counts = (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM usage WHERE key_hash LIKE ?").get("%" + uid).n;
+  ok(left.users === 1 && left.keys === 0 && left.yeses === 1 && left.logins === 1 && counts === 0, `6d. what is left in the database is the other account's and nothing of the deleted one's, its daily counts and password tries included (${JSON.stringify(left)}, counts ${counts})`);
+  ok((await other.call("/api/me")).status === 200 && !!(await a.store.getProject(kept)) && (await tool(theirs.access)).status === 200, "6d. the other account, its page and its assistant are untouched");
+  const again = a.device();
+  ok((await again.call("/api/auth/sign-up/email", J({ email: "safe@b.co", password: "a-brand-new-one-1", name: "s" }))).status === 200 && (await (await again.call("/api/me")).json()).pages.used === 0 && (await sec(again)).assistants.length === 0,
+    "6d. the same address can sign up again and starts with nothing");
+  // a stolen session must not be a way to guess the password
+  let last = 0; for (let i = 0; i < 11; i++) last = (await again.call("/api/me/delete", J({ password: "guess-number-" + i }))).status;
+  ok(last === 429 && (await again.call("/api/me/delete", J({ password: "a-brand-new-one-1" }))).status === 429 && (await again.call("/api/me")).status === 200, "6d. after ten wrong passwords in a day the delete door stays shut, even for the right one");
 }
 
 // 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed

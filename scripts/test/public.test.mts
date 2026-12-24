@@ -77,7 +77,13 @@ try {
   ok(!calls.some((c) => c.includes("/api/projects")) && await page.evaluate(() => Object.keys(localStorage).filter((k) => /project/i.test(k)).length) === 0, "nothing was “saved” into the browser meanwhile");
   await page.locator("button", { hasText: "还没有账号？注册" }).click();
   await page.locator("form.gt-acct input[type=email]").fill("walker@example.com");
-  await page.locator("form.gt-acct input[type=password]").fill("a-long-password-1");
+  // a new password is typed twice, and two that differ go nowhere
+  await page.locator("form.gt-acct input[type=password]").nth(0).fill("a-long-password-1");
+  await page.locator("form.gt-acct input[type=password]").nth(1).fill("a-long-pasword-1");
+  calls.length = 0;
+  await page.locator("form.gt-acct button[type=submit]").click(); await page.waitForTimeout(400);
+  ok((await text()).includes("两次输入的密码不一样") && !calls.some((c) => c.includes("/api/auth/sign-up")), "signing up with two passwords that differ says so and sends nothing");
+  await page.locator("form.gt-acct input[type=password]").nth(1).fill("a-long-password-1");
   await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/me/projects") && r.request().method() === "POST"), page.locator("form.gt-acct button[type=submit]").click()]);
   await page.waitForTimeout(800);
   const mine = await (await ctx.request.get(base + "/api/me/projects")).json();
@@ -143,7 +149,8 @@ try {
     ok(new URL(p5.url()).pathname === "/sign-in" && front.includes("Walk Assistant") && front.includes("127.0.0.1:9") && (await p5.locator(".tb").count()) === 0, "an assistant's request opens a sign-in page that names the assistant and the address it leads back to, and nothing of the app");
     await p5.locator("button", { hasText: "还没有账号？注册" }).click();
     await p5.locator("form.gt-acct input[type=email]").fill("asked@example.com");
-    await p5.locator("form.gt-acct input[type=password]").fill("a-long-password-2");
+    await p5.locator("form.gt-acct input[type=password]").nth(0).fill("a-long-password-2");
+    await p5.locator("form.gt-acct input[type=password]").nth(1).fill("a-long-password-2");
     await Promise.all([p5.waitForURL((u) => u.pathname === "/consent"), p5.locator("form.gt-acct button[type=submit]").click()]);
     await p5.waitForSelector(".og-actions");
     const asks = await p5.locator("main.og").innerText(), btns = p5.locator(".og-actions button");
@@ -156,6 +163,59 @@ try {
     await Promise.all([p5.waitForURL((u) => u.host === "127.0.0.1:9"), p5.locator(".og-actions button", { hasText: /^同意$/ }).click()]);
     const yes = new URL(p5.url());
     ok(!!yes.searchParams.get("code") && yes.searchParams.get("state") === "second" && !yes.searchParams.has("error"), "“agree” sends the browser back with a code for the assistant to exchange");
+
+    // 4g. the account's own safety page, as the person meets it (what each button really does on the server is
+    // test:accounts 6; here: is it all on the page, does the page tell the truth, can it be used on a phone)
+    const me5 = async (c: typeof c5) => (await c.request.get(base + "/api/me")).status();
+    const c6 = await b.newContext({ viewport: { width: 390, height: 800 }, locale: "zh-CN", userAgent: "Mozilla/5.0 (iPhone; CPU iPhone OS 18_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.1 Mobile/15E148 Safari/604.1" });
+    await c6.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "a-long-password-2" }, headers: { origin: base } });
+    await p5.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" });
+    await p5.locator("button", { hasText: "账号和安全" }).click();
+    await p5.waitForSelector(".gt-safe li");
+    const safe = p5.locator(".gt-safe"), read = async () => (await safe.innerText()).replace(/\s+/g, " ");
+    const t1 = await read();
+    ok(t1.includes("这台设备") && t1.includes("iPhone") && (await safe.locator("li", { hasText: "这台设备" }).locator("button").count()) === 0 && t1.includes("Walk Assistant"), "“account and safety” lists this device (with no button to sign it out there), the phone, and the assistant that was let in");
+    ok(!/[A-Za-z0-9_-]{32}\./.test(await safe.innerHTML()) && (await p5.evaluate(() => document.cookie)) === "", "nothing on the page or within script's reach is a session token");
+    await p5.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const bad = await p5.evaluate(async () => (await (window as any).axe.run(document.querySelector(".gt-safe"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
+    ok(bad.length === 0, `the open panel has no serious accessibility finding${bad.length ? ": " + bad.join(", ") : ""}`);
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/sessions/end")), safe.locator("li", { hasText: "iPhone" }).locator("button").click()]);
+    await p5.waitForTimeout(500);
+    ok((await read()).includes("那台设备已经退出") && !(await read()).includes("iPhone") && (await me5(c6)) === 401 && (await me5(c5)) === 200, "signing the phone out from here: the page says so, the phone is really out, this browser stays in");
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/assistants/revoke")), safe.locator("li", { hasText: "Walk Assistant" }).locator("button").click()]);
+    await p5.waitForTimeout(500);
+    ok((await read()).includes("已经收回 Walk Assistant 的许可") && (await read()).includes("还没有让任何助手进来"), "taking the assistant's permission back: the page says so and the list is empty");
+    const pw = safe.locator("input[type=password]");
+    await pw.nth(0).fill("a-long-password-2"); await pw.nth(1).fill("a-newer-password-3"); await pw.nth(2).fill("a-newer-pasword-3");
+    const sent: string[] = []; p5.on("request", (r) => { if (r.url().includes("/api/")) sent.push(new URL(r.url()).pathname); });
+    await safe.locator("button", { hasText: /^改密码$/ }).click(); await p5.waitForTimeout(400);
+    ok((await read()).includes("两次输入的密码不一样") && !sent.includes("/api/auth/change-password"), "a new password typed two different ways is not sent");
+    await pw.nth(2).fill("a-newer-password-3");
+    await c6.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "a-long-password-2" }, headers: { origin: base } });
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/auth/change-password")), safe.locator("button", { hasText: /^改密码$/ }).click()]);
+    await p5.waitForTimeout(500);
+    ok((await read()).includes("密码已经改好") && (await me5(c6)) === 401 && (await me5(c5)) === 200 && (await pw.nth(0).inputValue()) === "", "changing the password: said so, the fields are emptied, the phone is out, this browser stays in");
+    // on a phone: same panel, nothing off the side, text boxes that do not make the page zoom
+    await c6.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "a-newer-password-3" }, headers: { origin: base } });
+    const p6 = await c6.newPage();
+    await p6.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" });
+    await p6.locator("button", { hasText: "账号和安全" }).click();
+    await p6.waitForSelector(".gt-safe li");
+    const phone = await p6.evaluate(() => ({ wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, small: [...document.querySelectorAll(".gt-safe input")].filter((i) => parseFloat(getComputedStyle(i).fontSize) < 16).length,
+      low: [...document.querySelectorAll<HTMLElement>(".gt-acctbar button")].filter((x) => x.offsetParent && x.getBoundingClientRect().height < 44).length, devices: document.querySelectorAll(".gt-safe ul")[0]?.querySelectorAll("li").length }));
+    ok(phone.wide <= 0 && phone.small === 0 && phone.low === 0 && phone.devices === 2, `on a phone the panel fits, its text boxes do not zoom the page and its buttons are big enough to press (${JSON.stringify(phone)})`);
+    // deleting the account
+    const del = safe.locator("form").nth(1);
+    await del.locator("input[type=password]").fill("not-the-password-0");
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/delete")), del.locator("button[type=submit]").click()]);
+    await p5.waitForTimeout(400);
+    ok((await read()).includes("密码不对") && (await me5(c5)) === 200, "the wrong password deletes nothing and says so");
+    await del.locator("input[type=password]").fill("a-newer-password-3");
+    await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/delete")), del.locator("button[type=submit]").click()]);
+    await p5.waitForSelector("form.gt-acct");
+    const gone = await c5.request.post(base + "/api/auth/sign-in/email", { data: { email: "asked@example.com", password: "a-newer-password-3" }, headers: { origin: base } });
+    ok((await me5(c5)) === 401 && (await me5(c6)) === 401 && gone.status() === 401 && (await p5.locator(".gt-safe").count()) === 0, "with the password the account is gone: the page is back at the sign-in form, every device is out, the password signs in nowhere");
+    await c6.close();
     await c5.close();
   }
 

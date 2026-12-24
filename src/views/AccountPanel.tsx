@@ -45,13 +45,16 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
   const [mode, setMode] = useState<"in" | "up" | "forgot" | "reset">(() => (resetToken() ? "reset" : "in"));
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [again, setAgain] = useState("");   // a new password is typed twice: nobody can read what they typed
   const [err, setErr] = useState("");
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  const ids = { email: useId(), pw: useId(), title: useId() };
-  const go = (m: typeof mode) => { setMode(m); setErr(""); setNote(""); };
+  const ids = { email: useId(), pw: useId(), again: useId(), title: useId() };
+  const go = (m: typeof mode) => { setMode(m); setErr(""); setNote(""); setAgain(""); };
   const submit = async (e: React.FormEvent) => {
-    e.preventDefault(); setBusy(true); setErr(""); setNote("");
+    e.preventDefault(); setErr(""); setNote("");
+    if ((mode === "up" || mode === "reset") && password !== again) return setErr(tr("两次输入的密码不一样"));
+    setBusy(true);
     try {
       if (mode === "forgot") {
         await post("/api/auth/request-password-reset", { email, redirectTo: "/?view=reset" });
@@ -88,6 +91,7 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
       {mode === "in" || mode === "up" ? <p className="gt-muted">{why === "assistant" ? tr("用你的 KumiUI 账号登录。没有账号就在这里注册一个，免费。") : why === "save" ? tr("账号免费。页面存在账号里，换一台电脑也能接着改。不想注册也可以：用“下载备份”把这一页存成文件，以后在这里打开。") : tr("免费账号每天可以检查 5 次。登录后还能创建 API key，在 Lovable、Replit、Cursor 里直接调用。")}</p> : null}
       {mode !== "reset" ? <div className="gt-row"><label htmlFor={ids.email}>{tr("邮箱")}</label><input id={ids.email} type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} /></div> : null}
       {mode !== "forgot" ? <div className="gt-row"><label htmlFor={ids.pw}>{mode === "reset" ? tr("新密码（至少 10 个字符）") : mode === "up" ? tr("密码（至少 10 个字符）") : tr("密码")}</label><input id={ids.pw} type="password" autoComplete={mode === "in" ? "current-password" : "new-password"} minLength={mode === "in" ? undefined : 10} required value={password} onChange={(e) => setPassword(e.target.value)} /></div> : null}
+      {mode === "up" || mode === "reset" ? <div className="gt-row"><label htmlFor={ids.again}>{tr("再输一次密码")}</label><input id={ids.again} type="password" autoComplete="new-password" required value={again} onChange={(e) => setAgain(e.target.value)} /></div> : null}
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
       {note ? <p className="gt-note" role="status">{note}</p> : null}
       <div className="gt-actions">
@@ -100,12 +104,87 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
   );
 }
 
+type Safety = { sessions: { id: string; current: boolean; since: string; ip: string; agent: string }[]; assistants: { id: string; name: string; since: string }[] };
+
+/** "Chrome · Windows" from a browser's user-agent line; the line itself is noise to a person. */
+function deviceName(agent: string): string {
+  const browser = /Edg\//.test(agent) ? "Edge" : /OPR\//.test(agent) ? "Opera" : /Firefox\//.test(agent) ? "Firefox" : /Chrome\//.test(agent) ? "Chrome" : /Safari\//.test(agent) ? "Safari" : "";
+  const system = /iPhone/.test(agent) ? "iPhone" : /iPad/.test(agent) ? "iPad" : /Android/.test(agent) ? "Android" : /Windows/.test(agent) ? "Windows" : /Mac OS X/.test(agent) ? "Mac" : /Linux/.test(agent) ? "Linux" : "";
+  return [browser, system].filter(Boolean).join(" · ") || tr("认不出的设备");
+}
+
+/** The account's own safety page: where it is signed in, the assistants it let in, its password, and deleting it.
+ *  Every button here is a promise the server keeps at once (server/app.ts, /api/me/security and beside it). */
+function Safety({ onChange }: { onChange: () => void }) {
+  const [data, setData] = useState<Safety | null>(null);
+  const [note, setNote] = useState("");
+  const [err, setErr] = useState("");
+  const [now, setNow] = useState(""), [next, setNext] = useState(""), [twice, setTwice] = useState(""), [bye, setBye] = useState("");
+  const ids = { now: useId(), next: useId(), twice: useId(), bye: useId() };
+  const load = useCallback(async () => { const r = await fetch("/api/me/security", { credentials: "same-origin" }); setData(r.ok ? await r.json() : null); }, []);
+  useEffect(() => { void load(); }, [load]);
+  const said = (ok: string, bad = "") => { setNote(ok); setErr(bad); };
+  const end = async (id: string) => { const r = await post("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : tr("没能退出，刷新后再试")); void load(); };
+  const endOthers = async () => { const r = await post("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : tr("没能退出，刷新后再试")); void load(); };
+  const takeBack = async (id: string, name: string) => { const r = await post("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : tr("没能收回，刷新后再试")); void load(); };
+  const change = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (next !== twice) return said("", tr("两次输入的密码不一样"));
+    const r = await post("/api/auth/change-password", { currentPassword: now, newPassword: next, revokeOtherSessions: true });
+    if (!r.ok) return said("", r.status === 429 ? tr("尝试次数太多，过一分钟再试") : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对"));
+    setNow(""); setNext(""); setTwice(""); said(tr("密码已经改好，其他设备都已经退出")); void load();
+  };
+  const remove = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const r = await post("/api/me/delete", { password: bye });
+    if (!r.ok) return said("", r.status === 429 ? tr("今天试的次数太多，明天再来") : tr("密码不对"));
+    onChange();
+  };
+  const others = (data?.sessions ?? []).filter((x) => !x.current).length;
+  return (
+    <>
+      <h3>{tr("登录着的设备")}</h3>
+      {data ? (
+        <ul>{data.sessions.map((x) => (
+          <li key={x.id}>{deviceName(x.agent)}{x.current ? <strong> · {tr("这台设备")}</strong> : null} <span className="gt-muted">· {x.ip} · {tr("{date} 登录", { date: x.since.slice(0, 10) })}</span>{" "}
+            {x.current ? null : <button className="k-btn" aria-label={tr("让 {device}（{date} 登录）退出", { device: deviceName(x.agent), date: x.since.slice(0, 10) })} onClick={() => end(x.id)}>{tr("退出")}</button>}</li>
+        ))}</ul>
+      ) : <p className="gt-muted">{tr("正在读取")}</p>}
+      {others ? <div className="gt-actions"><button className="k-btn" onClick={endOthers}>{tr("退出其他所有设备")}</button></div> : null}
+      <h3>{tr("让进来的助手")}</h3>
+      {data?.assistants.length ? (
+        <ul>{data.assistants.map((x) => (
+          <li key={x.id}>{x.name || tr("没有名字的助手")} <span className="gt-muted">· {tr("{date} 同意", { date: x.since.slice(0, 10) })}</span>{" "}
+            <button className="k-btn" aria-label={tr("收回 {name} 的许可", { name: x.name || tr("没有名字的助手") })} onClick={() => takeBack(x.id, x.name || tr("没有名字的助手"))}>{tr("收回")}</button></li>
+        ))}</ul>
+      ) : <p className="gt-muted">{tr("还没有让任何助手进来。助手只能替你检查网页和修 HTML，看不到你存的页面。")}</p>}
+      {note ? <p className="gt-note" role="status">{note}</p> : null}
+      {err ? <p className="gt-err" role="alert">{err}</p> : null}
+      <h3>{tr("改密码")}</h3>
+      <form className="gt-form" onSubmit={change}>
+        <div className="gt-row"><label htmlFor={ids.now}>{tr("现在的密码")}</label><input id={ids.now} type="password" autoComplete="current-password" required value={now} onChange={(e) => setNow(e.target.value)} /></div>
+        <div className="gt-row"><label htmlFor={ids.next}>{tr("新密码（至少 10 个字符）")}</label><input id={ids.next} type="password" autoComplete="new-password" required minLength={10} value={next} onChange={(e) => setNext(e.target.value)} /></div>
+        <div className="gt-row"><label htmlFor={ids.twice}>{tr("再输一次密码")}</label><input id={ids.twice} type="password" autoComplete="new-password" required value={twice} onChange={(e) => setTwice(e.target.value)} /></div>
+        <p className="gt-muted">{tr("改好以后，其他设备都会退出，要用新密码重新登录。")}</p>
+        <div className="gt-actions"><button className="k-btn" type="submit">{tr("改密码")}</button></div>
+      </form>
+      <h3>{tr("删除账号")}</h3>
+      <form className="gt-form" onSubmit={remove}>
+        <p className="gt-muted">{tr("存的页面和它们的版本、API key、给助手的许可会一起删掉，不能恢复。想留着页面，先用“下载备份”。")}</p>
+        <div className="gt-row"><label htmlFor={ids.bye}>{tr("输入密码确认")}</label><input id={ids.bye} type="password" autoComplete="current-password" required value={bye} onChange={(e) => setBye(e.target.value)} /></div>
+        <div className="gt-actions"><button className="k-btn" type="submit">{tr("删除账号，不能恢复")}</button></div>
+      </form>
+    </>
+  );
+}
+
 export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   const [open, setOpen] = useState(false);
+  const [safe, setSafe] = useState(false);
   const [name, setName] = useState("");
   const [fresh, setFresh] = useState<string | null>(null);
   const [err, setErr] = useState("");
-  const ids = { keys: useId(), name: useId() };
+  const ids = { keys: useId(), name: useId(), safe: useId() };
   const left = Math.max(0, me.daily - me.usedToday);
   const create = async () => {
     setErr("");
@@ -126,8 +205,10 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
       <div className="gt-actions">
         {me.checkout ? <a className="k-btn primary" href={me.checkout} target="_blank" rel="noopener noreferrer">{tr("升级到 Pro")}</a> : null}
         <button className="k-btn" aria-expanded={open} aria-controls={ids.keys} onClick={() => setOpen(!open)}>{tr("API key 和接入")}</button>
+        <button className="k-btn" aria-expanded={safe} aria-controls={ids.safe} onClick={() => setSafe(!safe)}>{tr("账号和安全")}</button>
         <button className="k-btn" onClick={signOut}>{tr("退出登录")}</button>
       </div>
+      <div id={ids.safe} hidden={!safe} className="gt-keys gt-safe">{safe ? <Safety onChange={onChange} /> : null}</div>
       <div id={ids.keys} hidden={!open} className="gt-keys">
         <p className="gt-muted">{tr("在支持 MCP 的工具里添加自定义 MCP 服务器：地址填")}{" "}<code>{mcp}</code>{tr("，认证方式选 Bearer token，填下面创建的 key。CI 和部署检查用")}{" "}<code>POST /api/v1/check-page</code>{tr("，同一个 key。和网页共用每天的次数。")}</p>
         {fresh ? (
