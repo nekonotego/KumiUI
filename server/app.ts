@@ -91,10 +91,19 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
   const INBOX_PATH = /^\/api\/inbox\/fi_[A-Za-z0-9]{32}$/;
   const USER_PATHS = /^\/api\/(gate\/check|me(\/.*)?)$/;
   /** where an assistant's sign-in leads back to, as a person can check it: the host for https, scheme and host for anything else */
+  const hostOf = (address: string): string => { try { const u = new URL(address.trim()); return (u.protocol === "https:" ? u.host : `${u.protocol}//${u.host}`).slice(0, 120); } catch { return ""; } };
+  /** every address an assistant registered to be led back to (it may register several, and any of them can be used) */
   const backTo = (stored: string | null): string => {
-    const first = (() => { try { const v = JSON.parse(stored ?? ""); return Array.isArray(v) ? String(v[0] ?? "") : String(v); } catch { return (stored ?? "").split(",")[0]; } })();
-    try { const u = new URL(first.trim()); return (u.protocol === "https:" ? u.host : `${u.protocol}//${u.host}`).slice(0, 120); } catch { return ""; }
+    const all = (() => { try { const v = JSON.parse(stored ?? ""); return Array.isArray(v) ? v.map(String) : [String(v)]; } catch { return (stored ?? "").split(","); } })();
+    return [...new Set(all.map(hostOf).filter(Boolean))].slice(0, 5).join(", ");
   };
+  /** a record that could not be written: never a reason for the thing itself to fail, and never silent */
+  const lost = (what: string, e: unknown) => console.error(`[kumi] record not written (${what}): ${e instanceof Error ? e.message : String(e)}`);
+  /** a name an assistant chose for itself, made safe to stand in a line: no control or direction characters (a name
+   *  could turn the address after it around on screen), no arrow of ours, one line, cut between characters */
+  const nameOf = (name: string | null) => Array.from((name ?? "").replace(/[\p{C}\p{Zl}\p{Zp}→]/gu, " ").replace(/\s+/g, " ").trim()).slice(0, 80).join("");
+  /** an assistant as a history line names it: its own name, then where it leads back to */
+  const assistantLine = (name: string | null, to: string) => [nameOf(name), to].filter(Boolean).join(" → ");
   const users = new WeakMap<Request, { id: string; email: string; name: string; sid: string }>();
   const mail = opts.mail ?? mailer(env);
   // checks per account per day, by plan (the operator upgrades plans: POST /api/admin/plan)
@@ -330,7 +339,15 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
     const b = await c.req.json<any>().catch(() => ({}));
     if (!["free", "pro"].includes(b?.plan) || typeof b?.email !== "string") return c.json({ error: tr("需要 { email, plan: free | pro }") }, 400);
-    return (await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200))) ? c.json({ ok: true }) : c.json({ error: tr("没有这个邮箱的账号") }, 404);
+    const whose = await store.userIdByEmail(b.email), before = whose ? await store.planOf(whose) : "";
+    if (!whose || !(await store.setPlan(b.email, b.plan, String(b.note ?? "").slice(0, 200)))) return c.json({ error: tr("没有这个邮箱的账号") }, 404);
+    // written for the operator (who did it) and for the account (what happened to it); a record, never a reason to fail
+    try {
+      await store.addAdminLog({ actor: users.get(c.req.raw)?.email ?? (env.KUMI_ACCESS_TOKEN ? "access token" : "this machine"), action: "plan-changed", target: b.email.trim().toLowerCase(), detail: `${before} → ${b.plan}${b.note ? " · " + String(b.note).slice(0, 200) : ""}` });
+      // the account's line says what happened to it, and nothing of who did it or from where
+      if (before !== b.plan) await store.addEvent({ userId: whose, kind: "plan-changed", ip: "", agent: "", detail: b.plan });
+    } catch (e) { lost("plan-changed", e); }
+    return c.json({ ok: true });
   });
   // who has an account and what each one has: the newest hundred, or those whose address holds `q`
   app.get("/admin/accounts", async (c) => {
@@ -345,6 +362,12 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
     return c.json({ events: await store.listEvents({ q: (c.req.query("q") ?? "").trim().slice(0, 120), limit: 100 }) });
   });
+  // the back office's own record: plan changes with who made them, and accounts that deleted themselves
+  app.get("/admin/log", async (c) => {
+    const tr = trReq(c);
+    if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
+    return c.json({ log: await store.listAdminLog({ q: (c.req.query("q") ?? "").trim().slice(0, 100), limit: 100 }) });
+  });
   app.get("/admin/stats", async (c) => {
     const tr = trReq(c);
     if (!acct) return c.json({ error: tr("账号功能没有打开") }, 400);
@@ -358,7 +381,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     // how the sign-in library answered, nothing of the library's inside. A wrong password is written against the
     // account it was tried on (an address with no account leaves nothing); a request refused for trying too often is
     // not written at all, so guessing cannot fill the history.
-    const WATCHED: Record<string, true> = { "/sign-up/email": true, "/sign-in/email": true, "/sign-out": true, "/change-password": true, "/reset-password": true };
+    const WATCHED: Record<string, true> = { "/sign-up/email": true, "/sign-in/email": true, "/sign-out": true, "/change-password": true, "/reset-password": true,
+      "/revoke-other-sessions": true, "/oauth2/consent": true };
     // a wrong current password counts against the sign-in it was tried from: ten a day, for changing the password and
     // for deleting the account together. Per sign-in and not per account, so that someone holding a copied sign-in
     // can use up only their own tries, never the owner's.
@@ -383,10 +407,19 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       }
       if (req.method !== "POST" || !WATCHED[path]) return auth.handler(req);
       // the sign-in library reads a form as well as JSON, so the address is read from either
-      const asked: { email?: unknown; token?: unknown } = (req.headers.get("content-type") ?? "").includes("application/x-www-form-urlencoded")
-        ? Object.fromEntries(new URLSearchParams(await req.clone().text().catch(() => ""))) : await req.clone().json().catch(() => ({}));
+      // the sign-in library reads a form as well as JSON and decides by a header it reads its own way; what was sent is
+      // read here by what it is, never by what the header calls it, so no spelling of the header gets past the history
+      const sent = await req.clone().text().catch(() => "");
+      const asked: { email?: unknown; token?: unknown; accept?: unknown; oauth_query?: unknown } = (() => {
+        try { const v = JSON.parse(sent); if (v && typeof v === "object" && !Array.isArray(v)) return v; } catch { /* not JSON: a form */ }
+        return Object.fromEntries(new URLSearchParams(sent));
+      })();
       // who is signing out or changing the password is only known before it is done
-      const was = path === "/sign-out" || path === "/change-password" ? await auth.api.getSession({ headers: req.headers }).catch(() => null) : null;
+      const was = path === "/sign-out" || path === "/change-password" || path === "/revoke-other-sessions" || path === "/oauth2/consent" ? await auth.api.getSession({ headers: req.headers }).catch(() => null) : null;
+      const others = was && path === "/revoke-other-sessions" ? await store.liveOthers(was.user.id, was.session.id) : 0;
+      // which assistant a yes is for, and whether the account had already let it in (then a yes changes nothing)
+      const yesTo = path === "/oauth2/consent" ? new URLSearchParams(String(asked.oauth_query ?? "")) : null;
+      const hadIt = was && yesTo ? (await store.assistantsOf(was.user.id)).some((x) => x.clientId === yesTo.get("client_id")) : false;
       // whose password a reset link sets is only known while the link is still unused
       const reset = path === "/reset-password" && typeof asked.token === "string" ? await store.userIdByResetToken(asked.token).catch(() => null) : null;
       const key = path === "/change-password" && was ? pwKey(was.user.id, was.session.id) : "";
@@ -396,15 +429,28 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
         // only a wrong current password is a try at the password; anything else that went wrong, and success, is not
         if (key && !(res.status === 400 && (await res.clone().json().catch(() => ({})))?.code === "INVALID_PASSWORD")) await store.uncountCall(key);
         const ip = req.headers.get(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "", agent = req.headers.get("user-agent") ?? "";
-        const write = (userId: string | null | undefined, kind: EventKind) => (userId ? store.addEvent({ userId, kind, ip, agent }) : undefined);
+        const write = (userId: string | null | undefined, kind: EventKind, detail = "") => (userId ? store.addEvent({ userId, kind, ip, agent, detail }) : undefined);
         if (res.ok && (path === "/sign-up/email" || path === "/sign-in/email")) await write((await res.clone().json().catch(() => ({})))?.user?.id, path === "/sign-up/email" ? "signup" : "signin");
+        // only when there were others: a press that ended nothing leaves no line, so it cannot be pressed to fill the history
+        else if (res.ok && path === "/revoke-other-sessions") { if (others > 0) await write(was?.user.id, "others-signed-out", String(others)); }
+        // a yes to an assistant is written when the account's list has it afterwards and did not before: read from what
+        // is stored, not from what was sent, so a no, a yes sent again and a yes the library turned away leave nothing.
+        // The address is the one this yes leads back to (the library checked it against the ones registered).
+        else if (res.ok && path === "/oauth2/consent") {
+          const asst = was && yesTo && !hadIt ? (await store.assistantsOf(was.user.id)).find((x) => x.clientId === yesTo.get("client_id")) : undefined;
+          if (asst) await write(was?.user.id, "assistant-allowed", assistantLine(asst.name, hostOf(yesTo!.get("redirect_uri") ?? "")));
+        }
         else if (res.ok) await write(path === "/reset-password" ? reset : was?.user.id, path === "/sign-out" ? "signout" : "password-changed");
         // 401 is the wrong password. 403 is the right one on an address not confirmed yet: not a wrong password, not written
         else if (path === "/sign-in/email" && res.status === 401 && typeof asked.email === "string") await write(await store.userIdByEmail(asked.email), "signin-failed");
-      } catch { /* the history is a record of the sign-in, never a reason for it to fail */ }
+      } catch (e) { lost(path, e); /* the history is a record of the sign-in, never a reason for it to fail */ }
       return res;
     });
     const me = (c: any) => users.get(c.req.raw);
+    /** one line in the account's own history for something it did on its safety page; never a reason for the thing to fail */
+    const note = async (c: any, userId: string, kind: EventKind, detail = "") => {
+      try { await store.addEvent({ userId, kind, ip: c.req.header(env.KUMI_IP_HEADER ?? "cf-connecting-ip") ?? "", agent: c.req.header("user-agent") ?? "", detail }); } catch (e) { lost(kind, e); }
+    };
     app.get("/me", async (c) => {
       const tr = trReq(c);
       const u = me(c);
@@ -423,21 +469,28 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const live = (await store.sessionsOf(u.id)).filter((x) => new Date(x.expiresAt).getTime() > Date.now());
       return c.json({ sessions: live.map((x) => ({ id: x.id, current: x.id === u.sid, since: x.createdAt, ip: x.ipAddress ?? "", agent: (x.userAgent ?? "").slice(0, 300) })),
         // an assistant names itself, so two can carry the same name: the address each leads back to tells them apart
-        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: (x.name ?? "").slice(0, 80), since: x.createdAt, to: backTo(x.redirectUris) })),
-        events: await store.eventsOf(u.id, 30) });
+        assistants: (await store.assistantsOf(u.id)).map((x) => ({ id: x.clientId, name: nameOf(x.name), since: x.createdAt, to: backTo(x.redirectUris) })),
+        // null when the history cannot be read: the devices and assistants above must not go down with it, and the page says so
+        events: await store.eventsOf(u.id, 30).catch(() => null) });
     });
     app.post("/me/sessions/end", async (c) => {
       const tr = trReq(c), u = me(c);
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const id = String((await c.req.json<any>().catch(() => ({})))?.id ?? "");
       if (id === u.sid) return c.json({ error: tr("这是你现在用的这台设备，用“退出登录”") }, 400);
-      return (await store.endSession(u.id, id)) ? c.json({ ok: true }) : c.json({ error: tr("没有找到") }, 404);
+      const which = (await store.sessionsOf(u.id)).find((x) => x.id === id);
+      if (!which || !(await store.endSession(u.id, id))) return c.json({ error: tr("没有找到") }, 404);
+      await note(c, u.id, "device-signed-out", which.userAgent ?? "");
+      return c.json({ ok: true });
     });
     app.post("/me/assistants/revoke", async (c) => {
       const tr = trReq(c), u = me(c);
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       const id = String((await c.req.json<any>().catch(() => ({})))?.id ?? "");
-      return (await store.revokeAssistant(u.id, id)) ? c.json({ ok: true }) : c.json({ error: tr("没有找到") }, 404);
+      const asst = (await store.assistantsOf(u.id)).find((x) => x.clientId === id);
+      if (!(await store.revokeAssistant(u.id, id))) return c.json({ error: tr("没有找到") }, 404);
+      await note(c, u.id, "assistant-revoked", asst ? assistantLine(asst.name, backTo(asst.redirectUris)) : "");
+      return c.json({ ok: true });
     });
     // Deleting the account always asks for the password, however fresh the session. The pages go first: the user's
     // row takes only the note of whose they were with it, and a page nobody owns would show up among the operator's.
@@ -450,8 +503,16 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       // cannot slip under the limit)
       if ((await store.countCall(pwKey(u.id, u.sid))) > PW_TRIES) return tooMany(c);
       if (!password || !(await auth.api.verifyPassword({ headers, body: { password } }).then(() => true, () => false))) return c.json({ error: tr("密码不对") }, 403);
-      await store.forgetUserData(u.id);
-      await auth.api.deleteUser({ headers, body: { password } });
+      // several requests at once all get this far. The record counts one deletion: the request that counts first while
+      // the account is still there (one that comes after the claim was dropped finds the account gone)
+      const claim = `del:${u.id}`, first = (await store.countCall(claim)) === 1 && !!(await store.userIdByEmail(u.email));
+      try {
+        await store.forgetUserData(u.id);
+        // pressed twice at once, the second finds the sign-in already gone: the account is deleted, which is what was asked
+        try { await auth.api.deleteUser({ headers, body: { password } }); } catch (e) { if (await store.userIdByEmail(u.email)) throw e; }
+        // the back office keeps that an account left, and nothing of whose it was
+        try { await store.forgetInAdminLog(u.email); if (first) await store.addAdminLog({ actor: "", action: "account-deleted" }); } catch (e) { lost("account-deleted", e); }
+      } finally { await store.dropCount(claim).catch(() => undefined); }
       return c.json({ ok: true });
     });
     app.post("/me/keys", async (c) => {

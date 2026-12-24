@@ -189,8 +189,8 @@ try {
     const t1 = await read();
     ok(t1.includes("这台设备") && t1.includes("iPhone") && (await safe.locator("li", { hasText: "这台设备" }).locator("button").count()) === 0 && t1.includes("Walk Assistant") && t1.includes("带回 http://127.0.0.1:9"), "“account and safety” lists this device (with no button to sign it out there), the phone, and the assistant that was let in");
     const lines = await safe.locator(".gt-events li").allInnerTexts();
-    ok(lines.length === 3 && /登录成功.*iPhone/.test(lines[0]) && lines[1].includes("密码不对") && (await safe.locator(".gt-events li").nth(1).locator("strong").count()) === 1 && lines[2].includes("注册了账号") && lines.every((x) => /\d{4}.\d\d.\d\d \d\d:\d\d/.test(x)),
-      `the panel shows the account's sign-in history, newest first: the phone's sign-in, the wrong password before it (set apart), the sign-up (${lines.map((x) => x.replace(/\s+/g, " ").slice(17, 40)).join(" | ")})`);
+    ok(lines.length === 4 && /登录成功.*iPhone/.test(lines[0]) && lines[1].includes("密码不对") && (await safe.locator(".gt-events li").nth(1).locator("strong").count()) === 1 && lines[2].includes("让助手进来了（Walk Assistant → http://127.0.0.1:9）") && lines[3].includes("注册了账号") && lines.every((x) => /\d{4}.\d\d.\d\d \d\d:\d\d/.test(x)),
+      `the panel shows what happened to the account, newest first: the phone's sign-in, the wrong password before it (set apart), the assistant let in, the sign-up (${lines.map((x) => x.replace(/\s+/g, " ").slice(17, 40)).join(" | ")})`);
     ok(!/[A-Za-z0-9_-]{32}\./.test(await safe.innerHTML()) && (await p5.evaluate(() => document.cookie)) === "", "nothing on the page or within script's reach is a session token");
     await p5.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const bad = await p5.evaluate(async () => (await (window as any).axe.run(document.querySelector(".gt-safe"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
@@ -201,6 +201,8 @@ try {
     await Promise.all([p5.waitForResponse((r) => r.url().endsWith("/api/me/assistants/revoke")), safe.locator("li", { hasText: "Walk Assistant" }).locator("button").click()]);
     await p5.waitForTimeout(500);
     ok((await read()).includes("已经收回 Walk Assistant 的许可") && (await read()).includes("还没有让任何助手进来"), "taking the assistant's permission back: the page says so and the list is empty");
+    const after = (await safe.locator(".gt-events li").allInnerTexts()).map((x) => x.replace(/\s+/g, " "));
+    ok(after[0].includes("收回了助手的许可（Walk Assistant → http://127.0.0.1:9）") && /让另一台设备退出了（.*iPhone）/.test(after[1]), `and both changes are in the history at once, named: the assistant taken back, the phone signed out (${after.slice(0, 2).map((x) => x.slice(17, 52)).join(" | ")})`);
     const pw = safe.locator("input[type=password]");
     await pw.nth(0).fill("a-long-password-2"); await pw.nth(1).fill("a-newer-password-3"); await pw.nth(2).fill("a-newer-pasword-3");
     const sent: string[] = []; p5.on("request", (r) => { if (r.url().includes("/api/")) sent.push(new URL(r.url()).pathname); });
@@ -258,8 +260,8 @@ try {
     ok(dialogs.length === 0 && held === null && /账号 1/.test(await text(".op-stats")), `marked as the operator, the account sees the back office with its own sign-in: no token asked for or kept (${(await text(".op-stats")).slice(0, 40)})`);
     // the account list in the back office
     await page.waitForSelector(".op-scroll tbody tr");
-    const row = (await page.locator(".op-scroll:not(.op-events) tbody tr").first().innerText()).replace(/\s+/g, " ");
-    ok((await page.locator(".op-scroll:not(.op-events) tbody tr").count()) === 1 && row.includes("walker@example.com") && row.includes("运营者") && /free 1 1 /.test(row), `the back office lists the accounts: address, plan, pages kept, devices signed in (${row.slice(0, 80)})`);
+    const row = (await page.locator(".op-accounts tbody tr").first().innerText()).replace(/\s+/g, " ");
+    ok((await page.locator(".op-accounts tbody tr").count()) === 1 && row.includes("walker@example.com") && row.includes("运营者") && /free 1 1 /.test(row), `the back office lists the accounts: address, plan, pages kept, devices signed in (${row.slice(0, 80)})`);
     await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
     const bad6 = await page.evaluate(async () => (await (window as any).axe.run(document.querySelector(".op"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
     ok(bad6.length === 0, `the back office has no serious accessibility finding${bad6.length ? ": " + bad6.join(", ") : ""}`);
@@ -304,6 +306,28 @@ try {
   ok((await text(".op")).includes("新注册") && (await text(".op")).includes("AI 设计次数"), "and sign-ups and AI designs by day");
   await page.locator(".tb-more > summary").click();
   ok((await text(".tb-pop-back")).includes("运营后台"), "the operator's menu has the operator's rooms");
+  await page.keyboard.press("Escape");
+  // 6c. the record of what was done here: changing a plan with the token leaves a line that says so
+  {
+    const form = page.locator(".op form").filter({ has: page.locator("select") });
+    await form.locator("input").first().fill("walker@example.com");
+    await form.locator("input").nth(1).fill("walk invoice 3");
+    await Promise.all([page.waitForResponse((r) => r.url().endsWith("/api/admin/plan")), form.locator("button").click()]);
+    await page.locator(".op-log tbody tr", { hasText: "改了方案" }).first().waitFor();
+    const rec = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-log")!; return { rows: [...r.querySelectorAll("tbody tr")].map((x) => (x as HTMLElement).innerText.replace(/\s+/g, " ")), cut: r.scrollWidth - r.clientWidth, reach: r.tabIndex === 0 && !!r.getAttribute("aria-label"), heads: r.querySelectorAll("thead th").length }; });
+    ok(rec.rows.length === 2 && rec.rows[1].includes("账号自己") && rec.rows[1].includes("删除了账号") && rec.rows[1].includes("不留邮箱") && !rec.rows[1].includes("asked@") && rec.rows[0].includes("带访问口令的人") && rec.rows[0].includes("改了方案") && rec.rows[0].includes("walker@example.com") && rec.rows[0].includes("free → pro · walk invoice 3") && rec.cut <= 0 && rec.reach && rec.heads === 5,
+      `the back office keeps what was done in it (when, who, what, to which account, the detail), and that an account deleted itself earlier in this walk, without its address (${rec.rows[0]?.slice(17, 90)} | ${rec.rows[1]?.slice(17, 50)})`);
+    const mine = await page.evaluate(async () => (await (await fetch("/api/me/security", { credentials: "same-origin" })).json()).events.filter((e: any) => e.kind === "plan-changed"));
+    ok(mine.length === 1 && mine[0].detail === "pro" && mine[0].ip === "" && mine[0].agent === "" && !JSON.stringify(mine).includes("invoice"), "and the account whose plan it was finds the change in its own history, without who did it or the note");
+    await page.setViewportSize({ width: 390, height: 800 });
+    await page.waitForTimeout(300);
+    const small = await page.evaluate(() => { const r = document.querySelector<HTMLElement>(".op-log")!; return { page: document.documentElement.scrollWidth - document.documentElement.clientWidth, inside: r.scrollWidth > r.clientWidth }; });
+    ok(small.page <= 0 && small.inside, `on a phone the record scrolls inside its own region, not the page (${JSON.stringify(small)})`);
+    await page.setViewportSize({ width: 1280, height: 860 });
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const bad7 = await page.evaluate(async () => (await (window as any).axe.run(document.querySelector(".op-log"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.filter((v: any) => v.impact === "serious" || v.impact === "critical").map((v: any) => `${v.id} ×${v.nodes.length}`));
+    ok(bad7.length === 0, `the record has no serious accessibility finding${bad7.length ? ": " + bad7.join(", ") : ""}`);
+  }
   ok(errors.length === 0, `no page errors (${errors.slice(0, 2).join(" | ") || "0"})`);
 } finally { await b.close(); stop(); }
 if (fails) { console.log(`\n✗ ${fails} failed`); process.exit(1); }

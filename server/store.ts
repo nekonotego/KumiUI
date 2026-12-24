@@ -2,8 +2,10 @@
 export interface ProjectRow { id: string; name: string; intent: string; palette: string | null; created_at: string; updated_at: string; versions?: number }
 export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
 
-export type EventKind = "signup" | "signin" | "signin-failed" | "signout" | "password-changed";
-export interface EventRow { at: string; kind: EventKind; ip: string; agent: string; n: number; email?: string }
+export type EventKind = "signup" | "signin" | "signin-failed" | "signout" | "password-changed"
+  | "device-signed-out" | "others-signed-out" | "assistant-allowed" | "assistant-revoked" | "plan-changed";
+export interface EventRow { at: string; kind: EventKind; ip: string; agent: string; n: number; detail: string; email?: string }
+export interface AdminLogRow { at: string; actor: string; action: "plan-changed" | "account-deleted"; target: string; detail: string; n: number }
 export interface AccountRow { email: string; name: string; since: string; verified: number; plan: string; operator: number; pages: number; devices: number; seen: string | null; keys: number; assistants: number; checks: number; designs: number }
 export interface Store {
   /** the underlying database (node:sqlite DatabaseSync or a D1 binding), for Better Auth */
@@ -25,6 +27,8 @@ export interface Store {
   sessionsOf(userId: string): Promise<{ id: string; createdAt: string; expiresAt: string; ipAddress: string | null; userAgent: string | null }[]>;
   /** signs one device out; false when that session is not this account's */
   endSession(userId: string, id: string): Promise<boolean>;
+  /** how many other devices are signed in right now (sessions past their time are not devices) */
+  liveOthers(userId: string, sid: string): Promise<number>;
   assistantsOf(userId: string): Promise<{ clientId: string; name: string | null; createdAt: string; redirectUris: string | null }[]>;
   /** whether the account still lets this assistant in: asked on every call, so taking it back works at once. With
    *  `issuedAt` (the token's own issue time, in seconds) a token from before the present yes is refused too: letting
@@ -41,6 +45,8 @@ export interface Store {
   countCall(keyHash: string): Promise<number>;
   /** takes one counted call back (a call that was counted before it ran, and then gave the person nothing) */
   uncountCall(keyHash: string): Promise<void>;
+  /** forgets a counter altogether (every day of it) */
+  dropCount(keyHash: string): Promise<void>;
   usage(keyHash: string): Promise<{ day: string; calls: number }[]>;
   /** per-user API keys (accounts): only hashes are stored */
   addKey(k: { id: string; userId: string; hash: string; prefix: string; name: string }): Promise<void>;
@@ -56,7 +62,13 @@ export interface Store {
   userIdByResetToken(token: string): Promise<string | null>;
   /** writes one line of the account's sign-in history; wrong passwords in a row from one address within an hour count
    *  up on one line; keeps the newest `KEEP_EVENTS` per account */
-  addEvent(e: { userId: string; kind: EventKind; ip: string; agent: string }): Promise<void>;
+  addEvent(e: { userId: string; kind: EventKind; ip: string; agent: string; detail?: string }): Promise<void>;
+  /** the back office's own record: what was done there and by whom, and accounts that deleted themselves */
+  addAdminLog(e: { actor: string; action: AdminLogRow["action"]; target?: string; detail?: string }): Promise<void>;
+  /** with `q`, only the lines whose account or actor address holds it (taken literally) */
+  listAdminLog(o: { q?: string; limit: number }): Promise<AdminLogRow[]>;
+  /** takes a deleted account's address out of the back office's record (the lines stay) */
+  forgetInAdminLog(email: string): Promise<void>;
   /** an account's own history, newest first */
   eventsOf(userId: string, limit: number): Promise<EventRow[]>;
   /** every account's history for the back office, newest first, with the address; `q` as in listAccounts */
@@ -85,12 +97,21 @@ export interface Store {
 
 export interface JudgmentRow { id?: number; at: string; intent: string; candidate: string; palette?: string | null; decision: "keep" | "reject"; reasons: string[]; note?: string | null; spec?: unknown; scores?: unknown; source?: string | null }
 
-type Exec = { all<T>(sql: string, ...a: unknown[]): Promise<T[]>; first<T>(sql: string, ...a: unknown[]): Promise<T | null>; run(sql: string, ...a: unknown[]): Promise<{ lastId?: number }> };
+type Exec = { all<T>(sql: string, ...a: unknown[]): Promise<T[]>; first<T>(sql: string, ...a: unknown[]): Promise<T | null>; run(sql: string, ...a: unknown[]): Promise<{ lastId?: number; changes: number }> };
 
 const now = () => new Date().toISOString();
 /** lines of sign-in history kept per account: what happened, and wrong passwords apart, so that guessing can push
  *  out only other guesses, never the account's real history */
-export const KEEP_EVENTS = 200, KEEP_FAILED = 50;
+export const KEEP_EVENTS = 200, KEEP_FAILED = 50, KEEP_DONE = 100;
+const DONE = ["device-signed-out", "others-signed-out", "assistant-allowed", "assistant-revoked", "plan-changed"] as const;
+const partOf = (kind: EventKind): "sign" | "failed" | "done" => (kind === "signin-failed" ? "failed" : (DONE as readonly string[]).includes(kind) ? "done" : "sign");
+const inDone = DONE.map((k) => `'${k}'`).join(", ");
+const PART = { failed: "kind = 'signin-failed'", done: `kind IN (${inDone})`, sign: `kind NOT IN ('signin-failed', ${inDone})` };
+const KEEP = { sign: KEEP_EVENTS, failed: KEEP_FAILED, done: KEEP_DONE };
+const newestFirst = (p: { at: string }, q: { at: string }) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0);
+const ADDR = 320;   // an address is at most 320 characters
+/** the first `n` characters, never half of one (a cut through an emoji would store a broken character) */
+const cut = (s: string, n: number) => (s.length <= n ? s : Array.from(s).slice(0, n).join(""));
 /** the caller a line of history is written against: an IPv4 address as it is, an IPv6 address by its /64 (one home or
  *  one phone has the whole /64, and the sign-in limiter counts it as one caller too) */
 export function callerOf(ip: string): string {
@@ -123,19 +144,20 @@ function makeStore(x: Exec): Store {
       if (p.palette !== undefined) await x.run("UPDATE projects SET palette = ?, updated_at = ? WHERE id = ?", p.palette, now(), id);
     },
     sessionsOf: (userId) => x.all('SELECT "id", "createdAt", "expiresAt", "ipAddress", "userAgent" FROM "session" WHERE "userId" = ? ORDER BY "createdAt" DESC LIMIT 50', userId),
-    async endSession(userId, id) {
-      if (!(await x.first('SELECT 1 AS y FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId))) return false;
-      await x.run('DELETE FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId); return true;
-    },
+    // the delete itself says whether this call ended it: two calls at once cannot both be told "done"
+    endSession: async (userId, id) => (await x.run('DELETE FROM "session" WHERE "id" = ? AND "userId" = ?', id, userId)).changes > 0,
+    // the time is compared here and not in SQL: the sign-in library decides how a date is stored, and that differs by database
+    liveOthers: async (userId, sid) => (await x.all<{ expiresAt: string | number }>('SELECT "expiresAt" FROM "session" WHERE "userId" = ? AND "id" <> ?', userId, sid)).filter((r) => new Date(r.expiresAt).getTime() > Date.now()).length,
     assistantsOf: (userId) => x.all('SELECT c."clientId", o."name", c."createdAt", o."redirectUris" FROM "oauthConsent" c LEFT JOIN "oauthClient" o ON o."clientId" = c."clientId" WHERE c."userId" = ? ORDER BY c."createdAt" DESC', userId),
     async assistantAllowed(userId, clientId, issuedAt) {
       const yes = await x.first<{ createdAt: string }>('SELECT "createdAt" FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ? ORDER BY "createdAt" DESC LIMIT 1', userId, clientId);
       return !!yes && (issuedAt === undefined || Math.floor(Date.parse(yes.createdAt) / 1000) <= issuedAt);
     },
     async revokeAssistant(userId, clientId) {
-      if (!(await x.first('SELECT 1 AS y FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId))) return false;
-      // access tokens first: they point at the refresh tokens
-      for (const t of ["oauthAccessToken", "oauthRefreshToken", "oauthConsent"]) await x.run(`DELETE FROM "${t}" WHERE "userId" = ? AND "clientId" = ?`, userId, clientId);
+      // the yes goes first and decides who took it back (two calls at once: one true); without it the tokens are
+      // refused wherever they are shown, so what follows only tidies up. Access tokens before the refresh tokens they point at.
+      if (!(await x.run('DELETE FROM "oauthConsent" WHERE "userId" = ? AND "clientId" = ?', userId, clientId)).changes) return false;
+      for (const t of ["oauthAccessToken", "oauthRefreshToken"]) await x.run(`DELETE FROM "${t}" WHERE "userId" = ? AND "clientId" = ?`, userId, clientId);
       return true;
     },
     async forgetUserData(userId) {
@@ -170,6 +192,7 @@ function makeStore(x: Exec): Store {
     async uncountCall(keyHash) {
       await x.run("UPDATE usage SET calls = calls - 1 WHERE key_hash = ? AND day = ? AND calls > 0", keyHash, now().slice(0, 10));
     },
+    dropCount: async (keyHash) => { await x.run("DELETE FROM usage WHERE key_hash = ?", keyHash); },
     addKey: async (k) => { await x.run("INSERT INTO api_keys (id, user_id, key_hash, prefix, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", k.id, k.userId, k.hash, k.prefix, k.name, new Date().toISOString()); },
     listKeys: (userId) => x.all("SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE user_id = ? ORDER BY created_at DESC", userId),
     async deleteKey(userId, id) { const r = await x.first<{ n: number }>("SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ? AND id = ?", userId, id); await x.run("DELETE FROM api_keys WHERE user_id = ? AND id = ?", userId, id); return (r?.n ?? 0) > 0; },
@@ -197,29 +220,47 @@ function makeStore(x: Exec): Store {
     },
     async userIdByEmail(email) { return (await x.first<{ id: string }>('SELECT "id" FROM "user" WHERE "email" = ?', email.trim().toLowerCase()))?.id ?? null; },
     async userIdByResetToken(token) { return (await x.first<{ value: string }>('SELECT "value" FROM "verification" WHERE "identifier" = ?', "reset-password:" + token))?.value ?? null; },
-    async addEvent({ userId, kind, ip, agent }) {
-      const at = now(), ua = agent.slice(0, 300), from = callerOf(ip), failed = kind === "signin-failed";
-      if (failed) {
-        // wrong passwords from one caller within an hour are one line that counts up, wherever that line is among the others
-        const same = await x.first<{ id: number }>("SELECT id FROM account_events WHERE user_id = ? AND kind = 'signin-failed' AND ip = ? AND at > ? ORDER BY id DESC LIMIT 1", userId, from, new Date(Date.parse(at) - 3600_000).toISOString());
-        if (same) { await x.run("UPDATE account_events SET n = n + 1, at = ?, agent = ? WHERE id = ?", at, ua, same.id); return; }
-      }
-      await x.run("INSERT INTO account_events (user_id, at, kind, ip, agent) VALUES (?, ?, ?, ?, ?)", userId, at, kind, from, ua);
-      const which = failed ? "kind = 'signin-failed'" : "kind <> 'signin-failed'";
-      await x.run(`DELETE FROM account_events WHERE user_id = ? AND ${which} AND id NOT IN (SELECT id FROM account_events WHERE user_id = ? AND ${which} ORDER BY id DESC LIMIT ?)`, userId, userId, failed ? KEEP_FAILED : KEEP_EVENTS);
+    async addAdminLog({ actor, action, target = "", detail = "" }) {
+      const at = now();
+      if (action === "account-deleted") {
+        // one line a day that counts up, with nobody's address in it
+        const today = await x.first<{ id: number }>("SELECT id FROM admin_log WHERE action = 'account-deleted' AND substr(at, 1, 10) = ? ORDER BY id DESC LIMIT 1", at.slice(0, 10));
+        if (today) { await x.run("UPDATE admin_log SET n = n + 1, at = ? WHERE id = ?", at, today.id); return; }
+        await x.run("INSERT INTO admin_log (at, actor, action) VALUES (?, '', 'account-deleted')", at);
+      } else await x.run("INSERT INTO admin_log (at, actor, action, target, detail) VALUES (?, ?, ?, ?, ?)", at, cut(actor, ADDR), action, cut(target, ADDR), cut(detail, 300));
+      await x.run("DELETE FROM admin_log WHERE action = ? AND id NOT IN (SELECT id FROM admin_log WHERE action = ? ORDER BY id DESC LIMIT 1000)", action, action);
     },
-    // what happened and the wrong passwords are read apart and put together by time: a run of wrong passwords, however
-    // long and from however many callers, cannot push a real sign-in out of what the account or the operator is shown
+    // an actor that is an address is searched; the words written for "no account" (`NO_ACCOUNT`) are not an address
+    listAdminLog: ({ q = "", limit }) => x.all<AdminLogRow>(`SELECT at, actor, action, target, detail, n FROM admin_log WHERE (? = '' OR instr(lower(target), lower(?)) > 0 OR (instr(actor, '@') > 0 AND instr(lower(actor), lower(?)) > 0)) ORDER BY at DESC, id DESC LIMIT ?`, q, q, q, limit),
+    async forgetInAdminLog(email) {
+      const e = cut(email.trim().toLowerCase(), ADDR);   // as it was written: cut the same way
+      await x.run("UPDATE admin_log SET target = '' WHERE lower(target) = ?", e);
+      await x.run("UPDATE admin_log SET actor = '' WHERE lower(actor) = ?", e);
+    },
+    // Three kinds of line, kept apart and read apart, so that none can push another out of the table or out of sight:
+    // sign-ins (what a stranger cannot write without the password), wrong passwords (what a stranger can), and what
+    // was done on the safety page or to the account (what someone holding a sign-in can).
+    async addEvent({ userId, kind, ip, agent, detail = "" }) {
+      const at = now(), ua = agent.slice(0, 300), from = callerOf(ip), what = cut(detail, 300), part = partOf(kind);
+      const hourAgo = new Date(Date.parse(at) - 3600_000).toISOString();
+      // the same thing again within an hour is one line that counts up, wherever that line is among the others:
+      // wrong passwords from one caller, and the same change (same kind, same detail) from one caller
+      const same = part === "failed" ? await x.first<{ id: number }>("SELECT id FROM account_events WHERE user_id = ? AND kind = 'signin-failed' AND ip = ? AND at > ? ORDER BY id DESC LIMIT 1", userId, from, hourAgo)
+        : part === "done" ? await x.first<{ id: number }>("SELECT id FROM account_events WHERE user_id = ? AND kind = ? AND detail = ? AND ip = ? AND at > ? ORDER BY id DESC LIMIT 1", userId, kind, what, from, hourAgo) : null;
+      if (same) { await x.run("UPDATE account_events SET n = n + 1, at = ?, agent = ? WHERE id = ?", at, ua, same.id); return; }
+      await x.run("INSERT INTO account_events (user_id, at, kind, ip, agent, detail) VALUES (?, ?, ?, ?, ?, ?)", userId, at, kind, from, ua, what);
+      await x.run(`DELETE FROM account_events WHERE user_id = ? AND ${PART[part]} AND id NOT IN (SELECT id FROM account_events WHERE user_id = ? AND ${PART[part]} ORDER BY id DESC LIMIT ?)`, userId, userId, KEEP[part]);
+    },
     async eventsOf(userId, limit) {
-      const part = (which: string, n: number) => x.all<EventRow>(`SELECT at, kind, ip, agent, n FROM account_events WHERE user_id = ? AND ${which} ORDER BY id DESC LIMIT ?`, userId, n);
-      const failed = Math.floor(limit / 3);
-      return [...await part("kind <> 'signin-failed'", limit - failed), ...await part("kind = 'signin-failed'", failed)].sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
+      const read = (which: string, n: number) => x.all<EventRow>(`SELECT at, kind, ip, agent, n, detail FROM account_events WHERE user_id = ? AND ${which} ORDER BY at DESC, id DESC LIMIT ?`, userId, n);
+      const third = Math.floor(limit / 3);
+      return [...await read(PART.sign, limit - 2 * third), ...await read(PART.done, third), ...await read(PART.failed, third)].sort(newestFirst);
     },
     async listEvents({ q = "", limit }) {
-      const part = (which: string, n: number) => x.all<EventRow>(`SELECT e.at, e.kind, e.ip, e.agent, e.n, u."email" FROM account_events e JOIN "user" u ON u."id" = e.user_id
-        WHERE ${which} AND (? = '' OR instr(lower(u."email"), lower(?)) > 0) ORDER BY e.id DESC LIMIT ?`, q, q, n);
-      const failed = Math.floor(limit / 3);
-      return [...await part("e.kind <> 'signin-failed'", limit - failed), ...await part("e.kind = 'signin-failed'", failed)].sort((p, q) => (p.at < q.at ? 1 : p.at > q.at ? -1 : 0));
+      const read = (which: string, n: number) => x.all<EventRow>(`SELECT e.at, e.kind, e.ip, e.agent, e.n, e.detail, u."email" FROM account_events e JOIN "user" u ON u."id" = e.user_id
+        WHERE ${which.replace(/kind/g, "e.kind")} AND (? = '' OR instr(lower(u."email"), lower(?)) > 0) ORDER BY e.at DESC, e.id DESC LIMIT ?`, q, q, n);
+      const third = Math.floor(limit / 3);
+      return [...await read(PART.sign, limit - 2 * third), ...await read(PART.done, third), ...await read(PART.failed, third)].sort(newestFirst);
     },
     async listAccounts({ q = "", limit }) {
       const day = new Date().toISOString().slice(0, 10);
@@ -279,7 +320,7 @@ export async function sqliteStore(file = "kumi.db", schema: string): Promise<Sto
   return Object.assign(makeStore({
     all: async (sql, ...a) => db.prepare(sql).all(...(a as any[])) as any[],
     first: async (sql, ...a) => (db.prepare(sql).get(...(a as any[])) as any) ?? null,
-    run: async (sql, ...a) => ({ lastId: Number(db.prepare(sql).run(...(a as any[])).lastInsertRowid) }),
+    run: async (sql, ...a) => { const r = db.prepare(sql).run(...(a as any[])); return { lastId: Number(r.lastInsertRowid), changes: Number(r.changes) }; },
   }), { raw: db });
 }
 
@@ -288,6 +329,6 @@ export function d1Store(db: any): Store {
   return Object.assign(makeStore({
     all: async (sql, ...a) => ((await db.prepare(sql).bind(...a).all()).results ?? []) as any[],
     first: async (sql, ...a) => ((await db.prepare(sql).bind(...a).first()) as any) ?? null,
-    run: async (sql, ...a) => ({ lastId: (await db.prepare(sql).bind(...a).run()).meta?.last_row_id }),
+    run: async (sql, ...a) => { const m = (await db.prepare(sql).bind(...a).run()).meta; return { lastId: m?.last_row_id, changes: Number(m?.changes ?? 0) }; },
   }), { raw: db });
 }

@@ -82,7 +82,10 @@ export function getAuth(env: Env, raw: object, mail?: Mailer): Auth {
     // cookie keeps away from script on purpose; /delete-user deletes without a password while the session is a day old.
     // /verify-password answers "is this the password?" thirty times a minute to whoever holds a session: a stolen
     // session would be a way to guess the password. The app asks it only from inside (server/app.ts, /me/delete).
-    disabledPaths: [...(forAssistants ? ["/token"] : []), "/list-sessions", "/revoke-session", "/delete-user", "/delete-user/callback", "/verify-password"],
+    disabledPaths: [...(forAssistants ? ["/token"] : []), "/list-sessions", "/revoke-session", "/delete-user", "/delete-user/callback", "/verify-password",
+      // the same things as the account's own routes do, done without a line in its history: signing every device out,
+      // taking an assistant back (and leaving its tokens), changing what an assistant may do
+      "/revoke-sessions", "/oauth2/delete-consent", "/oauth2/update-consent"],
     plugins: !forAssistants ? [] : [
       jwt({ disableSettingJwtHeader: true }),
       // allowPublicClientPrelogin: the sign-in page may show the name a client registered under before the person has

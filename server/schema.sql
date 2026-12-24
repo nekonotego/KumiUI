@@ -110,12 +110,30 @@ CREATE TABLE IF NOT EXISTS account_events (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
   user_id TEXT NOT NULL REFERENCES "user"("id") ON DELETE CASCADE,
   at TEXT NOT NULL,
-  kind TEXT NOT NULL,          -- signup | signin | signin-failed | signout | password-changed
+  kind TEXT NOT NULL,          -- signup | signin | signin-failed | signout | password-changed, and what the account or the
+                               -- operator did to it: device-signed-out | others-signed-out | assistant-allowed |
+                               -- assistant-revoked | plan-changed
   ip TEXT NOT NULL DEFAULT '',
   agent TEXT NOT NULL DEFAULT '',
-  n INTEGER NOT NULL DEFAULT 1
+  n INTEGER NOT NULL DEFAULT 1,
+  detail TEXT NOT NULL DEFAULT ''   -- which device (its browser line), how many devices, which assistant (its name and where it leads back to), which plan
 );
 CREATE INDEX IF NOT EXISTS account_events_user ON account_events(user_id, id);
+
+-- what was done in the back office, and accounts that deleted themselves: who (the operator's address, or "access
+-- token"), what, to whom. Not tied to an account's row, so it outlives the account; when an account is deleted its
+-- address is taken out of these lines (the line stays, the address does not). Accounts that deleted themselves are one
+-- line a day that counts up (n) and holds nothing of whose they were, so signing up and deleting over and over cannot
+-- push a plan change out. The newest 1000 of each kind are kept.
+CREATE TABLE IF NOT EXISTS admin_log (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  at TEXT NOT NULL,
+  actor TEXT NOT NULL,
+  action TEXT NOT NULL,        -- plan-changed | account-deleted
+  target TEXT NOT NULL DEFAULT '',
+  detail TEXT NOT NULL DEFAULT '',
+  n INTEGER NOT NULL DEFAULT 1
+);
 
 -- accounts that are the operator: they reach /api/admin/* with their own sign-in instead of the shared access token.
 -- A row is added by hand in the database, by the account's id (never by address: an address can be signed up again

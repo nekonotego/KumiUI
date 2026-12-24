@@ -30,11 +30,15 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
   const [email, setEmail] = useState(""), [plan, setPlan] = useState("pro"), [note, setNote] = useState(""), [said, setSaid] = useState("");
   const [list, setList] = useState<Accounts | null>(null), [q, setQ] = useState(""), [asked, setAsked] = useState("");
   const [events, setEvents] = useState<AccountEvent[] | null>(null);
+  const [log, setLog] = useState<{ at: string; actor: string; action: "plan-changed" | "account-deleted"; target: string; detail: string; n: number }[] | null>(null);
+
   const loadAccounts = async (find: string) => {
     const r = await call("/api/admin/accounts" + (find ? `?q=${encodeURIComponent(find)}` : ""));
     setList(r?.status === 200 ? r.json as Accounts : null); setAsked(find);
     const e = await call("/api/admin/events" + (find ? `?q=${encodeURIComponent(find)}` : ""));
     setEvents(e?.status === 200 ? e.json.events as AccountEvent[] : null);
+    const l = await call("/api/admin/log" + (find ? `?q=${encodeURIComponent(find)}` : ""));
+    setLog(l?.status === 200 ? l.json.log : null);
   };
   const load = async () => {
     setSt({ kind: "loading" });
@@ -95,7 +99,7 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
           <p className="pg-note" role="status">{asked ? tr("邮箱里有“{q}”的账号：{n} 个（一共 {total} 个）。", { q: asked, n: list.accounts.length, total: list.total })
             : list.accounts.length < list.total ? tr("最新注册的 {n} 个，一共 {total} 个。更早的用邮箱找。", { n: list.accounts.length, total: list.total }) : tr("一共 {total} 个，新注册的在前。", { total: list.total })}</p>
           {list.accounts.length ? (
-            <div className="op-scroll" tabIndex={0} role="region" aria-label={tr("账号列表")}>
+            <div className="op-scroll op-accounts" tabIndex={0} role="region" aria-label={tr("账号列表")}>
               <table className="op-table">
                 <thead><tr><th scope="col">{tr("邮箱")}</th><th scope="col">{tr("注册日期")}</th><th scope="col">{tr("方案")}</th><th scope="col">{tr("存的页面")}</th><th scope="col">{tr("登录着的设备")}</th><th scope="col">{tr("最近来过")}</th>
                   <th scope="col">{tr("今天的检查")}</th><th scope="col">{tr("今天的 AI 设计")}</th><th scope="col">{tr("API 密钥")}</th><th scope="col">{tr("接进来的助手")}</th></tr></thead>
@@ -116,11 +120,26 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
             <table className="op-table">
               <thead><tr><th scope="col">{tr("时间")}</th><th scope="col">{tr("邮箱")}</th><th scope="col">{tr("发生了什么")}</th><th scope="col">{tr("设备")}</th><th scope="col">{tr("来源地址")}</th></tr></thead>
               <tbody>{events.map((e, i) => (
-                <tr key={`${e.at}-${i}`}><td className="num">{whenText(e.at)}</td><th scope="row">{e.email}</th><td>{e.kind === "signin-failed" ? <strong>{eventText(e)}</strong> : eventText(e)}</td><td>{deviceName(e.agent)}</td><td className="num">{e.ip}</td></tr>
+                <tr key={`${e.at}-${i}`}><td className="num">{whenText(e.at)}</td><th scope="row">{e.email}</th><td>{e.kind === "signin-failed" ? <strong>{eventText(e)}</strong> : eventText(e)}</td><td>{e.agent || e.ip ? deviceName(e.agent) : ""}</td><td className="num">{e.ip}</td></tr>
               ))}</tbody>
             </table>
           </div>
         ) : events ? <p>{tr("还没有记录。")}</p> : null}
+        <h2 className="op-h">{tr("操作记录")}</h2>
+        <p className="pg-note">{tr("在后台做过的事和谁做的，以及自己删除的账号（一天一条，只记个数）。这里是最近的 100 条。账号删除以后，它的邮箱会从这里的记录里拿掉，那一条本身留着；你写的备注原样留着。")}</p>
+        {log?.length ? (
+          <div className="op-scroll op-log" tabIndex={0} role="region" aria-label={tr("操作记录")}>
+            <table className="op-table">
+              <thead><tr><th scope="col">{tr("时间")}</th><th scope="col">{tr("谁做的")}</th><th scope="col">{tr("做了什么")}</th><th scope="col">{tr("对哪个账号")}</th><th scope="col">{tr("细节")}</th></tr></thead>
+              <tbody>{log.map((x, i) => (
+                <tr key={`${x.at}-${i}`}><td className="num">{whenText(x.at)}</td>
+                  <th scope="row">{x.action === "account-deleted" ? tr("账号自己") : x.actor === "access token" ? tr("带访问口令的人") : x.actor === "this machine" ? tr("本机上的人") : x.actor || <span className="op-dim">{tr("已删除的账号")}</span>}</th>
+                  <td>{x.action === "plan-changed" ? tr("改了方案") : x.n > 1 ? tr("删除了账号，这一天 {n} 个", { n: x.n }) : tr("删除了账号")}</td>
+                  <td>{x.target || <span className="op-dim">{x.action === "account-deleted" ? tr("不留邮箱") : tr("已删除的账号")}</span>}</td><td>{x.detail}</td></tr>
+              ))}</tbody>
+            </table>
+          </div>
+        ) : log ? <p>{tr("还没有记录。")}</p> : null}
         <h2 className="op-h">{tr("最近 14 天")}</h2>
         {st.s.signupsByDay.length || st.s.designsByDay.length ? (
           <table className="op-table">

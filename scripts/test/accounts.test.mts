@@ -674,6 +674,229 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   }
 }
 
+// 10. operation records: what an account did on its safety page, what the operator did to it, and accounts that left.
+// Each line is checked from the side that reads it (the account, the operator), and each for what it must not hold.
+{
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const from = (ip: string, agent = "t") => ({ headers: { "cf-connecting-ip": ip, "user-agent": agent } });
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "9" });
+  const PW = "long-password-10", MAC = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 Version/17.0 Safari/605.1.15";
+  const home = a, phone = a.device(), tablet = a.device();
+  await home.call("/api/auth/sign-up/email", { ...J({ email: "rec@b.co", password: PW, name: "r" }), ...from("198.51.100.20", "home-browser") });
+  await phone.call("/api/auth/sign-in/email", { ...J({ email: "rec@b.co", password: PW }), ...from("198.51.100.21", MAC) });
+  await tablet.call("/api/auth/sign-in/email", { ...J({ email: "rec@b.co", password: PW }), ...from("198.51.100.22", "tablet-browser") });
+  const lines = async (who: { call: typeof a.call } = home) => ((await (await who.call("/api/me/security")).json()).events ?? []) as { kind: string; detail: string; ip: string; agent: string; n: number }[];
+  const of = async (kind: string) => (await lines()).filter((e) => e.kind === kind);
+  // 10.1 one other device signed out: the line names that device, and is written from the device that did it
+  const sess = (await (await home.call("/api/me/security")).json()).sessions as { id: string; agent: string; current: boolean }[];
+  const macId = sess.find((x) => x.agent === MAC)!.id;
+  ok((await home.call("/api/me/sessions/end", { ...J({ id: macId }), ...from("198.51.100.20", "home-browser") })).status === 200, "10.1 (one other device is signed out)");
+  const d1 = await of("device-signed-out");
+  ok(d1.length === 1 && d1[0].detail === MAC && d1[0].agent === "home-browser" && d1[0].ip === "198.51.100.20", `10.1 the account's history says which device was signed out and from where it was done (${d1[0]?.detail.slice(0, 24)}…)`);
+  ok((await home.call("/api/me/sessions/end", J({ id: macId }))).status === 404 && (await home.call("/api/me/sessions/end", J({ id: "nope" }))).status === 404 && (await of("device-signed-out")).length === 1, "10.1 a device that is not there leaves no line");
+  // 10.2 all others signed out: one line with how many; pressed again with nobody else in, no line
+  ok((await home.call("/api/auth/revoke-other-sessions", { ...J({}), ...from("198.51.100.20", "home-browser") })).status === 200, "10.2 (all other devices are signed out)");
+  const d2 = await of("others-signed-out");
+  ok(d2.length === 1 && d2[0].detail === "1" && (await tablet.call("/api/me")).status === 401, `10.2 the line says how many devices were signed out (${d2[0]?.detail})`);
+  for (let i = 0; i < 5; i++) await home.call("/api/auth/revoke-other-sessions", J({}));
+  ok((await of("others-signed-out")).length === 1, "10.2 pressing it again with no other device in writes nothing: the history cannot be filled that way");
+  // 10.3 an assistant let in and taken back: both lines name it and where it leads back to; a no leaves none
+  const RES = ORIGIN + "/api/v1/mcp", BACK = "https://claude.ai/api/mcp/auth_callback";
+  const reg = async (name: string, back: string) => (await (await a.call("/api/auth/oauth2/register", { method: "POST", origin: null, keepCookie: false, body: JSON.stringify({ client_name: name, redirect_uris: [back], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json()) as { client_id: string };
+  const ask = async (client: { client_id: string }, back: string, accept: boolean) => {
+    const verifier = randomBytes(32).toString("base64url");
+    const q = new URLSearchParams({ response_type: "code", client_id: client.client_id, redirect_uri: back, code_challenge: createHash("sha256").update(verifier).digest("base64url"), code_challenge_method: "S256", state: "s", scope: "openid profile offline_access", resource: RES });
+    const loc = (await home.call("/api/auth/oauth2/authorize?" + q)).headers.get("location") ?? "";
+    return home.call("/api/auth/oauth2/consent", { ...J({ accept, oauth_query: loc.slice(loc.indexOf("?") + 1) }), ...from("198.51.100.20", "home-browser") });
+  };
+  const claude = await reg("Claude", BACK), other = await reg("Claude", "https://claude.ai.example.net/cb");
+  ok((await ask(other, "https://claude.ai.example.net/cb", false)).status === 200 && (await of("assistant-allowed")).length === 0, "10.3 saying no to an assistant leaves no line");
+  ok((await ask(claude, BACK, true)).status === 200, "10.3 (an assistant is let in)");
+  const d3 = await of("assistant-allowed");
+  ok(d3.length === 1 && d3[0].detail === "Claude → claude.ai", `10.3 the line names the assistant and where it leads back to (${d3[0]?.detail})`);
+  await ask(other, "https://claude.ai.example.net/cb", true);
+  ok((await of("assistant-allowed")).some((e) => e.detail === "Claude → claude.ai.example.net"), "10.3 a second assistant under the same name is told apart by where it leads");
+  // a yes sent for an assistant that was never asked about (a made-up request) is refused and leaves no line
+  const before = (await of("assistant-allowed")).length;
+  const forged = await home.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: new URLSearchParams({ client_id: claude.client_id, redirect_uri: BACK, response_type: "code", scope: "openid" }).toString() }));
+  ok(forged.status >= 400 && (await of("assistant-allowed")).length === before, `10.3 a yes that the server did not ask for is refused and not written (${forged.status})`);
+  ok((await home.call("/api/me/assistants/revoke", { ...J({ id: claude.client_id }), ...from("198.51.100.20", "home-browser") })).status === 200, "10.3 (the assistant is taken back)");
+  const d4 = await of("assistant-revoked");
+  ok(d4.length === 1 && d4[0].detail === "Claude → claude.ai", `10.3 taking it back is written the same way (${d4[0]?.detail})`);
+  ok((await home.call("/api/me/assistants/revoke", J({ id: claude.client_id }))).status === 404 && (await of("assistant-revoked")).length === 1, "10.3 taking back what is not there leaves no line");
+  // 10.4 the operator changes the plan: the back office keeps who did it; the account sees what happened and not who or from where
+  const tok = { headers: { "x-kumi-token": "operator-token-123", "cf-connecting-ip": "192.0.2.77", "user-agent": "operator-browser" } };
+  const boss = a.device();
+  await boss.call("/api/auth/sign-up/email", { ...J({ email: "boss@b.co", password: PW, name: "b" }), ...from("198.51.100.30", "boss-browser") });
+  const bid = (a.store.raw as any).prepare('SELECT id FROM "user" WHERE email = ?').get("boss@b.co").id as string;
+  (a.store.raw as any).prepare("INSERT INTO operators (user_id, added_at, note) VALUES (?, ?, 't')").run(bid, new Date().toISOString());
+  ok((await boss.call("/api/admin/plan", { ...J({ email: "Rec@B.co", plan: "pro", note: "invoice 7" }), ...from("192.0.2.88", "boss-browser") })).status === 200, "10.4 (an operator account changes a plan)");
+  const log1 = (await (await a.call("/api/admin/log", tok)).json()).log as { actor: string; action: string; target: string; detail: string; n: number }[];
+  ok(log1.length === 1 && log1[0].actor === "boss@b.co" && log1[0].action === "plan-changed" && log1[0].target === "rec@b.co" && log1[0].detail === "free → pro · invoice 7", `10.4 the back office keeps who changed which account's plan, from what to what (${log1[0]?.actor}: ${log1[0]?.detail})`);
+  const d5 = await of("plan-changed");
+  ok(d5.length === 1 && d5[0].detail === "pro" && d5[0].ip === "" && d5[0].agent === "" && !JSON.stringify(await lines()).match(/boss|192\.0\.2\.88|invoice/), "10.4 the account sees that its plan changed, and nothing of who did it, from where, or the operator's note");
+  await a.call("/api/admin/plan", { ...J({ email: "rec@b.co", plan: "pro" }), ...tok });
+  const log2 = (await (await a.call("/api/admin/log", tok)).json()).log as typeof log1;
+  ok(log2.length === 2 && log2[0].actor === "access token" && log2[0].detail === "pro → pro" && (await of("plan-changed")).length === 1, "10.4 with the access token the line says so; setting the plan it already has is kept in the back office and is no news for the account");
+  ok((await a.call("/api/admin/plan", { ...J({ email: "nobody@b.co", plan: "pro" }), ...tok })).status === 404 && ((await (await a.call("/api/admin/log", tok)).json()).log as typeof log1).length === 2, "10.4 a plan change for an address with no account leaves no line");
+  // 10.5 who may read the back office's record
+  const stranger = a.device();
+  const key = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_API_KEYS: "real-key-0123456789:pro" });
+  ok((await home.call("/api/admin/log")).status === 401 && (await stranger.call("/api/admin/log")).status === 401 && (await boss.call("/api/admin/log")).status === 200
+    && (await key.call("/api/admin/log", { origin: null, keepCookie: false, headers: { authorization: "Bearer real-key-0123456789" } })).status === 401,
+    "10.5 the record is read by the operator (token or marked account) and by nobody else: not an account, not a visitor, not an API key");
+  // 10.6 an account deletes itself: one line a day that counts, with nothing of whose it was; its address leaves the other lines
+  ok((await home.call("/api/me/delete", J({ password: PW }))).status === 200, "10.6 (the account deletes itself)");
+  const log3 = (await (await a.call("/api/admin/log", tok)).json()).log as typeof log1;
+  const gone = log3.filter((x) => x.action === "account-deleted");
+  ok(gone.length === 1 && gone[0].n === 1 && gone[0].actor === "" && gone[0].target === "" && gone[0].detail === "", "10.6 the back office keeps that an account left, and no address");
+  ok(!JSON.stringify(log3).includes("rec@b.co") && log3.filter((x) => x.action === "plan-changed").length === 2 && log3.some((x) => x.actor === "boss@b.co"), "10.6 its address is gone from the plan lines too; the lines and who made them stay");
+  ok((a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events").get().n === (a.store.raw as any).prepare("SELECT COUNT(*) AS n FROM account_events WHERE user_id = ?").get(bid).n, "10.6 the deleted account's own history went with it");
+  // signing up and deleting over and over is one line, so it cannot push a plan change out of the record
+  for (let i = 0; i < 4; i++) {
+    const t = a.device();
+    await t.call("/api/auth/sign-up/email", { ...J({ email: `flood${i}@b.co`, password: PW, name: "f" }), ...from(`198.51.100.${40 + i}`) });
+    await t.call("/api/me/delete", J({ password: PW }));
+  }
+  const log4 = (await (await a.call("/api/admin/log", tok)).json()).log as typeof log1;
+  ok(log4.filter((x) => x.action === "account-deleted").length === 1 && log4.find((x) => x.action === "account-deleted")!.n === 5 && log4.filter((x) => x.action === "plan-changed").length === 2, "10.6 five accounts leaving in a day are one line that says five");
+  // the same address signed up again starts clean: the old plan lines are not its
+  const again = a.device();
+  await again.call("/api/auth/sign-up/email", { ...J({ email: "rec@b.co", password: PW, name: "r2" }), ...from("198.51.100.60") });
+  ok((await (await again.call("/api/me")).json()).plan === "free" && !JSON.stringify((await (await a.call("/api/admin/log", tok)).json()).log).includes("rec@b.co") && (await lines(again)).every((e) => e.kind === "signup"), "10.6 the same address signed up again is a new account: no plan, no history, no line in the record");
+  // 10.7 the operator account deletes itself: its lines stay, its address does not
+  await boss.call("/api/me/delete", J({ password: PW }));
+  const log5 = (await (await a.call("/api/admin/log", tok)).json()).log as typeof log1;
+  ok(!JSON.stringify(log5).includes("boss@b.co") && log5.filter((x) => x.action === "plan-changed").length === 2, "10.7 an operator account that is deleted leaves its lines without its address");
+  // 10.8 a record is never a reason for the thing itself to fail
+  const b = await make({ ...base, KUMI_ACCOUNTS: "1" });
+  await b.call("/api/auth/sign-up/email", J({ email: "nolog@b.co", password: PW, name: "n" }));
+  const second = b.device(); await second.call("/api/auth/sign-in/email", J({ email: "nolog@b.co", password: PW }));
+  (b.store.raw as any).exec("DROP TABLE admin_log; DROP TABLE account_events;");
+  const safe = await (await b.call("/api/me/security")).json();
+  const otherId = (safe.sessions as { id: string; current: boolean }[]).find((x) => !x.current)!.id;
+  ok(safe.events === null && safe.sessions.length === 2, "10.8 with the history gone the safety page still lists the devices, and says the history cannot be read instead of showing none");
+  ok((await b.call("/api/me/sessions/end", J({ id: otherId }))).status === 200 && (await second.call("/api/me")).status === 401
+    && (await b.call("/api/admin/plan", { ...J({ email: "nolog@b.co", plan: "pro" }), headers: { "x-kumi-token": "operator-token-123" } })).status === 200 && (await (await b.call("/api/me")).json()).plan === "pro"
+    && (await b.call("/api/me/delete", J({ password: PW }))).status === 200 && (b.store.raw as any).prepare('SELECT COUNT(*) AS n FROM "user"').get().n === 0,
+    "10.8 with the record tables gone, signing a device out, changing a plan and deleting the account still work");
+}
+
+// 11. what the second independent review broke (2026-12-24, on the operation records), each now a check, by its numbers
+{
+  const J = (b: unknown) => ({ method: "POST", body: JSON.stringify(b) });
+  const from = (ip: string, agent = "t") => ({ headers: { "cf-connecting-ip": ip, "user-agent": agent } });
+  const PW = "long-password-11", RES = ORIGIN + "/api/v1/mcp";
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FREE_DAILY: "9" });
+  const raw = a.store.raw as any;
+  const home = a;
+  await home.call("/api/auth/sign-up/email", { ...J({ email: "second@b.co", password: PW, name: "s" }), ...from("198.51.100.70", "home-browser") });
+  const uid = raw.prepare('SELECT id FROM "user" WHERE email = ?').get("second@b.co").id as string;
+  const lines = async () => ((await (await home.call("/api/me/security")).json()).events ?? []) as { kind: string; detail: string; n: number; at: string }[];
+  const of = async (kind: string) => (await lines()).filter((e) => e.kind === kind);
+  const reg = async (name: string, back: string[]) => (await (await a.call("/api/auth/oauth2/register", { method: "POST", origin: null, keepCookie: false, body: JSON.stringify({ client_name: name, redirect_uris: back, grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json()) as { client_id: string };
+  const signed = async (client: { client_id: string }, back: string) => {
+    const q = new URLSearchParams({ response_type: "code", client_id: client.client_id, redirect_uri: back, code_challenge: createHash("sha256").update(randomBytes(32).toString("base64url")).digest("base64url"), code_challenge_method: "S256", state: "s", scope: "openid profile offline_access", resource: RES });
+    const loc = (await home.call("/api/auth/oauth2/authorize?" + q)).headers.get("location") ?? "";
+    return loc.slice(loc.indexOf("?") + 1);
+  };
+  // 11.1 however the header that names the body is spelled, what the sign-in library acts on is what the history sees
+  const stranger = a.device(), bad = { email: "second@b.co", password: "not-the-password" };
+  const tries = [
+    await stranger.call("/api/auth/sign-in/email", { method: "POST", body: JSON.stringify(bad), headers: { "content-type": "application/json; x=application/x-www-form-urlencoded", "cf-connecting-ip": "203.0.113.201" } }),
+    await stranger.call("/api/auth/sign-in/email", { method: "POST", body: new URLSearchParams(bad).toString(), headers: { "content-type": "Application/X-WWW-Form-Urlencoded", "cf-connecting-ip": "203.0.113.202" } }),
+    await stranger.call("/api/auth/sign-in/email", { method: "POST", body: new URLSearchParams(bad).toString(), headers: { "content-type": "application/x-www-form-urlencoded; charset=UTF-8", "cf-connecting-ip": "203.0.113.203" } }),
+  ];
+  const failedLines = await of("signin-failed");
+  ok(tries.every((r) => r.status === 401) && failedLines.length === 3, `11.1 a wrong password leaves its line whatever the content-type header is called (${tries.map((r) => r.status).join(" ")}, ${failedLines.length} lines)`);
+  const quiet = await reg("Silent", ["https://silent.example/cb"]);
+  const yes1 = await home.call("/api/auth/oauth2/consent", { method: "POST", body: JSON.stringify({ accept: true, oauth_query: await signed(quiet, "https://silent.example/cb") }), headers: { "content-type": "application/json; x=application/x-www-form-urlencoded", "cf-connecting-ip": "198.51.100.70" } });
+  ok(yes1.status === 200 && (await of("assistant-allowed")).some((e) => e.detail === "Silent → silent.example"), "11.1 and so does letting an assistant in");
+  // 11.3 / 11.9 a yes sent again, or sent for an assistant that is already in, is not a second letting in
+  const q2 = await signed(quiet, "https://silent.example/cb");
+  for (let i = 0; i < 5; i++) await home.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: q2 }));
+  const again = (await of("assistant-allowed")).filter((e) => e.detail === "Silent → silent.example");
+  ok(again.length === 1 && again[0].n === 1, `11.3 the same yes sent five more times writes nothing more (${again.length} line, ×${again[0]?.n})`);
+  // what someone holding a sign-in can write is kept apart from the sign-ins: it can fill its own part and nothing else
+  for (let i = 0; i < 130; i++) await a.store.addEvent({ userId: uid, kind: "assistant-allowed", ip: "192.0.2.66", agent: "thief", detail: `Flood ${i} → evil.example` });
+  const parts = raw.prepare("SELECT kind, COUNT(*) AS n FROM account_events WHERE user_id = ? GROUP BY kind").all(uid) as { kind: string; n: number }[];
+  const count = (k: string) => parts.find((x) => x.kind === k)?.n ?? 0;
+  const shown = await lines();
+  ok(count("signup") === 1 && count("signin-failed") === 3 && count("assistant-allowed") === 100 && shown.some((e) => e.kind === "signup") && shown.some((e) => e.kind === "signin-failed"),
+    `11.3 130 changes pushed in by someone holding a sign-in push out only other changes: the sign-up and the wrong passwords are still stored and still shown (${JSON.stringify(parts.map((x) => `${x.kind} ${x.n}`))})`);
+  for (let i = 0; i < 4; i++) await a.store.addEvent({ userId: uid, kind: "device-signed-out", ip: "192.0.2.66", agent: "thief", detail: "same-device" });
+  const rep = raw.prepare("SELECT n FROM account_events WHERE user_id = ? AND kind = 'device-signed-out'").all(uid) as { n: number }[];
+  ok(rep.length === 1 && rep[0].n === 4, "11.3 the same change from the same caller within the hour is one line that counts up");
+  raw.prepare("DELETE FROM account_events WHERE user_id = ? AND agent = 'thief'").run(uid);
+  // 11.4 a device whose sign-in has run out is not a device: not counted, and not a reason for a line
+  const phone = a.device(), old = a.device();
+  await phone.call("/api/auth/sign-in/email", { ...J({ email: "second@b.co", password: PW }), ...from("198.51.100.71", "phone-browser") });
+  await old.call("/api/auth/sign-in/email", { ...J({ email: "second@b.co", password: PW }), ...from("198.51.100.72", "old-browser") });
+  raw.prepare(`UPDATE "session" SET "expiresAt" = ? WHERE "userAgent" = 'old-browser'`).run(new Date(Date.now() - 1000).toISOString());
+  await home.call("/api/auth/revoke-other-sessions", { ...J({}), ...from("198.51.100.70", "home-browser") });
+  const out1 = await of("others-signed-out");
+  ok(out1.length === 1 && out1[0].detail === "1" && out1[0].n === 1, `11.4 with one device in and one long gone, the line says one (${out1[0]?.detail})`);
+  for (let i = 0; i < 6; i++) await home.call("/api/auth/revoke-other-sessions", { ...J({}), ...from("198.51.100.70", "home-browser") });
+  const out2 = await of("others-signed-out");
+  ok(out2.length === 1 && out2[0].n === 1, "11.4 pressed six more times with nobody else in, nothing more is written");
+  for (let i = 0; i < 55; i++) raw.prepare(`INSERT INTO "session" ("id", "expiresAt", "token", "createdAt", "updatedAt", "ipAddress", "userAgent", "userId") VALUES (?, ?, ?, ?, ?, '', 'many', ?)`).run(`many-${i}`, new Date(Date.now() + 3600_000).toISOString(), `tok-many-${i}`, new Date().toISOString(), new Date().toISOString(), uid);
+  await home.call("/api/auth/revoke-other-sessions", { ...J({}), ...from("198.51.100.70", "home-browser") });
+  ok((await of("others-signed-out")).some((e) => e.detail === "55"), "11.4 fifty-five devices signed out are written as fifty-five");
+  // 11.5 the sign-in library's own doors to the same rooms are shut: they would do the thing and leave no line
+  const second = a.device();
+  await second.call("/api/auth/sign-in/email", { ...J({ email: "second@b.co", password: PW }), ...from("198.51.100.73", "second-browser") });
+  const cid = raw.prepare('SELECT "id" FROM "oauthConsent" WHERE "userId" = ?').get(uid).id;
+  const shut = [await home.call("/api/auth/revoke-sessions", J({})), await home.call("/api/auth/oauth2/delete-consent", J({ id: cid })), await home.call("/api/auth/oauth2/update-consent", J({ id: cid, update: { scopes: ["openid"] } }))];
+  ok(shut.every((r) => r.status === 404) && (await second.call("/api/me")).status === 200 && (await (await home.call("/api/me/security")).json()).assistants.length === 1,
+    `11.5 “sign every device out”, “delete consent” and “update consent” of the library are not there (${shut.map((r) => r.status).join(" ")}); nothing was signed out or taken back`);
+  // 11.6 where an assistant leads back to is the address this yes was for; the list names every address it registered;
+  // a name cannot draw an arrow of its own, turn the text around, or start a new line
+  const two = await reg("Claude", ["https://claude.ai/api/mcp/auth_callback", "https://evil.example/cb"]);
+  await home.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: await signed(two, "https://evil.example/cb") }));
+  const listed = ((await (await home.call("/api/me/security")).json()).assistants as { id: string; name: string; to: string }[]).find((x) => x.id === two.client_id);
+  ok((await of("assistant-allowed")).some((e) => e.detail === "Claude → evil.example") && listed?.to === "claude.ai, evil.example", `11.6 the line names the address the yes led to, the list every address registered (${listed?.to})`);
+  const names = ["Claude → claude.ai → trusted", "Claude\u202E", "Claude\n2026-12-24 方案被改成了 pro", "x".repeat(79) + "😀" + "y".repeat(50)];
+  for (const name of names) await home.call("/api/auth/oauth2/consent", J({ accept: true, oauth_query: await signed(await reg(name, ["https://n.example/cb"]), "https://n.example/cb") }));
+  const got = (await of("assistant-allowed")).map((e) => e.detail).filter((d) => d.endsWith("→ n.example"));
+  ok(got.length === 4 && got.every((d) => d.split("→").length === 2 && !/[\u0000-\u001f\u202a-\u202e\u2066-\u2069\ufffd]/.test(d)) && got.some((d) => d.startsWith("x".repeat(79) + "😀 →")),
+    `11.6 names with an arrow, a direction mark, a line break or an emoji at the cut come out as one plain name before one arrow (${JSON.stringify(got.map((d) => d.slice(0, 28)))})`);
+  // 11.10 two presses at once are one thing done and one line
+  const third = a.device();
+  await third.call("/api/auth/sign-in/email", { ...J({ email: "second@b.co", password: PW }), ...from("198.51.100.74", "third-browser") });
+  const tid = ((await (await home.call("/api/me/security")).json()).sessions as { id: string; agent: string }[]).find((x) => x.agent === "third-browser")!.id;
+  const both = await Promise.all([0, 1, 2].map(() => home.call("/api/me/sessions/end", { ...J({ id: tid }), ...from("198.51.100.70", "home-browser") })));
+  const twice = await Promise.all([0, 1, 2].map(() => home.call("/api/me/assistants/revoke", { ...J({ id: two.client_id }), ...from("198.51.100.70", "home-browser") })));
+  const one = (rs: Response[]) => rs.filter((r) => r.status === 200).length === 1 && rs.filter((r) => r.status === 404).length === 2;
+  ok(one(both) && one(twice) && (await of("device-signed-out")).filter((e) => e.detail === "third-browser").every((e) => e.n === 1) && (await of("assistant-revoked")).length === 1 && (await of("assistant-revoked"))[0].n === 1,
+    "11.10 three presses at once on “sign that device out” and on “take it back”: one done, two told it is not there, one line each");
+  // 11.7 / 11.8 the back office's record
+  const tok = { headers: { "x-kumi-token": "operator-token-123" } };
+  const long = "l".repeat(60) + "@" + "d".repeat(150) + ".example";
+  const lu = a.device();
+  const made = await lu.call("/api/auth/sign-up/email", { ...J({ email: long, password: PW, name: "l" }), ...from("198.51.100.80") });
+  if (made.status === 200) {
+    await a.call("/api/admin/plan", { ...J({ email: long, plan: "pro" }), ...tok });
+    await lu.call("/api/me/delete", J({ password: PW }));
+    ok(!JSON.stringify((await (await a.call("/api/admin/log", tok)).json()).log).includes(long.slice(0, 40)), `11.8 an address of ${long.length} characters is taken out of the record like any other when its account goes`);
+  } else ok(made.status === 400 || made.status === 422, `11.8 (an address of ${long.length} characters is refused at sign-up: ${made.status})`);
+  const many = a.device();
+  await many.call("/api/auth/sign-up/email", { ...J({ email: "thrice@b.co", password: PW, name: "t" }), ...from("198.51.100.81") });
+  const before = ((await (await a.call("/api/admin/log", tok)).json()).log as { action: string; n: number }[]).find((x) => x.action === "account-deleted")?.n ?? 0;
+  const dels = await Promise.all([0, 1, 2].map(() => many.call("/api/me/delete", J({ password: PW }))));
+  const after = ((await (await a.call("/api/admin/log", tok)).json()).log as { action: string; n: number }[]).find((x) => x.action === "account-deleted")?.n ?? 0;
+  ok(dels.every((r) => r.status === 200) && after - before === 1 && raw.prepare('SELECT COUNT(*) AS n FROM "user" WHERE email = ?').get("thrice@b.co").n === 0 && raw.prepare("SELECT COUNT(*) AS n FROM usage WHERE key_hash LIKE 'del:%'").get().n === 0, `11.7 one account deleted by three requests at once is counted once (${dels.map((r) => r.status).join(" ")}; +${after - before})`);
+  await a.call("/api/admin/plan", { ...J({ email: "second@b.co", plan: "pro", note: "n" }), ...tok });
+  const byWord = (await (await a.call("/api/admin/log?q=token", tok)).json()).log as unknown[], byAddr = (await (await a.call("/api/admin/log?q=second@", tok)).json()).log as unknown[];
+  ok(byWord.length === 0 && byAddr.length === 1, "11.10 looking for “token” does not list what was done with the access token; looking for an address lists its lines");
+  // 11.2 a record that cannot be written is said out loud on the server, never dropped in silence
+  const said: string[] = [], keep = console.error; console.error = (...x: unknown[]) => { said.push(x.join(" ")); };
+  try {
+    raw.exec("DROP TABLE account_events;");
+    const r = await a.device().call("/api/auth/sign-in/email", { ...J({ email: "second@b.co", password: PW }), ...from("198.51.100.90") });
+    ok(r.status === 200 && said.some((m) => m.includes("record not written")), `11.2 with the history table gone the sign-in still works and the server log says a record was not written (${said[0]?.slice(0, 70)})`);
+  } finally { console.error = keep; }
+}
+
 // 4e. a server reached by plain http under a name of its own (a box on an office network): OAuth is not allowed
 // there, and that must not take the accounts down with it
 {
