@@ -11,6 +11,32 @@ export type Note = { kind: "encoding"; as: Encoding } | { table: string; column:
 type Cell = string | number | boolean | null;
 export type Table = { name: string; rows: Row[] };
 
+/** how much of a file reads as everyday characters in one encoding, 0–1; -1 when its bytes cannot be that encoding */
+function pairs(b: Uint8Array, one: (x: number) => number, two: (lead: number, trail: number) => number): number {
+  let sum = 0, n = 0;
+  for (let i = 0; i < b.length; i++) {
+    if (b[i] < 0x80) continue;
+    let v = one(b[i]); if (v < 0) { v = two(b[i], b[++i] ?? 0); if (v < 0) return -1; }
+    sum += v; n++;
+  }
+  return sum / n;
+}
+const asJapanese = (b: Uint8Array) => pairs(b, (x) => (x >= 0xa1 && x <= 0xdf ? 0.6 : -1), // half-width katakana
+  (l, t) => (l === 0x80 || l === 0xa0 || l > 0xfc || t < 0x40 || t === 0x7f || t > 0xfc ? -1 : (l >= 0x81 && l <= 0x83) || (l >= 0x88 && l <= 0x97) ? 1 : 0.2)); // kana and first-level kanji, or a rare one
+const asChinese = (b: Uint8Array) => pairs(b, () => -1, (l, t) => (l === 0x80 || l === 0xff || t < 0x40 || t === 0x7f || t === 0xff ? -1 : t >= 0xa1 && ((l >= 0xb0 && l <= 0xd7) || (l >= 0xa1 && l <= 0xa3)) ? 1 : 0.3)); // first-level hanzi, or a rare one
+/** accented letters and signs (€ … • ™, dashes, curly quotes) stand alone between plain letters, seldom two together */
+function asWestern(b: Uint8Array): number {
+  const signs = new Set([0x80, 0x85, 0x91, 0x92, 0x93, 0x94, 0x95, 0x96, 0x97, 0x99, 0xa0, 0xa1, 0xa3, 0xa9, 0xaa, 0xab, 0xae, 0xb0, 0xb7, 0xba, 0xbb, 0xbf]);
+  let sum = 0, n = 0;
+  for (let i = 0; i < b.length; ) {
+    if (b[i] < 0x80) { i++; continue; }
+    const from = i; while (i < b.length && b[i] >= 0x80) i++;
+    const weight = i - from === 1 ? 1 : i - from === 2 ? 0.4 : 0;
+    for (let k = from; k < i; k++, n++) if (signs.has(b[k]) || b[k] >= 0xc0) sum += weight;
+  }
+  return sum / n;
+}
+
 export type Encoding = "utf-8" | "utf-16" | "shift_jis" | "gb18030" | "windows-1252";
 /** Excel saves CSV in the machine's own encoding: Shift_JIS in Japan, GBK in China, Windows-1252 in Spain. Which one is
  *  worked out from the bytes, so a file that is not Unicode is also reported (`encoding` note): the reader can see if it is wrong */
@@ -19,16 +45,9 @@ export function decodeText(buf: ArrayBuffer): { text: string; as: Encoding } {
   if (b[0] === 0xff && b[1] === 0xfe) return out("utf-16", "utf-16le");
   if (b[0] === 0xfe && b[1] === 0xff) return out("utf-16", "utf-16be");
   try { new TextDecoder("utf-8", { fatal: true }).decode(b); return out("utf-8"); } catch { /* not UTF-8 */ }
-  let high = 0, low = 0, runs = 0, odd = 0, one = 0;
-  for (let i = 0; i < b.length; ) {
-    if (b[i] < 0x80) { i++; continue; }
-    const from = i; while (i < b.length && b[i] >= 0x80) { if (b[i] < 0xa0) low++; i++; }
-    high += i - from; runs++; if ((i - from) % 2) odd++; if (i - from === 1) one++;
-  }
-  // 0x80–0x9f starts every kana and most kanji of Shift_JIS, and is hardly used by the other two
-  if (low / high >= 0.05) return out("shift_jis");
-  if (one / runs > 0.5) return out("windows-1252"); // accents stand alone between plain letters
-  return out(odd / runs > 0.2 ? "shift_jis" : "gb18030"); // Chinese comes in pairs of bytes; half-width katakana one by one
+  // read it each way and take the one that gives the most everyday characters; Japanese on a draw
+  const best = ([["shift_jis", asJapanese(b)], ["gb18030", asChinese(b)], ["windows-1252", asWestern(b)]] as [Encoding, number][]).reduce((x, y) => (y[1] > x[1] ? y : x));
+  return out(best[0]);
 }
 
 const two = (n: number) => String(n).padStart(2, "0");
