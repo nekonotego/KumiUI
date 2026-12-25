@@ -97,7 +97,7 @@ function column(table: string, name: string, cells: Cell[], notes: Note[]): Cell
     if (d) return clean.map((c) => (c === null ? null : d.get(c as string)!));
   }
   // 0312345678, 00123, a card or parcel number of 16 digits and more: names made of digits, not amounts
-  if (texts.some((t) => /^0[\d ]*\d$/.test(t) || /^\d{16,}$/.test(t))) return clean.map((c) => (typeof c === "number" ? String(c) : c));
+  if (texts.some((t) => /^0[\d ]*\d$/.test(t) || (t.replace(/\D/g, "").length >= 16 && !/^\d*[.,]\d+$/.test(t) && !/[.,]\d{1,2}$/.test(t)))) return clean.map((c) => (typeof c === "number" ? String(c) : c));
   // 1,234.50 or 1.234,50: one value that can only be read one way settles the column; values that contradict each other do not
   const bare = texts.filter((t) => NUM.test(t)).map((t) => t.replace(/[^\d.,]/g, ""));
   const comma = bare.some((t) => /\..*,/.test(t) || /,(\d{1,2}|\d{4,})$/.test(t) || /^0,\d/.test(t) || /\.\d+\./.test(t)), point = bare.some((t) => /,.*\./.test(t) || /\.(\d{1,2}|\d{4,})$/.test(t) || /^0\.\d/.test(t) || /,\d+,/.test(t));
