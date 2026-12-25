@@ -124,14 +124,19 @@ function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
 }
 
-function useHistory(initial: Spec) {
-  const [stack, setStack] = useState<{ list: Spec[]; i: number }>({ list: [initial], i: 0 });
-  const push = useCallback((s: Spec) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), s].slice(-60), i: Math.min(h.i + 1, 59) })), []);
-  const reset = useCallback((s: Spec) => setStack({ list: [s], i: 0 }), []);
+/** every version of the page, each knowing whether a person changed it by hand: making another page must not throw that work
+ *  away, and a page brought back by undo is still theirs */
+type Version = { spec: Spec; edited: boolean };
+function useHistory(initial: Spec, byHand: boolean) {
+  const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand }], i: 0 });
+  /** the next version; unless told otherwise (a change of style or colours) it is as hand-made as the one before */
+  const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  const reset = useCallback((spec: Spec, edited = false) => setStack({ list: [{ spec, edited }], i: 0 }), []);
   /** another version of the page now on screen (the model's design of it): what came before stays reachable */
-  const swap = useCallback((s: Spec) => setStack((h) => ({ list: [...h.list.slice(0, h.i), s], i: h.i })), []);
+  const swap = useCallback((spec: Spec, edited = false) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { spec, edited }], i: h.i })), []);
   return {
-    spec: stack.list[stack.i],
+    spec: stack.list[stack.i].spec,
+    edited: stack.list[stack.i].edited,
     push,
     reset,
     swap,
@@ -157,7 +162,6 @@ export function App() {
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [intent, setIntent] = useState(saved?.asked || EXAMPLES[0]);
   const [made, setMade] = useState(!!saved); // a page was made in this visit: "this page" joins the front menu
-  const [edited, setEdited] = useState(!!saved?.edited); // changed by hand since it was made: making another page must not throw that work away
   const [gaps, setGaps] = useState<FactKey[]>(saved?.gaps ?? []); // what the person has not given yet, in their words
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setViewState] = useState<View>(viewFromUrl);
@@ -224,7 +228,7 @@ export function App() {
   const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
   const [dataName, setDataName] = useState<string | null>(null);
   const initial = useMemo(() => (saved ? withData(saved.spec, sampleData) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
-  const h = useHistory(initial);
+  const h = useHistory(initial, !!saved?.edited);
   // The page on screen right now, for work that comes back seconds later (the model's design): what it comes back to
   // may no longer be the page it left. `pageRuns` counts the times a request put a new page on screen.
   const onScreen = useRef(h.spec); onScreen.current = h.spec;
@@ -232,12 +236,12 @@ export function App() {
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
-    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, edited }));
+    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, edited: h.edited }));
     try { keep(h.spec); } catch {
       // the person's photos can be larger than the tab may keep: keep the page without them rather than nothing
       try { keep(JSON.parse(JSON.stringify(lean(h.spec), (k, v) => (k === "src" && typeof v === "string" && v.startsWith("data:") ? "" : v)))); } catch { /* storage blocked */ }
     }
-  }, [h.spec, made, paletteId, voice, gaps, edited]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [h.spec, made, paletteId, voice, gaps, h.edited]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
   const [editSel, setEditSel] = useState<string | null>(null);
@@ -330,7 +334,7 @@ export function App() {
     const mine = look?.style ? withStyle(s, look.style) : s;
     const my = ++pageRuns.current;
     dropHeldToast(); // an earlier request's "AI is designing" is about a page that this one replaces
-    if (edited) { h.push(mine); setEdited(false); setTimeout(() => toast(tr("做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。")), 300); }
+    if (h.edited) { h.push(mine, false); setTimeout(() => toast(tr("做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。")), 300); }
     else h.reset(mine);
     onScreen.current = mine;
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
@@ -695,7 +699,7 @@ export function App() {
         <div className="tb-sub">
           <span>
             {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
-            {siteOf(spec) && !edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
+            {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
@@ -750,7 +754,7 @@ export function App() {
           onCheck={(url, said) => { setGateInit({ url, said, n: Date.now() }); setView("gate"); window.scrollTo({ top: 0 }); }}
           onEditMade={(intent, made, look) => {
             // the page from the home page's second panel, exactly as the person left it there (blocks added, look chosen)
-            void run(intent, false, undefined, look).then(() => { h.reset(withStyle(made, look.style!)); setNonce((n) => n + 1); setView("edit"); window.scrollTo({ top: 0 }); });
+            void run(intent, false, undefined, look).then(() => { h.swap(withStyle(made, look.style!), true); setNonce((n) => n + 1); setView("edit"); window.scrollTo({ top: 0 }); });
           }}
         />
       )}
@@ -840,7 +844,7 @@ export function App() {
           onUse={(type) => {
             const data = ["LineChart", "BarList", "MonthGrid", "DataTable", "Kanban", "Timeline", "StatGroup", "Funnel", "Heatmap", "ProgressList"].includes(type);
             const r = insert(spec, type, siteOf(spec) ? blankProps(type, samples) : { ...defaultProps(type, samples), ...(data ? {} : ZH[type]?.demo ?? {}) }, null);
-            h.push(r.spec); setEdited(true);
+            h.push(r.spec, true);
             setEditSel(r.key);
             setView("edit");
             // let it arrive once (the editor brings its selected block into view itself)
@@ -872,7 +876,7 @@ export function App() {
             setProject(id ? { id, name } : null); // a backup file opened from disk is not one of the saved pages yet
             setIntent(it);
             if (pal) setPaletteId(pal);
-            h.reset(withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {}));
+            h.reset(withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {}), true);
             setNonce((n) => n + 1);
             setView("edit");
           }}
@@ -883,7 +887,7 @@ export function App() {
           key={editSel ?? "editor"}
           initialSelect={editSel}
           spec={spec}
-          onChange={(x) => { h.push(x); setEdited(true); }}
+          onChange={(x) => h.push(x, true)}
           undo={h.undo}
           redo={h.redo}
           canUndo={h.canUndo}

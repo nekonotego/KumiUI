@@ -76,6 +76,12 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   const other = await said(".k-site"), told = await said("body");
   await p.getByRole("button", { name: "编辑这一页" }).click(); await p.getByRole("button", { name: "撤销" }).first().click(); await p.waitForTimeout(700);
   ok(!other.includes("手冲咖啡") && told.includes("上一页还在") && (await said(".ed-canvas")).includes("手冲咖啡"), `${who}: after asking for another page, undo brings the changed one back, and the person is told so`);
+  // and it is still theirs: not offered to be made again, and safe from the next request too
+  await p.getByRole("button", { name: "看完成的样子" }).click();
+  const offered = await p.getByRole("button", { name: "回去补内容" }).count();
+  await ask.fill("花店的网站"); await ask.press("Enter"); await p.waitForTimeout(1200);
+  await p.getByRole("button", { name: "编辑这一页" }).click(); await p.getByRole("button", { name: "撤销" }).first().click({ timeout: 5000 }).catch(() => {}); await p.waitForTimeout(700);
+  ok(offered === 0 && (await said(".ed-canvas")).includes("手冲咖啡"), `${who}: a page brought back by undo is kept from the next request as well`);
   ok(errors.length === 0, `${who}: no error on the way (${errors.slice(0, 2).join(" | ") || "none"})`);
   await ctx.close();
 }
