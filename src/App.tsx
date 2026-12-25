@@ -801,7 +801,7 @@ export function App() {
           }}
           onBuild={(recipeId, label, ds) => {
             const r = compose(label, ds, { product: PRODUCT, only: recipeId });
-            const s2 = applyTaste(dataName ? unsignedMoney(r.spec) : r.spec, taste);
+            const s2 = withData(applyTaste(dataName ? unsignedMoney(r.spec) : r.spec, taste), samples); // every table stays at hand for the editor
             if (h.edited) h.push(s2, false); else h.reset(s2);
             setMade(true); setGaps([]); setShowingExample(false); asked.current = label;
             setIntent(label);

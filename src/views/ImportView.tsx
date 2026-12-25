@@ -158,7 +158,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
                 </li>
               ))}
             </ul>
-            {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name], ...p.datasets })}>{tr("看这张表")}</button> : null}
+            {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name] })}>{tr("看这张表")}</button> : null}
           </article>
         ))}
       </section>

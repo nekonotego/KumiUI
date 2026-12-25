@@ -104,15 +104,17 @@ function toTable(name: string, grid: Cell[][], notes: Note[]): Table | null {
 
 const tableName = (s: string, i: number) => s.replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || `sheet${i + 1}`;
 
-/** one level of nesting is laid out ("who.name"), a list becomes its items */
-const flat = (o: Record<string, unknown>): Record<string, Cell> => Object.fromEntries(Object.entries(o).flatMap(([k, v]): [string, Cell][] => {
-  const cell = (x: unknown): Cell => (x === null || x === undefined ? null : Array.isArray(x) ? x.map((y) => (typeof y === "object" ? JSON.stringify(y) : String(y))).join(", ") : typeof x === "object" ? JSON.stringify(x) : (x as Cell));
-  return v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).map(([k2, x]) => [`${k}.${k2}`, cell(x)]) : [[k, cell(v)]];
-}));
+const cell = (x: unknown): Cell => (x === null || x === undefined ? null : Array.isArray(x) ? x.map((y) => (typeof y === "object" ? JSON.stringify(y) : String(y))).join(", ") : typeof x === "object" ? JSON.stringify(x) : (x as Cell));
+/** one level of nesting is laid out ("who.name"), a list becomes its items. A column is known by its path, not by that name:
+ *  a field really called "who.name" is another column, and toTable names the two apart */
 function jsonGrid(list: unknown[]): Cell[][] {
-  const rows = list.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)).map((x) => new Map(Object.entries(flat(x))));
-  const heads = [...new Set(rows.flatMap((r) => [...r.keys()]))];
-  return rows.length ? [heads, ...rows.map((r) => heads.map((h) => r.get(h) ?? null))] : [];
+  const heads = new Map<string, string>(), put = (row: Map<string, Cell>, path: string[], v: unknown) => { const id = JSON.stringify(path); heads.set(id, path.join(".")); row.set(id, cell(v)); };
+  const rows = list.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)).map((x) => {
+    const row = new Map<string, Cell>();
+    for (const [k, v] of Object.entries(x)) if (v && typeof v === "object" && !Array.isArray(v)) Object.entries(v).forEach(([k2, y]) => put(row, [k, k2], y)); else put(row, [k], v);
+    return row;
+  });
+  return rows.length ? [[...heads.values()], ...rows.map((r) => [...heads.keys()].map((h) => r.get(h) ?? null))] : [];
 }
 
 export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ tables: Record<string, Row[]>; notes: Note[] }> {
