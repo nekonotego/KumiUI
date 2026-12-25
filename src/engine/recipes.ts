@@ -1250,9 +1250,12 @@ const anyTable: Recipe = {
   keywords: /(?!)/,
   select: (ps) => ps[0] ?? null,
   build(b, ds: DatasetProfile) {
-    const src = ds.name, date = pick(ds, "date"), EACH = /单价|價格|价格|単価|価格|price|precio|age|年龄|年齢|edad|score|rating|评分|評価|temp|温度/i, COUNTED = /数量|件数|个数|個数|库存|在庫|人数|次数|回数|qty|quantity|count|units|stock|cantidad|unidades/i;
+    const src = ds.name, date = pick(ds, "date");
+    // English and Spanish words whole ("storage_cost" is not an age, "discount" not a count), also inside unitPrice and unit_price
+    const said = (name: string, cjk: RegExp, words: string) => cjk.test(name) || new RegExp(`(?<![a-záéíóúñ])(${words})s?(?![a-záéíóúñ])`).test(name.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase());
+    const each = (n: string) => said(n, /单价|單價|價格|价格|単価|価格|年龄|年齢|评分|評価|温度/, "price|precio|age|edad|score|rating|temp|temperature|temperatura"), counted = (n: string) => said(n, /数量|件数|个数|個数|库存|在庫|人数|次数|回数/, "qty|quantity|quantitie|count|unit|stock|cantidad|unidad|unidade");
     const nums = ds.fields.filter((f) => ["currency", "number"].includes(f.kind) && f.distinct > 1);
-    const adds = (f: { name: string; kind: string }) => !EACH.test(f.name) && (f.kind === "currency" || COUNTED.test(f.name));
+    const adds = (f: { name: string; kind: string }) => !each(f.name) && (f.kind === "currency" || counted(f.name));
     const lead = nums.find((f) => adds(f) && f.kind === "currency") ?? nums.find(adds), figures = lead ? [lead, ...nums.filter((f) => f !== lead)] : nums, groups = ds.fields.filter((f) => ["category", "status", "person"].includes(f.kind) && f.distinct > 1 && f.distinct <= 40);
     const kids = [b.row([12, b.el("FilterBar", { ...(date ? { periods: ["7d", "30d", "90d", "all"] } : {}), search: true, placeholder: tr("搜索这张表") })])];
     kids.push(b.row([12, b.el("StatGroup", { source: src, items: [

@@ -55,6 +55,13 @@ for (const [vs, want] of [[["1.234,567", "2.345,678"], [1234.567, 2345.678]], [[
 { const got = [await refuses("a.json", "{oops"), await refuses("a.xlsx", "not a zip"), await refuses("a.xlsx", buf(new Uint8Array([0x50, 0x4b, 3, 4, 9, 9]))), await refuses("a.csv", ""), await refuses("a.csv", "a,b\n"), await refuses("a.json", "[1,2]"), await refuses("a.pdf", "x")];
   ok(got.join() === "json,excel,excel,empty,empty,empty,type", "what cannot be read is refused for a reason the page can put in words", got); }
 { const t = Date.now(), r = await read("t.csv", "日期,金额,客户\n" + Array.from({ length: 100_000 }, (_, i) => `2026-12-${String(i % 28 + 1).padStart(2, "0")},${i},c${i}`).join("\n")); ok(r.rows.length === 100_000 && Date.now() - t < 6000, `100,000 rows in ${Date.now() - t} ms`); }
+// only what adds up is added up
+{
+  await import("../../src/packs"); const { compose } = await import("../../src/engine/compose");
+  const how = (name: string) => { const sp = compose("t", { t: [{ [name]: 100 }, { [name]: 200 }] }, { only: "any-table" }).spec; const it = (Object.values(sp.elements).find((e) => e.type === "StatGroup")!.props.items as { field?: string; agg: string }[]).find((x) => x.field === name); return it?.agg ?? "left out"; };
+  const want: Record<string, string> = { storage_cost: "sum", brokerage_fee: "sum", 金额: "sum", total_amount: "sum", quantity: "sum", 数量: "sum", unitPrice: "avg", unit_price: "avg", 单价: "avg", Age: "avg", 年龄: "avg", discount: "avg", account_level: "avg", score: "avg" };
+  const got = Object.fromEntries(Object.keys(want).map((k) => [k, how(k)])); ok(JSON.stringify(got) === JSON.stringify(want), "costs and quantities are added up, prices, ages and scores averaged", got);
+}
 // in a browser
 {
   const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
