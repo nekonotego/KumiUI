@@ -2350,3 +2350,6 @@
 .k-posts p { margin: 0; font-size: var(--fs-sm); color: var(--text-2); max-width: 40em; overflow-wrap: anywhere; }
 .k-posts time { font-size: var(--fs-xs); color: var(--text-3); }
 .k-site .k-posts h3 { font-size: var(--fs-xl); }
+
+/* many choices on a narrow screen: the row scrolls inside itself (room kept for the focus ring) */
+.k-ax-seg { max-width: 100%; min-width: 0; overflow-x: auto; padding: 4px; margin: -4px; }

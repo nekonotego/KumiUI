@@ -33,11 +33,13 @@ export function AxEmptyState({ props }: Ctx<{ title: string; description?: strin
 export function AxSegmented({ props }: Ctx<{ label: string; items: { label: string; value: string }[]; statePath?: string | null }>) {
   const [v, setV] = useStateBinding<string>(props.statePath ?? "/ui/view");
   return (
+    <div className="k-ax-seg">
     <SegmentedControl label={props.label} value={v ?? props.items[0]?.value ?? ""} onChange={setV}>
       {props.items.map((i, _i) => (
         <SegmentedControlItem key={`${i.value}-${_i}`} value={i.value} label={i.label} />
       ))}
     </SegmentedControl>
+    </div>
   );
 }
 
