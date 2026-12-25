@@ -1201,5 +1201,10 @@
   "这个 Excel 文件有密码。去掉密码再导入。": "This Excel file has a password. Remove it, then import again.",
   "“{table}”的“{column}”分不清哪个是日、哪个是月，按原样留着，不当日期用。改成 2026-12-31 这种写法再导入就能用。": "In \"{table}\", \"{column}\" does not show which part is the day and which the month. It is kept as written and not used as a date. Write dates like 2026-12-31 and import again.",
   "“{table}”的“{column}”有 {n} 格读不出数字（例如“{sample}”），当作空的。": "In \"{table}\", {n} cells of \"{column}\" are not numbers (for example \"{sample}\") and are treated as empty.",
-  "没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。": "No ready-made page fits this data. Each table below can be made into a page as it is."
+  "没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。": "No ready-made page fits this data. Each table below can be made into a page as it is.",
+  "日文（Shift_JIS）": "Japanese (Shift_JIS)",
+  "中文（GBK）": "Chinese (GBK)",
+  "西欧文字（Windows-1252）": "Western European (Windows-1252)",
+  "这个文件没写明编码，按{letters}读的。如果字不对，在 Excel 里另存为“CSV UTF-8”再导入。": "This file does not say how its letters are stored. It was read as {letters}. If the words look wrong, save it in Excel as \"CSV UTF-8\" and import again.",
+  "“{table}”的“{column}”里小数点和逗号的写法互相矛盾，按原样留着，不当数字用。": "In \"{table}\", the points and commas in \"{column}\" contradict each other. It is kept as written and not used as a number."
 }

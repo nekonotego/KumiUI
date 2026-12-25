@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from "react";
 import { api, isDemo } from "../lib/api";
 import { profileAll, type DatasetProfile, type Row } from "../engine/infer";
 import { recipes } from "../engine/recipes";
-import { readTables, ReadError, type Note, type TableError } from "../lib/readTable";
+import { readTables, ReadError, type Encoding, type Note, type TableError } from "../lib/readTable";
 import { Icon } from "../components/icons";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
@@ -21,7 +21,12 @@ const REFUSED: Record<TableError, string> = {
   locked: tr("这个 Excel 文件有密码。去掉密码再导入。"),
   empty: tr("文件里没有读到表格。第一行需要是表头。"),
 };
-const noteText = (n: Note) => n.kind === "ambiguous-date"
+const LETTERS: Partial<Record<Encoding, string>> = { shift_jis: tr("日文（Shift_JIS）"), gb18030: tr("中文（GBK）"), "windows-1252": tr("西欧文字（Windows-1252）") };
+const noteText = (n: Note) => n.kind === "encoding"
+  ? tr("这个文件没写明编码，按{letters}读的。如果字不对，在 Excel 里另存为“CSV UTF-8”再导入。", { letters: LETTERS[n.as] ?? n.as })
+  : n.kind === "mixed-number"
+  ? tr("“{table}”的“{column}”里小数点和逗号的写法互相矛盾，按原样留着，不当数字用。", { table: n.table, column: n.column })
+  : n.kind === "ambiguous-date"
   ? tr("“{table}”的“{column}”分不清哪个是日、哪个是月，按原样留着，不当日期用。改成 2026-12-31 这种写法再导入就能用。", { table: n.table, column: n.column })
   : tr("“{table}”的“{column}”有 {n} 格读不出数字（例如“{sample}”），当作空的。", { table: n.table, column: n.column, n: n.count, sample: n.sample });
 

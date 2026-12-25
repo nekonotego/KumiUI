@@ -7,23 +7,28 @@ import type { Row } from "../engine/infer";
 
 export type TableError = "type" | "json" | "excel" | "locked" | "empty";
 export class ReadError extends Error { constructor(public code: TableError) { super(code); } }
-export type Note = { table: string; column: string; kind: "ambiguous-date" } | { table: string; column: string; kind: "unread-number"; count: number; sample: string };
+export type Note = { kind: "encoding"; as: Encoding } | { table: string; column: string; kind: "mixed-number" } | { table: string; column: string; kind: "ambiguous-date" } | { table: string; column: string; kind: "unread-number"; count: number; sample: string };
 type Cell = string | number | boolean | null;
 export type Table = { name: string; rows: Row[] };
 
-/** Excel saves CSV in the machine's own encoding: Shift_JIS in Japan, GBK in China, Windows-1252 in Spain */
-export function decodeText(buf: ArrayBuffer): string {
-  const b = new Uint8Array(buf);
-  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
-  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
-  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { /* not UTF-8 */ }
-  const head = b.subarray(0, 200_000);
-  let high = 0, single = 0, control = 0;
-  for (let i = 0; i < head.length; i++) if (head[i] >= 0x80) { high++; if (head[i] < 0xa0) control++; if ((head[i - 1] ?? 0) < 0x80 && (head[i + 1] ?? 0) < 0x80) single++; }
-  if (single / high > 0.5 && control / high < 0.05) return new TextDecoder("windows-1252").decode(b); // accents stand alone between plain letters (so does the first half of a katakana, but in 0x80–0x9f)
-  // Chinese read as Shift_JIS falls apart into half-width katakana; Japanese does not
-  const ja = new TextDecoder("shift_jis").decode(head), odd = (ja.match(/[\uff61-\uff9f\ufffd\ue000-\uf8ff]/g) ?? []).length, wide = (ja.match(/[^\x00-\x7f]/g) ?? []).length;
-  return new TextDecoder(odd / wide < 0.15 ? "shift_jis" : "gb18030").decode(b);
+export type Encoding = "utf-8" | "utf-16" | "shift_jis" | "gb18030" | "windows-1252";
+/** Excel saves CSV in the machine's own encoding: Shift_JIS in Japan, GBK in China, Windows-1252 in Spain. Which one is
+ *  worked out from the bytes, so a file that is not Unicode is also reported (`encoding` note): the reader can see if it is wrong */
+export function decodeText(buf: ArrayBuffer): { text: string; as: Encoding } {
+  const b = new Uint8Array(buf), out = (as: Encoding, label: string = as) => ({ text: new TextDecoder(label).decode(b).replace(/^\ufeff/, ""), as });
+  if (b[0] === 0xff && b[1] === 0xfe) return out("utf-16", "utf-16le");
+  if (b[0] === 0xfe && b[1] === 0xff) return out("utf-16", "utf-16be");
+  try { new TextDecoder("utf-8", { fatal: true }).decode(b); return out("utf-8"); } catch { /* not UTF-8 */ }
+  let high = 0, low = 0, runs = 0, odd = 0, one = 0;
+  for (let i = 0; i < b.length; ) {
+    if (b[i] < 0x80) { i++; continue; }
+    const from = i; while (i < b.length && b[i] >= 0x80) { if (b[i] < 0xa0) low++; i++; }
+    high += i - from; runs++; if ((i - from) % 2) odd++; if (i - from === 1) one++;
+  }
+  // 0x80–0x9f starts every kana and most kanji of Shift_JIS, and is hardly used by the other two
+  if (low / high >= 0.05) return out("shift_jis");
+  if (one / runs > 0.5) return out("windows-1252"); // accents stand alone between plain letters
+  return out(odd / runs > 0.2 ? "shift_jis" : "gb18030"); // Chinese comes in pairs of bytes; half-width katakana one by one
 }
 
 const two = (n: number) => String(n).padStart(2, "0");
@@ -73,7 +78,10 @@ function column(table: string, name: string, cells: Cell[], notes: Note[]): Cell
   }
   // 0312345678, 00123, a card or parcel number of 16 digits and more: names made of digits, not amounts
   if (texts.some((t) => /^0\d+$/.test(t) || /^\d{16,}$/.test(t))) return clean.map((c) => (typeof c === "number" ? String(c) : c));
-  const comma = texts.some((t) => /,\d{1,2}\s*(%|€)?\)?$/.test(t)) && !texts.some((t) => /\.\d{1,2}\s*(%|€)?\)?$/.test(t)); // 1.234,50
+  // 1,234.50 or 1.234,50: one value that can only be read one way settles the column; values that contradict each other do not
+  const bare = texts.filter((t) => NUM.test(t)).map((t) => t.replace(/[^\d.,]/g, ""));
+  const comma = bare.some((t) => /\..*,/.test(t) || /,(\d{1,2}|\d{4,})$/.test(t) || /^0,\d/.test(t) || /\.\d+\./.test(t)), point = bare.some((t) => /,.*\./.test(t) || /\.(\d{1,2}|\d{4,})$/.test(t) || /^0\.\d/.test(t) || /,\d+,/.test(t));
+  if (comma && point && bare.length / texts.length >= 0.95) { notes.push({ table, column: name, kind: "mixed-number" }); return clean; }
   const nums = texts.map((t) => toNumber(t, comma)), read = nums.filter((n) => n !== null).length;
   if (read / texts.length < 0.95) return clean;
   if (read < texts.length) notes.push({ table, column: name, kind: "unread-number", count: texts.length - read, sample: texts[nums.indexOf(null)].slice(0, 20) });
@@ -109,10 +117,11 @@ function jsonGrid(list: unknown[]): Cell[][] {
 
 export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ tables: Record<string, Row[]>; notes: Note[] }> {
   const ext = /\.([a-z]+)$/i.exec(fileName)?.[1].toLowerCase() ?? "", stem = fileName.replace(/\.[^.]+$/, "");
-  const grids: [string, Cell[][]][] = [];
+  const grids: [string, Cell[][]][] = [], notes: Note[] = [];
+  const text = () => { const d = decodeText(buf); if (!d.as.startsWith("utf")) notes.push({ kind: "encoding", as: d.as }); return d.text; };
   if (ext === "json") {
     let j: unknown;
-    try { j = JSON.parse(decodeText(buf).replace(/^\ufeff/, "")); } catch { throw new ReadError("json"); }
+    try { j = JSON.parse(text()); } catch { throw new ReadError("json"); }
     if (Array.isArray(j)) grids.push([stem, jsonGrid(j)]);
     else if (j && typeof j === "object") Object.entries(j).forEach(([k, v]) => { if (Array.isArray(v)) grids.push([k, jsonGrid(v)]); });
   } else if (["csv", "tsv", "txt", "xlsx", "xls"].includes(ext)) {
@@ -138,11 +147,11 @@ export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ 
       });
     } else {
       // every value as written (raw): the reader's own guess takes 12/1/26 for a US date
-      const wb = X.read(decodeText(buf).replace(/^\ufeff/, ""), { type: "string", raw: true });
+      const wb = X.read(text(), { type: "string", raw: true });
       grids.push([stem, X.utils.sheet_to_json<Cell[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null, raw: true })]);
     }
   } else throw new ReadError("type");
-  const tables: Record<string, Row[]> = {}, notes: Note[] = [];
+  const tables: Record<string, Row[]> = {};
   grids.forEach(([n, g], i) => {
     const base = tableName(n, i); let name = base;
     for (let k = 2; Object.hasOwn(tables, name); k++) name = `${base}_${k}`;
