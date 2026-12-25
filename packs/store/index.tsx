@@ -24,14 +24,14 @@ type MenuGroup = { name: string; items: MenuItem[] };
 type PMProps = { title: string; groups: MenuGroup[]; note?: string | null; look?: "lines" | "columns" | "large" | "tiles" | "cards" | "centred" | null };
 
 function PriceMenu({ props }: { props: PMProps }) {
-  const groups = (props.groups ?? []).filter((g) => g && g.name).map((g) => ({ ...g, items: (g.items ?? []).filter((it) => it && it.name) })).filter((g) => g.items.length);
+  const groups = (props.groups ?? []).filter(Boolean).map((g) => ({ ...g, items: (g.items ?? []).filter((it) => it && it.name) })).filter((g) => g.items.length);
   return (
     <Frame title={props.title}>
       {groups.length ? (
         <div className="st-menu" data-look={props.look ?? undefined}>
           {groups.map((g, gi) => (
-            <div key={`${g.name}-${gi}`} role="group" aria-label={g.name}>
-              {groups.length > 1 ? <h3>{g.name}</h3> : null}
+            <div key={`${g.name}-${gi}`} role={g.name ? "group" : undefined} aria-label={g.name || undefined}>
+              {groups.length > 1 && g.name ? <h3>{g.name}</h3> : null}
               <ul>
                 {g.items.map((it, i) => (
                   <li key={`${it.name}-${i}`}>

@@ -529,6 +529,11 @@
 .k-sw i { width: 16px; height: 16px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / .25); }
 .k-sw:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .k-live[data-on] i { animation: none; } }
+/* small to look at, a finger wide to press: the area reaches past what is drawn */
+@media (pointer: coarse) {
+  .k-theme :is(.k-sw, .k-live, .k-sort-handle, .k-drop .k-linkbtn) { position: relative; }
+  .k-theme :is(.k-sw, .k-live, .k-sort-handle, .k-drop .k-linkbtn)::after { content: ""; position: absolute; top: 50%; left: 50%; width: max(100%, 44px); height: 44px; transform: translate(-50%, -50%); }
+}
 .k-cf-stage { overflow: hidden; }
 /* ── StatGroup: lead number, trend, delta ── */
 .k-stat-value { font-family: var(--font-display); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
@@ -592,7 +597,7 @@
 .k-prompt-bar label.k-iconbtn { cursor: pointer; }
 .k-prompt-bar select { height: 26px; border: var(--hairline); border-radius: 6px; background: var(--c-surface); color: var(--text-1); font-size: var(--fs-xs); }
 .k-prompt-hint { margin-left: auto; font-size: var(--fs-xs); color: var(--text-3); }
-.k-prompt-send { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--c-ink); color: var(--inv-1); }
+.k-prompt-send { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: 50%; background: var(--c-ink); color: var(--inv-1); }
 .k-prompt-send:disabled { background: var(--n-200); color: var(--text-3); }
 .k-stop { display: block; width: 10px; height: 10px; border-radius: 2px; background: currentColor; }
 .k-prompt-wrap { display: flex; flex-direction: column; gap: 12px; }
@@ -1566,7 +1571,7 @@
 .k-fgal { display: flex; flex-direction: column; gap: 12px; min-width: 0; }
 .k-fgal-title { margin: 0; font-size: var(--fs-lg); font-weight: 600; color: var(--text-1); }
 .k-fgal-chips { display: flex; flex-wrap: wrap; gap: 8px; }
-.k-fgal-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
+.k-fgal-list { overflow: clip; overflow-clip-margin: 4px; list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 16px; }
 .k-fgal-list li { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .k-fgal-list img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: var(--radius); background: var(--n-100); }
 .k-fgal-name { font-size: var(--fs-sm); color: var(--text-1); overflow-wrap: anywhere; }
@@ -1815,7 +1820,7 @@
 .k-site[data-kstyle=brutal] .st-menu[data-look=cards] li:nth-child(3n) { rotate: .8deg; }
 .k-site[data-kstyle=brutal] .k-btn { transition: transform var(--dur-1) var(--ease), box-shadow var(--dur-1) var(--ease), background-color var(--dur-1) var(--ease); }
 .k-site[data-kstyle=brutal] .k-btn:active { transform: translate(6px, 6px); box-shadow: 0 0 0 #111; }
-.k-site[data-kstyle=brutal] .k-hero-name { background: linear-gradient(transparent 58%, var(--c-sec) 58%, var(--c-sec) 92%, transparent 92%); padding: 0 4px; }
+.k-site[data-kstyle=brutal] .k-hero-name { background: linear-gradient(transparent 58%, var(--c-mark) 58%, var(--c-mark) 92%, transparent 92%); padding: 0 4px; }
 .k-site[data-kstyle=brutal] .k-site-nav { border-bottom: 3px solid #111; }
 .k-site[data-kstyle=brutal] .k-section-title { text-transform: uppercase; }
 .k-site[data-kstyle=brutal] .k-section[data-tone] { border-block: 3px solid #111; }
@@ -1897,7 +1902,7 @@
 .k-site[data-kstyle=sketch] :is(.k-btn, :is(.k-section .k-frame:not(:has(.st-menu[data-look=tiles], .st-menu[data-look=cards])), .st-menu[data-look=tiles] > [role=group], .st-menu[data-look=cards] li), .k-hero-pic, .k-footer-inner) { border: 2px solid var(--c-ink); border-radius: 255px 15px 225px 15px / 15px 225px 15px 255px; }
 .k-site[data-kstyle=sketch] :is(.k-section .k-frame:not(:has(.st-menu[data-look=tiles], .st-menu[data-look=cards])), .st-menu[data-look=tiles] > [role=group], .st-menu[data-look=cards] li) { background: var(--c-surface); padding: 28px; position: relative; transform: rotate(-.4deg); }
 .k-site[data-kstyle=sketch] .k-section .k-frame:not(:has(.st-menu[data-look=tiles], .st-menu[data-look=cards]))::before, .k-site[data-kstyle=sketch] .st-menu[data-look=tiles] > [role=group]::before { content: ""; position: absolute; top: -12px; left: 40%; width: 88px; height: 24px; background: color-mix(in srgb, var(--c-sec) 70%, transparent); transform: rotate(-3deg); }
-.k-site[data-kstyle=sketch] .k-hero-name { background: linear-gradient(100deg, transparent 2%, var(--c-sec) 4%, var(--c-sec) 94%, transparent 97%) 0 72% / 100% 40% no-repeat; }
+.k-site[data-kstyle=sketch] .k-hero-name { background: linear-gradient(100deg, transparent 2%, var(--c-mark) 4%, var(--c-mark) 94%, transparent 97%) 0 72% / 100% 40% no-repeat; }
 .k-site[data-kstyle=sketch] .k-hero-pic { transform: rotate(1.5deg); }
 .k-site[data-kstyle=sketch] .k-btn:active { transform: rotate(-1deg) translateY(1px); background: color-mix(in srgb, var(--c-ink) 8%, var(--c-surface)); }
 .k-site[data-kstyle=sketch] .k-btn.primary:active { background: color-mix(in srgb, var(--c-acc) 80%, black); }
@@ -1924,7 +1929,7 @@
 @supports not ((-webkit-background-clip: text) or (background-clip: text)) { .k-site[data-kstyle=y2k] .k-hero-name { -webkit-text-fill-color: currentColor; } }
 @media (forced-colors: active) { .k-site[data-kstyle=y2k] .k-hero-name { -webkit-text-fill-color: currentColor; background: none; } }
 .k-site[data-kstyle=y2k] .k-btn { border-radius: 999px; position: relative; overflow: hidden; box-shadow: inset 0 -4px 8px rgb(0 0 0 / .12), 0 8px 20px -8px rgb(43 37 96 / .4); }
-.k-site[data-kstyle=y2k] .k-btn::before { content: ""; position: absolute; left: 12%; right: 12%; top: 3px; height: 34%; border-radius: 999px; background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / 0)); pointer-events: none; }
+.k-site[data-kstyle=y2k] .k-btn::before { content: ""; position: absolute; left: 12%; right: 12%; top: 3px; height: 22%; border-radius: 999px; background: linear-gradient(rgb(255 255 255 / .4), rgb(255 255 255 / 0)); pointer-events: none; }
 .k-site[data-kstyle=y2k] .k-btn.primary:active { background: color-mix(in srgb, var(--c-acc) 80%, black); }
 .k-site[data-kstyle=y2k] :is(:is(.k-section .k-frame:not(:has(.st-menu[data-look=tiles], .st-menu[data-look=cards])), .st-menu[data-look=tiles] > [role=group], .st-menu[data-look=cards] li), .k-footer-inner) { background: rgb(255 255 255 / .7); border: 2px solid #ffffff; border-radius: 28px; padding: 28px; box-shadow: 0 12px 32px -16px rgb(43 37 96 / .35); }
 
@@ -2220,7 +2225,7 @@
 @media (max-width: 899px) { .k-site[data-kstyle=bauhaus] .k-hero::before { display: none; } }
 
 /* Dream garden: a dark garden ground lit by a sunset glow; candy-paper cards, slightly tilted, whose words stay dark */
-.k-site[data-kstyle=dream] .k-site-ground { background: radial-gradient(ellipse 70% 420px at 50% 0, rgb(244 188 203 / .38), transparent 70%), radial-gradient(ellipse 40% 320px at 85% 6%, rgb(190 214 240 / .3), transparent 70%), radial-gradient(ellipse 40% 300px at 12% 10%, rgb(214 196 240 / .28), transparent 70%); }
+.k-site[data-kstyle=dream] .k-site-ground { background: radial-gradient(ellipse 70% 420px at 50% 0, rgb(244 188 203 / .32), transparent 70%), radial-gradient(ellipse 40% 320px at 85% 6%, rgb(190 214 240 / .24), transparent 70%), radial-gradient(ellipse 40% 300px at 12% 10%, rgb(214 196 240 / .28), transparent 70%); }
 .k-site[data-kstyle=dream] :is(.k-section .k-frame:not(:has(.st-menu[data-look=tiles], .st-menu[data-look=cards], .k-gal)), .st-menu[data-look=tiles] > [role=group], .st-menu[data-look=cards] li) { --text-1: #25242b; --text-2: #4f4d58; --text-3: #5d5a66; --text-accent: #7a2c46; color: var(--text-1); background: #f8d9e1; border: 0; border-radius: 28px; padding: 32px; box-shadow: 0 24px 48px -28px rgb(0 0 0 / .6); }
 .k-site[data-kstyle=dream] .st-menu[data-look=tiles] > [role=group]:nth-child(5n + 2) { background: #d7efdb; rotate: 1.2deg; }
 .k-site[data-kstyle=dream] .st-menu[data-look=tiles] > [role=group]:nth-child(5n + 3) { background: #f7edc6; rotate: -1deg; }

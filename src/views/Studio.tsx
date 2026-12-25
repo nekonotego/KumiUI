@@ -8,6 +8,7 @@
  * Feedback appears only when a choice changes something, and it states costs as well as gains.
  */
 import { useMemo, useState, type CSSProperties } from "react";
+import { paletteName } from "../theme/paletteNames";
 import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
 import { directionsFor, mix, type Direction } from "../engine/directions";
@@ -327,15 +328,15 @@ export function Studio(p: {
                         <Thumb spec={p.spec} style={style(pal)} density={p.density} width={300} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit"
-                      aria-label={tr("使用「{name}」", { name: pal.name })}
+                      aria-label={tr("使用「{name}」", { name: paletteName(pal) })}
                       onClick={() => {
                         p.setPaletteId(pal.id);
-                        setLastFx(fx.length ? { title: tr("换成「{name}」", { name: pal.name }), items: fx } : null);
+                        setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null);
                       }}
                      />
                     </div>
                     <div className="st-card-h">
-                      <b>{pal.name}</b>
+                      <b>{paletteName(pal)}</b>
                       <span className="st-sw">
                         <i style={{ background: pal.dominant.bg, flex: 6 }} />
                         <i style={{ background: pal.secondary.bg, flex: 3 }} />
@@ -363,9 +364,9 @@ export function Studio(p: {
                 {more.map((pal) => (
                   <li key={pal.id}>
                     <button className="st-lib-b" aria-pressed={pal.id === p.palette.id}
-                      onClick={() => { ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: pal.name }), items: fx } : null); }}>
+                      onClick={() => { ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null); }}>
                       <span className="st-sw wide"><i style={{ background: pal.dominant.bg, flex: 6 }} /><i style={{ background: pal.secondary.bg, flex: 3 }} /><i style={{ background: pal.accent.bg, flex: 1 }} /></span>
-                      <b>{pal.name}</b>
+                      <b>{paletteName(pal)}</b>
                       <span className="st-lib-t">{typeById(pal.type).name}</span>
                     </button>
                   </li>

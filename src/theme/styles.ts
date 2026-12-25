@@ -220,8 +220,16 @@ export const styleVars = (s: StylePack): Record<string, string> => ({ ...palette
 /** the same page with the pack's id on its Site element (the CSS keys on it, and it survives export and sharing) */
 export function withStyle(spec: Spec, id: string | null): Spec {
   const els = { ...spec.elements };
-  for (const [k, e] of Object.entries(els)) if (e.type === "Site") { const props = { ...e.props } as Record<string, unknown>; if (id) props.kstyle = id; else delete props.kstyle; els[k] = { ...e, props }; }
+  for (const [k, e] of Object.entries(els)) if (e.type === "Site") { const props = { ...e.props } as Record<string, unknown>; if (id) props.kstyle = id; else delete props.kstyle; delete props.colours; els[k] = { ...e, props }; }
   return { ...spec, elements: els };
+}
+/** The palette a person chose for this page in place of the pack's own, kept on the page itself (`Site colours`), so that
+ *  undo, saved versions, a backup file and a share link all carry it. A style brings its own colours: switching one
+ *  drops the choice (`withStyle`). */
+export const coloursOf = (spec: Spec): string | undefined => { const v = Object.values(spec.elements).find((x) => x.type === "Site")?.props.colours; return typeof v === "string" ? v : undefined; };
+export function withColours(spec: Spec, id?: string): Spec {
+  return { ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => { if (e.type !== "Site") return [k, e];
+    const props = { ...e.props } as Record<string, unknown>; if (id) props.colours = id; else delete props.colours; return [k, { ...e, props }]; })) };
 }
 export const styleOf = (spec: Spec): string | undefined => { const e = Object.values(spec.elements).find((x) => x.type === "Site"); const v = e?.props.kstyle; return typeof v === "string" ? v : undefined; };
 

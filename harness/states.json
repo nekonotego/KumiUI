@@ -648,10 +648,10 @@
   "noPress": 0
  },
  "StoreLocation": {
-  "controls": 2,
+  "controls": 1,
   "noFocus": [],
   "noHover": [],
-  "noPress": 2
+  "noPress": 1
  },
  "PeriodCompare": {
   "controls": 1,

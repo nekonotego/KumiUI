@@ -22,6 +22,7 @@ import { BRAND } from "../theme/brand";
 import { refForPack, type StyleFamily } from "../theme/styleRefs";
 import { STYLES, autoPack, styleVars, withStyle, type StylePack } from "../theme/styles";
 import { tradesOf } from "../theme/trades";
+import { paletteName } from "../theme/paletteNames";
 import { HERO_PICS } from "../catalog/heroLayouts";
 import { demoSpec } from "./Gallery";
 import { ZH } from "./galleryCopy";
@@ -73,7 +74,7 @@ function example(i: number | undefined, intent: string, datasets: Record<string,
   // an example may wear another type voice than its palette came with, to show the range
   const pal = look?.type ? { ...base, type: look.type, fonts: typeById(look.type).fonts } : base;
   const type = (pal as Partial<LibraryPalette>).type; if (type) ensureFonts(type);
-  return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: pal.name };
+  return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: paletteName(pal) };
 }
 const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
@@ -393,7 +394,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
       return { ...r, spec, style: styleVars(pack) as CSSProperties, palette: pack.name, errors: lint(spec).filter((x) => x.severity === "error").length };
     }
     const pal = choosePalette("tool", request);
-    return { ...r, style: paletteVars(pal) as CSSProperties, palette: pal.name, errors: lint(r.spec).filter((x) => x.severity === "error").length };
+    return { ...r, style: paletteVars(pal) as CSSProperties, palette: paletteName(pal), errors: lint(r.spec).filter((x) => x.severity === "error").length };
   }, [asked, request, facts, u?.site, kind, p.datasets]);
 
   const set = (k: Question["key"], v: string) => {

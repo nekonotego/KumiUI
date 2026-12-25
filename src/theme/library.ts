@@ -16,7 +16,7 @@
  */
 import data from "./library.json";
 import { checkPalette, contrast, libraryRegistry, mixOk, setTradePicker, type PageKind, type Palette } from "./palettes";
-import { TYPE_PAIRS, ensureFonts, facesFor, pairFor, type TypePair } from "./type";
+import { TYPE_PAIRS, ensureFonts, facesFor, pairFor, typeById, type TypePair } from "./type";
 import { TRADES, tradesOf, type Trade } from "./trades";
 export { TRADES, tradesOf, type Trade };
 
@@ -113,13 +113,15 @@ const voiced = new Map<string, LibraryPalette>();
 setTradePicker((kind, seed, allow) => {
   const trades = tradesOf(seed);
   if (!trades.length) return undefined;
-  const pool = libraryFor(trades, kind, 6, seed).filter((p) => !p.looks.some((l) => l === "single-field" || l === "flat-loud") && (!allow || allow(p)));
+  const pool = libraryFor(trades, kind, 6, seed).filter((p) => !p.looks.some((l) => l === "single-field" || l === "flat-loud" || (kind === "tool" && l === "pastel-fields")) && (!allow || allow(p)));
   if (!pool.length) return undefined;
   let h = 0; for (const ch of seed) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   const found = pool[h % pool.length];
   // the type voice follows the trade the request names, not the trades the palette was first drawn for: a café that
   // lands on a palette made for shops still gets a café's face. Among the trade's faces the request picks one.
-  const faces = facesFor(trades[0]); const pair = faces.length ? faces[(h >>> 3) % Math.min(2, faces.length)] : undefined; // one of the trade's first two: the third is the quiet fallback
+  // A page people work in all day takes a plain sans whatever the trade: the trade's own faces are for its visitors (an
+  // order list for a brand came out in a cartoon face on candy colours, 2026-12-25).
+  const faces = kind === "tool" ? ["public", "hanken", "figtree"].map(typeById) : facesFor(trades[0]); const pair = faces.length ? faces[(h >>> 3) % Math.min(2, faces.length)] : undefined; // one of the trade's first two: the third is the quiet fallback
   // the same palette with the same face is one object: a page that asks twice must get the very same palette back
   const key = `${found.id}/${pair?.id}`;
   const pick = !pair || pair.id === found.type ? found : (voiced.get(key) ?? (voiced.set(key, { ...found, type: pair.id, fonts: pair.fonts }), voiced.get(key)!));

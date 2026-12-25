@@ -14,6 +14,27 @@ export function parentOf(spec: Spec, key: string): string | null {
 const ROW_HOSTS = ["Page", "Section", "Band"];
 /** parts of a website that sit between its sections, never inside a row */
 const SITE_PARTS = ["Section", "Hero", "Band", "Footer"];
+/** on a website these show no heading of their own (kumi.css keeps it for screen readers): the section's title is what is read */
+const HEADED_BY_SECTION = new Set(["PriceMenu", "PictureList", "StoreLocation", "OpeningHours", "Gallery", "Form", "PeopleList"]);
+/** the section whose title stands over this block as its heading, when it is the section's first block */
+export function headingOf(spec: Spec, key: string): string | null {
+  if (!HEADED_BY_SECTION.has(spec.elements[key]?.type) || !Object.values(spec.elements).some((e) => e.type === "Site")) return null;
+  const row = parentOf(spec, key), sec = row && parentOf(spec, row), s = sec ? spec.elements[sec] : null;
+  return s?.type === "Section" && s.props.title && s.children[0] === row && spec.elements[row!].children[0] === key ? sec : null;
+}
+/** the settings of a block, with the heading a reader sees in place of the hidden one */
+export const shownProps = (spec: Spec, key: string): Record<string, unknown> => { const h = headingOf(spec, key), props = spec.elements[key].props; return h ? { ...props, title: spec.elements[h].props.title } : props; };
+export function setShown(spec: Spec, key: string, props: Record<string, unknown>): Spec {
+  const h = headingOf(spec, key), s = setProps(spec, key, props);
+  return h && props.title && props.title !== spec.elements[h].props.title ? setProps(s, h, { ...s.elements[h].props, title: props.title }) : s;
+}
+/** a website says its name in the menu, on the first screen, in the closing band and in the foot: change it in all of them */
+const NAMED: Record<string, string> = { Site: "product", Footer: "product", Hero: "title", Band: "title" };
+export const nameIn = (spec: Spec, key: string): string | null => { const at = NAMED[spec.elements[key]?.type]; return at ? String(spec.elements[key].props[at] ?? "") : null; };
+export function nameThroughout(spec: Spec, from: string, to: string): Spec {
+  return { ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => { const at = NAMED[e.type]; return [k, at && e.props[at] === from ? { ...e, props: { ...e.props, [at]: to } } : e]; })) };
+}
+
 export function rowHostOf(spec: Spec, key: string): { host: string; row: string | null } | null {
   let cur: string | null = key;
   let row: string | null = null;
@@ -62,10 +83,34 @@ function detach(spec: Spec, key: string) {
   if (parent.type === "Row") {
     (parent.props.spans as number[]).splice(i, 1);
     if (!parent.children.length) {
+      const host = parentOf(spec, p);
       detach(spec, p);
       delete spec.elements[p];
+      // a section that held only this block goes with it, or a heading with nothing under it stays on the page
+      if (host && spec.elements[host].type === "Section" && !spec.elements[host].children.length) { detach(spec, host); delete spec.elements[host]; }
     } else rebalance(spec, p);
   }
+}
+
+/** the website's own child that holds `key` (or is it); null on a page to work in */
+function siteChildOf(spec: Spec, key: string): { site: UIElement; child: string } | null {
+  for (let cur: string | null = key; cur; cur = parentOf(spec, cur)) {
+    const p = parentOf(spec, cur);
+    if (p && spec.elements[p].type === "Site") return { site: spec.elements[p], child: cur };
+  }
+  return null;
+}
+/** put a block that has no place yet between a website's parts: a part as it is, anything else in a section of its own */
+function putOnSite(spec: Spec, site: UIElement, key: string, at: number) {
+  let put = key;
+  if (!SITE_PARTS.includes(spec.elements[key].type)) {
+    const rowKey = newKey("Row"), secKey = newKey("Section");
+    spec.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
+    rebalance(spec, rowKey);
+    spec.elements[secKey] = { type: "Section", props: fillNullable("Section", HEADED_BY_SECTION.has(spec.elements[key].type) ? { title: spec.elements[key].props.title } : {}), children: [rowKey] };
+    put = secKey;
+  }
+  site.children.splice(at, 0, put);
 }
 
 let n = 0;
@@ -93,6 +138,16 @@ export function moveBefore(spec: Spec, key: string, target: string): Spec {
     p = parentOf(s, p);
   }
   const tEl = s.elements[target];
+  // on a website: a part goes before the whole part that holds the target, and a block dropped before a part gets a section
+  const top = siteChildOf(s, target), part = SITE_PARTS.includes(s.elements[key].type);
+  if (top && (part || top.child === target)) {
+    if (top.child === key) return spec;
+    const was = top.site.children.indexOf(top.child);
+    detach(s, key);
+    const now = top.site.children.indexOf(top.child); // gone when the block was all its section held
+    putOnSite(s, top.site, key, now < 0 ? was : now);
+    return s;
+  }
   detach(s, key);
   if (tEl.type === "Row" && s.elements[key].type !== "Row") {
     if (tEl.children.length >= 4) return spec;
@@ -117,8 +172,17 @@ export function moveBefore(spec: Spec, key: string, target: string): Spec {
 /** move a block into its own full-width row, placed after the row that contains `after` (or at the end of `host`) */
 export function moveToNewRow(spec: Spec, key: string, after: string): Spec {
   const s = clone(spec);
+  const top = siteChildOf(s, after);
+  if (top && (top.child === after || SITE_PARTS.includes(s.elements[key].type))) {
+    if (top.child === key) return spec;
+    const was = top.site.children.indexOf(top.child);
+    detach(s, key);
+    const now = top.site.children.indexOf(top.child); // gone when the block was all its section held
+    putOnSite(s, top.site, key, now < 0 ? was : now + 1);
+    return s;
+  }
   const loc = rowHostOf(s, after);
-  if (!loc) return spec;
+  if (!loc || (after === key && loc.row && s.elements[loc.row].children.length === 1)) return spec; // it has a row to itself already
   detach(s, key);
   const rowKey = newKey("Row");
   s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
@@ -191,25 +255,27 @@ export function insert(spec: Spec, type: string, props: Record<string, unknown>,
   const s = clone(spec);
   const key = newKey(type);
   s.elements[key] = { type, props: fillNullable(type, props), children: [] };
-  let anchor = after && s.elements[after] ? after : null;
+  const anchor = after && s.elements[after] && rowHostOf(s, after)?.row ? after : null;
   // on a website the page is a run of sections: a whole section (a first screen, a band, a foot) goes between
-  // sections, after the one holding the selection; anything else with nothing selected goes into a new section of
-  // its own, ahead of the closing band and the foot
-  const site = Object.entries(s.elements).find(([, e]) => e.type === "Site");
-  if (site && (SITE_PARTS.includes(type) || !anchor)) {
-    const kids = site[1].children;
-    let at = kids.length;
-    if (anchor) { let cur: string | null = anchor; while (cur && !kids.includes(cur)) cur = parentOf(s, cur); if (cur) at = kids.indexOf(cur) + 1; }
-    else while (at > 0 && ["Band", "Footer"].includes(s.elements[kids[at - 1]]?.type)) at--;
-    let put = key;
-    if (!SITE_PARTS.includes(type)) {
-      const rowKey = newKey("Row"), secKey = newKey("Section");
+  // sections, after the one holding the selection; anything else with no row selected goes into a new section of
+  // its own: after the selected part, or ahead of the closing band and the foot
+  const site = Object.values(s.elements).find((e) => e.type === "Site");
+  const part = SITE_PARTS.includes(type);
+  if (site && (part || !anchor)) {
+    const kids = site.children;
+    let closing = kids.length;
+    while (closing > 0 && ["Band", "Footer"].includes(s.elements[kids[closing - 1]]?.type)) closing--;
+    const held = after && s.elements[after] ? siteChildOf(s, after) : null;
+    // an empty section that is selected is where the block is wanted
+    if (!part && held && held.child === after && s.elements[after].type === "Section" && !s.elements[after].children.length) {
+      const rowKey = newKey("Row");
       s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
       rebalance(s, rowKey);
-      s.elements[secKey] = { type: "Section", props: fillNullable("Section", {}), children: [rowKey] };
-      put = secKey;
+      s.elements[after].children.push(rowKey);
+      return { spec: s, key };
     }
-    kids.splice(at, 0, put);
+    const at = held ? kids.indexOf(held.child) + 1 : closing;
+    putOnSite(s, site, key, part ? at : Math.min(at, closing));
     return { spec: s, key };
   }
   if (!anchor) {
@@ -238,3 +304,6 @@ function isVisibleNow(spec: Spec, el: UIElement): boolean {
 export function tagKeys(spec: Spec): Spec {
   return { ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => [k, { ...e, props: { ...e.props, __k: k } }])) };
 }
+
+/** what holds a page rather than being a block on it: never offered in the block list or the gallery's "put it on my page" */
+export const FRAMES = new Set(["Shell", "Site", "Page", "Row", "Screens", "Screen"]);

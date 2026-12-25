@@ -9,13 +9,14 @@ import { defs } from "../catalog/defs";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
 import { defaultProps } from "../editor/defaults";
+import { FRAMES } from "../editor/ops";
 import { fillNullable, withData, type Spec } from "../engine/spec";
 import type { Row } from "../engine/infer";
 import { GROUPS, ZH } from "./galleryCopy";
 import { trIn } from "../i18n/ui";
 const tr = trIn("gallery");
 
-const SKIP = new Set(["Shell", "Page", "Row", "Site"]);
+const SKIP = FRAMES; // what holds a page shows nothing by itself
 
 export function demoSpec(type: string, datasets: Record<string, Row[]>): Spec {
   const props = fillNullable(type, { ...defaultProps(type, datasets), ...(ZH[type]?.demo ?? {}) });

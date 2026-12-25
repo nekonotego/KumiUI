@@ -163,6 +163,25 @@ function baseDefaults(type: string, datasets: Record<string, Row[]>): Record<str
       return { title: tr("详情"), items: [{ label: tr("状态"), value: tr("进行中") }] };
     case "AxDateRange":
       return { label: tr("日期范围") };
+    // a shop's own parts start as marked gaps on any page: they have no sample data to show, and an empty start was not
+    // even a valid block (the price list showed a raw validation message to whoever added it, 2026-12-25)
+    case "Funnel":
+    {
+      // the first data that has a column of stages, and the stages it really holds
+      const held = (rows: Row[], k: string) => [...new Set(rows.map((r) => String(r[k] ?? "")).filter(Boolean))];
+      for (const [source, rows] of Object.entries(datasets)) for (const stage of Object.keys(rows[0] ?? {}).filter((k) => /stage|status|阶段|状态/i.test(k))) { // i18n-skip
+        const stages = held(rows, stage).slice(0, 6); if (stages.length >= 2) return { title: tr("按阶段的转化"), source, stage, stages, agg: "count" };
+      }
+      return { title: tr("按阶段的转化"), source: Object.keys(datasets)[0] ?? "", stage: "", stages: ["1", "2"], agg: "count" };
+    }
+    case "PriceMenu":
+      return { title: tr("价目表"), groups: [{ name: "", items: [{ name: tr("名称写在这里"), price: tr("价格写在这里") }] }] };
+    case "PictureList":
+      return { title: tr("我们卖的"), items: [{ name: tr("名称写在这里"), price: tr("价格写在这里") }] };
+    case "OpeningHours":
+      return { title: tr("营业时间"), days: [] };
+    case "StoreLocation":
+      return { title: tr("怎么来"), hours: tr("营业时间写在这里"), address: tr("地址写在这里") };
     case "Alert":
       return { title: tr("需要注意"), message: tr("说明具体情况。"), type: "warning" };
     case "Badge":

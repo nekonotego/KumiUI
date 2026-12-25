@@ -190,6 +190,23 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(findComplaints("太土").every((c) => c.checks.length > 0 && c.changes.length > 0), "every complaint names its changes and the checks that confirm them");
 }
 
+// Every block a person can add starts as a valid one, on a website and on a page to work in: the price list, the
+// pictures with prices, the opening hours and the address (a shop's own parts) started empty and showed a raw message.
+{
+  const { blankProps } = await import("../../src/engine/compose"); const { defaultProps } = await import("../../src/editor/defaults"); const { fillNullable } = await import("../../src/engine/spec");
+  const { FRAMES: frames } = await import("../../src/editor/ops"); // the same list the editor and the gallery leave out
+  const bad = Object.keys(defs).filter((t) => !frames.has(t)).flatMap((t) => [blankProps, defaultProps].filter((f) => !(defs as any)[t].props.safeParse(fillNullable(t, f(t, samples as never))).success).map(() => t));
+  // and every setting it shows has a plain name: a missing one shows the code's word ("spots", "cutoff")
+  const src = (await import("node:fs")).readFileSync("src/editor/Editor.tsx", "utf8"); const named = src.slice(src.indexOf("const FIELD"), src.indexOf("const TECH")), tech = src.slice(src.indexOf("const TECH"), src.indexOf(");", src.indexOf("const TECH")));
+  const raw = new Set<string>(); const walk = (x: any) => { while (x?.def?.innerType) x = x.def.innerType; for (const k of Object.keys(x?.shape ?? {})) { if (!new RegExp(`(^|[\\s,{])${k}:`).test(named) && !tech.includes(`"${k}"`)) raw.add(k); walk(x.shape[k]); } if (x?.def?.element) walk(x.def.element); };
+  for (const t of Object.keys(defs)) walk((defs as any)[t].props);
+  ok(!raw.size, `every setting has a plain name (${[...raw].join(", ") || "all"})`);
+  const { choosePalette: choose } = await import("../../src/theme/palettes");
+  const desk = ["电商订单后台", "咖啡店的库存后台", "consumer brand order admin", "bakery stock dashboard", "花店订单管理"].map((q) => choose("tool", q)) as { type?: string; looks?: string[] }[];
+  ok(desk.every((p) => !p.type || ["public", "hanken", "figtree"].includes(p.type)) && desk.every((p) => !p.looks?.includes("pastel-fields")), `a page to work in takes a plain face and no candy colours (${desk.map((p) => p.type ?? "built-in").join(", ")})`);
+  ok(!bad.length, `every block that can be added starts whole (${[...new Set(bad)].join(", ") || "all"})`);
+}
+
 // AI designs, rules check: the model's plan sets the look and structure; the content is only the person's
 {
   const { designSite } = await import("../../src/engine/pipeline");
@@ -318,6 +335,51 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(order(a.spec) === order(sp).replace(/>Footer$/, ">Section>Footer") && a.spec.elements[a.key].type === "Accordion", `an added block gets its own section before the foot (${order(a.spec)})`);
   const c = insert(sp, "Band", { title: "x" }, site[1].children[0]);
   ok(order(c.spec).startsWith("Hero>Band"), "a band added after the first screen sits between sections, not inside a row");
+}
+// Whatever is selected and whatever is done, the page stays whole: adding a price list with the first screen selected
+// once made a block that was in the data and nowhere on the page, with its settings open beside it.
+{
+  const ops = await import("../../src/editor/ops");
+  const PARTS = new Set(["Section", "Hero", "Band", "Footer"]);
+  const wrong = (s: any): string | null => {
+    const seen = new Set<string>(); let bad: string | null = null;
+    const go = (k: string, up: string | null) => {
+      const e = s.elements[k]; if (!e) { bad ??= `missing ${k}`; return; }
+      if (seen.has(k)) { bad ??= `${e.type} twice`; return; } seen.add(k);
+      if (up === "Site" && !PARTS.has(e.type)) bad ??= `${e.type} loose on the site`;
+      if (up === "Row" && PARTS.has(e.type)) bad ??= `${e.type} inside a row`;
+      if (up === "Site" && e.type === "Section" && !e.children.length && !e.props.title) bad ??= "an empty section";
+      if (e.type === "Row") { const sp = e.props.spans as number[]; if (sp.length !== e.children.length || !e.children.length) bad ??= `row of ${e.children.length} with ${sp.length} widths`; }
+      (e.children ?? []).forEach((c: string) => go(c, e.type));
+    };
+    go(s.root, null);
+    const loose = Object.keys(s.elements).find((k) => !seen.has(k)); if (!bad && loose) bad = `${s.elements[loose].type} not on the page`;
+    return bad;
+  };
+  const found = new Map<string, number>(); let tried = 0;
+  const see = (what: string, s: any) => { tried++; const w = wrong(s); if (w) found.set(`${what}: ${w}`, (found.get(`${what}: ${w}`) ?? 0) + 1); };
+  for (const ask of ["咖啡店官网：店名 晴空咖啡，手冲 600 円，拿铁 700 円，营业时间 8:00-18:00，东京都世田谷区 1-2-3", "牙科诊所的网站，可以在线预约", "电商订单后台", "客服工单，要搜索和分页", "SaaS 订阅指标"]) {
+    const sp = compose(ask, samples as never).spec as any, keys = Object.keys(sp.elements);
+    if (wrong(sp)) found.set(`made “${ask}”: ${wrong(sp)}`, 1);
+    const movable = keys.filter((k) => !["Site", "Page", "Shell", "Row", "Section", "Screens", "Screen"].includes(sp.elements[k].type));
+    for (const at of [null, ...keys]) for (const type of ["Accordion", "PriceMenu", "Hero", "Band", "Section", "Footer"]) {
+      if (type !== "Accordion" && type !== "PriceMenu" && !keys.some((k) => sp.elements[k].type === "Site")) continue;
+      const r = ops.insert(sp, type, type === "Section" ? { title: "x" } : {}, at); see(`add ${type} with ${at ? sp.elements[at].type : "nothing"} selected`, r.spec);
+      if (at && movable.includes(at)) see(`drop a new ${type} before ${sp.elements[at].type}`, ops.moveBefore(r.spec, r.key, at));
+    }
+    for (const k of movable) {
+      see(`copy ${sp.elements[k].type}`, ops.duplicate(sp, k)); see(`delete ${sp.elements[k].type}`, ops.remove(sp, k));
+      for (const d of [-1, 1] as const) see(`step ${sp.elements[k].type}`, ops.moveStep(sp, k, d));
+      for (const to of movable) { see(`drag ${sp.elements[k].type} before ${sp.elements[to].type}`, ops.moveBefore(sp, k, to)); see(`drag ${sp.elements[k].type} under ${sp.elements[to].type}`, ops.moveToNewRow(sp, k, to)); }
+    }
+  }
+  const site0 = compose("咖啡店官网：店名 晴空咖啡", samples as never).spec, sec = ops.insert(site0, "Section", { title: "x" }), into = ops.insert(sec.spec, "Accordion", {}, sec.key);
+  ok(ops.parentOf(into.spec, ops.parentOf(into.spec, into.key)!) === sec.key, "a block added with an empty section selected goes into that section");
+  // a name the person has given is not changed by another heading, and hours added by hand count only once written
+  const { stillMissing } = await import("../../src/engine/intake"); const { blankProps } = await import("../../src/engine/compose");
+  const blank = ops.insert(site0, "OpeningHours", blankProps("OpeningHours", samples as never)).spec, rows = ops.insert(site0, "PriceMenu", blankProps("PriceMenu", samples as never)).spec;
+  ok(stillMissing(["name", "offers", "hours"], site0.elements as never).join() === "offers,hours" && stillMissing(["hours"], blank.elements as never).length === 1 && stillMissing(["offers"], rows.elements as never).length === 1, "marked gaps still count as missing");
+  ok(found.size === 0, `after any add, drag, copy or delete the page is whole (${tried} tried; ${[...found].slice(0, 12).map(([w, c]) => `${w} ×${c}`).join("; ") || "all whole"})`);
 }
 // the adversarial review's findings, kept fixed
 {

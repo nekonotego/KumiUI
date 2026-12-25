@@ -240,6 +240,24 @@ export function understand(text: string, given?: Facts): Understanding {
 const MISSING_NOTE: Record<FactKey, string> = {
   name: tr("名字"), about: tr("一句话介绍"), trade: tr("行业"), goal: tr("访客最该做的事"), offers: tr("卖什么、多少钱"), hours: tr("营业时间"), address: tr("地址"), phone: tr("电话"), link: tr("下载或试用的链接"),
 };
+/** what the page as it stands still lacks, of the things the intake found missing: a price list added by hand counts */
+export function stillMissing(keys: FactKey[], elements: Record<string, { type: string; props: Record<string, any> }>): FactKey[] {
+  const els = Object.values(elements), gap = new Set(placeholderTexts());
+  const real = (v: unknown) => typeof v === "string" && !!v.trim() && !gap.has(v);
+  const of = (...types: string[]) => els.filter((e) => types.includes(e.type)).map((e) => e.props);
+  const links = els.flatMap((e) => (Array.isArray(e.props.actions) ? e.props.actions : [])).map((a) => String(a?.href ?? ""));
+  const here: Partial<Record<FactKey, () => boolean>> = {
+    name: () => of("Site").some((p) => real(p.product)),
+    about: () => of("Hero").some((p) => real(p.lead)),
+    offers: () => [...of("PriceMenu").flatMap((p) => (p.groups ?? []).flatMap((g: any) => g?.items ?? [])), ...of("PictureList").flatMap((p) => p.items ?? [])].some((x: any) => real(x?.name)),
+    hours: () => of("StoreLocation").some((p) => real(p.hours)) || of("OpeningHours").some((p) => p.days?.length && !JSON.stringify(p.days).includes(tr("营业时间写在这里"))),
+    address: () => of("StoreLocation").some((p) => real(p.address)),
+    phone: () => of("StoreLocation").some((p) => real(p.phone)) || links.some((h) => h.startsWith("tel:")),
+    link: () => links.some((h) => /^https?:/.test(h)),
+  };
+  return keys.filter((k) => !here[k]?.());
+}
+
 export const missingLabel = (k: FactKey): string => MISSING_NOTE[k];
 
 /**
@@ -258,7 +276,7 @@ export function askedCards(text: string): number | undefined {
 }
 // i18n-skip-end
 /** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
-export const placeholderTexts = (): string[] => [tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。"),
+export const placeholderTexts = (): string[] => [tr("名称写在这里"), tr("价格写在这里"), tr("营业时间写在这里"), tr("地址写在这里"), tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。"),
   // the marked gaps a block added by hand starts with (compose.ts blankProps)
   tr("选项一写在这里"), tr("选项二写在这里"), tr("比较的项目写在这里"), tr("这里贴客人的原话"), tr("说这句话的人"), tr("这里写你最想说的一件事"), tr("第二件事写在这里"), tr("第三件事写在这里"), tr("数字写在这里"), tr("出处写在这里"), tr("哪一天写在这里")];
 

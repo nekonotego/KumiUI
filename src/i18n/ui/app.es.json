@@ -174,7 +174,7 @@
   "自动": "Automático",
   "存到我的页面": "Guardar en Mis páginas",
   "工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。": "Taller: ajuste fino de colores y datos, reglas y revisión, salida para desarrolladores. Para cambiar la página, usa «Editar».",
-  "点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。": "Haz clic en cualquier bloque para cambiarlo; haz clic en un componente de la izquierda para añadirlo y arrastra para moverlo; «Deshacer» corrige un error.",
+  "点页面上的任一块改它；在组件库里点一下加一块；改错了用“撤销”。": "Haz clic en cualquier bloque para cambiarlo; haz clic en uno de «Componentes» para añadirlo; «Deshacer» corrige un error.",
   "看完成的样子": "Ver cómo queda",
   "编辑这一页": "Editar esta página",
   "注意：页面里还有待填的空位（写着“写在这里”的地方），填好再放到网上。": "Atención: la página aún tiene huecos por rellenar (donde dice «escribe … aquí»). Rellénalos antes de publicarla.",
@@ -188,5 +188,6 @@
   "AI 这次没有设计出来。现在这一页是按你的行业配的。": "Esta vez la IA no llegó a un diseño. La página que ves se ha montado según tu sector.",
   "{model} 设计好了，但页面在这期间已经改过，没有换上": "{model} terminó un diseño, pero la página había cambiado entretanto; no se aplicó",
   "AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。今天的 AI 设计次数用了一次。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Eligió el estilo «{name}»; puedes elegirlo arriba, en «Estilo». Ha gastado uno de los diseños de IA de hoy.",
-  "AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Ha gastado uno de los diseños de IA de hoy."
+  "AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Ha gastado uno de los diseños de IA de hoy.",
+  "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "Hay una página nueva. La que cambiaste sigue ahí: pulsa «Editar esta página» y luego «Deshacer» para recuperarla."
 }

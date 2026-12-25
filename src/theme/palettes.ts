@@ -204,6 +204,7 @@ export function paletteVars(p: Palette): Record<string, string> {
     "--c-surface": d.surface,
     "--c-ink": d.ink,
     "--c-sec": s.bg,
+    "--c-mark": markOf(p),
     "--c-sec-ink": s.ink,
     "--c-sec-tint": s.tint,
     "--c-acc": a.bg,
@@ -333,6 +334,11 @@ export interface TextRoles {
   /** 强调：链接、唯一需要被看到的那一处 */ accent: string;
   /** 结构色（导航、色带）上的主 / 次文字 */ onSec1: string; onSec2: string;
   /** 深色浮层（提示、代码块）上的主 / 次文字 */ inv1: string; inv2: string;
+}
+/** a highlighter drawn behind words in the page's ink: the structure colour, thinned toward the page until the ink reads on it */
+export function markOf(p: Palette): string {
+  for (let pct = 100; pct > 0; pct -= 5) { const c = pct === 100 ? p.secondary.bg : mixOk(p.secondary.bg, p.dominant.bg, pct); if (contrast(p.dominant.ink, c) >= 4.5) return c; }
+  return p.dominant.bg;
 }
 export function textRoles(p: Palette): TextRoles {
   const d = p.dominant, s = p.secondary, a = p.accent;

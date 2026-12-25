@@ -389,5 +389,9 @@
   "选项一写在这里": "Opción uno aquí",
   "选项二写在这里": "Opción dos aquí",
   "模型写的名字不在清单里，按它指的那一个读：{list}": "El modelo escribió nombres que no están en la lista; cada uno se leyó como el que claramente quiere decir: {list}",
-  "模型设计第 {n} 次没有选出清单里的风格": "Diseño del modelo, intento {n}: no eligió ningún estilo de la lista"
+  "模型设计第 {n} 次没有选出清单里的风格": "Diseño del modelo, intento {n}: no eligió ningún estilo de la lista",
+  "名称写在这里": "El nombre va aquí",
+  "价格写在这里": "El precio va aquí",
+  "营业时间写在这里": "El horario va aquí",
+  "地址写在这里": "La dirección va aquí"
 }

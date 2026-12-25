@@ -389,5 +389,9 @@
   "选项一写在这里": "Option one goes here",
   "选项二写在这里": "Option two goes here",
   "模型写的名字不在清单里，按它指的那一个读：{list}": "The model wrote names that are not on the list; each was read as the one it plainly means: {list}",
-  "模型设计第 {n} 次没有选出清单里的风格": "The model's design, try {n}: no style from the list was chosen"
+  "模型设计第 {n} 次没有选出清单里的风格": "The model's design, try {n}: no style from the list was chosen",
+  "名称写在这里": "Name goes here",
+  "价格写在这里": "Price goes here",
+  "营业时间写在这里": "Opening hours go here",
+  "地址写在这里": "Address goes here"
 }

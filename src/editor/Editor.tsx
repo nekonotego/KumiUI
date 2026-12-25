@@ -8,9 +8,10 @@
  *  top     "参考方案": rule-made alternatives with scores, plus "让模型重排" (rules first, model second)
  */
 import { blankProps } from "../engine/compose";
+import { placeholderTexts } from "../engine/intake";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
-import { useEffect, useId, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -22,7 +23,7 @@ import { Icon } from "../components/icons";
 import { MotionRoot } from "../components/motion";
 import { EditorContext } from "./EditFrame";
 import { defaultProps } from "./defaults";
-import { duplicate, insert, moveBefore, moveStep, moveToNewRow, parentOf, remove, setProps, setSpan, tagKeys } from "./ops";
+import { duplicate, FRAMES, insert, nameIn, nameThroughout, setShown, shownProps, moveBefore, moveStep, moveToNewRow, parentOf, remove, setProps, setSpan, tagKeys } from "./ops";
 import { variantsOf, type Variant } from "./variants";
 import { isLocked, toggleLock } from "../engine/locks";
 import { applyFixes, type CritiqueIssue } from "../engine/ai";
@@ -39,14 +40,13 @@ const GROUP_LABEL: Record<string, string> = {
 };
 /** on a shop's website these make no sense to a visitor: an app's frame, a developer's terminal, a dashboard's figures, an AI chat */
 const NOT_ON_A_SITE_GROUPS = new Set(["ai", "metric", "chart", "table"]);
-const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Screens", "Screen", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination"]);
+const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination"]);
 /** the layouts and tones a block offers, in words */
 const CHOICE: Record<string, string> = {
   lines: tr("一行一项"), columns: tr("分栏"), large: tr("大字"), tiles: tr("方块"), cards: tr("卡片"), centred: tr("居中"),
   rows: tr("一人一行"), names: tr("只写名字"), row: tr("横排"), stack: tr("竖排"), split: tr("左右分开"),
   plain: tr("不加底色"), tint: tr("浅底"), wash: tr("淡彩底"), deep: tr("深底"), band: tr("色带"), wide: tr("通栏"),
 };
-const HIDDEN = new Set(["Shell", "Site", "Page", "Row"]);
 
 export function Editor(p: {
   spec: Spec;
@@ -76,6 +76,7 @@ export function Editor(p: {
   const [busy, setBusy] = useState<string | null>(null);
   const [review, setReview] = useState<{ summary: string; issues: CritiqueIssue[] } | null>(null);
   const [sel, setSel] = useState<string | null>(p.initialSelect ?? null);
+  const canvas = useRef<HTMLDivElement>(null);
 
   // keyboard: Delete removes, ⌘/Ctrl+Z undo, ⇧⌘Z redo, ⌘D duplicate, Alt+↑/↓ move, L lock, Esc deselect
   useEffect(() => {
@@ -203,7 +204,7 @@ export function Editor(p: {
   const groups = useMemo(() => {
     const g: Record<string, string[]> = {};
     Object.entries(defs).forEach(([name, d]) => {
-      if (HIDDEN.has(name)) return;
+      if (FRAMES.has(name)) return;
       if (q && !`${name}${ZH[name]?.title ?? ""}${ZH[name]?.use ?? d.meta.useWhen}${GROUP_LABEL[d.meta.group]}`.toLowerCase().includes(q.toLowerCase())) return;
       if (isSite && (NOT_ON_A_SITE_GROUPS.has(d.meta.group) || NOT_ON_A_SITE.has(name))) return;
       (g[d.meta.group] ??= []).push(name);
@@ -213,6 +214,30 @@ export function Editor(p: {
     const { site, ...rest } = g;
     return { site, ...rest };
   }, [q, isSite]);
+
+  // whatever becomes the selected block is brought into view in the canvas; on a phone, where the block's settings stand
+  // under the canvas, the window then stops where both can be seen
+  useEffect(() => {
+    if (!sel) return;
+    const t = setTimeout(() => {
+      const box = canvas.current, el = box?.querySelector<HTMLElement>(`.ed-frame[data-k="${CSS.escape(sel)}"]`);
+      if (!box || !el) return;
+      const phone = matchMedia("(max-width: 760px)").matches, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" as const : "smooth" as const;
+      const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
+      if (Math.min(r.bottom, b.bottom) - Math.max(r.top, b.top) < Math.min(r.height, b.height) * 0.7) box.scrollBy({ top: r.top - b.top - Math.max(24, (b.height - r.height) / 2), behavior: phone ? "auto" : behavior }); // two smooth scrolls at once: the browser drops one
+      if (phone) window.scrollBy({ top: b.bottom - innerHeight * 0.62, behavior });
+    }, 60);
+    return () => clearTimeout(t);
+  }, [sel]);
+
+  // while the place where the name goes was still a marked gap when this block was chosen, what is typed is the name:
+  // it goes in the menu, on the first screen and in the foot together. A page that has its name keeps it when a heading changes.
+  const naming = useMemo(() => !!sel && placeholderTexts().includes(nameIn(p.spec, sel) ?? ""), [sel]); // eslint-disable-line react-hooks/exhaustive-deps
+  const change = (v: Record<string, unknown>) => {
+    if (!sel) return;
+    const next = setShown(p.spec, sel, v), from = nameIn(p.spec, sel), to = nameIn(next, sel);
+    p.onChange(naming && from !== null && to !== null && from !== to ? nameThroughout(next, from, to) : next);
+  };
 
   const add = (type: string) => {
     const r = insert(p.spec, type, startProps(type), sel);
@@ -489,7 +514,7 @@ export function Editor(p: {
             </div>
           ) : null}
           <div className="ed-stage" data-device={device}>
-            <div className="ed-canvas k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
+            <div ref={canvas} className="ed-canvas k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
               <MotionRoot>
                 <JSONUIProvider key={Object.keys(p.spec.elements).length} registry={editRegistry} initialState={p.spec.state}>
                   <Renderer spec={tagged as any} registry={editRegistry} />
@@ -538,7 +563,7 @@ export function Editor(p: {
                 </button>
               </div>
               <IssueList issues={issues.filter((i) => i.at === sel)} />
-              <PropsForm key={sel} type={el.type} value={el.props} onChange={(v) => p.onChange(setProps(p.spec, sel, v))} />
+              <PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} />
               <details className="ed-more">
                 <summary>{tr("锁定和宽度")}</summary>
               <div className="ed-lock">
@@ -581,7 +606,7 @@ function IssueList({ issues }: { issues: Issue[] }) {
       {issues.map((i, n) => (
         <li key={n}>
           <span className={`k-dot ${i.severity === "error" ? "neg" : ""}`} />
-          {i.message}
+          {i.rule.startsWith("S0") ? tr("这一块有必填的内容还空着，或者写法不对。") : i.message}
         </li>
       ))}
     </ul>
@@ -612,9 +637,23 @@ const FIELD: Record<string, string> = {
   nav: tr("导航"), layout: tr("版式"), type: tr("类型"), variant: tr("样式"), total: tr("合计"), done: tr("完成"), checked: tr("已勾选"),
   disabled: tr("不能点"), tabs: tr("页签"), from: tr("从"), to: tr("到"), events: tr("日程"), day: tr("哪天"), start: tr("开始"), end: tr("结束"),
   who: tr("谁"), qty: tr("数量"), amount: tr("金额"), percent: tr("百分比"), lines: tr("行"), cmd: tr("命令"), noun: tr("一条叫什么"),
+  op: tr("算法"), desc: tr("从大到小"), sticky: tr("表头和首列固定"), days: tr("日期"), slots: tr("可约的时间"), taken: tr("已约的时间"),
+  duration: tr("每次多久"), confirm: tr("确认按钮"), files: tr("文件清单"), word: tr("要输入的确认词"), step: tr("每次加减多少"), recent: tr("最近搜过的"),
+  retry: tr("重试按钮"), length: tr("几位"), resend: tr("重新发送按钮"), tags: tr("标签"), suggestions: tr("建议"), counts: tr("各星级的人数"),
+  imageAlt: tr("图片说明（给看不见的人）"), details: tr("详细信息"), add: tr("加入按钮"), all: tr("“全部”叫什么"), accept: tr("接受"), decline: tr("拒绝时的文字"),
+  more: tr("了解更多的文字"), until: tr("截止日期"), unitPrice: tr("单价"), per: tr("按什么算"), presets: tr("常用数量"), spots: tr("标注点"),
+  cutoff: tr("几点前下单"), shipDays: tr("哪几天发货"), leadDays: tr("几天送到"), undo: tr("撤销按钮"), shipping: tr("运费"), freeShippingAt: tr("满多少免运费"),
+  codes: tr("优惠码"), checkout: tr("结账按钮"), methods: tr("付款方式"), pay: tr("付款按钮"), cohorts: tr("各批用户"), period: tr("周期"),
+  send: tr("发送按钮"), minLength: tr("至少几位"), save: tr("保存按钮"), sub: tr("副标题"), maxSizeMB: tr("每个文件最大（MB）"), multiple: tr("可以选多个"),
+  count: tr("数量"), yearlyLabel: tr("年付叫什么"), keepLabel: tr("留下按钮"), skipLabel: tr("跳过按钮"), before: tr("之前"), after: tr("之后"),
+  seed: tr("示例图编号"), badge: tr("角标"), subject: tr("主题"), preview: tr("摘要"), on: tr("默认打开"), messages: tr("消息"),
+  today: tr("今天是哪天"), checks: tr("填写检查"), open: tr("几点开"), close: tr("几点关"), closed: tr("休息"), exceptions: tr("特别日子"),
+  timezone: tr("时区"), address: tr("地址"), phone: tr("电话"), transit: tr("怎么坐车"), parking: tr("停车"), mapUrl: tr("地图链接"),
+  yearAgo: tr("和去年同期比"), startLabel: tr("起点叫什么"), endLabel: tr("终点叫什么"), cols: tr("列"), dims: tr("按哪几项分"), by: tr("按什么分"),
+  window: tr("看多长一段"), threshold: tr("超过多少算异常"), within: tr("最近多少天"), priority: tr("优先级"), openStatuses: tr("算未处理的状态"), targets: tr("目标时限"),
 };
 /** settings that wire a block to data or state: kept, but folded away under "more" */
-const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
+const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "colours", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
 const fieldName = (k: string) => FIELD[k] || k;
 const kindOf = (raw: any): string | undefined => unwrap(raw)?.def?.type;
 const isPlain = (raw: any) => ["string", "number", "boolean", "enum"].includes(kindOf(raw) ?? "");
@@ -730,24 +769,21 @@ function PropsForm({ type, value, onChange }: { type: string; value: Record<stri
 function JsonField({ name, value, schema, onChange }: { name: string; value: unknown; schema: any; onChange: (v: unknown) => void }) {
   const [text, setText] = useState(JSON.stringify(value ?? null, null, 2));
   const [err, setErr] = useState("");
+  const id = useId();
   return (
     <div className="ed-field">
-      <label>{name}</label>
+      <label htmlFor={id}>{name}</label>
       <textarea
+        id={id}
         className="ed-json num"
         value={text}
         rows={Math.min(12, text.split("\n").length + 1)}
         onChange={(e) => setText(e.target.value)}
         onBlur={() => {
-          try {
-            const j = JSON.parse(text);
-            const r = schema.safeParse(j);
-            if (!r.success) throw new Error(r.error.issues[0]?.message ?? tr("不符合组件定义"));
-            setErr("");
-            onChange(j);
-          } catch (e) {
-            setErr((e as Error).message);
-          }
+          // the parser's and the schema's own messages are English and about code: say it in the reader's words
+          let j: unknown; try { j = JSON.parse(text); } catch { setErr(tr("格式不对：括号、引号或逗号没有配对。还没有改到页面上。")); return; }
+          if (!schema.safeParse(j).success) { setErr(tr("这个内容用不了：有必填的缺了，或者写法不对。还没有改到页面上。")); return; }
+          setErr(""); onChange(j);
         }}
       />
       {err ? <small className="k-neg">{err}</small> : null}

@@ -105,7 +105,7 @@ export function Projects(p: {
     } catch { p.toast(tr("这个文件不是 KumiUI 的备份。")); }
   };
   const open = async (id: string) => {
-    const r = await api(`${B}/projects/${id}`, undefined, "GET");
+    let r; try { r = await api(`${B}/projects/${id}`, undefined, "GET"); } catch (e) { p.toast((e as Error).message); void refresh(); return; } // deleted elsewhere (another tab or device) since this list was drawn
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
     p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette);
   };
@@ -156,7 +156,9 @@ export function Projects(p: {
                 className="k-iconbtn"
                 aria-label={tr("删除 {name}", { name: x.name })}
                 onClick={async () => {
-                  await api(`${B}/projects/${x.id}`, undefined, "DELETE");
+                  // a deleted page and its versions do not come back: ask first
+                  if (!window.confirm(tr("删除“{name}”和它的所有版本？删了拿不回来。", { name: x.name }))) return;
+                  await api(`${B}/projects/${x.id}`, undefined, "DELETE").catch((e) => p.toast((e as Error).message));
                   refresh();
                 }}
               >

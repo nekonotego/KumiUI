@@ -24,7 +24,9 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { STYLES, autoPack, restyle as restyleTo, styleById, styleOf, withStyle } from "./theme/styles";
+import { STYLES, autoPack, coloursOf, restyle as restyleTo, styleById, styleOf, withColours, withStyle } from "./theme/styles";
+import { paletteName } from "./theme/paletteNames";
+import { LookSwitch, darkGround } from "./views/LookSwitch";
 import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
@@ -39,7 +41,7 @@ import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
 import { isOperator } from "./lib/api";
 import type { Facts } from "./engine/intake";
-import { missingLabel, placeholderTexts, wantsSite, type FactKey } from "./engine/intake";
+import { missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
 import { OperatorView } from "./views/OperatorView";
@@ -112,7 +114,7 @@ const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
 /** the page being made in this tab, kept across a reload (sessionStorage: this tab only, gone when it closes).
  *  A reload used to put the example page back and lose the person's own. */
 const SESSION = "kumi.session";
-type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[] };
+type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[]; edited?: boolean };
 const readSession = (): Session | null => {
   try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
 };
@@ -126,10 +128,13 @@ function useHistory(initial: Spec) {
   const [stack, setStack] = useState<{ list: Spec[]; i: number }>({ list: [initial], i: 0 });
   const push = useCallback((s: Spec) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), s].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   const reset = useCallback((s: Spec) => setStack({ list: [s], i: 0 }), []);
+  /** another version of the page now on screen (the model's design of it): what came before stays reachable */
+  const swap = useCallback((s: Spec) => setStack((h) => ({ list: [...h.list.slice(0, h.i), s], i: h.i })), []);
   return {
     spec: stack.list[stack.i],
     push,
     reset,
+    swap,
     undo: () => setStack((h) => ({ ...h, i: Math.max(0, h.i - 1) })),
     redo: () => setStack((h) => ({ ...h, i: Math.min(h.list.length - 1, h.i + 1) })),
     canUndo: stack.i > 0,
@@ -152,6 +157,7 @@ export function App() {
   const [project, setProject] = useState<{ id: string; name: string } | null>(null);
   const [intent, setIntent] = useState(saved?.asked || EXAMPLES[0]);
   const [made, setMade] = useState(!!saved); // a page was made in this visit: "this page" joins the front menu
+  const [edited, setEdited] = useState(!!saved?.edited); // changed by hand since it was made: making another page must not throw that work away
   const [gaps, setGaps] = useState<FactKey[]>(saved?.gaps ?? []); // what the person has not given yet, in their words
   // ?view=gate etc. opens a view directly (links in emails: confirmation, password reset)
   const [view, setViewState] = useState<View>(viewFromUrl);
@@ -226,12 +232,12 @@ export function App() {
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
-    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps }));
+    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, edited }));
     try { keep(h.spec); } catch {
       // the person's photos can be larger than the tab may keep: keep the page without them rather than nothing
       try { keep(JSON.parse(JSON.stringify(lean(h.spec), (k, v) => (k === "src" && typeof v === "string" && v.startsWith("data:") ? "" : v)))); } catch { /* storage blocked */ }
     }
-  }, [h.spec, made, paletteId, voice, gaps]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [h.spec, made, paletteId, voice, gaps, edited]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
   const [editSel, setEditSel] = useState<string | null>(null);
@@ -266,7 +272,8 @@ export function App() {
   // the next request the person writes goes back to the automatic choice
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef(saved?.asked ?? "");
-  const prevLook = useRef<Look[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
+  type Before = Look & { style?: string; colours?: string };
+  const prevLook = useRef<Before[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
   // the pack whose settings (palette, type, material, motion) are on screen: when the page's style changes by any other
   // way (undo, redo, an edit in the workshop), those settings follow it
   const appliedStyle = useRef<string | undefined>(styleOf(h.spec));
@@ -323,7 +330,9 @@ export function App() {
     const mine = look?.style ? withStyle(s, look.style) : s;
     const my = ++pageRuns.current;
     dropHeldToast(); // an earlier request's "AI is designing" is about a page that this one replaces
-    h.reset(mine); onScreen.current = mine;
+    if (edited) { h.push(mine); setEdited(false); setTimeout(() => toast(tr("做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。")), 300); }
+    else h.reset(mine);
+    onScreen.current = mine;
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
     setPath(log.length ? tr("规则组装（{log}）", { log: log.join(SEP) }) : tr("规则组装"));
@@ -352,7 +361,7 @@ export function App() {
             if (!opModel) toast(pack ? tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。今天的 AI 设计次数用了一次。", { name: pack.name }) : tr("AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。"));
             return;
           }
-          h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
+          h.swap({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}) } });
           // a style pack brings its palette, type voice, material, surface and motion; the plan may still name others
           appliedStyle.current = pl.style;
           if (pack) { setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); }
@@ -380,7 +389,7 @@ export function App() {
       setPath(tr("{model} 正在设计这个页面…", { model: opModel }));
       try {
         const j = await api("/api/generate", { intent: text, taste, forceLLM: true, designFirst: true });
-        h.reset({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}), data: samples } });
+        h.swap({ ...j.spec, state: { ...s.state, ...(j.spec.state ?? {}), data: samples } });
         setPath(j.path === "llm" ? tr("模型（{log}）", { log: j.log.join(SEP) }) : tr("规则（{log}）", { log: j.log.join(SEP) }));
       } catch (e) {
         setPath(tr("模型失败，保留规则结果：{msg}", { msg: (e as Error).message }));
@@ -419,28 +428,35 @@ export function App() {
   // a style pack's own colours (glass whites, gold rules, soft-UI shadows) are drawn for its palette: a palette of the
   // other darkness (from a plan, a complaint or the picker) would leave its words unreadable, so the pack's own is kept
   const packOnPage = styleById(styleOf(spec));
-  const darkGround = (p: Palette) => { const h = p.dominant.bg.replace("#", ""); const v = [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255); return 0.2126 * v[0] + 0.7152 * v[1] + 0.0722 * v[2] < 0.3; };
-  const keptPalette = packOnPage && darkGround(basePalette) !== darkGround(packOnPage.palette) ? packOnPage.palette : basePalette;
+  const picked = coloursOf(spec); // chosen by hand for this page: it stands before every other choice
+  const wanted = (picked && LIBRARY.find((p) => p.id === picked)) || basePalette;
+  const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
   const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
-  const lookNow = (): Look => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId });
+  const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), colours: picked });
+  const pickColours = (id: string | undefined) => { if (id === picked) return; prevLook.current.push(lookNow()); h.push(withColours(h.spec, id)); };
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
   const answerComplaint = (text: string): boolean => {
     if (isUndo(text)) {
       const last = prevLook.current.pop();
       if (!last) { toast(tr("没有可以改回去的：还没按你的意见改过这一页。")); setIntent(asked.current); return true; }
+      // the style and the colours are on the page itself: put back there, with every word changed since left alone
+      const pack = styleById(last.style);
+      const back = last.style !== styleOf(h.spec) && pack ? restyleTo(h.spec, pack) : h.spec;
+      if (back !== h.spec || last.colours !== coloursOf(back)) { appliedStyle.current = last.style; h.push(withColours(back, last.colours)); }
       applyLook(last); setIntent(asked.current);
       toast(tr("改回去了。")); return true;
     }
     const said = findComplaints(text);
     if (!said.length) return false;
-    const before = lookNow();
+    const before = { ...lookNow(), palette: picked ?? paletteId };
     const fs = facesFor(tradesOf(asked.current)[0]);
     const r = restyle(said, before, fs.map((t) => t.id), fs.filter((t) => t.kind === "wide" || t.kind === "slab").map((t) => t.id));
     const DONE = { material: tr("去掉了玻璃和透明效果"), surface: tr("卡片改成平的，不加阴影和描边"), motion: tr("动效调到最安静"), density: tr("放宽了间距"), type: tr("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }), palette: tr("配色换回这个行业的默认配色") };
     const LEFT = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。"), directions: tr("想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。"), palette: tr("想换配色，在右上角的配色菜单里挑一套。") };
     const heard = said.map((c) => tr(c.zh)).join(SEP);
-    if (r.done.length) { prevLook.current.push(before); applyLook(r.next); }
+    if (r.done.length) { prevLook.current.push(lookNow()); applyLook(r.next);
+      if (picked && r.done.includes("palette")) { setPaletteId(paletteId); h.push(withColours(h.spec)); } } // colours that clash and were chosen by hand go back to the page's own
     const what = r.done.length ? tr("按“{heard}”改了：{list}。", { heard, list: r.done.map((k) => DONE[k]).join(SEP) }) : tr("“{heard}”对应的设置已经是这样了。", { heard });
     toast(what + r.left.map((k) => LEFT[k]).join("") + (r.done.length ? tr("说“改回去”可以撤销。") : ""));
     setIntent(asked.current);
@@ -553,6 +569,7 @@ export function App() {
   const [gateInit, setGateInit] = useState<{ url: string; said: string; n: number } | null>(null);
   const product = PRODUCT_VIEWS.includes(view) || view === "ops" || view === "forge"; // the operator view is about the service, not a page: no generator around it
   const usedText = used.length ? paren(used.join(" + ")) : "";
+  const lacking = stillMissing(gaps, spec.elements);
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
   const specText = useMemo(() => JSON.stringify(lean(spec), null, 2), [spec]);
@@ -654,10 +671,10 @@ export function App() {
         </form>
         {!FRONT.includes(view) ? <div className="tb-right">
           <select className="tb-pal" value={paletteId ?? ""} onChange={(e) => setPaletteId(e.target.value || null)} aria-label={tr("配色")}>
-            <option value="">{tr("配色：自动（{name}）", { name: palette.name })}</option>
+            <option value="">{tr("配色：自动（{name}）", { name: paletteName(palette) })}</option>
             {(fromLibrary ? [fromLibrary, ...allPalettes] : allPalettes).map((p) => (
               <option key={p.id} value={p.id}>
-                {p.name}
+                {paletteName(p)}
               </option>
             ))}
           </select>
@@ -677,17 +694,12 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub">
           <span>
-            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : gaps.length ? tr("页面上还没有：{list}。", { list: gaps.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
-            {siteOf(spec) ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
+            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {siteOf(spec) && !edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
-              <label className="tb-style">{tr("风格")}
-                <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
-                  {styleOf(spec) ? null : <option value="">{tr("自动")}</option>}
-                  {STYLES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-                </select>
-              </label>
+              <LookSwitch style={styleOf(spec)} colours={picked} onStyle={switchStyle} onColours={pickColours} />
             ) : null}
           </span>
           {siteOf(spec) ? (
@@ -718,14 +730,9 @@ export function App() {
       ) : null}
       {view === "edit" && made ? (
         <div className="tb-sub">
-          <span>{tr("点页面上的任一块改它；左边点一下加组件，拖动换位置；改错了用“撤销”。")}</span>
+          <span>{tr("点页面上的任一块改它；在组件库里点一下加一块；改错了用“撤销”。")}</span>
           {siteOf(spec) ? (
-            <label className="tb-style">{tr("风格")}
-              <select value={styleOf(spec) ?? ""} onChange={(e) => switchStyle(e.target.value)}>
-                {styleOf(spec) ? null : <option value="">{tr("自动")}</option>}
-                {STYLES.map((x) => <option key={x.id} value={x.id}>{x.name}</option>)}
-              </select>
-            </label>
+            <LookSwitch style={styleOf(spec)} colours={picked} onStyle={switchStyle} onColours={pickColours} />
           ) : null}
           <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
           <button type="button" className="k-btn sm primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -833,14 +840,13 @@ export function App() {
           onUse={(type) => {
             const data = ["LineChart", "BarList", "MonthGrid", "DataTable", "Kanban", "Timeline", "StatGroup", "Funnel", "Heatmap", "ProgressList"].includes(type);
             const r = insert(spec, type, siteOf(spec) ? blankProps(type, samples) : { ...defaultProps(type, samples), ...(data ? {} : ZH[type]?.demo ?? {}) }, null);
-            h.push(r.spec);
+            h.push(r.spec); setEdited(true);
             setEditSel(r.key);
             setView("edit");
-            // show where it went: bring the new element into view and let it arrive once
+            // let it arrive once (the editor brings its selected block into view itself)
             setTimeout(() => {
               const el = document.querySelector<HTMLElement>(`.ed-frame[data-k="${CSS.escape(r.key)}"]`); if (!el) return;
               const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-              el.scrollIntoView({ block: "center", behavior: calm ? "auto" : "smooth" });
               if (!calm) { el.dataset.arrived = ""; el.addEventListener("animationend", () => { delete el.dataset.arrived; }, { once: true }); }
             }, 150);
             toast(tr("已把 {name} 放到页面末尾，可以拖到想要的位置", { name: ZH[type]?.title ?? type }));
@@ -877,7 +883,7 @@ export function App() {
           key={editSel ?? "editor"}
           initialSelect={editSel}
           spec={spec}
-          onChange={h.push}
+          onChange={(x) => { h.push(x); setEdited(true); }}
           undo={h.undo}
           redo={h.redo}
           canUndo={h.canUndo}
