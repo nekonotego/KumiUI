@@ -1252,8 +1252,8 @@ const anyTable: Recipe = {
   build(b, ds: DatasetProfile) {
     const src = ds.name, date = pick(ds, "date");
     // English and Spanish words whole ("storage_cost" is not an age, "discount" not a count), also inside unitPrice and unit_price
-    const said = (name: string, cjk: RegExp, words: string) => cjk.test(name) || new RegExp(`(?<![a-záéíóúñ])(${words})s?(?![a-záéíóúñ])`).test(name.replace(/([a-z\d])([A-Z])/g, "$1 $2").toLowerCase());
-    const each = (n: string) => said(n, /单价|單價|價格|价格|単価|価格|年龄|年齢|评分|評価|温度/, "price|precio|age|edad|score|rating|temp|temperature|temperatura"), counted = (n: string) => said(n, /数量|件数|个数|個数|库存|在庫|人数|次数|回数/, "qty|quantity|quantitie|count|unit|stock|cantidad|unidad|unidade");
+    const said = (name: string, cjk: RegExp, words: string) => cjk.test(name) || new RegExp(`(?<![a-záéíóúñ])(${words})s?(?![a-záéíóúñ])`).test(name.replace(/([a-z\d])([A-Z])/g, "$1 $2").replace(/[_\-\s]+/g, " ").toLowerCase());
+    const each = (n: string) => said(n, /单价|單價|價格|价格|単価|価格|年龄|年齢|评分|評価|温度|均价|平均|每|单位成本|単位原価/, "price|precio|unit cost|costo? unitario|per|por|avg|average|mean|promedio|media|rate|age|edad|score|rating|temp|temperature|temperatura"), counted = (n: string) => said(n, /数量|件数|个数|個数|库存|在庫|人数|次数|回数/, "qty|quantity|quantitie|count|unit|stock|cantidad|unidad|unidade");
     const nums = ds.fields.filter((f) => ["currency", "number"].includes(f.kind) && f.distinct > 1);
     const adds = (f: { name: string; kind: string }) => !each(f.name) && (f.kind === "currency" || counted(f.name));
     const lead = nums.find((f) => adds(f) && f.kind === "currency") ?? nums.find(adds), figures = lead ? [lead, ...nums.filter((f) => f !== lead)] : nums, groups = ds.fields.filter((f) => ["category", "status", "person"].includes(f.kind) && f.distinct > 1 && f.distinct <= 40);

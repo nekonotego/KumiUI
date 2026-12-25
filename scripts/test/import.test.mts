@@ -60,7 +60,7 @@ for (const [vs, want] of [[["1.234,567", "2.345,678"], [1234.567, 2345.678]], [[
 {
   await import("../../src/packs"); const { compose } = await import("../../src/engine/compose");
   const how = (name: string) => { const sp = compose("t", { t: [{ [name]: 100 }, { [name]: 200 }] }, { only: "any-table" }).spec; const it = (Object.values(sp.elements).find((e) => e.type === "StatGroup")!.props.items as { field?: string; agg: string }[]).find((x) => x.field === name); return it?.agg ?? "left out"; };
-  const want: Record<string, string> = { storage_cost: "sum", brokerage_fee: "sum", 金额: "sum", total_amount: "sum", quantity: "sum", 数量: "sum", unitPrice: "avg", unit_price: "avg", 单价: "avg", Age: "avg", 年龄: "avg", discount: "avg", account_level: "avg", score: "avg" };
+  const want: Record<string, string> = { storage_cost: "sum", brokerage_fee: "sum", 金额: "sum", total_amount: "sum", quantity: "sum", 数量: "sum", unitPrice: "avg", unit_price: "avg", unit_cost: "avg", costPerUnit: "avg", cost_per_unit: "avg", 平均金额: "avg", operating_cost: "sum", 每日金额: "avg", 单价: "avg", Age: "avg", 年龄: "avg", discount: "avg", account_level: "avg", score: "avg" };
   const got = Object.fromEntries(Object.keys(want).map((k) => [k, how(k)])); ok(JSON.stringify(got) === JSON.stringify(want), "costs and quantities are added up, prices, ages and scores averaged", got);
 }
 // in a browser
