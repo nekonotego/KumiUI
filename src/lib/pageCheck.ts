@@ -18,8 +18,26 @@ export function checkRendered(root: HTMLElement, site: boolean): Promise<Rendere
   const mine = turn.catch(() => {}).then(() => run(root, site));
   turn = mine; return mine;
 }
+/** Colours in the middle of a change are not the page's colours. When a page is switched into another style pack its
+ *  buttons take the new ink at once and the new ground over the press duration, and while the switch itself is
+ *  morphing (View Transitions) that short transition stands still: for about a second a button wears one pack's ink
+ *  on the other's ground, and axe measured exactly that (found on the live site, 2026-12-25: every page the model
+ *  designed into another pack was told its contrast was too low). So the check waits for whatever is moving inside
+ *  the page to end, never for a fixed pause; something that never ends (a looping animation) is not waited for. */
+async function still(root: HTMLElement): Promise<void> {
+  const frame = () => new Promise<void>((r) => requestAnimationFrame(() => r()));
+  const moving = () => root.getAnimations({ subtree: true }).filter((a) => a.playState === "running" && Number.isFinite(Number(a.effect?.getComputedTiming().endTime ?? Infinity)));
+  const until = performance.now() + 5000;
+  await frame(); await frame(); // a change made just now has not started its transitions yet
+  while (performance.now() < until) {
+    const m = moving(); if (!m.length) break;
+    await Promise.race([Promise.allSettled(m.map((a) => a.finished)), new Promise((r) => setTimeout(r, 250))]);
+    await frame();
+  }
+}
 async function run(root: HTMLElement, site: boolean): Promise<RenderedCheck> {
   const issues: RenderedIssue[] = [];
+  await still(root);
   for (const v of await runA11y(root)) issues.push({ text: v.help, count: v.count, serious: v.impact === "critical" || v.impact === "serious" });
   const dead = [...root.querySelectorAll<HTMLAnchorElement>('a[href^="#"]')].filter((a) => { const id = decodeURIComponent(a.getAttribute("href")!.slice(1)); return !id || !root.querySelector(`[id="${CSS.escape(id)}"]`); });
   if (dead.length) issues.push({ text: tr("链接指向页面上不存在的位置"), count: dead.length, serious: true });

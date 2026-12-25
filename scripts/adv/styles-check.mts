@@ -153,6 +153,31 @@ for (const [i, s] of STYLES.entries()) {
   }
   process.stdout.write(`${s.id} `);
 }
+// The in-page check must not measure a page in the middle of a change. Switched into another pack, a button takes the
+// new ink at once and the new ground over its transition; on the live site that transition stood still for a second
+// while the switch morphed, and every page the model designed into another pack was told its contrast was too low.
+// Here the transition is made slow on purpose: a check that starts after a fixed pause measures one pack's ink on a
+// ground half-way to the other's.
+if (!only.length || only.includes("dream")) {
+  const p = await b.newPage({ viewport: { width: 1440, height: 900 }, locale: "zh-CN" });
+  const where = "material → dream with slow button transitions";
+  try {
+    const from = STYLES.findIndex((x) => x.id === "material");
+    await p.goto("http://localhost:4173/?lang=zh", { waitUntil: "networkidle" });
+    await p.evaluate(`(() => { const m = document.querySelector('.start-styles-more button[aria-expanded="false"]'); if (m) m.click(); })()`);
+    await p.waitForTimeout(300);
+    await p.evaluate(`[...document.querySelectorAll('.start-styles-grid button.k-btn')][${from}].click()`);
+    if (await settled(p, where, "material")) {
+      await p.addStyleTag({ content: ".k-site .k-btn { transition: background-color 2.5s linear !important; }" });
+      await p.selectOption(".tb-style select", "dream");
+      if (await settled(p, where, "dream")) {
+        const bad = await p.evaluate(`document.querySelector('.pg-rendered details') ? document.querySelector('.pg-rendered').textContent.slice(0, 160) : ""`) as string;
+        if (bad) fails.push(`${where}: the in-page check measured the page while it was still changing: ${bad}`);
+      }
+    }
+  } catch (e) { fails.push(`${where}: the run broke: ${(e as Error).message.split("\n")[0]}`); }
+  finally { await p.close(); }
+}
 await b.close();
 console.log(`\n${only.length || STYLES.length} style packs × ${runs.length} runs; ${fails.length} problems`);
 for (const f of fails) console.log("  ✗", f);
