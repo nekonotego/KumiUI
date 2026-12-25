@@ -1,0 +1,66 @@
+/**
+ * The customise page (工作台 → 定制), for a website and for a page to work in: every choice shown as a picture is the page
+ * the person then gets, and still is after a reload; every step can be reached; what is added to a person's website
+ * brings no names, prices or figures of ours; a picture that cannot be read is said to be so.
+ *   npm run test:studio   (needs the built app on :4173)
+ */
+import { chromium, type Page } from "playwright-core";
+import { findChrome } from "../../src/check/page/node";
+import { samples } from "../../src/data/samples";
+
+let fails = 0;
+const ok = (c: boolean, m: string, got?: unknown) => { console.log(`${c ? "✓" : "✗"} ${m}${c ? "" : `: ${JSON.stringify(got)?.slice(0, 900)}`}`); if (!c) fails++; };
+const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
+const errors: string[] = [];
+const look = (p: Page, sel: string) => p.evaluate((sel) => {
+  const e = document.querySelector<HTMLElement>(sel); if (!e) return "nothing drawn"; const s = getComputedStyle(e);
+  return [...e.style].filter((v) => v.startsWith("--")).sort().map((v) => `${v}: ${s.getPropertyValue(v).trim()}`).join(" | ") + " | " + (e.closest("[data-density]")?.getAttribute("data-density")) + " | " + (e.querySelector("[data-kstyle]") ?? e.closest("[data-kstyle]"))?.getAttribute("data-kstyle");
+}, sel);
+const PAGE = ".pg-preview";
+const studio = async (p: Page) => { await p.locator(".tb-more > summary").first().click(); await p.locator(".tb-pop-group button", { hasText: "定制" }).first().click(); await p.locator(".st-steps").waitFor(); await p.waitForTimeout(900); };
+const start = async (example: number) => {
+  const c = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" }), p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator(".start-eg button").nth(example).click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.waitForTimeout(700); await studio(p); return p;
+};
+const step = async (p: Page, name: string) => { await p.locator(".st-steps button", { hasText: name }).click(); await p.waitForTimeout(700); };
+const seePage = async (p: Page) => { await p.locator(".tb-nav button", { hasText: "这一页" }).first().click(); await p.waitForTimeout(1200); };
+/** the picture that was pressed, the page then, and the page after a reload */
+const same = async (p: Page, what: string, picture: string) => {
+  await seePage(p); const page = await look(p, PAGE); await p.reload(); await p.waitForTimeout(1300); const again = await look(p, PAGE);
+  const apart = (x: string, y: string) => { const o = new Set(y.split(" | ")); return x.split(" | ").filter((v) => !o.has(v)); };
+  ok(page === picture && again === page, what, { "picture, not page": apart(picture, page), "page, not after a reload": apart(page, again) });
+};
+
+for (const [what, example, steps] of [["website", 0, 4], ["page to work in", 3, 5]] as const) {
+  { const p = await start(example); let n = 1; while (await p.locator(".st-nav .primary").count()) { await p.locator(".st-nav .primary").click(); await p.waitForTimeout(400); n++; }
+    ok(n === steps && await p.locator(".st-gate li").count() > 0, `${what}: “next” leads through all ${steps} steps to the last one`, n);
+    await step(p, "方向"); const holes = await p.locator(".st-thumb").evaluateAll((all) => all.filter((e) => e.querySelector(".thumb")!.getBoundingClientRect().width < e.getBoundingClientRect().width - 4 || Math.abs((e.querySelector(".thumb > div") as HTMLElement).getBoundingClientRect().width - e.getBoundingClientRect().width) > 4).length);
+    ok(holes === 0, `${what}: every picture fills its frame`, holes); await p.context().close(); }
+  for (const i of [1, 2]) { const p = await start(example); const card = p.locator(".st-dirs article").nth(i), picture = await look(p, `.st-dirs article:nth-child(${i + 1}) .thumb`); const name = await card.locator("b").first().innerText(); await card.locator(".st-dir-acts button").first().click(); await p.waitForTimeout(900); await same(p, `${what}: direction “${name}” is the page one gets, also after a reload`, picture); await p.context().close(); }
+}
+// a website's colours, a logo's, and back
+{ const p = await start(0); await step(p, "配色"); await p.locator('.st-lib-b[data-colours="lib-film-cinema"]').click(); await p.waitForTimeout(500); await same(p, "website: colours alone reach the page", await look(p, ".st-dirs .thumb"));
+  await studio(p); await step(p, "配色"); await p.locator(".st-hex input").fill("#0f766e #111827"); await p.locator(".st-hex button").click(); await p.waitForTimeout(700); const picture = await look(p, ".st-dirs .thumb"); ok(picture.includes("#0f766e"), "website: a logo's colours take the place of colours chosen before", picture);
+  await seePage(p); const label = async () => (await p.locator(".look-now").first().innerText()).trim(); const shown = await label(); ok(shown !== "风格自带", "the look switch does not call a logo's colours the style's own", shown);
+  await p.locator(".look-colours > summary").click(); await p.locator(".look-pick").first().click(); await p.waitForTimeout(600); ok(await label() === "风格自带" && !(await look(p, PAGE)).includes("#0f766e"), "and “the style's own” brings them back", await look(p, PAGE));
+  await studio(p); await step(p, "配色"); await p.locator(".st-brand input[type=file]").setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("not a picture") }); await p.waitForTimeout(500); ok((await p.locator("body").innerText()).includes("这张图片打不开"), "a logo that cannot be read is said to be so");
+  await p.context().close(); }
+// every block the page offers a website, put on it
+{ const p = await start(0); await step(p, "功能"); const chips = p.locator(".st-chip"), n = await chips.count(), names = await chips.allInnerTexts();
+  for (let i = 0; i < n; i++) { if (!(await chips.nth(i).getAttribute("data-on"))) await chips.nth(i).click(); await p.waitForTimeout(60); }
+  // one press takes a block away, and one press brings it back as it was
+  await chips.first().click(); await p.waitForTimeout(400); const gone = await chips.first().getAttribute("data-on"); await p.locator(".st-toast .k-btn", { hasText: "撤销" }).click(); await p.waitForTimeout(400);
+  ok(gone === null && await chips.first().getAttribute("data-on") !== null, "a block taken away here can be brought back at once");
+  await seePage(p); const text = await p.locator(PAGE).innerText();
+  // nothing of the sample data, no price or phone nobody gave
+  const ours = [...new Set(Object.values(samples).flatMap((rows) => rows.flatMap((r) => Object.values(r).filter((v): v is string => typeof v === "string" && v.length >= 3 && !/^[\d-:T ]+$/.test(v)))))].filter((v) => text.includes(v));
+  const money = text.match(/[¥￥$€]\s*\d[\d,.]*/g) ?? [];
+  ok(n >= 12 && !names.some((x) => /关键数字|看板|AI|趋势/.test(x)), `website: ${n} blocks are offered, none of them a dashboard's`, names);
+  ok(!ours.length && !money.length, "website: with all of them on the page there is no name, price or figure of ours", { ours: ours.slice(0, 8), money: money.slice(0, 8) });
+  ok(await p.getByRole("button", { name: "回去补内容" }).count() === 0, "website: a page changed here counts as changed by hand"); await p.context().close(); }
+// arrangements of a page to work in: each differs from the others, and a denser one is denser
+{ const p = await start(3); await step(p, "模板"); const names = await p.locator(".st-grid article b").allInnerTexts(); ok(names.length >= 2 && new Set(names).size === names.length, "page to work in: the arrangements offered differ", names);
+  await p.locator(".st-grid article", { hasNotText: "当前使用" }).first().locator(".st-thumb-hit").click(); await p.waitForTimeout(700); await p.locator(".st-steps button", { hasText: "质检" }).click(); await p.waitForTimeout(500); await p.locator(".st-actions .primary").click(); await p.waitForTimeout(700);
+  const link = await p.locator(".st-link input").inputValue(), q = await p.context().newPage(); await q.goto(link); await q.waitForTimeout(2200); await seePage(p); ok(await look(q, PAGE) === await look(p, PAGE), "the shared link opens the same look", [await look(q, PAGE), await look(p, PAGE)]); await p.context().close(); }
+ok(!errors.length, "no error on the way", errors);
+await b.close(); console.log(fails ? `✗ studio: ${fails} failed` : "✓ studio: all passed"); process.exit(fails ? 1 : 0);

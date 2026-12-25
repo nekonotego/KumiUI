@@ -1,4 +1,4 @@
-import type { CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
@@ -19,4 +19,12 @@ export function Thumb({ spec, style, density, width = 420, height = 300, pageWid
       </div>
     </div>
   );
+}
+
+/** a page drawn at `pageWidth` and scaled to the width of its box, so a thumbnail always fills its frame */
+export function FitThumb({ spec, style, density, pageWidth = 1180, height }: { spec: Spec; style: CSSProperties; density?: string; pageWidth?: number; height?: number }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [w, setW] = useState(360);
+  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setW(Math.max(200, Math.round(el.clientWidth)))); ro.observe(el); return () => ro.disconnect(); }, []);
+  return <div ref={box} className="start-fit"><Thumb spec={spec} style={style} density={density} width={w} height={height ?? Math.round(w * 0.78)} pageWidth={pageWidth} /></div>;
 }

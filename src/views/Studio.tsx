@@ -7,14 +7,15 @@
  *   4 质检   the design coach as a publish gate (like Lovable's scan-on-publish), then a share link
  * Feedback appears only when a choice changes something, and it states costs as well as gains.
  */
-import { useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState, type CSSProperties } from "react";
 import { paletteName } from "../theme/paletteNames";
 import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
 import { directionsFor, mix, type Direction } from "../engine/directions";
 import { designBrief } from "../engine/brief";
 import { coach, fixAll } from "../editor/coach";
-import { insert, remove } from "../editor/ops";
+import { fitsSite, insert, remove } from "../editor/ops";
+import { blankProps } from "../engine/compose";
 import { defaultProps } from "../editor/defaults";
 import { consequences, paletteEffects, type Effect } from "../engine/consequence";
 import { profileAll, suggestComponents, type Row } from "../engine/infer";
@@ -26,7 +27,9 @@ import { componentsFor } from "../engine/vocab";
 import { MATERIALS, MOTIONS, SURFACES, recommendStyles, surfaceVars, type Material, type MotionLevel, type Surface } from "../theme/surface";
 import { defs } from "../catalog/defs";
 import { ZH } from "./galleryCopy";
-import { Thumb } from "./Thumb";
+import { FitThumb } from "./Thumb";
+import { coloursFor } from "./LookSwitch";
+import { farPacks, restyle, styleById, stylePalette, styleVars, type StylePack } from "../theme/styles";
 import { Icon } from "../components/icons";
 import { brandPalette, type Taste } from "../taste/taste";
 import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandImport";
@@ -42,7 +45,13 @@ const TRADE_NAME: Record<Trade, string> = {
   clinic: tr("诊所"), wellness: tr("美容健身"), law: tr("律所和事务所"), agency: tr("代理公司"), studio: tr("工作室"), workshop: tr("手作工坊"), wedding: tr("婚礼"),
 };
 
-const STEPS = [tr("方向"), tr("模板"), tr("配色"), tr("功能"), tr("质检与发布")];
+type Step = "dirs" | "tpl" | "pal" | "feat" | "gate";
+const STEP_NAME: Record<Step, string> = { dirs: tr("方向"), tpl: tr("模板"), pal: tr("配色"), feat: tr("功能"), gate: tr("质检与发布") };
+const TOOL_STEPS: Step[] = ["dirs", "tpl", "pal", "feat", "gate"];
+/** a website's arrangement comes with its style, so there is no separate step for it */
+const SITE_STEPS: Step[] = ["dirs", "pal", "feat", "gate"];
+/** what a shop's site is most often given, after whatever the request names */
+const SITE_EXTRA = ["PriceMenu", "PictureList", "OpeningHours", "StoreLocation", "PeopleList", "Gallery", "Accordion", "PostList", "BookingSlots", "Form", "Quote", "Band", "ProductCard", "FilterGallery", "CouponCode", "SizePicker", "DeliveryCutoff"];
 const EXTRA = ["ChatThread", "AgentRun", "PromptBox", "Checklist", "NotificationCenter", "SlideOver", "WeekCalendar", "FeatureTabs", "Heatmap", "ProgressList", "GoalRing", "LiveFeed", "Ticker", "SortableList", "Inbox", "TabBar", "CommandMenu", "Upload", "ExpandGrid", "PeriodCompare", "Forecast", "Pivot", "Anomalies", "Waterfall", "SlaBoard"];
 
 function Effects({ items, empty }: { items: Effect[]; empty?: string }) {
@@ -77,14 +86,20 @@ export function Studio(p: {
   setSurface: (m: Surface) => void;
   setDensity: (d: "compact" | "comfortable") => void;
   toast: (m: string) => void;
+  undo: () => void;
   onEdit: () => void;
   setTaste: (t: Taste) => void;
+  /** the page is a website: it is dressed by style packs and their colours, and its blocks bring nothing of ours */
+  site?: { style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void };
+  /** the figures come from the person's own file, which a link does not carry */
+  ownData: boolean;
 }) {
   const [brandColors, setBrandColors] = useState<string[]>([]);
   const [hexText, setHexText] = useState("");
   const applyBrand = (cols: string[], name: string) => {
     const roles = rolesFromColors(cols);
     if (!roles) return p.toast(tr("没有找到可用的颜色"));
+    p.site?.onColours(undefined); // colours picked before would stand in front of the logo's
     setBrandColors(cols);
     const t = { ...p.taste, brand: { ...p.taste.brand, ...roles, enabled: true, name } };
     p.setTaste(t);
@@ -94,8 +109,11 @@ export function Studio(p: {
     const fixed = pal.accent.bg.toLowerCase() !== roles.accent.toLowerCase();
     setLastFx({ title: tr("用「{name}」的品牌色", { name }), items: [...(fixed ? [{ tone: "note" as const, text: tr("logo 的主色 {from} 在浅底上对比度不够，强调色自动加深到 {to}，按钮文字才读得清。", { from: roles.accent, to: pal.accent.bg }) }] : []), ...fx] });
   };
+  const steps = p.site ? SITE_STEPS : TOOL_STEPS;
   const [step, setStep] = useState(0);
-  const [lastFx, setLastFx] = useState<{ title: string; items: Effect[] } | null>(null);
+  const at = steps[Math.min(step, steps.length - 1)];
+  // `made`: the page this change led to; while it is still the one on screen the notice can take the change back
+  const [lastFx, setLastFx] = useState<{ title: string; items: Effect[]; made?: Spec } | null>(null);
   const [link, setLink] = useState<string | null>(null);
   const style = (pal: Palette) => paletteVars(pal) as CSSProperties;
 
@@ -104,16 +122,19 @@ export function Studio(p: {
   const [mixA, setMixA] = useState<Direction["id"]>("steady");
   const [mixB, setMixB] = useState<Direction["id"]>("distinct");
   const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
+  const saveBrief = (text: string, name: string) => {
+    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
+    const a = document.createElement("a");
+    a.href = url; a.download = "DESIGN.md"; a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    setLastFx({ title: tr("「{name}」的设计说明已下载", { name: name }), items: [{ tone: "note", text: tr("放进 Lovable、v0 的项目说明，或放到代码仓库根目录给 Cursor、Claude Code 读。它们以后做的页面会用这套颜色、字号和间距。") }] });
+  };
   const briefOf = (d: Direction) => {
     const kind = (["tool", "marketing", "content", "commerce"].includes(p.kind) ? p.kind : "tool") as "tool";
     // the first screen the page really has, so the brief describes this page and not the default
     const hero = Object.values((d.layout.id !== "current" ? d.layout.spec : p.spec).elements).find((e) => e.type === "Hero")?.props as { layout?: string } | undefined;
     const text = designBrief({ intent: p.intent, kind, palette: d.palette, preset: d.preset, density: d.density, direction: d.name, hero: hero?.layout ?? (hero ? "split" : undefined) });
-    const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
-    const a = document.createElement("a");
-    a.href = url; a.download = "DESIGN.md"; a.click();
-    setTimeout(() => URL.revokeObjectURL(url), 1000);
-    setLastFx({ title: tr("「{name}」的设计说明已下载", { name: d.name }), items: [{ tone: "note", text: tr("放进 Lovable、v0 的项目说明，或放到代码仓库根目录给 Cursor、Claude Code 读。它们以后做的页面会用这套颜色、字号和间距。") }] });
+    saveBrief(text, d.name);
   };
   const useDirection = (d: Direction) => {
     if (d.layout.id !== "current") p.onChange(d.layout.spec);
@@ -124,11 +145,23 @@ export function Studio(p: {
     setStep(1);
   };
 
+  // 0 方向 of a website: the look it wears and two packs far from it, each drawn as this very page
+  const packs = useMemo(() => {
+    const own = styleById(p.site?.style); if (!own) return [];
+    return [own, ...farPacks(own, tradesOf(p.intent))].map((pack) => ({ pack, spec: pack === own ? p.spec : restyle(p.spec, pack) }));
+  }, [p.site?.style, p.intent, p.spec]);
+  useEffect(() => { packs.forEach((x) => ensureFonts(x.pack.type)); }, [packs]);
+  const briefOfPack = (x: StylePack) => {
+    const hero = Object.values(p.spec.elements).find((e) => e.type === "Hero")?.props as { layout?: string } | undefined;
+    saveBrief(designBrief({ intent: p.intent, kind: "marketing", palette: stylePalette(x), preset: { id: x.id, name: x.name, material: x.material, surface: x.surface, motion: x.motion } as never, density: x.density, direction: x.name, hero: hero?.layout ?? (hero ? "split" : undefined) }), x.name);
+  };
+
   // 1 模板
   const templates = useMemo(() => {
-    const vs = variantsOf(p.spec, p.intent, p.taste).slice(0, 4);
+    const same = new Set<string>(); // an arrangement that changes nothing on this page is no choice
+    const vs = variantsOf(p.spec, p.intent, p.taste).filter((v) => { const k = JSON.stringify(v.spec.elements) + (v.density && v.density !== p.density ? v.density : ""); return !same.has(k) && !!same.add(k); }).slice(0, 4);
     return vs.map((v) => ({ ...v, fx: v.id === "current" ? [] : consequences(p.spec, v.spec, p.intent, p.taste) }));
-  }, [p.spec, p.intent, p.taste]);
+  }, [p.spec, p.intent, p.taste, p.density]);
 
   // 2 配色: the automatic pick + three that fit this kind of page, then anything else
   const pals = useMemo(() => {
@@ -150,20 +183,23 @@ export function Studio(p: {
   // 3 功能
   const present = useMemo(() => new Map([...walk(p.spec)].map(([k, e]) => [e.type, k])), [p.spec]);
   const candidates = useMemo(() => {
+    if (p.site) return [...new Set([...componentsFor(p.intent), ...SITE_EXTRA, ...present.keys()])].filter((t) => defs[t] && fitsSite(t) && !["Section", "Hero", "Footer"].includes(t)).slice(0, 26);
     const fromData = profileAll(p.datasets).flatMap((d) => suggestComponents(d).map((s) => s.component));
     // a request that names a pattern ("bottom sheet", "撤销", "分页") puts the component that does it first
     return [...new Set([...componentsFor(p.intent), ...fromData, ...EXTRA])].filter((t) => defs[t] && !["Page", "Row", "Shell"].includes(t)).slice(0, 26);
-  }, [p.datasets, p.intent]);
+  }, [p.datasets, p.intent, p.site, present]);
+  // on a person's website a new block brings no names, prices or figures of ours, as in the editor
+  const starts = (type: string) => (p.site ? blankProps(type, p.datasets) : defaultProps(type, p.datasets));
   const toggle = (type: string) => {
     const k = present.get(type);
-    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, defaultProps(type, p.datasets), null).spec, state: p.spec.state };
+    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, starts(type), null).spec, state: p.spec.state };
     const fx = consequences(p.spec, next, p.intent, p.taste);
-    setLastFx({ title: k ? tr("去掉「{name}」", { name: ZH[type]?.title ?? type }) : tr("加上「{name}」", { name: ZH[type]?.title ?? type }), items: fx });
+    setLastFx({ title: k ? tr("去掉「{name}」", { name: ZH[type]?.title ?? type }) : tr("加上「{name}」", { name: ZH[type]?.title ?? type }), items: fx, made: next });
     p.onChange(next);
   };
   const preview = (type: string) => {
     const k = present.get(type);
-    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, defaultProps(type, p.datasets), null).spec, state: p.spec.state };
+    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, starts(type), null).spec, state: p.spec.state };
     return consequences(p.spec, next, p.intent, p.taste);
   };
   const [hover, setHover] = useState<string | null>(null);
@@ -191,22 +227,62 @@ export function Studio(p: {
     }
   };
 
+  const brandCard = (
+                <article className="st-card st-brand">
+                  <div className="st-brand-drop">
+                    <b>
+                      {tr("从 logo 导入品牌色")}{" "}<small className="st-pro">{tr("实验")}</small>
+                    </b>
+                    <p className="st-why">{tr("上传 logo（PNG/JPG/SVG），提取主色，生成一套 60/30/10 配色，并自动修正对比度。")}</p>
+                    <label className="k-btn">
+                      {tr("选择 logo")}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        hidden
+                        onChange={async (e) => {
+                          const f = e.target.files?.[0];
+                          e.target.value = ""; // the same file can be chosen again
+                          if (!f) return;
+                          const cols = await colorsFromImage(f).catch(() => null);
+                          if (cols) applyBrand(cols, f.name.replace(/\.[^.]+$/, "")); else p.toast(tr("这张图片打不开。换一张 PNG、JPG 或 SVG 试试。"));
+                        }}
+                      />
+                    </label>
+                    <div className="st-hex">
+                      <input placeholder={tr("或者粘贴颜色：#0f766e #111827 …")} value={hexText} onChange={(e) => setHexText(e.target.value)} />
+                      <button className="k-btn" disabled={!parseHexList(hexText).length} onClick={() => applyBrand(parseHexList(hexText), tr("我的品牌"))}>
+                        {tr("生成")}
+                      </button>
+                    </div>
+                    {brandColors.length ? (
+                      <div className="st-found">
+                        {brandColors.map((c) => (
+                          <i key={c} style={{ background: c }} title={c} />
+                        ))}
+                        <span className="num">{brandColors.join(" ")}</span>
+                      </div>
+                    ) : null}
+                  </div>
+                </article>
+  );
+
   return (
     <div className="st">
       <ol className="st-steps">
-        {STEPS.map((s, i) => (
+        {steps.map((s, i) => (
           <li key={s}>
-            <button aria-current={i === step || undefined} data-done={i < step || undefined} onClick={() => setStep(i)}>
+            <button aria-current={i === step || undefined} data-done={i < step || undefined} onClick={() => { setStep(i); setLastFx(null); }}>
               <span className="num">{i + 1}</span>
-              {s}
+              {STEP_NAME[s]}
             </button>
           </li>
         ))}
       </ol>
 
       <AnimatePresence mode="wait">
-        <motion.section key={step} className="st-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-          {step === 0 ? (
+        <motion.section key={at} className="st-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
+          {at === "dirs" && !p.site ? (
             <>
               <header className="st-h">
                 <h2>{tr("先挑一个方向")}</h2>
@@ -217,7 +293,7 @@ export function Studio(p: {
                   <article key={d.id} className="st-card">
                     <div className="st-thumb">
                       <div inert aria-hidden>
-                        <Thumb spec={d.layout.spec} style={dirLook(d)} density={d.density} width={300} height={200} pageWidth={1100} />
+                        <FitThumb spec={d.layout.spec} style={dirLook(d)} density={d.density} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit" aria-label={tr("用「{name}」这个方向", { name: d.name })} onClick={() => useDirection(d)} />
                     </div>
@@ -243,7 +319,62 @@ export function Studio(p: {
             </>
           ) : null}
 
-          {step === 1 ? (
+          {at === "dirs" && p.site ? (
+            <>
+              <header className="st-h">
+                <h2>{tr("先挑一个方向")}</h2>
+                <p>{tr("还是你这一页的内容，换三种差别很大的样子。字体、颜色和排法一起换；挑好再改颜色。")}</p>
+              </header>
+              <div className="st-grid st-dirs">
+                {packs.map(({ pack, spec }) => { const on = pack.id === p.site!.style; return (
+                  <article key={pack.id} className="st-card" data-on={on || undefined}>
+                    <div className="st-thumb">
+                      <div inert aria-hidden><FitThumb spec={spec} style={on ? { ...style(p.palette), ...surfaceVars(p.material, p.motionLevel, p.surface) } as CSSProperties : styleVars(pack) as CSSProperties} density={pack.density} height={200} pageWidth={1100} /></div>
+                      <button className="st-thumb-hit" aria-label={tr("用「{name}」这个方向", { name: pack.name })} onClick={() => { if (!on) p.site!.onStyle(pack.id); }} />
+                    </div>
+                    <div className="st-card-h"><b>{pack.name}</b>{on ? <span className="st-why">{tr("当前使用")}</span> : null}</div>
+                    <p className="st-why">{pack.signature.join(" · ")}</p>
+                    <div className="st-dir-acts">
+                      {on ? null : <button className="k-btn" onClick={() => p.site!.onStyle(pack.id)}>{tr("用这个方向")}</button>}
+                      <button className="k-btn" onClick={() => briefOfPack(pack)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: pack.name })}>{tr("下载设计说明")}</button>
+                    </div>
+                  </article>); })}
+              </div>
+            </>
+          ) : null}
+
+          {at === "pal" && p.site ? (
+            <>
+              <header className="st-h">
+                <h2>{tr("选一套配色")}</h2>
+                <p>{tr("只换颜色，字体和排版不变。换风格会带回它自己的颜色。")}</p>
+              </header>
+              <div className="st-grid st-dirs">
+                <article className="st-card" data-on="">
+                  <div className="st-thumb"><div inert aria-hidden><FitThumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(p.material, p.motionLevel, p.surface) } as CSSProperties} density={p.density} height={200} pageWidth={1100} /></div></div>
+                  <div className="st-card-h"><b>{paletteName(p.palette)}</b><span className="st-why">{tr("当前使用")}</span></div>
+                </article>
+                {brandCard}
+              </div>
+              {[{ label: tr("风格自带"), list: styleById(p.site.style) ? [{ id: "", name: styleById(p.site.style)!.name, palette: styleById(p.site.style)!.palette }] : [] }, ...coloursFor(p.site.style)].map((g) => (
+                <section key={g.label} aria-label={g.label}>
+                  <h3 className="st-colours-h">{g.label}</h3>
+                  <ul className="st-lib">
+                    {g.list.map((x) => (
+                      <li key={x.id}>
+                        <button className="st-lib-b" data-colours={x.id || "own"} aria-pressed={x.palette.id === p.palette.id} onClick={() => p.site!.onColours(x.id || undefined)}>
+                          <span className="st-sw wide"><i style={{ background: x.palette.dominant.bg, flex: 6 }} /><i style={{ background: x.palette.secondary.bg, flex: 3 }} /><i style={{ background: x.palette.accent.bg, flex: 1 }} /></span>
+                          <b>{x.name}</b>
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+              ))}
+            </>
+          ) : null}
+
+          {at === "tpl" ? (
             <>
               <header className="st-h">
                 <h2>{tr("选一个布局")}</h2>
@@ -254,13 +385,14 @@ export function Studio(p: {
                   <article key={v.id} className="st-card" data-on={v.id === "current" || undefined}>
                     <div className="st-thumb">
                       <div inert aria-hidden>
-                        <Thumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} width={300} height={200} pageWidth={1100} />
+                        <FitThumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit"
                       aria-label={tr("使用「{name}」", { name: v.name })}
                       onClick={() => {
                         if (v.id === "current") return;
                         p.onChange(v.spec);
+                        if (v.density) p.setDensity(v.density);
                         setLastFx({ title: tr("换成「{name}」", { name: v.name }), items: v.fx });
                       }}
                      />
@@ -279,53 +411,19 @@ export function Studio(p: {
             </>
           ) : null}
 
-          {step === 2 ? (
+          {at === "pal" && !p.site ? (
             <>
               <header className="st-h">
                 <h2>{tr("选一套配色")}</h2>
                 <p>{tr("60% 主色、30% 结构色、10% 强调色。对比度不够或者和页面类型不搭，会直接写出来。")}</p>
               </header>
               <div className="st-grid">
-                <article className="st-card st-brand">
-                  <div className="st-brand-drop">
-                    <b>
-                      {tr("从 logo 导入品牌色")}{" "}<small className="st-pro">{tr("实验")}</small>
-                    </b>
-                    <p className="st-why">{tr("上传 logo（PNG/JPG/SVG），提取主色，生成一套 60/30/10 配色，并自动修正对比度。")}</p>
-                    <label className="k-btn">
-                      {tr("选择 logo")}
-                      <input
-                        type="file"
-                        accept="image/*"
-                        hidden
-                        onChange={async (e) => {
-                          const f = e.target.files?.[0];
-                          if (!f) return;
-                          applyBrand(await colorsFromImage(f), f.name.replace(/\.[^.]+$/, ""));
-                        }}
-                      />
-                    </label>
-                    <div className="st-hex">
-                      <input placeholder={tr("或者粘贴颜色：#0f766e #111827 …")} value={hexText} onChange={(e) => setHexText(e.target.value)} />
-                      <button className="k-btn" disabled={!parseHexList(hexText).length} onClick={() => applyBrand(parseHexList(hexText), tr("我的品牌"))}>
-                        {tr("生成")}
-                      </button>
-                    </div>
-                    {brandColors.length ? (
-                      <div className="st-found">
-                        {brandColors.map((c) => (
-                          <i key={c} style={{ background: c }} title={c} />
-                        ))}
-                        <span className="num">{brandColors.join(" ")}</span>
-                      </div>
-                    ) : null}
-                  </div>
-                </article>
+                {brandCard}
                 {pals.map(({ pal, fx }) => (
                   <article key={pal.id} className="st-card" data-on={pal.id === p.palette.id || undefined}>
                     <div className="st-thumb">
                       <div inert aria-hidden>
-                        <Thumb spec={p.spec} style={style(pal)} density={p.density} width={300} height={200} pageWidth={1100} />
+                        <FitThumb spec={p.spec} style={style(pal)} density={p.density} height={200} pageWidth={1100} />
                       </div>
                       <button className="st-thumb-hit"
                       aria-label={tr("使用「{name}」", { name: paletteName(pal) })}
@@ -383,7 +481,7 @@ export function Studio(p: {
                     <article key={r.id} className="st-card st-rec" data-on={on || undefined}>
                       <div className="st-thumb">
                         <div inert aria-hidden>
-                          <Thumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} width={300} height={200} pageWidth={1100} />
+                          <FitThumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} height={200} pageWidth={1100} />
                         </div>
                         <button className="st-thumb-hit"
                         aria-label={tr("使用「{name}」", { name: r.name })}
@@ -446,7 +544,7 @@ export function Studio(p: {
             </>
           ) : null}
 
-          {step === 3 ? (
+          {at === "feat" ? (
             <div className="st-feat">
               <div>
                 <header className="st-h">
@@ -482,12 +580,12 @@ export function Studio(p: {
             </div>
           ) : null}
 
-          {step === 4 ? (
+          {at === "gate" ? (
             <div className="st-pub">
               <div>
                 <header className="st-h">
                   <h2>{tr("发布前质检")}</h2>
-                  <p>{tr("和 Lovable 发布前自动扫一遍安全问题一样，这里发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。")}</p>
+                  <p>{tr("发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。")}</p>
                 </header>
                 <ul className="st-gate">
                   {gate.map((g, i) => (
@@ -519,11 +617,11 @@ export function Studio(p: {
                 </div>
                 {link ? (
                   <div className="st-link">
-                    <input readOnly value={link} onFocus={(e) => e.currentTarget.select()} />
+                    <input readOnly aria-label={tr("分享链接")} value={link} onFocus={(e) => e.currentTarget.select()} />
                     <a className="k-btn" href={link} target="_blank" rel="noreferrer">
                       {tr("打开")}
                     </a>
-                    <p className="st-why">{tr("链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。")}</p>
+                    <p className="st-why">{p.ownData ? tr("链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。") : tr("链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。")}</p>
                   </div>
                 ) : null}
               </div>
@@ -537,7 +635,7 @@ export function Studio(p: {
       </AnimatePresence>
 
       <AnimatePresence>
-        {lastFx && lastFx.items.length ? (
+        {lastFx && (lastFx.items.length || lastFx.made) ? (
           <motion.div className="st-toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
             <div className="st-toast-h">
               <b>{lastFx.title}</b>
@@ -546,20 +644,21 @@ export function Studio(p: {
               </button>
             </div>
             <Effects items={lastFx.items} />
+            {lastFx.made && lastFx.made === p.spec ? <button className="k-btn" onClick={() => { p.undo(); setLastFx(null); }}>{tr("撤销")}</button> : null}
           </motion.div>
         ) : null}
       </AnimatePresence>
 
       <div className="st-nav">
-        <button className="k-btn" disabled={step === 0} onClick={() => setStep(step - 1)}>
+        <button className="k-btn" disabled={step === 0} onClick={() => { setStep(step - 1); setLastFx(null); }}>
           {tr("上一步")}
         </button>
         <span className="st-nav-score">
           {tr("当前")}{" "}<b className="num">{ch.score}</b>{" "}{tr("分")}
         </span>
-        {step < 3 ? (
-          <button className="k-btn primary" onClick={() => setStep(step + 1)}>
-            {tr("下一步：{step}", { step: STEPS[step + 1] })}
+        {step < steps.length - 1 ? (
+          <button className="k-btn primary" onClick={() => { setStep(step + 1); setLastFx(null); }}>
+            {tr("下一步：{step}", { step: STEP_NAME[steps[step + 1]] })}
           </button>
         ) : (
           <span />

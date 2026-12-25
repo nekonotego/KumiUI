@@ -261,7 +261,6 @@
   "对检查结果和版面没有明显影响。": "No noticeable effect on the check results or the layout.",
   "把鼠标移到左边任意一项上。": "Hover over any item on the left.",
   "发布前质检": "Pre-publish check",
-  "和 Lovable 发布前自动扫一遍安全问题一样，这里发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。": "Like Lovable scanning for security issues before publishing, this scans for design issues. You can still publish, but anything that didn't pass is listed here.",
   "全部修复": "Fix all",
   "改了 {n} 处：{list}": "Made {n} changes: {list}",
   "、": ", ",
@@ -1206,5 +1205,10 @@
   "中文（GBK）": "Chinese (GBK)",
   "西欧文字（Windows-1252）": "Western European (Windows-1252)",
   "这个文件没写明编码，按{letters}读的。如果字不对，在 Excel 里另存为“CSV UTF-8”再导入。": "This file does not say how its letters are stored. It was read as {letters}. If the words look wrong, save it in Excel as \"CSV UTF-8\" and import again.",
-  "“{table}”的“{column}”里小数点和逗号的写法互相矛盾，按原样留着，不当数字用。": "In \"{table}\", the points and commas in \"{column}\" contradict each other. It is kept as written and not used as a number."
+  "“{table}”的“{column}”里小数点和逗号的写法互相矛盾，按原样留着，不当数字用。": "In \"{table}\", the points and commas in \"{column}\" contradict each other. It is kept as written and not used as a number.",
+  "还是你这一页的内容，换三种差别很大的样子。字体、颜色和排法一起换；挑好再改颜色。": "The same content of yours in three very different looks. Fonts, colours and layout change together; adjust the colours after you choose.",
+  "这张图片打不开。换一张 PNG、JPG 或 SVG 试试。": "This picture cannot be opened. Try another PNG, JPG or SVG.",
+  "发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。": "A look for design problems before you publish. You can publish anyway; whatever did not pass is listed here.",
+  "链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。": "The link carries the page's structure, not the data you imported: whoever opens it does not see these figures.",
+  "分享链接": "Share link"
 }

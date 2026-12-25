@@ -16,7 +16,7 @@ import { restyle, type Look } from "../engine/restyle";
 import { findComplaints } from "../engine/vocab";
 import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
-import { Thumb } from "./Thumb";
+import { FitThumb, Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
 import { BRAND } from "../theme/brand";
 import { refForPack, type StyleFamily } from "../theme/styleRefs";
@@ -263,13 +263,6 @@ function styledShop(pack: StylePack, datasets: Record<string, Row[]>, d = DEMOS[
   const spec = withStyle(compose(d.intent, datasets, { facts: d.facts, hero, plan: pack.plan }).spec, pack.id);
   const t = pack.type; ensureFonts(t);
   return { spec, style: styleVars(pack) as CSSProperties, hero };
-}
-/** a page drawn at 1180px wide and scaled to the width of its box, so a thumbnail always fills its frame */
-function FitThumb({ spec, style }: { spec: Parameters<typeof Thumb>[0]["spec"]; style: CSSProperties }) {
-  const box = useRef<HTMLDivElement>(null);
-  const [w, setW] = useState(360);
-  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setW(Math.max(200, Math.round(el.clientWidth)))); ro.observe(el); return () => ro.disconnect(); }, []);
-  return <div ref={box} className="start-fit"><Thumb spec={spec} style={style} width={w} height={Math.round(w * 0.78)} pageWidth={1180} /></div>;
 }
 function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
   const d = DEMOS[0];

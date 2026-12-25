@@ -23,7 +23,7 @@ import { Icon } from "../components/icons";
 import { MotionRoot } from "../components/motion";
 import { EditorContext } from "./EditFrame";
 import { defaultProps } from "./defaults";
-import { duplicate, FRAMES, insert, nameIn, nameThroughout, setShown, shownProps, moveBefore, moveStep, moveToNewRow, parentOf, remove, setProps, setSpan, tagKeys } from "./ops";
+import { duplicate, fitsSite, FRAMES, insert, nameIn, nameThroughout, setShown, shownProps, moveBefore, moveStep, moveToNewRow, parentOf, remove, setProps, setSpan, tagKeys } from "./ops";
 import { variantsOf, type Variant } from "./variants";
 import { isLocked, toggleLock } from "../engine/locks";
 import { applyFixes, type CritiqueIssue } from "../engine/ai";
@@ -38,9 +38,6 @@ import { metaOf } from "../catalog/defs";
 const GROUP_LABEL: Record<string, string> = {
   custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: tr("基础件"), list: tr("列表"), input: tr("输入"),
 };
-/** on a shop's website these make no sense to a visitor: an app's frame, a developer's terminal, a dashboard's figures, an AI chat */
-const NOT_ON_A_SITE_GROUPS = new Set(["ai", "metric", "chart", "table"]);
-const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination"]);
 /** the layouts and tones a block offers, in words */
 const CHOICE: Record<string, string> = {
   lines: tr("一行一项"), columns: tr("分栏"), large: tr("大字"), tiles: tr("方块"), cards: tr("卡片"), centred: tr("居中"),
@@ -206,7 +203,7 @@ export function Editor(p: {
     Object.entries(defs).forEach(([name, d]) => {
       if (FRAMES.has(name)) return;
       if (q && !`${name}${ZH[name]?.title ?? ""}${ZH[name]?.use ?? d.meta.useWhen}${GROUP_LABEL[d.meta.group]}`.toLowerCase().includes(q.toLowerCase())) return;
-      if (isSite && (NOT_ON_A_SITE_GROUPS.has(d.meta.group) || NOT_ON_A_SITE.has(name))) return;
+      if (isSite && !fitsSite(name)) return;
       (g[d.meta.group] ??= []).push(name);
     });
     // on a website its own parts come first; everything else stays reachable below them

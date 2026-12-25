@@ -1,6 +1,7 @@
 /** What the library's palettes are called in the reader's language. The library itself keeps the English names (they go
  *  to assistants and into design briefs); a screen a person reads asks here. */
 import type { Palette } from "./palettes";
+import { styleById } from "./styles";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 const NAMES = new Map<string, string>([
@@ -65,4 +66,4 @@ const NAMES = new Map<string, string>([
   ["lib-film-siesta", tr("午睡的墙")],
   ["lib-film-afterglow", tr("晚霞余光")],
 ]);
-export const paletteName = (p: Pick<Palette, "id" | "name">): string => NAMES.get(p.id) ?? p.name;
+export const paletteName = (p: Pick<Palette, "id" | "name">): string => NAMES.get(p.id) ?? (p.id.startsWith("style-") ? styleById(p.id.slice(6))?.name : undefined) ?? p.name;

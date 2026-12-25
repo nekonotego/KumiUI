@@ -356,6 +356,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .st-why { font-size: var(--fs-xs); color: var(--text-2); line-height: 1.55; }
 .st-trade { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; font-size: var(--fs-sm); color: var(--text-2); }
 .st-trade select { height: 32px; padding: 0 8px; border: 1px solid var(--input); border-radius: 6px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-sm); max-width: 100%; }
+.st-colours-h { margin: 16px 0 8px; font-size: var(--fs-sm); font-weight: 600; }
 .st-lib { list-style: none; margin: 0 0 24px; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
 .st-lib-b { width: 100%; display: grid; gap: 4px; padding: 12px; text-align: start; border: 1px solid var(--n-200); border-radius: 8px; background: var(--n-0); color: var(--text-1); font-size: var(--fs-sm); cursor: pointer; }
 .st-lib-b:hover { border-color: var(--n-400); }

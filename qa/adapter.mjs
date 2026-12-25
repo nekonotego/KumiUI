@@ -32,11 +32,12 @@ export const cell = (s) => [s.view, Math.min(12, Math.round(s.blocks / 4)), s.st
 export const keys = ["Tab", "Escape", "Enter", "Delete", "ArrowDown"];
 export const waits = [100, 600, 2000];
 export const thirdParty = /node_modules|\/@vite|\/@react|\/@id/;
-/** QA_START=page | edit | tool | gallery: where a person already is when the random use begins */
+/** QA_START=page | edit | tool | gallery | studio | studio-tool: where a person already is when the random use begins */
 export const setup = async (page) => {
   const start = process.env.QA_START; if (!start) return;
   if (start === "gallery") { await page.locator(".tb-nav button", { hasText: "组件" }).first().click(); await page.waitForTimeout(800); return; }
-  await page.locator(".start-eg button").nth(start === "tool" ? 3 : 0).click(); await page.waitForTimeout(600);
+  await page.locator(".start-eg button").nth(start.endsWith("tool") ? 3 : 0).click(); await page.waitForTimeout(600);
   await page.locator(".start-work .k-btn.lp-big").click(); await page.waitForTimeout(900);
   if (start === "edit") { await page.getByRole("button", { name: "编辑这一页" }).click(); await page.waitForTimeout(900); }
+  if (start.startsWith("studio")) { await page.goto(page.url().replace(/view=\w+/, "view=studio")); await page.waitForTimeout(1200); }
 };

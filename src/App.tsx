@@ -114,7 +114,7 @@ const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
 /** the page being made in this tab, kept across a reload (sessionStorage: this tab only, gone when it closes).
  *  A reload used to put the example page back and lose the person's own. */
 const SESSION = "kumi.session";
-type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[]; edited?: boolean };
+type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[]; density?: "compact" | "comfortable" | null; edited?: boolean };
 const readSession = (): Session | null => {
   try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
 };
@@ -197,7 +197,7 @@ export function App() {
   const [paletteId, setPaletteId] = useState<string | null>(saved?.palette ?? null);
   const [voice, setVoice] = useState<string | null>(saved?.voice ?? null);
   const fromExample = useRef(false);
-  const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(null);
+  const [densityOverride, setDensity] = useState<"compact" | "comfortable" | null>(saved?.density ?? null);
   const stored = <T extends string>(k: string, d: T): T => {
     try {
       return (localStorage.getItem(k) as T) || d;
@@ -247,12 +247,12 @@ export function App() {
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
-    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, edited: h.edited }));
+    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, density: densityOverride, edited: h.edited }));
     try { keep(h.spec); } catch {
       // the person's photos can be larger than the tab may keep: keep the page without them rather than nothing
       try { keep(JSON.parse(JSON.stringify(lean(h.spec), (k, v) => (k === "src" && typeof v === "string" && v.startsWith("data:") ? "" : v)))); } catch { /* storage blocked */ }
     }
-  }, [h.spec, made, paletteId, voice, gaps, h.edited]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [h.spec, made, paletteId, voice, gaps, densityOverride, h.edited]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
   const [editSel, setEditSel] = useState<string | null>(null);
@@ -448,7 +448,7 @@ export function App() {
   const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
   const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
   const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), colours: picked });
-  const pickColours = (id: string | undefined) => { if (id === picked) return; prevLook.current.push(lookNow()); h.push(withColours(h.spec, id)); };
+  const pickColours = (id: string | undefined) => { if (id === picked && (id || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); if (!id && packOnPage) setPaletteId(packOnPage.palette.id); h.push(withColours(h.spec, id)); };
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
   const answerComplaint = (text: string): boolean => {
@@ -551,7 +551,6 @@ export function App() {
   }, [view, spec, palette, density]);
   const themeStyle = useMemo(() => ({ ...paletteVars(palette), ...surfaceVars(material, motionLevel, surface) }) as React.CSSProperties, [palette, material, motionLevel, surface]);
   useEffect(() => {
-    document.documentElement.lang = UI_CODE[UI_LANG];
     document.title = view === "home" ? BRAND + " · " + HOME_TITLE : `${VIEW_LABEL[view]} · ${BRAND}`;
     // the page's one-line description in the reader's language (index.html carries the English one for readers without script)
     document.querySelector('meta[name="description"]')?.setAttribute("content", HOME_ABOUT);
@@ -715,7 +714,7 @@ export function App() {
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
-              <LookSwitch style={styleOf(spec)} colours={picked} onStyle={switchStyle} onColours={pickColours} />
+              <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={switchStyle} onColours={pickColours} />
             ) : null}
           </span>
           {siteOf(spec) ? (
@@ -748,7 +747,7 @@ export function App() {
         <div className="tb-sub">
           <span>{tr("点页面上的任一块改它；在组件库里点一下加一块；改错了用“撤销”。")}</span>
           {siteOf(spec) ? (
-            <LookSwitch style={styleOf(spec)} colours={picked} onStyle={switchStyle} onColours={pickColours} />
+            <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={switchStyle} onColours={pickColours} />
           ) : null}
           <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
           <button type="button" className="k-btn sm primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -815,7 +814,9 @@ export function App() {
       {view === "studio" && (
         <Studio
           spec={spec}
-          onChange={h.push}
+          onChange={(x) => h.push(x, true)}
+          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: switchStyle, onColours: pickColours } : undefined}
+          ownData={ownData}
           intent={intent}
           taste={taste}
           datasets={samples}
@@ -831,6 +832,7 @@ export function App() {
           setSurface={setSurface}
           setDensity={setDensity}
           toast={toast}
+          undo={h.undo}
           onEdit={() => setView("edit")}
           setTaste={setTaste}
         />
