@@ -68,6 +68,18 @@ for (const [what, example, steps] of [["website", 0, 4], ["page to work in", 3, 
   ok(n >= 12 && !names.some((x) => /关键数字|看板|AI|趋势/.test(x)), `website: ${n} blocks are offered, none of them a dashboard's`, names);
   ok(!ours.length && !money.length, "website: with all of them on the page there is no name, price or figure of ours", { ours: ours.slice(0, 8), money: money.slice(0, 8) });
   ok(await p.getByRole("button", { name: "回去补内容" }).count() === 0, "website: a page changed here counts as changed by hand"); await p.context().close(); }
+// a finished example wears no named style: it is offered directions too, and can go back to how it looked
+{ const c = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" }), p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.getByRole("button", { name: "打开示例：咖啡店" }).click(); await p.waitForTimeout(1500); const before = await look(p, PAGE);
+  await studio(p); const n = await p.locator(".st-dirs article").count(); ok(n === 3, "a page with no named style: three directions, the first is how it looks now", n);
+  if (n === 3) {
+    ok(await look(p, ".st-dirs .thumb") === before, "a page with no named style: its own picture is the page", [await look(p, ".st-dirs .thumb"), before]);
+    await step(p, "配色"); await p.locator('.st-lib-b[data-colours="lib-film-cinema"]').click(); await p.waitForTimeout(500); await p.locator('.st-lib-b[data-colours="own"]').click(); await p.waitForTimeout(500); ok(await look(p, ".st-dirs .thumb") === before && await p.locator('.st-lib-b[aria-pressed="true"]').count() === 1, "a page with no named style: its own colours can be had back", await look(p, ".st-dirs .thumb"));
+    await step(p, "方向"); const picture = await look(p, ".st-dirs article:nth-child(2) .thumb"); await p.locator(".st-dirs article").nth(1).locator(".st-dir-acts button").first().click(); await p.waitForTimeout(900);
+    await seePage(p); ok(await look(p, PAGE) === picture, "a page with no named style: the direction chosen is the page", await look(p, PAGE));
+    await p.getByRole("button", { name: "编辑这一页" }).click(); await p.getByRole("button", { name: "撤销" }).first().click(); await p.waitForTimeout(700); await seePage(p); const back = await look(p, PAGE); ok(back === before, "undo gives a page with no named style its own look back", { got: back.split(" | ").filter((v) => !before.includes(v)) });
+    await p.getByRole("button", { name: "编辑这一页" }).click(); await p.getByRole("button", { name: "重做" }).first().click(); await p.waitForTimeout(700); await seePage(p); ok(await look(p, PAGE) === picture, "and redo the direction", await look(p, PAGE)); }
+  await c.close(); }
 // arrangements of a page to work in: each differs from the others, and a denser one is denser
 { const p = await start(3); await step(p, "模板"); const names = await p.locator(".st-grid article b").allInnerTexts(); ok(names.length >= 2 && new Set(names).size === names.length, "page to work in: the arrangements offered differ", names);
   await p.locator(".st-grid article", { hasNotText: "当前使用" }).first().locator(".st-thumb-hit").click(); await p.waitForTimeout(700); await p.locator(".st-steps button", { hasText: "质检" }).click(); await p.waitForTimeout(500); await p.locator(".st-actions .primary").click(); await p.waitForTimeout(700);

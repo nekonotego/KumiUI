@@ -90,7 +90,7 @@ export function Studio(p: {
   onEdit: () => void;
   setTaste: (t: Taste) => void;
   /** the page is a website: it is dressed by style packs and their colours, and its blocks bring nothing of ours */
-  site?: { style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void;
+  site?: { /** the colours the page has when none are chosen for it: its pack's, or the ones it was made with */ own: Palette; style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void;
     /** a logo's palette in place of whatever colours were chosen before, as one step */
     onBrand: (id: string, brand: Taste["brand"]) => void };
   /** the figures come from the person's own file, which a link does not carry */
@@ -150,10 +150,12 @@ export function Studio(p: {
 
   // 0 方向 of a website: the look it wears and two packs far from it, each drawn as this very page
   const packs = useMemo(() => {
-    const own = styleById(p.site?.style); if (!own) return [];
+    if (!p.site) return [];
+    // a page that wears no named pack (an example, one kept from before the packs) starts from how it looks now
+    const own = styleById(p.site.style) ?? { id: "", name: tr("现在的样子"), signature: [] as string[], palette: p.site.own, type: (p.palette as { type?: string }).type ?? "", material: p.material, surface: p.surface, motion: p.motionLevel, density: p.density } as unknown as StylePack;
     return [own, ...farPacks(own, tradesOf(p.intent))].map((pack) => ({ pack, spec: pack === own ? p.spec : restyle(p.spec, pack) }));
-  }, [p.site?.style, p.intent, p.spec]);
-  useEffect(() => { packs.forEach((x) => ensureFonts(x.pack.type)); }, [packs]);
+  }, [p.site?.style, p.site?.own.id, p.intent, p.spec, p.palette, p.material, p.surface, p.motionLevel, p.density]);
+  useEffect(() => { packs.forEach((x) => { if (x.pack.type) ensureFonts(x.pack.type); }); }, [packs]);
   const briefOfPack = (x: StylePack) => {
     const hero = Object.values(p.spec.elements).find((e) => e.type === "Hero")?.props as { layout?: string } | undefined;
     saveBrief(designBrief({ intent: p.intent, kind: "marketing", palette: stylePalette(x), preset: { id: x.id, name: x.name, material: x.material, surface: x.surface, motion: x.motion } as never, density: x.density, direction: x.name, hero: hero?.layout ?? (hero ? "split" : undefined) }), x.name);
@@ -330,7 +332,7 @@ export function Studio(p: {
                 <p>{tr("还是你这一页的内容，换三种差别很大的样子。字体、颜色和排法一起换；挑好再改颜色。")}</p>
               </header>
               <div className="st-grid st-dirs">
-                {packs.map(({ pack, spec }) => { const on = pack.id === p.site!.style; return (
+                {packs.map(({ pack, spec }) => { const on = pack.id === (p.site!.style ?? ""); return (
                   <article key={pack.id} className="st-card" data-on={on || undefined}>
                     <div className="st-thumb">
                       <div inert aria-hidden><FitThumb spec={spec} style={on ? { ...style(p.palette), ...surfaceVars(p.material, p.motionLevel, p.surface) } as CSSProperties : styleVars(pack) as CSSProperties} density={pack.density} height={200} pageWidth={1100} /></div>
@@ -360,13 +362,13 @@ export function Studio(p: {
                 </article>
                 {brandCard}
               </div>
-              {[{ label: tr("风格自带"), list: styleById(p.site.style) ? [{ id: "", name: styleById(p.site.style)!.name, palette: styleById(p.site.style)!.palette }] : [] }, ...coloursFor(p.site.style)].map((g) => (
+              {[{ label: styleById(p.site.style) ? tr("风格自带") : tr("这一页原来的"), list: [{ id: "", name: styleById(p.site.style)?.name ?? paletteName(p.site.own), palette: p.site.own }] }, ...coloursFor(p.site.style)].map((g) => (
                 <section key={g.label} aria-label={g.label}>
                   <h3 className="st-colours-h">{g.label}</h3>
                   <ul className="st-lib">
                     {g.list.map((x) => (
                       <li key={x.id}>
-                        <button className="st-lib-b" data-colours={x.id || "own"} aria-pressed={x.palette.id === p.palette.id} onClick={() => p.site!.onColours(x.id || undefined)}>
+                        <button className="st-lib-b" data-colours={x.id || "own"} aria-pressed={x.id ? x.id === p.site!.colours : !p.site!.colours && p.palette.id === x.palette.id} onClick={() => p.site!.onColours(x.id || undefined)}>
                           <span className="st-sw wide"><i style={{ background: x.palette.dominant.bg, flex: 6 }} /><i style={{ background: x.palette.secondary.bg, flex: 3 }} /><i style={{ background: x.palette.accent.bg, flex: 1 }} /></span>
                           <b>{x.name}</b>
                         </button>

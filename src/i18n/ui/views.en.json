@@ -1211,5 +1211,7 @@
   "发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。": "A look for design problems before you publish. You can publish anyway; whatever did not pass is listed here.",
   "链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。": "The link carries the page's structure, not the data you imported: whoever opens it does not see these figures.",
   "分享链接": "Share link",
-  "读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。": "The page changed while the picture was being read, so it was not applied. Choose the logo again."
+  "读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。": "The page changed while the picture was being read, so it was not applied. Choose the logo again.",
+  "现在的样子": "How it looks now",
+  "这一页原来的": "The page's own"
 }

@@ -32,9 +32,10 @@ export const cell = (s) => [s.view, Math.min(12, Math.round(s.blocks / 4)), s.st
 export const keys = ["Tab", "Escape", "Enter", "Delete", "ArrowDown"];
 export const waits = [100, 600, 2000];
 export const thirdParty = /node_modules|\/@vite|\/@react|\/@id/;
-/** QA_START=page | edit | tool | gallery | studio | studio-tool: where a person already is when the random use begins */
+/** QA_START=page | edit | tool | gallery | studio | studio-tool | view:<name>: where a person already is when the random use begins */
 export const setup = async (page) => {
   const start = process.env.QA_START; if (!start) return;
+  if (start.startsWith("view:")) { await page.goto(page.url().replace(/[?&]view=[^&]*/, "") + "&view=" + start.slice(5)); await page.waitForTimeout(1200); return; } // any one room by its address
   if (start === "gallery") { await page.locator(".tb-nav button", { hasText: "组件" }).first().click(); await page.waitForTimeout(800); return; }
   await page.locator(".start-eg button").nth(start.endsWith("tool") ? 3 : 0).click(); await page.waitForTimeout(600);
   await page.locator(".start-work .k-btn.lp-big").click(); await page.waitForTimeout(900);

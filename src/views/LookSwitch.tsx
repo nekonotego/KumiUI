@@ -31,7 +31,7 @@ export function LookSwitch({ style, colours, palette, onStyle, onColours }: { pa
   const box = useRef<HTMLDetailsElement>(null);
   const pack = styleById(style), groups = coloursFor(style);
   // colours that are neither the pack's own nor from this list (a logo's, or a change asked for in words) have a name too
-  const now = groups.flatMap((g) => g.list).find((x) => x.id === colours) ?? (pack && palette.id !== pack.palette.id ? { id: palette.id, name: paletteName(palette), palette } : undefined);
+  const now = groups.flatMap((g) => g.list).find((x) => x.id === colours) ?? ((pack ? palette.id !== pack.palette.id : palette.id === "brand") ? { id: palette.id, name: paletteName(palette), palette } : undefined);
   useEffect(() => {
     const away = (e: PointerEvent) => { if (box.current?.open && !box.current.contains(e.target as Node)) box.current.open = false; };
     document.addEventListener("pointerdown", away); return () => document.removeEventListener("pointerdown", away);

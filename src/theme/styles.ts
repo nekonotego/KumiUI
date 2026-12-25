@@ -302,10 +302,11 @@ export function autoPack(text: string, trade?: string): StylePack {
 
 /** two packs far from this one and from each other (light or dark, face, surface, spacing), among those a page may wear
  *  unasked, the ones drawn for the trade first: a choice between three real alternatives */
-export function farPacks(from: StylePack, trades: string[]): StylePack[] {
+type Worn = Pick<StylePack, "id" | "palette" | "type" | "surface" | "density">;
+export function farPacks(from: Worn, trades: string[]): StylePack[] {
   const pool = STYLES.filter((x) => x.id !== from.id && !NOT_BY_DEFAULT.includes(x.id));
-  const apart = (a: StylePack, b: StylePack) => (a.palette.mode !== b.palette.mode ? 3 : 0) + (a.type !== b.type ? 2 : 0) + (a.surface !== b.surface ? 2 : 0) + (a.density !== b.density ? 1 : 0) + (a.palette.radius !== b.palette.radius ? 1 : 0);
-  const taken = [from];
-  for (let i = 0; i < 2; i++) taken.push(pool.filter((x) => !taken.includes(x)).reduce((best, x) => { const v = (y: StylePack) => Math.min(...taken.map((t) => apart(y, t))) + (y.fits.some((f) => trades.includes(f)) ? 2 : 0); return v(x) > v(best) ? x : best; }));
-  return taken.slice(1);
+  const apart = (a: Worn, b: Worn) => (a.palette.mode !== b.palette.mode ? 3 : 0) + (a.type !== b.type ? 2 : 0) + (a.surface !== b.surface ? 2 : 0) + (a.density !== b.density ? 1 : 0) + (a.palette.radius !== b.palette.radius ? 1 : 0);
+  const taken: StylePack[] = [];
+  for (let i = 0; i < 2; i++) taken.push(pool.filter((x) => !taken.includes(x)).reduce((best, x) => { const v = (y: StylePack) => Math.min(...[from, ...taken].map((t) => apart(y, t))) + (y.fits.some((f) => trades.includes(f)) ? 2 : 0); return v(x) > v(best) ? x : best; }));
+  return taken;
 }
