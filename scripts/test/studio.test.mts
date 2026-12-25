@@ -70,10 +70,11 @@ for (const [what, example, steps] of [["website", 0, 4], ["page to work in", 3, 
   ok(await p.getByRole("button", { name: "回去补内容" }).count() === 0, "website: a page changed here counts as changed by hand"); await p.context().close(); }
 // a finished example wears no named style: it is offered directions too, and can go back to how it looked
 { const c = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" }), p = await c.newPage(); p.on("pageerror", (e) => errors.push(e.message));
-  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.getByRole("button", { name: "打开示例：咖啡店" }).click(); await p.waitForTimeout(1500); const before = await look(p, PAGE);
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.getByRole("button", { name: "打开示例：咖啡店" }).click(); await p.waitForTimeout(1500); const before = await look(p, PAGE); const columns = (sel: string) => p.locator(`${sel} .k-hero`).first().evaluate((e) => getComputedStyle(e).gridTemplateColumns.split(" ").length); const side = await columns(PAGE);
   await studio(p); const n = await p.locator(".st-dirs article").count(); ok(n === 3, "a page with no named style: three directions, the first is how it looks now", n);
   if (n === 3) {
     ok(await look(p, ".st-dirs .thumb") === before, "a page with no named style: its own picture is the page", [await look(p, ".st-dirs .thumb"), before]);
+    ok(side === 2 && await columns(".st-dirs .thumb") === 2, "a small picture is laid out like the page at its full width, not like a phone's", [side, await columns(".st-dirs .thumb")]);
     await step(p, "配色"); await p.locator('.st-lib-b[data-colours="lib-film-cinema"]').click(); await p.waitForTimeout(500); await p.locator('.st-lib-b[data-colours="own"]').click(); await p.waitForTimeout(500); ok(await look(p, ".st-dirs .thumb") === before && await p.locator('.st-lib-b[aria-pressed="true"]').count() === 1, "a page with no named style: its own colours can be had back", await look(p, ".st-dirs .thumb"));
     await step(p, "方向"); const picture = await look(p, ".st-dirs article:nth-child(2) .thumb"); await p.locator(".st-dirs article").nth(1).locator(".st-dir-acts button").first().click(); await p.waitForTimeout(900);
     await seePage(p); ok(await look(p, PAGE) === picture, "a page with no named style: the direction chosen is the page", await look(p, PAGE));

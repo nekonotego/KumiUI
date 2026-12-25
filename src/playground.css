@@ -106,6 +106,8 @@
 .rv-card { border: var(--hairline); border-radius: var(--radius); padding: 12px; background: var(--n-0); display: flex; flex-direction: column; gap: 8px; }
 .rv-card[data-done="keep"] { border-color: var(--pos); }
 .rv-card[data-done="reject"] { opacity: .55; }
+/* a thumbnail is a page drawn at its full width and scaled down: its rows collapse by that page's width, not the frame's */
+.thumb > div { container: kumi / inline-size; }
 .thumb { overflow: hidden; border: var(--hairline); border-radius: var(--radius); pointer-events: none; min-height: 0; }
 .rv-meta { display: flex; justify-content: space-between; font-size: var(--fs-sm); }
 .rv-why { font-size: var(--fs-xs); color: var(--text-2); min-height: 30px; }
