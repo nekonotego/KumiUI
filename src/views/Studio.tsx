@@ -90,7 +90,9 @@ export function Studio(p: {
   onEdit: () => void;
   setTaste: (t: Taste) => void;
   /** the page is a website: it is dressed by style packs and their colours, and its blocks bring nothing of ours */
-  site?: { style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void };
+  site?: { style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void;
+    /** a logo's palette in place of whatever colours were chosen before, as one step */
+    onBrand: (id: string) => void };
   /** the figures come from the person's own file, which a link does not carry */
   ownData: boolean;
 }) {
@@ -99,12 +101,11 @@ export function Studio(p: {
   const applyBrand = (cols: string[], name: string) => {
     const roles = rolesFromColors(cols);
     if (!roles) return p.toast(tr("没有找到可用的颜色"));
-    p.site?.onColours(undefined); // colours picked before would stand in front of the logo's
     setBrandColors(cols);
     const t = { ...p.taste, brand: { ...p.taste.brand, ...roles, enabled: true, name } };
     p.setTaste(t);
     const pal = brandPalette(t)!;
-    p.setPaletteId(pal.id);
+    if (p.site) p.site.onBrand(pal.id); else p.setPaletteId(pal.id);
     const fx = paletteEffects(pal, p.kind, p.palette);
     const fixed = pal.accent.bg.toLowerCase() !== roles.accent.toLowerCase();
     setLastFx({ title: tr("用「{name}」的品牌色", { name }), items: [...(fixed ? [{ tone: "note" as const, text: tr("logo 的主色 {from} 在浅底上对比度不够，强调色自动加深到 {to}，按钮文字才读得清。", { from: roles.accent, to: pal.accent.bg }) }] : []), ...fx] });

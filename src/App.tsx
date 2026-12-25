@@ -822,7 +822,7 @@ export function App() {
         <Studio
           spec={spec}
           onChange={(x) => h.push(x, true)}
-          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true) } : undefined}
+          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true), onBrand: (id) => h.pushPalette(withColours(h.spec), paletteId, id, true) } : undefined}
           ownData={ownData}
           intent={intent}
           taste={taste}
