@@ -89,11 +89,12 @@ function column(table: string, name: string, cells: Cell[], notes: Note[]): Cell
   return clean.map((c) => (typeof c === "string" ? toNumber(c, comma) : c));
 }
 
-/** first row = headings → rows; a heading that is missing or repeated gets a name of its own */
-function toTable(name: string, grid: Cell[][], notes: Note[]): Table | null {
-  const body = grid.filter((r) => r.some((c) => c !== null && c !== ""));
+/** first row = headings → rows; a heading that is missing or repeated gets a name of its own.
+ *  An empty line of a sheet is no record; an empty record of a JSON file is one (`keepBlank`) */
+function toTable(name: string, grid: Cell[][], notes: Note[], keepBlank: boolean): Table | null {
+  const body = keepBlank ? grid : grid.filter((r) => r.some((c) => c !== null && c !== ""));
   if (body.length < 2) return null;
-  const width = Math.max(...body.slice(0, 50).map((r) => r.length), body[0].length), used = new Set<string>(), rows = body.slice(1);
+  const width = body.reduce((w, r) => Math.max(w, r.length), 0), used = new Set<string>(), rows = body.slice(1);
   const heads = Array.from({ length: width }, (_, i) => i).filter((i) => (body[0][i] ?? "") !== "" || rows.some((r) => (r[i] ?? "") !== "")).map((i) => {
     const base = String(body[0][i] ?? "").replace(/\s+/g, " ").trim().replace(/^__proto__$/, "proto") || `#${i + 1}`;
     let n = base; for (let k = 2; used.has(n); k++) n = `${base} ${k}`;
@@ -158,7 +159,7 @@ export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ 
   grids.forEach(([n, g], i) => {
     const base = tableName(n, i); let name = base;
     for (let k = 2; Object.hasOwn(tables, name); k++) name = `${base}_${k}`;
-    const t = toTable(name, g, notes); if (t) tables[name] = t.rows;
+    const t = toTable(name, g, notes, ext === "json"); if (t) tables[name] = t.rows;
   });
   if (!Object.keys(tables).length) throw new ReadError("empty");
   return { tables, notes };
