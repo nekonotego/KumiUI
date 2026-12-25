@@ -1210,5 +1210,6 @@
   "这张图片打不开。换一张 PNG、JPG 或 SVG 试试。": "No se puede abrir esta imagen. Prueba con otra en PNG, JPG o SVG.",
   "发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。": "Un repaso de los problemas de diseño antes de publicar. Puedes publicar igualmente; lo que no pase aparece aquí.",
   "链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。": "El enlace lleva la estructura de la página, no los datos que importaste: quien lo abra no verá estas cifras.",
-  "分享链接": "Enlace para compartir"
+  "分享链接": "Enlace para compartir",
+  "读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。": "La página cambió mientras se leía la imagen, así que no se aplicó. Vuelve a elegir el logo."
 }

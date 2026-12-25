@@ -137,14 +137,16 @@ function kindOf(spec: Spec): Palette["fits"][number] {
 /** every version of the page, each knowing whether a person changed it by hand: making another page must not throw that work
  *  away, and a page brought back by undo is still theirs */
 type Version = { spec: Spec; edited: boolean;
-  /** the palette worn with it, noted only where a step changed one that is not written on the page (a logo's colours) */
-  palette?: string | null };
+  /** the palette worn with it, noted only where a step changed one that is not written on the page (a logo's colours,
+   *  kept whole: every logo's palette has the same id) */
+  worn?: Worn };
+type Worn = { palette: string | null; brand: Taste["brand"] };
 function useHistory(initial: Spec, byHand: boolean) {
   const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand }], i: 0 });
   /** the next version; unless told otherwise (a change of style or colours) it is as hand-made as the one before */
   const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   /** a step that also takes one palette off and puts another on: undo and redo bring the right one back */
-  const pushPalette = useCallback((spec: Spec, from: string | null, to: string, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], palette: from }, { spec, edited: edited ?? h.list[h.i].edited, palette: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  const pushPalette = useCallback((spec: Spec, from: Worn, to: Worn, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], worn: from }, { spec, edited: edited ?? h.list[h.i].edited, worn: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   const reset = useCallback((spec: Spec, edited = false) => setStack({ list: [{ spec, edited }], i: 0 }), []);
   /** another version of the page now on screen (the model's design of it): what came before stays reachable */
   const swap = useCallback((spec: Spec, edited = false) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { spec, edited }], i: h.i })), []);
@@ -303,7 +305,7 @@ export function App() {
     appliedStyle.current = id; const p = styleById(id);
     if (p) { setPaletteId(p.palette.id); setVoice(p.type); setMaterial(p.material); setSurface(p.surface); setMotionLevel(p.motion); setDensity(p.density); }
   }, [h.spec]);
-  useEffect(() => { if (h.version.palette !== undefined) setPaletteId(h.version.palette); }, [h.version]);
+  useEffect(() => { const w = h.version.worn; if (!w) return; setPaletteId(w.palette); if (w.brand !== taste.brand) setTaste({ ...taste, brand: w.brand }); }, [h.version]); // eslint-disable-line react-hooks/exhaustive-deps
   // another style for the page on screen: the page morphs into it (View Transitions) unless the person asked for less motion
   const switchStyle = (id: string, byHand?: boolean) => {
     const pack = styleById(id); if (!pack) return;
@@ -455,7 +457,7 @@ export function App() {
   const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
   const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
   const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), colours: picked });
-  const pickColours = (id: string | undefined, byHand?: boolean) => { if (id === picked && (id || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); const next = withColours(h.spec, id); if (!id && packOnPage) h.pushPalette(next, paletteId, packOnPage.palette.id, byHand); else h.push(next, byHand); };
+  const pickColours = (id: string | undefined, byHand?: boolean) => { if (id === picked && (id || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); const next = withColours(h.spec, id); if (!id && packOnPage) h.pushPalette(next, { palette: paletteId, brand: taste.brand }, { palette: packOnPage.palette.id, brand: taste.brand }, byHand); else h.push(next, byHand); };
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
   const answerComplaint = (text: string): boolean => {
@@ -822,7 +824,7 @@ export function App() {
         <Studio
           spec={spec}
           onChange={(x) => h.push(x, true)}
-          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true), onBrand: (id) => h.pushPalette(withColours(h.spec), paletteId, id, true) } : undefined}
+          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true), onBrand: (id, brand) => h.pushPalette(withColours(h.spec), { palette: paletteId, brand: taste.brand }, { palette: id, brand }, true) } : undefined}
           ownData={ownData}
           intent={intent}
           taste={taste}

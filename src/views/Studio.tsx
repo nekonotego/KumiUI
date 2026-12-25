@@ -7,7 +7,7 @@
  *   4 质检   the design coach as a publish gate (like Lovable's scan-on-publish), then a share link
  * Feedback appears only when a choice changes something, and it states costs as well as gains.
  */
-import { useEffect, useMemo, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { paletteName } from "../theme/paletteNames";
 import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
@@ -92,7 +92,7 @@ export function Studio(p: {
   /** the page is a website: it is dressed by style packs and their colours, and its blocks bring nothing of ours */
   site?: { style?: string; colours?: string; onStyle: (id: string) => void; onColours: (id: string | undefined) => void;
     /** a logo's palette in place of whatever colours were chosen before, as one step */
-    onBrand: (id: string) => void };
+    onBrand: (id: string, brand: Taste["brand"]) => void };
   /** the figures come from the person's own file, which a link does not carry */
   ownData: boolean;
 }) {
@@ -105,11 +105,13 @@ export function Studio(p: {
     const t = { ...p.taste, brand: { ...p.taste.brand, ...roles, enabled: true, name } };
     p.setTaste(t);
     const pal = brandPalette(t)!;
-    if (p.site) p.site.onBrand(pal.id); else p.setPaletteId(pal.id);
+    if (p.site) p.site.onBrand(pal.id, t.brand); else p.setPaletteId(pal.id);
     const fx = paletteEffects(pal, p.kind, p.palette);
     const fixed = pal.accent.bg.toLowerCase() !== roles.accent.toLowerCase();
     setLastFx({ title: tr("用「{name}」的品牌色", { name }), items: [...(fixed ? [{ tone: "note" as const, text: tr("logo 的主色 {from} 在浅底上对比度不够，强调色自动加深到 {to}，按钮文字才读得清。", { from: roles.accent, to: pal.accent.bg }) }] : []), ...fx] });
   };
+  const page = useRef<Spec | null>(p.spec); page.current = p.spec; // what is on screen, for a picture that takes a moment to read
+  useEffect(() => () => { page.current = null; }, []);
   const steps = p.site ? SITE_STEPS : TOOL_STEPS;
   const [step, setStep] = useState(0);
   const at = steps[Math.min(step, steps.length - 1)];
@@ -245,7 +247,8 @@ export function Studio(p: {
                           const f = e.target.files?.[0];
                           e.target.value = ""; // the same file can be chosen again
                           if (!f) return;
-                          const cols = await colorsFromImage(f).catch(() => null);
+                          const was = p.spec, cols = await colorsFromImage(f).catch(() => null);
+                          if (page.current !== was) return p.toast(tr("读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。"));
                           if (cols) applyBrand(cols, f.name.replace(/\.[^.]+$/, "")); else p.toast(tr("这张图片打不开。换一张 PNG、JPG 或 SVG 试试。"));
                         }}
                       />
