@@ -341,6 +341,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
 {
   const ops = await import("../../src/editor/ops");
   const PARTS = new Set(["Section", "Hero", "Band", "Footer"]);
+  const rowsOf = (type: string) => ops.insert(compose("咖啡店官网：店名 晴空咖啡", samples as never).spec, type, { title: "价目表", groups: [] });
   const wrong = (s: any): string | null => {
     const seen = new Set<string>(); let bad: string | null = null;
     const go = (k: string, up: string | null) => {
@@ -370,11 +371,15 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     for (const k of movable) {
       see(`copy ${sp.elements[k].type}`, ops.duplicate(sp, k)); see(`delete ${sp.elements[k].type}`, ops.remove(sp, k));
       for (const d of [-1, 1] as const) see(`step ${sp.elements[k].type}`, ops.moveStep(sp, k, d));
-      for (const to of movable) { see(`drag ${sp.elements[k].type} before ${sp.elements[to].type}`, ops.moveBefore(sp, k, to)); see(`drag ${sp.elements[k].type} under ${sp.elements[to].type}`, ops.moveToNewRow(sp, k, to)); }
+      for (const to of keys.filter((x) => movable.includes(x) || ["Row", "Section"].includes(sp.elements[x].type))) { see(`drag ${sp.elements[k].type} before ${sp.elements[to].type}`, ops.moveBefore(sp, k, to)); see(`drag ${sp.elements[k].type} under ${sp.elements[to].type}`, ops.moveToNewRow(sp, k, to)); }
     }
   }
   const site0 = compose("咖啡店官网：店名 晴空咖啡", samples as never).spec, sec = ops.insert(site0, "Section", { title: "x" }), into = ops.insert(sec.spec, "Accordion", {}, sec.key);
   ok(ops.parentOf(into.spec, ops.parentOf(into.spec, into.key)!) === sec.key, "a block added with an empty section selected goes into that section");
+  // a heading can be emptied and typed again: the setting shows what is on the page at every step
+  { let h = rowsOf("PriceMenu"); const k = h.key, shows = () => ops.shownProps(h.spec, k).title, up = () => h.spec.elements[ops.parentOf(h.spec, ops.parentOf(h.spec, k)!)!].props.title;
+    const steps = ["", "喝", "喝的"].map((t) => { h = { ...h, spec: ops.setShown(h.spec, k, { ...ops.shownProps(h.spec, k), title: t }) }; return shows() === t && up() === t; });
+    ok(steps.every(Boolean), "a block's heading can be cleared and typed again"); }
   // a name the person has given is not changed by another heading, and hours added by hand count only once written
   const { stillMissing } = await import("../../src/engine/intake"); const { blankProps } = await import("../../src/engine/compose");
   const blank = ops.insert(site0, "OpeningHours", blankProps("OpeningHours", samples as never)).spec, rows = ops.insert(site0, "PriceMenu", blankProps("PriceMenu", samples as never)).spec;

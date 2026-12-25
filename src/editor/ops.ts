@@ -20,13 +20,13 @@ const HEADED_BY_SECTION = new Set(["PriceMenu", "PictureList", "StoreLocation", 
 export function headingOf(spec: Spec, key: string): string | null {
   if (!HEADED_BY_SECTION.has(spec.elements[key]?.type) || !Object.values(spec.elements).some((e) => e.type === "Site")) return null;
   const row = parentOf(spec, key), sec = row && parentOf(spec, row), s = sec ? spec.elements[sec] : null;
-  return s?.type === "Section" && s.props.title && s.children[0] === row && spec.elements[row!].children[0] === key ? sec : null;
+  return s?.type === "Section" && s.props.title != null && s.children[0] === row && spec.elements[row!].children[0] === key ? sec : null;
 }
 /** the settings of a block, with the heading a reader sees in place of the hidden one */
 export const shownProps = (spec: Spec, key: string): Record<string, unknown> => { const h = headingOf(spec, key), props = spec.elements[key].props; return h ? { ...props, title: spec.elements[h].props.title } : props; };
 export function setShown(spec: Spec, key: string, props: Record<string, unknown>): Spec {
   const h = headingOf(spec, key), s = setProps(spec, key, props);
-  return h && props.title && props.title !== spec.elements[h].props.title ? setProps(s, h, { ...s.elements[h].props, title: props.title }) : s;
+  return h && typeof props.title === "string" && props.title !== spec.elements[h].props.title ? setProps(s, h, { ...s.elements[h].props, title: props.title }) : s;
 }
 /** a website says its name in the menu, on the first screen, in the closing band and in the foot: change it in all of them */
 const NAMED: Record<string, string> = { Site: "product", Footer: "product", Hero: "title", Band: "title" };
@@ -127,9 +127,12 @@ export function remove(spec: Spec, key: string): Spec {
   return s;
 }
 
+/** the block is all its row holds, and the row (or the block itself) is where it would go: it is there already */
+const alone = (spec: Spec, key: string, target: string): boolean => { const p = parentOf(spec, key); return !!p && spec.elements[p].type === "Row" && spec.elements[p].children.length === 1 && (target === key || target === p); };
+
 /** put `key` right before `target` (same container as target). If target is a Row, append into it. */
 export function moveBefore(spec: Spec, key: string, target: string): Spec {
-  if (key === target) return spec;
+  if (key === target || alone(spec, key, target)) return spec;
   const s = clone(spec);
   // refuse to drop a container into itself
   let p: string | null = target;
@@ -182,7 +185,7 @@ export function moveToNewRow(spec: Spec, key: string, after: string): Spec {
     return s;
   }
   const loc = rowHostOf(s, after);
-  if (!loc || (after === key && loc.row && s.elements[loc.row].children.length === 1)) return spec; // it has a row to itself already
+  if (!loc || alone(spec, key, after)) return spec;
   detach(s, key);
   const rowKey = newKey("Row");
   s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
