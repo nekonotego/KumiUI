@@ -24,7 +24,7 @@ import { chromium } from "playwright-core";
 import { findChrome } from "../../src/check/page/node";
 import { STYLES } from "../../src/theme/styles";
 
-const DETECTOR = "impeccable@4.13.20";
+const DETECTOR = process.env.KUMI_OUTSIDE_DETECTOR ?? "impeccable@4.13.20"; // the variable is for trying a newer version
 const run = promisify(execFile);
 const only = (process.argv.find((a) => a.startsWith("--only="))?.slice(7) ?? "").split(",").filter(Boolean);
 const doc = process.argv.includes("--doc");
@@ -49,15 +49,17 @@ const KNOWN: { rule: string; page: RegExp; at?: RegExp; why: string }[] = [
 interface Finding { antipattern: string; severity: string; selector?: string; snippet?: string }
 const fails: string[] = [];
 const kept = new Map<string, { n: number; pages: Set<string>; why: string }>();
-let scanned = 0, total = 0;
+let scanned = 0, total = 0, broken = 0;
 
 async function detect(name: string, url: string, viewport?: string) {
   const args = ["--yes", DETECTOR, "detect", "--no-config", "--json", ...(viewport ? ["--viewport", viewport] : []), url];
-  let out = "";
+  let out = "", why = "";
   try { out = (await run("npx", args, { cwd: scratch, maxBuffer: 1 << 26, timeout: 180000 })).stdout; }
-  catch (e) { out = (e as { stdout?: string }).stdout ?? ""; } // the detector exits non-zero when it has findings
+  catch (e) { out = (e as { stdout?: string }).stdout ?? ""; why = String((e as Error).message ?? "").split("\n")[0]; } // the detector exits non-zero when it has findings
+  // a scan that did not run is not a clean scan: a clean page is the detector's own "[]", never an empty answer
   let found: Finding[];
-  try { found = JSON.parse(out || "[]"); } catch { fails.push(`${name}: the detector gave no result`); return; }
+  try { found = JSON.parse(out); if (!Array.isArray(found)) throw new Error("not a list"); }
+  catch { broken++; fails.push(`${name}: the detector did not run (${why || "it printed no result"})`); return; }
   scanned++; total += found.length;
   for (const f of found) {
     const k = KNOWN.find((x) => x.rule === f.antipattern && x.page.test(name) && (!x.at || x.at.test(f.selector ?? "")));
@@ -113,11 +115,13 @@ try {
 } finally { server.kill(); }
 
 const rows = [...kept.entries()].sort((x, y) => y[1].n - x[1].n);
-console.log(`\n${scanned} scans, ${total} findings: ${total - fails.length} kept with a reason, ${fails.length} not accounted for`);
+const stay = [...kept.values()].reduce((n, r) => n + r.n, 0);
+console.log(`\n${scanned} scans, ${total} findings: ${stay} kept with a reason, ${total - stay} not accounted for${broken ? `; ${broken} pages could not be scanned` : ""}`);
 for (const [k, r] of rows) console.log(`  kept ${String(r.n).padStart(3)}  ${k.split("\n")[0]}  [${[...r.pages].join(", ")}]`);
 for (const f of fails) console.log("  ✗", f);
 
-if (doc && !only.length) {
+if (doc && !only.length && broken) console.log("the report is not written: some pages were not scanned");
+if (doc && !only.length && !broken) {
   const md = `# 外部检测：用别人的检测器量我们自己
 
 这一页由 \`npx tsx scripts/cmp/outside-check.mts --doc\` 生成，不要手改。
@@ -133,7 +137,7 @@ if (doc && !only.length) {
 
 - 扫了 ${scanned} 次，检测器一共报了 ${total} 条。
 - 没有交代的：${fails.length} 条。${fails.length ? "\n" + fails.map((f) => `  - ${f}`).join("\n") : ""}
-- 留着的 ${total - fails.length} 条，每一类都写了为什么留：
+- 留着的 ${stay} 条，每一类都写了为什么留：
 
 | 规则 | 条数 | 出现在 | 为什么留着 |
 | --- | --- | --- | --- |
