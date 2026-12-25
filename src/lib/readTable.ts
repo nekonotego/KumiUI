@@ -28,15 +28,17 @@ export function decodeText(buf: ArrayBuffer): string {
 
 const two = (n: number) => String(n).padStart(2, "0");
 const isDay = (y: number, m: number, d: number) => m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
-const YMD = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/; // i18n-skip
-const XYY = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?: +(\d{1,2}):(\d{2})(?::\d{2})?)?$/;
-const at = (h?: string, m?: string) => (h ? `T${two(+h)}:${m}` : "");
+const YMD = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[T ]+(\d{1,2}):(\d{2})(?::(\d{2}(?:\.\d+)?))?(Z|[+-]\d{2}:?\d{2})?)?$/; // i18n-skip
+const XYY = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?: +(\d{1,2}):(\d{2})(?::(\d{2}))?)?$/;
+const at = (h?: string, m?: string, s?: string) => (h ? `T${two(+h)}:${m}${s && Number(s) ? `:${s}` : ""}` : "");
 
 /** a column of dates → ISO; "?" when day and month cannot be told apart; null when it is not dates */
 function asDates(vs: string[]): Map<string, string> | "?" | null {
   const out = new Map<string, string>();
   if (vs.every((v) => YMD.test(v))) {
-    for (const v of vs) { const [, y, m, d, h, mi] = YMD.exec(v)!; if (!isDay(+y, +m, +d)) return null; out.set(v, `${y}-${two(+m)}-${two(+d)}${at(h, mi)}`); }
+    // the clock as written; times from different zones in one column cannot be put side by side, so they stay as they are
+    if (new Set(vs.map((v) => YMD.exec(v)![7] ?? "")).size > 1) return null;
+    for (const v of vs) { const [, y, m, d, h, mi, s] = YMD.exec(v)!; if (!isDay(+y, +m, +d)) return null; out.set(v, `${y}-${two(+m)}-${two(+d)}${at(h, mi, s)}`); }
     return out;
   }
   if (!vs.every((v) => XYY.test(v))) return null;
@@ -44,7 +46,7 @@ function asDates(vs: string[]): Map<string, string> | "?" | null {
   if (!dayFirst && !monthFirst) return null;
   // 12.01.2026 is only ever written day first; 12/01/2026 is not
   if (dayFirst && monthFirst && !p.every((x) => x[2] === "." || x[1].padStart(2, "0") === x[3].padStart(2, "0"))) return "?";
-  p.forEach((x, i) => out.set(vs[i], `${x[4]}-${two(dayFirst ? +x[3] : +x[1])}-${two(dayFirst ? +x[1] : +x[3])}${at(x[5], x[6])}`));
+  p.forEach((x, i) => out.set(vs[i], `${x[4]}-${two(dayFirst ? +x[3] : +x[1])}-${two(dayFirst ? +x[1] : +x[3])}${at(x[5], x[6], x[7])}`));
   return out;
 }
 
@@ -128,7 +130,7 @@ export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ 
           if (c.t === "e") Object.assign(c, { t: "s", v: "" });
           // a date is a number with a date's format: read its parts as they stand, with no clock or time zone in between
           else if (c.t === "n" && c.z && X.SSF.is_date(String(c.z))) {
-            const d = X.SSF.parse_date_code(c.v as number, { date1904 }), time = d && (d.H || d.M) ? `${two(d.H)}:${two(d.M)}` : "";
+            const d = X.SSF.parse_date_code(c.v as number, { date1904 }), time = d && (d.H || d.M || d.S) ? `${two(d.H)}:${two(d.M)}${d.S ? `:${two(d.S)}` : ""}` : "";
             if (d) Object.assign(c, { t: "s", v: (c.v as number) < 1 ? time || "00:00" : `${d.y}-${two(d.m)}-${two(d.d)}${time && `T${time}`}` });
           } else if (c.t === "n" && c.w && /^0\d+$/.test(c.w)) Object.assign(c, { t: "s", v: c.w }); // 00123 shown by its format
         }
