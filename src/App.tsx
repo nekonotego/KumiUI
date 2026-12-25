@@ -136,18 +136,24 @@ function kindOf(spec: Spec): Palette["fits"][number] {
 
 /** every version of the page, each knowing whether a person changed it by hand: making another page must not throw that work
  *  away, and a page brought back by undo is still theirs */
-type Version = { spec: Spec; edited: boolean };
+type Version = { spec: Spec; edited: boolean;
+  /** the palette worn with it, noted only where a step changed one that is not written on the page (a logo's colours) */
+  palette?: string | null };
 function useHistory(initial: Spec, byHand: boolean) {
   const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand }], i: 0 });
   /** the next version; unless told otherwise (a change of style or colours) it is as hand-made as the one before */
   const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  /** a step that also takes one palette off and puts another on: undo and redo bring the right one back */
+  const pushPalette = useCallback((spec: Spec, from: string | null, to: string, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], palette: from }, { spec, edited: edited ?? h.list[h.i].edited, palette: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   const reset = useCallback((spec: Spec, edited = false) => setStack({ list: [{ spec, edited }], i: 0 }), []);
   /** another version of the page now on screen (the model's design of it): what came before stays reachable */
   const swap = useCallback((spec: Spec, edited = false) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { spec, edited }], i: h.i })), []);
   return {
     spec: stack.list[stack.i].spec,
     edited: stack.list[stack.i].edited,
+    version: stack.list[stack.i],
     push,
+    pushPalette,
     reset,
     swap,
     undo: () => setStack((h) => ({ ...h, i: Math.max(0, h.i - 1) })),
@@ -297,11 +303,12 @@ export function App() {
     appliedStyle.current = id; const p = styleById(id);
     if (p) { setPaletteId(p.palette.id); setVoice(p.type); setMaterial(p.material); setSurface(p.surface); setMotionLevel(p.motion); setDensity(p.density); }
   }, [h.spec]);
+  useEffect(() => { if (h.version.palette !== undefined) setPaletteId(h.version.palette); }, [h.version]);
   // another style for the page on screen: the page morphs into it (View Transitions) unless the person asked for less motion
-  const switchStyle = (id: string) => {
+  const switchStyle = (id: string, byHand?: boolean) => {
     const pack = styleById(id); if (!pack) return;
     prevLook.current.push(lookNow()); // "改回去" steps back to the look before the switch
-    const go = () => flushSync(() => { appliedStyle.current = pack.id; setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); h.push(restyleTo(h.spec, pack)); });
+    const go = () => flushSync(() => { appliedStyle.current = pack.id; setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density); h.push(restyleTo(h.spec, pack), byHand); });
     const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
     if (vt && motionLevel !== "quiet" && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
   };
@@ -448,7 +455,7 @@ export function App() {
   const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
   const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
   const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), colours: picked });
-  const pickColours = (id: string | undefined) => { if (id === picked && (id || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); if (!id && packOnPage) setPaletteId(packOnPage.palette.id); h.push(withColours(h.spec, id)); };
+  const pickColours = (id: string | undefined, byHand?: boolean) => { if (id === picked && (id || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); const next = withColours(h.spec, id); if (!id && packOnPage) h.pushPalette(next, paletteId, packOnPage.palette.id, byHand); else h.push(next, byHand); };
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
   const answerComplaint = (text: string): boolean => {
@@ -714,7 +721,7 @@ export function App() {
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (
-              <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={switchStyle} onColours={pickColours} />
+              <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} />
             ) : null}
           </span>
           {siteOf(spec) ? (
@@ -747,7 +754,7 @@ export function App() {
         <div className="tb-sub">
           <span>{tr("点页面上的任一块改它；在组件库里点一下加一块；改错了用“撤销”。")}</span>
           {siteOf(spec) ? (
-            <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={switchStyle} onColours={pickColours} />
+            <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} />
           ) : null}
           <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
           <button type="button" className="k-btn sm primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -815,7 +822,7 @@ export function App() {
         <Studio
           spec={spec}
           onChange={(x) => h.push(x, true)}
-          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: switchStyle, onColours: pickColours } : undefined}
+          site={siteOf(spec) ? { style: styleOf(spec), colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true) } : undefined}
           ownData={ownData}
           intent={intent}
           taste={taste}
