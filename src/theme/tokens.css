@@ -247,6 +247,12 @@ html { font-size: 100%; color-scheme: light; }
 /* Japanese and Chinese: break between phrases, never strand one character or a closing mark on its own line */
 :lang(ja) { word-break: auto-phrase; line-break: strict; }
 :lang(zh) { line-break: strict; }
+/* the hint inside an empty box is text to read: it takes the third text role (4.5:1 on every surface), not the
+   browser's pale default (3.3:1 on our paper; found by an outside detector, 2026-12-25) */
+::placeholder { color: var(--text-3); opacity: 1; }
+/* a paragraph does not end on one stranded word, a heading does not end on a stub line */
+p, dd, li { text-wrap: pretty; }
+h1, h2, h3 { text-wrap: balance; }
 /* native checkboxes, radios and ranges take the app's accent, not the browser's blue */
 input[type="checkbox"], input[type="radio"], input[type="range"] { accent-color: var(--c-acc); }
 body {

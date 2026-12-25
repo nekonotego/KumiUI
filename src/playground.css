@@ -1096,6 +1096,8 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start-top .start-eg button:hover { background: transparent; color: var(--text-1); text-decoration-color: var(--text-1); }
 .start-top .start-eg button:active { color: var(--text-1); text-decoration-thickness: 2px; }
 .start-top .start-empty { color: var(--text-1); }
+/* what KumiUI does not do, said on the first screen: the one thing other builders do and we refuse */
+.start-top .start-promise { margin: 12px 0 0; max-width: 40em; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
 .start-lattice {
   position: relative; z-index: 1; margin-bottom: 0; padding: 16px; border-radius: 10px;
   background-color: var(--n-100);
@@ -1223,7 +1225,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .twoup-n { font-family: var(--font-brand); font-size: var(--fs-2xl); font-weight: 500; line-height: 1; font-stretch: 125%; color: var(--inv-2); }
 .twoup-card > header h2 { margin: 0; font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 500; font-stretch: 115%; line-height: 1.2; color: var(--inv-1); }
 :lang(zh) .twoup-card > header h2, :lang(ja) .twoup-card > header h2 { letter-spacing: 0; }
-.twoup-card header p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--inv-2); max-width: 32em; }
+.twoup-card header p { margin: 4px 0 0; font-size: var(--fs-sm); line-height: 1.6; color: var(--inv-1); max-width: 32em; } /* not the grey inverse: grey on the indigo band reads washed out */
 .twoup-said { min-height: 56px; padding: 12px 16px; border: 1px solid rgb(255 255 255 / .28); border-radius: 8px; background: rgb(255 255 255 / .06); font-size: var(--fs-md); line-height: 1.5; color: var(--inv-1); }
 .twoup-said i { display: inline-block; width: 2px; height: 1.1em; margin-left: 2px; vertical-align: text-bottom; background: currentColor; opacity: 0; }
 .twoup-said i[data-on] { opacity: 1; }

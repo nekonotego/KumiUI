@@ -453,6 +453,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
                 <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
               </div>
+              <p className="start-promise">{tr("页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。")}</p>
               <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
             </form>
             <ul className="start-eg" aria-label={tr("例子")}>

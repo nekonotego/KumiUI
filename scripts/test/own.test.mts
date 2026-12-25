@@ -26,6 +26,21 @@ try {
     const hit = got.filter((x) => NEVER.includes(x));
     ok(!hit.length, `${name}: head complete, every press answered, no zooming text box, no jumping picture${hit.length ? " — got " + hit.join(", ") : ""}`);
   }
+  // the hint inside an empty box is text to read: 4.5:1 against the box it sits in (an outside detector found the
+  // browser's default grey at 3.3:1 on five of our boxes; our own check does not look at placeholders)
+  for (const [name, q] of [["front door", ""], ["check a page", "&view=gate"], ["my pages", "&view=projects"], ["components", "&view=gallery"]] as const) {
+    const pg = await browser.newPage(); await pg.goto(`${base}/?lang=en${q}`, { waitUntil: "networkidle" });
+    // colours are painted on a canvas and read back: the browser's default hint is half-transparent and may be given in any colour notation
+    const pale = (await pg.evaluate(`(() => { const cv = document.createElement("canvas"); cv.width = cv.height = 1; const g = cv.getContext("2d", { willReadFrequently: true });
+      const lum = (d) => { const [r, gr, b] = [d[0], d[1], d[2]].map((v) => { v = v / 255; return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); }); return 0.2126 * r + 0.7152 * gr + 0.0722 * b; };
+      const paint = (...cs) => { g.fillStyle = "#fff"; g.fillRect(0, 0, 1, 1); for (const c of cs) { g.fillStyle = c; g.fillRect(0, 0, 1, 1); } return lum(g.getImageData(0, 0, 1, 1).data); };
+      const out = []; for (const el of document.querySelectorAll("input[placeholder], textarea[placeholder]")) { if (!el.getClientRects().length) continue;
+        const under = []; for (let x = el; x; x = x.parentElement) under.unshift(getComputedStyle(x).backgroundColor);
+        const z = paint(...under), a = paint(...under, getComputedStyle(el, "::placeholder").color), ratio = (Math.max(a, z) + 0.05) / (Math.min(a, z) + 0.05);
+        if (ratio < 4.5) out.push(el.getAttribute("placeholder").slice(0, 30) + " " + ratio.toFixed(2)); } return out; })()`)) as string[];
+    const n = await pg.locator("input[placeholder], textarea[placeholder]").count(); await pg.close();
+    ok(!pale.length, `${name}: every hint inside a box reads at 4.5:1 (${n} boxes)${pale.length ? " — " + pale.join("; ") : ""}`);
+  }
   // the page before any script runs: what a link preview, a crawler without script and a reader without script get
   const html = readFileSync("dist/index.html", "utf8");
   const meta = (k: string) => (html.match(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`)) ?? [])[1] ?? "";

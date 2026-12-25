@@ -1107,5 +1107,6 @@
   "让助手进来了（{name}）": "Se dio acceso a un asistente ({name})",
   "收回了助手的许可（{name}）": "Se retiró el acceso a un asistente ({name})",
   "在后台做过的事和谁做的，以及自己删除的账号（一天一条，只记个数）。这里是最近的 100 条。账号删除以后，它的邮箱会从这里的记录里拿掉，那一条本身留着；你写的备注原样留着。": "Lo que se hizo en la trastienda y quién lo hizo, y las cuentas que se eliminaron a sí mismas (una línea por día, solo el número). Estas son las 100 más recientes. Al eliminarse una cuenta, su dirección se quita de estas líneas y la línea se queda; una nota que escribiste se conserva tal cual.",
-  "本机上的人": "Alguien en esta máquina"
+  "本机上的人": "Alguien en esta máquina",
+  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "En la página solo aparece lo que tú escribes. No se inventa nada: ni reseñas, ni direcciones, ni precios; y se te dice qué falta."
 }

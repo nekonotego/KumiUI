@@ -80,6 +80,23 @@ Design like a person who has looked at a thousand good small-business sites, not
 - Quiet motion for care and trust (clinics, law), standard for most, expressive only for young, playful places.
 Answer only with the JSON object asked for.`;
 
+/** the sections a page made from these facts will have */
+export function sectionsOf(f: Facts): SectionId[] {
+  return SECTION_IDS.filter((s) => (s === "photos" ? (f.images?.length ?? 0) > 1 : s === "offers" ? !!f.offers?.length : s === "team" ? !!f.people?.length : s === "visit" ? !!(f.hours || f.address || f.phone) : f.goal === "book" || f.goal === "contact"));
+}
+
+/** The schema for one page: a tone is asked for every section this page has, and a layout for every list it has.
+ *  With nothing required inside `tone` and `look` a model answers `{}` for both (the live model did, 2026-12-24),
+ *  and the "design" is then only a choice among the style packs. A form is never offered the deep tone. */
+export function planSchemaFor(f: Facts) {
+  const present = sectionsOf(f), lists = (Object.keys(LOOKS) as (keyof typeof LOOKS)[]).filter((k) => present.includes(k));
+  const base = PLAN_SCHEMA.schema;
+  return { ...PLAN_SCHEMA, schema: { ...base, properties: { ...base.properties,
+    tone: { type: "object", additionalProperties: false, required: present, properties: Object.fromEntries(present.map((s) => [s, { type: "string", enum: s === "contact" ? TONES.filter((t) => t !== "deep") : TONES }])) },
+    look: { type: "object", additionalProperties: false, required: lists, properties: Object.fromEntries(lists.map((k) => [k, { type: "string", enum: [...LOOKS[k]] }])) },
+  } } };
+}
+
 /** what the model sees about the business: everything the person wrote, and only a count and descriptions of photos */
 export function designBrief(text: string, f: Facts, choices: DesignChoices): string {
   const facts = {
@@ -89,11 +106,12 @@ export function designBrief(text: string, f: Facts, choices: DesignChoices): str
     hours: f.hours, address: f.address ? "(given)" : undefined, phone: f.phone ? "(given)" : undefined,
     photos: (f.images ?? []).map((x) => ({ shows: x.alt, ...(x.of ? { of: x.of } : {}) })),
   };
-  const present = SECTION_IDS.filter((s) => (s === "photos" ? (f.images?.length ?? 0) > 1 : s === "offers" ? !!f.offers?.length : s === "team" ? !!f.people?.length : s === "visit" ? !!(f.hours || f.address || f.phone) : f.goal === "book" || f.goal === "contact"));
+  const present = sectionsOf(f);
   return `DESIGN PLAN REQUEST
 THE OWNER'S MATERIAL (fixed):
 ${JSON.stringify(facts, null, 1)}
 SECTIONS THIS PAGE WILL HAVE: ${present.join(", ") || "(only the first screen)"}
+Give a tone for each of these sections, and a layout (look) for each of offers, team and visit that is among them.
 FIRST SCREENS and how many photos each needs: ${HERO_LAYOUTS.map((h) => `${h}:${HERO_PICS[h]}`).join(", ")} (the owner gave ${f.images?.length ?? 0})
 ${choices.styles?.length ? `STYLES (id: name: recipe; suits):\n${choices.styles.map((x) => `${x.id}: ${x.name}${x.family ? ` (${x.family})` : ""}: ${x.recipe}; suits ${x.fits.join("/")}${x.guard ? `; guard: ${x.guard}` : ""}`).join("\n")}\n` : ""}PALETTES: ${choices.palettes.map((p) => `${p.id} (${p.name}, ${p.mode}${p.note ? ", " + p.note : ""})`).join("; ")}
 TYPE VOICES: ${choices.types.map((t) => `${t.id} (${t.name}, ${t.kind}, ${t.moods.join("/")})`).join("; ")}`;
@@ -151,7 +169,7 @@ export function checkPlan(raw: unknown, f: Facts, choices: DesignChoices): { pla
 /** ask the model for a plan; the caller builds the page from it and gates it with lint */
 export async function askDesign(callModel: CallModel, text: string, f: Facts, choices: DesignChoices, retry?: string): Promise<{ plan: DesignPlan; dropped: string[]; read: string[] }> {
   const user = designBrief(text, f, choices) + (retry ? `\nYOUR LAST PLAN FAILED THE CHECKS:\n${retry}\nSend a corrected plan.` : "");
-  const out = await callModel(DESIGN_SYSTEM, user, { schema: PLAN_SCHEMA as never, maxTokens: 1200 });
+  const out = await callModel(DESIGN_SYSTEM, user, { schema: planSchemaFor(f) as never, maxTokens: 1200 });
   const json = out.trim().replace(/^```\w*\n?|```$/g, "");
   return checkPlan(JSON.parse(json.slice(json.indexOf("{"), json.lastIndexOf("}") + 1)), f, choices);
 }

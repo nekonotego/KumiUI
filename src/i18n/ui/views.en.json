@@ -1107,5 +1107,6 @@
   "让助手进来了（{name}）": "Let an assistant in ({name})",
   "收回了助手的许可（{name}）": "Took an assistant's access back ({name})",
   "在后台做过的事和谁做的，以及自己删除的账号（一天一条，只记个数）。这里是最近的 100 条。账号删除以后，它的邮箱会从这里的记录里拿掉，那一条本身留着；你写的备注原样留着。": "What was done in the back office and by whom, and accounts that deleted themselves (one line a day, a count only). These are the newest 100. When an account is deleted its address is taken out of these lines and the line itself stays; a note you wrote is kept as written.",
-  "本机上的人": "Someone on this machine"
+  "本机上的人": "Someone on this machine",
+  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "The page holds only what you write. Nothing is made up for you: no invented reviews, addresses or prices, and you are told what is still missing."
 }

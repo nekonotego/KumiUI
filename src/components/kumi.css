@@ -1603,6 +1603,7 @@
 .k-coupon-value { display: inline-flex; align-items: center; min-height: 40px; max-width: 100%; padding: 0 12px; overflow-wrap: anywhere; -webkit-user-select: all; user-select: all; cursor: text; border: 1px dashed var(--n-400); border-radius: var(--radius); background: var(--c-surface); font-size: var(--fs-lg); font-weight: 600; letter-spacing: .08em; color: var(--text-1); }
 .k-coupon-fail { flex-basis: 100%; margin: 0; font-size: var(--fs-xs); color: var(--text-2); }
 .k-coupon[data-look=ticket] { padding: 16px; border: 2px dashed var(--n-400); border-radius: var(--radius); background: var(--c-acc-weak); }
+.k-coupon[data-look=ticket] .k-coupon-until { color: var(--text-2); } /* mid grey on a tinted ground reads washed out */
 .k-coupon[data-look=band] { padding: 16px; border-radius: var(--radius); background: var(--c-sec); }
 .k-coupon[data-look=band] :is(.k-coupon-title, .k-coupon-detail) { color: var(--on-sec-1); }
 .k-coupon[data-look=band] .k-coupon-until { color: var(--on-sec-2); }
@@ -1842,7 +1843,9 @@
 .k-site[data-kstyle=washi] .k-hero[data-short] .k-hero-text { display: grid; grid-template-columns: auto minmax(18em, 1fr); grid-template-rows: auto 1fr auto; column-gap: 48px; align-items: start; }
 .k-site[data-kstyle=washi] .k-hero[data-short] .k-hero-text > h1 { grid-row: 1 / span 3; }
 .k-site[data-kstyle=washi] .k-hero-seal { display: grid; place-items: center; width: 48px; height: 48px; margin-top: 16px; background: var(--c-acc); color: var(--c-acc-ink); font-family: var(--font-display); font-size: var(--fs-lg); border-radius: 4px; transform: rotate(-4deg); }
-.k-site[data-kstyle=washi] .k-hero-lead { font-size: var(--fs-sm); letter-spacing: .08em; line-height: 2; color: var(--text-2); }
+.k-site[data-kstyle=washi] .k-hero-lead { font-size: var(--fs-sm); line-height: 2; color: var(--text-2); }
+/* set wide in Chinese and Japanese only: Latin running text spaced this far falls apart into letters */
+:root:is(:lang(zh), :lang(ja)) .k-site[data-kstyle=washi] .k-hero-lead { letter-spacing: .08em; }
 .k-site[data-kstyle=washi] .k-btn { background: transparent; border: 1px solid var(--c-ink); color: var(--text-1); border-radius: 0; letter-spacing: .12em; }
 .k-site[data-kstyle=washi] .k-btn.primary { background: transparent; color: var(--text-1); border-color: var(--c-ink); }
 .k-site[data-kstyle=washi] .k-btn:active { background: color-mix(in srgb, var(--c-ink) 10%, transparent); }
@@ -1928,7 +1931,9 @@
 /* ── Risograph: two inks on rough paper, grain, halftone dots, the name printed twice slightly out of register ── */
 .k-site[data-kstyle=riso] .k-site-ground { background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .1 0 0 0 0 .1 0 0 0 0 .15 0 0 0 .11 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E"); }
 .k-site[data-kstyle=riso] .k-hero h1 { text-shadow: 4px 3px 0 color-mix(in srgb, var(--c-acc) 75%, transparent); }
-.k-site[data-kstyle=riso] .k-section[data-tone=deep] { background-image: radial-gradient(rgb(255 255 255 / .16) 1.4px, transparent 1.6px); background-size: 8px 8px; }
+/* the halftone on a deep section is printed in the opposite of the section's ink: a dot under a letter can then only
+   add contrast (white dots under white text read at 3.6:1) */
+.k-site[data-kstyle=riso] .k-section[data-tone=deep] { background-image: radial-gradient(rgb(from var(--on-sec-1) calc(255 - r) calc(255 - g) calc(255 - b) / .16) 1.4px, transparent 1.6px); background-size: 8px 8px; }
 .k-site[data-kstyle=riso] .k-hero-pic { position: relative; }
 .k-site[data-kstyle=riso] .k-hero-pic::after { content: ""; position: absolute; inset: 0; background: radial-gradient(color-mix(in srgb, var(--c-sec) 40%, transparent) 1px, transparent 1.4px) 0 0 / 5px 5px; mix-blend-mode: multiply; pointer-events: none; }
 .k-site[data-kstyle=riso] .k-hero-pic img { filter: grayscale(.35) contrast(1.1); }

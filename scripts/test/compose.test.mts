@@ -205,6 +205,18 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(els.some((e) => e.type === "PriceMenu" && e.props.look === "large") && els.some((e) => e.type === "PeopleList" && e.props.look === "names"), "the plan's layouts are on the components");
   const prices = JSON.stringify(r.spec).match(/¥[\d,]+/g) ?? [];
   ok(prices.every((x) => x === "¥580" || x === "¥650"), "no price that the person did not give");
+  // The model is asked for exactly what this page has. With nothing required inside `tone` and `look` the live model
+  // answered `{}` for both, and the design was only a choice among the packs: a tone must be asked for every section
+  // the page has and a layout for every list it has, and for nothing the page does not have.
+  { const { planSchemaFor, sectionsOf } = await import("../../src/engine/design");
+    const sch = planSchemaFor(facts).schema.properties as unknown as { tone: { required: string[]; properties: Record<string, { enum: string[] }> }; look: { required: string[]; properties: Record<string, unknown> } };
+    const has = sectionsOf(facts);
+    ok(has.join() === "offers,team,visit" && sch.tone.required.join() === has.join() && Object.keys(sch.tone.properties).join() === has.join(), `a tone is required for each section this page has, and only those (${sch.tone.required.join()})`);
+    ok(sch.look.required.join() === "offers,team,visit" && Object.keys(sch.look.properties).join() === "offers,team,visit", "a layout is required for each list this page has");
+    const form = planSchemaFor({ ...facts, people: [], goal: "book" as const }).schema.properties as unknown as typeof sch;
+    ok(form.tone.required.includes("contact") && !form.tone.properties.contact.enum.includes("deep") && !form.tone.required.includes("team") && !("team" in form.look.properties), "a page with a form is asked for the form's tone but never offered the deep one; a section it lacks is not asked about");
+    let asked: unknown; await designSite("一家咖啡店的官网", facts, samples, async (sy, u, o) => { asked = o?.schema; return mockModel(sy, u, o); }, choices);
+    ok(JSON.stringify(asked) === JSON.stringify(planSchemaFor(facts)), "that schema is the one the model is called with"); }
   const bad = checkPlan({ palette: "nope", hero: "collage", tone: { contact: "deep" }, look: { offers: "giant" } }, facts, choices);
   ok(!bad.plan.palette && !bad.plan.hero && !bad.plan.tone?.contact && !bad.plan.look?.offers && bad.dropped.length >= 3, "a plan's unknown ids, a first screen without its photos and a dark form are dropped");
   { const { STYLES } = await import("../../src/theme/styles");

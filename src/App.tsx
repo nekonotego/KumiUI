@@ -698,12 +698,13 @@ export function App() {
                 </label>
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
-              {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in */}
+              {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in.
+                  What each line says was checked against the host's own documentation on 2026-12-25 (Vercel Drop: any file name, a countdown of about an hour without an account; Netlify Drop: a temporary password until claimed); check again when touching it. */}
               <details className="tb-online" open={online} onToggle={(e) => setOnline((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{tr("怎么放到网上")}</summary>
                 <ol>
-                  <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址。要一直留着，按那个页面的提示注册并认领。")}</li>
-                  <li>{tr("或者")} <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>{tr("：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册的话，网站过一阵会被删掉。")}</li>
+                  <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址（它问首页用哪个文件时，选这个文件）。不注册的话，这个网址大约一小时后失效，页面上有倒计时；要一直留着，在倒计时结束前点“Claim Project”，注册一个免费账号。")}</li>
+                  <li>{tr("或者")} <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>{tr("：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册并认领的话，这个网址带着临时密码、别人打不开，而且很快会被删掉。")}</li>
                   <li>{tr("已经有网站空间：把这个文件上传上去就行，不需要别的文件。")}</li>
                 </ol>
               </details>
