@@ -279,9 +279,11 @@ export function restyle(spec: Spec, pack: StylePack): Spec {
 /**
  * The whole look a website gets when no model designs it: a pack that fits its trade, the same one for the same words.
  * The glossy and soft packs (clay, glass, aurora, Y2K, Aero, neumorphism, skeuomorphism) read as a template when nobody
- * chose them, so they are only ever picked by a person or by the model; so are the three that suit only a few trades.
+ * chose them, so they are only ever picked by a person or by the model; so are the three that suit only a few trades,
+ * and the three loud ones with hard offset shadows (neo-brutalism, Memphis, Pop Art): the owner's decision of 2026-12-25,
+ * after an outside detector took that shadow for a sign of a generated page.
  */
-const NOT_BY_DEFAULT = ["clay", "glass", "aurora", "y2k", "aero", "neu", "skeuo", "terminal", "blueprint", "barely"];
+const NOT_BY_DEFAULT = ["clay", "glass", "aurora", "y2k", "aero", "neu", "skeuo", "terminal", "blueprint", "barely", "brutal", "memphis", "pop"];
 export function autoPack(text: string, trade?: string): StylePack {
   const ok = STYLES.filter((x) => !NOT_BY_DEFAULT.includes(x.id));
   const fit = ok.filter((x) => trade && x.fits.includes(trade));

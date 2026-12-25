@@ -216,7 +216,30 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const form = planSchemaFor({ ...facts, people: [], goal: "book" as const }).schema.properties as unknown as typeof sch;
     ok(form.tone.required.includes("contact") && !form.tone.properties.contact.enum.includes("deep") && !form.tone.required.includes("team") && !("team" in form.look.properties), "a page with a form is asked for the form's tone but never offered the deep one; a section it lacks is not asked about");
     let asked: unknown; await designSite("一家咖啡店的官网", facts, samples, async (sy, u, o) => { asked = o?.schema; return mockModel(sy, u, o); }, choices);
-    ok(JSON.stringify(asked) === JSON.stringify(planSchemaFor(facts)), "that schema is the one the model is called with"); }
+    ok(JSON.stringify(asked) === JSON.stringify(planSchemaFor(facts)), "that schema is the one the model is called with");
+    // Everything said in one sentence and no field filled in is the commonest request. The designer was handed the empty
+    // fields, saw a page with no sections and answered no tone and no layout (live, 2026-12-25). It must be asked about
+    // exactly the sections the page then has.
+    const { siteFacts } = await import("../../src/engine/intake");
+    for (const say of ["青叶牙科，三轩茶屋的社区牙科诊所官网。洗牙 4000 日元，补牙 6000 日元。周一至周六 9:30–18:30。地址：东京都世田谷区三轩茶屋 2-14-3。要能预约。", "一家面包店的官网。可颂 380 日元。周二至周日 8:00–18:00。", "A website for a coffee shop", "一个摄影工作室的网站"]) {
+      let sent: any, brief = ""; const made = await designSite(say, {}, samples, async (sy, u, o) => { sent = o?.schema; brief = u; return mockModel(sy, u, o); }, choices);
+      const there = Object.values(made.spec.elements).filter((e) => e.type === "Section").map((e) => String(e.props.id)).filter((x) => ["photos", "offers", "team", "visit", "contact"].includes(x)).sort().join();
+      const req = [...(sent?.schema.properties.tone.required ?? [])].sort().join();
+      ok(made.path === "design" && req === there && sectionsOf(siteFacts(say)).sort().join() === there, `said in one sentence, the designer is asked about the page's own sections (${req || "none"} / ${there || "none"}): ${say.slice(0, 14)}`);
+      if (say.startsWith("青叶")) ok(brief.includes("洗牙") && brief.includes("9:30"), "and it is shown what the sentence says"); }
+    // sentences in Latin script end in a full stop and a space: a thing sold and the hours were read with their neighbours
+    // ("A website for a bakery. Croissant" as the name of a product)
+    const en = siteFacts("A website for a bakery. Croissant ¥380, sandwich loaf ¥620. Tue–Sun 8:00–18:00."), es = siteFacts("Una web para una panadería. Cruasán 2,50 €, pan de molde 4 €. Mar–Dom 8:00–18:00.");
+    ok(en.offers?.map((o) => o.name + o.price).join("|") === "Croissant¥380|sandwich loaf¥620" && en.hours === "Tue–Sun 8:00–18:00", `an English request is read sentence by sentence (${JSON.stringify([en.offers, en.hours])})`);
+    ok(es.offers?.length === 2 && es.offers[0].name === "Cruasán" && /^Mar–Dom/.test(es.hours ?? ""), `so is a Spanish one (${JSON.stringify([es.offers, es.hours])})`);
+    const pm = siteFacts("A salon site. Open Mon–Fri 9 a.m.–5 p.m. Cut $40, color $90.");
+    ok(pm.offers?.length === 2 && /5 p\.m\.$/.test(pm.hours ?? "") && /Tuesday/.test(siteFacts("Site for a bar. Open 5 p.m. Tuesday to Sunday.").hours ?? ""), `"5 p.m." ends a sentence before a price and not before a weekday (${JSON.stringify([pm.offers, pm.hours])})`);
+    ok(/St\. Mary/.test(siteFacts("A cafe website, address: 12 St. Mary Street, open Mon–Fri 9:00–17:00").address ?? ""), "a short form's full stop does not cut an address in two");
+    ok(siteFacts("A cafe website. Lunch incl. drink $12.").offers?.[0]?.name === "Lunch incl. drink", "a full stop before a small letter is not the end of a sentence");
+    // the glossy, narrow and hard-shadow packs are a person's or the model's choice, never what a page gets unasked
+    const { autoPack, STYLES: ALL } = await import("../../src/theme/styles");
+    const auto = new Set<string>(); for (const t of [undefined, ...new Set(ALL.flatMap((x) => x.fits))]) for (let i = 0; i < 60; i++) auto.add(autoPack("店" + i, t).id);
+    ok(!["brutal", "memphis", "pop", "clay", "glass", "aurora", "y2k", "terminal"].some((x) => auto.has(x)) && auto.size >= 8, `packs picked unasked: ${[...auto].sort().join()}`); }
   const bad = checkPlan({ palette: "nope", hero: "collage", tone: { contact: "deep" }, look: { offers: "giant" } }, facts, choices);
   ok(!bad.plan.palette && !bad.plan.hero && !bad.plan.tone?.contact && !bad.plan.look?.offers && bad.dropped.length >= 3, "a plan's unknown ids, a first screen without its photos and a dark form are dropped");
   { const { STYLES } = await import("../../src/theme/styles");

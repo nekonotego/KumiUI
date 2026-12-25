@@ -1108,5 +1108,22 @@
   "收回了助手的许可（{name}）": "Took an assistant's access back ({name})",
   "在后台做过的事和谁做的，以及自己删除的账号（一天一条，只记个数）。这里是最近的 100 条。账号删除以后，它的邮箱会从这里的记录里拿掉，那一条本身留着；你写的备注原样留着。": "What was done in the back office and by whom, and accounts that deleted themselves (one line a day, a count only). These are the newest 100. When an account is deleted its address is taken out of these lines and the line itself stays; a note you wrote is kept as written.",
   "本机上的人": "Someone on this machine",
-  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "The page holds only what you write. Nothing is made up for you: no invented reviews, addresses or prices, and you are told what is still missing."
+  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "The page holds only what you write. Nothing is made up for you: no invented reviews, addresses or prices, and you are told what is still missing.",
+  "一家面包店的官网。可颂 380 日元，吐司 620 日元。周二至周日 8:00–18:00。": "A website for a bakery. Croissant ¥380, sandwich loaf ¥620. Tue–Sun 8:00–18:00.",
+  "超过 5,000 位顾客的选择": "Chosen by over 5,000 customers",
+  "没人数过": "Nobody counted",
+  "1998 年开业的家族老店": "A family bakery since 1998",
+  "没人说过": "Nobody said so",
+  "“全城最好吃的可颂！” 李女士，五星": "“Best croissant in town!” Ms Lee, five stars",
+  "没有这位顾客": "No such customer",
+  "中央大街 128 号": "128 Central Avenue",
+  "不是你的地址": "Not your address",
+  "招牌芝士蛋糕 980 日元": "Signature cheesecake ¥980",
+  "你没有卖这个": "You don't sell this",
+  "同一句话，两种做法": "One sentence, two ways to answer it",
+  "常见的 AI 建站：替你编满": "Common in AI site builders: gaps filled with inventions",
+  "示意图，按公开评测和店主的讲述画的，不是哪一家产品的截图。这些话发布出去，担责的是店主。": "An illustration, drawn from public reviews and shop owners' accounts; not a screenshot of any product. Once published, the shop owner answers for these claims.",
+  "KumiUI：没写的就空着": "KumiUI: what you didn't write stays empty",
+  "真的用这句话做出来的页面。它会告诉你还缺：{list}。": "The real page made from this sentence. It tells you what is still missing: {list}.",
+  "编的：": "Made up: "
 }

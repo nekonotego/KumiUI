@@ -1108,5 +1108,22 @@
   "收回了助手的许可（{name}）": "Se retiró el acceso a un asistente ({name})",
   "在后台做过的事和谁做的，以及自己删除的账号（一天一条，只记个数）。这里是最近的 100 条。账号删除以后，它的邮箱会从这里的记录里拿掉，那一条本身留着；你写的备注原样留着。": "Lo que se hizo en la trastienda y quién lo hizo, y las cuentas que se eliminaron a sí mismas (una línea por día, solo el número). Estas son las 100 más recientes. Al eliminarse una cuenta, su dirección se quita de estas líneas y la línea se queda; una nota que escribiste se conserva tal cual.",
   "本机上的人": "Alguien en esta máquina",
-  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "En la página solo aparece lo que tú escribes. No se inventa nada: ni reseñas, ni direcciones, ni precios; y se te dice qué falta."
+  "页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。": "En la página solo aparece lo que tú escribes. No se inventa nada: ni reseñas, ni direcciones, ni precios; y se te dice qué falta.",
+  "一家面包店的官网。可颂 380 日元，吐司 620 日元。周二至周日 8:00–18:00。": "Una web para una panadería. Cruasán 2,50 €, pan de molde 4 €. Mar–Dom 8:00–18:00.",
+  "超过 5,000 位顾客的选择": "Más de 5.000 clientes nos eligen",
+  "没人数过": "Nadie los contó",
+  "1998 年开业的家族老店": "Panadería familiar desde 1998",
+  "没人说过": "Nadie lo dijo",
+  "“全城最好吃的可颂！” 李女士，五星": "«¡El mejor cruasán de la ciudad!» Sra. López, cinco estrellas",
+  "没有这位顾客": "Esa clienta no existe",
+  "中央大街 128 号": "Avenida Central, 128",
+  "不是你的地址": "No es tu dirección",
+  "招牌芝士蛋糕 980 日元": "Tarta de queso de la casa, 6 €",
+  "你没有卖这个": "Tú no vendes esto",
+  "同一句话，两种做法": "La misma frase, dos maneras de responder",
+  "常见的 AI 建站：替你编满": "Lo habitual en las webs con IA: rellenar inventando",
+  "示意图，按公开评测和店主的讲述画的，不是哪一家产品的截图。这些话发布出去，担责的是店主。": "Ilustración basada en reseñas públicas y en lo que cuentan los dueños; no es una captura de ningún producto. Una vez publicado, responde el dueño del negocio.",
+  "KumiUI：没写的就空着": "KumiUI: lo que no escribiste queda vacío",
+  "真的用这句话做出来的页面。它会告诉你还缺：{list}。": "La página real hecha con esta frase. Te dice lo que falta: {list}.",
+  "编的：": "Inventado: "
 }

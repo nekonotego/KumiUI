@@ -990,6 +990,22 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-head h2 { font-size: var(--fs-2xl); line-height: 1.1; margin: 0; }
 .start-head p { margin: 0; max-width: 36em; }
 
+/* one request, two pages: what others fill in, struck through in place, and the page made only of what was said */
+.start > .start-true { padding-block: 96px 0; }
+.start-true-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 48px 24px; }
+.start-true-two > article { display: grid; grid-template-rows: auto 440px auto; align-content: start; gap: 16px; min-width: 0; }
+.start-true h3 { margin: 0; font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 500; }
+.start-true-two p { margin: 0; max-width: 40em; font-size: var(--fs-sm); line-height: 1.6; color: var(--text-2); }
+.start-true-page { list-style: none; margin: 0; padding: 0 24px; display: grid; align-content: stretch; background: var(--n-0, #fff); border: 1px solid var(--n-200); border-radius: 6px; }
+.start-true-page li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 4px 16px; font-size: var(--fs-md); color: var(--text-2); }
+.start-true-page li + li { border-top: 1px solid var(--n-200); }
+.start-true-page s { text-decoration-color: var(--c-neg, currentColor); }
+.start-true-page em { font-style: normal; font-size: var(--fs-sm); font-weight: 600; color: var(--text-1); }
+.start-true-shot { overflow: hidden; border: 1px solid var(--n-200); border-radius: 6px; background: var(--n-100); pointer-events: none; }
+.start-true-shot .thumb { border: 0; border-radius: 0; }
+.start-true-shot .thumb *, .start-true-shot .thumb *::before, .start-true-shot .thumb *::after { animation: none !important; transition: none !important; }
+@media (max-width: 760px) { .start-true-two { grid-template-columns: minmax(0, 1fr); } .start-true-two > article { grid-template-rows: auto auto auto; } .start-true-page li { padding-block: 12px; } .start-true-shot { height: 260px; } }
+
 /* the wall: pictures of pages, no card around them */
 .start-wall > ul { gap: 48px 24px; }
 .start-wall li { border: 0; border-radius: 0; background: transparent; overflow: visible; transition: none; }

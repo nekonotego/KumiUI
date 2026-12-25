@@ -203,6 +203,39 @@ function useReveal() {
   return ref;
 }
 
+/** What is not made up, shown: one request, and two pages for it. The left one is drawn by us from what public reviews and
+ *  shop owners report about AI site builders (docs: the December 2026 survey); it says so, names no product and is no
+ *  screenshot. The right one is the composer's real page for the same words, and its list is what the intake found missing. */
+const SAME_SAY = tr("一家面包店的官网。可颂 380 日元，吐司 620 日元。周二至周日 8:00–18:00。");
+const MADE_UP: { text: string; why: string }[] = [
+  { text: tr("超过 5,000 位顾客的选择"), why: tr("没人数过") },
+  { text: tr("1998 年开业的家族老店"), why: tr("没人说过") },
+  { text: tr("“全城最好吃的可颂！” 李女士，五星"), why: tr("没有这位顾客") },
+  { text: tr("中央大街 128 号"), why: tr("不是你的地址") },
+  { text: tr("招牌芝士蛋糕 980 日元"), why: tr("你没有卖这个") },
+];
+function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
+  const real = useMemo(() => { const pack = STYLES.find((x) => x.id === "nature")!; ensureFonts(pack.type);
+    return { spec: withStyle(compose(SAME_SAY, datasets, { plan: pack.plan }).spec, pack.id), style: styleVars(pack) as CSSProperties, missing: understand(SAME_SAY).missing.filter((k) => k !== "goal").map(missingLabel).join(LIST) }; }, [datasets]);
+  return (
+    <section className="start-true" aria-labelledby="start-true-h" data-reveal>
+      <div className="start-head k-site"><h2 id="start-true-h">{tr("同一句话，两种做法")}</h2><p>{SAME_SAY}</p></div>
+      <div className="start-true-two">
+        <article aria-labelledby="start-true-a">
+          <h3 id="start-true-a">{tr("常见的 AI 建站：替你编满")}</h3>
+          <ul className="start-true-page">{MADE_UP.map((x) => <li key={x.text}><s><span className="k-sr">{tr("编的：")}</span>{x.text}</s> <em>{x.why}</em></li>)}</ul>
+          <p>{tr("示意图，按公开评测和店主的讲述画的，不是哪一家产品的截图。这些话发布出去，担责的是店主。")}</p>
+        </article>
+        <article aria-labelledby="start-true-b">
+          <h3 id="start-true-b">{tr("KumiUI：没写的就空着")}</h3>
+          <div className="start-true-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={real.spec} style={real.style} /></div>
+          <p>{tr("真的用这句话做出来的页面。它会告诉你还缺：{list}。", { list: real.missing })}</p>
+        </article>
+      </div>
+    </section>
+  );
+}
+
 /** a wall of example pages, each the composer's real output; opening one continues in the editor */
 function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => void }) {
   const cards = useMemo(() => WALL.map((x) => { const d = x.demo != null ? DEMOS[x.demo] : null; const intent = d?.intent ?? x.intent!;
@@ -561,6 +594,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
         </section>
       ) : null}
 
+      <NotMadeUp datasets={p.datasets} />
       <Wall datasets={p.datasets} onOpen={p.onRun} />
       <div className="start-change">
         <section className="start-editor" aria-labelledby="start-ed-h" data-reveal>

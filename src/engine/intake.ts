@@ -159,7 +159,8 @@ export function readFacts(text: string): Facts {
     ?? /(?:店名(?:は|[是叫]做?)?|名叫做?|叫做?|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
     ?? /\b(?:my|our|a|an|the|mi|nuestr[oa])\s+(?:[\w'-]+\s+){0,3}?[\w'-]+,\s*([A-ZÀ-Þ][\w&'’.\- ]{1,30}?)\s*(?=,|$)/.exec(t)?.[1]?.trim();
   // hours and an address written into the request are read the way a pasted description is, clause by clause
-  const clauses = t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]/).map((x) => x.trim()).filter(Boolean); // "5,500円" is one number
+  // a full stop ends a clause when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol")
+  const clauses = t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean); // "5,500円" is one number
   const said = factsFromText(clauses.join("\n")).facts;
   // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
   const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "") })).filter((o) => o.name);
@@ -271,12 +272,20 @@ export interface SitePlan {
 }
 export const SECTION_IDS: readonly SectionId[] = ["photos", "offers", "team", "visit", "contact"];
 
-export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string, plan?: SitePlan): { key: string; missing: FactKey[] } {
+/** The facts a business page is really made from: what was given, what the request itself says, and the main action the
+ *  page takes when nobody named one. The page and the design plan both start here: the designer was once handed only
+ *  the given facts, so a request that said everything in one sentence looked to it like a page with no sections. */
+export function siteFacts(text: string, given?: Facts): Facts & { goal: Goal } {
   const f = mergeFacts(text, given);
+  return { ...f, goal: f.goal ?? (isLocal(f.trade) ? "visit" : "contact") };
+}
+
+export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string, plan?: SitePlan): { key: string; missing: FactKey[] } {
+  const f = siteFacts(text, given);
   const u = understand(text, given);
   const local = isLocal(f.trade);
   const name = f.name ?? (local ? tr("店名写在这里") : tr("名字写在这里")); // the request is not a name: a page headed "A website for my bakery" would be worse than a plain placeholder
-  const goal: Goal = f.goal ?? (local ? "visit" : "contact");
+  const goal = f.goal;
   const nav: { label: string; href?: string }[] = [];
   const kids: string[] = [];
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first

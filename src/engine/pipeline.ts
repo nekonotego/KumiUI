@@ -121,7 +121,7 @@ export async function generate(
 
 /* ─────────────── AI designs, rules check (business sites) ─────────────── */
 import { askDesign, type DesignChoices, type DesignPlan } from "./design";
-import type { Facts } from "./intake";
+import { siteFacts, type Facts } from "./intake";
 /** the style pack's id on the Site element (the same as theme/styles.ts withStyle, kept here so the engine imports no theme CSS data) */
 const withKstyle = (spec: Spec, id: string): Spec => ({ ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => [k, e.type === "Site" ? { ...e, props: { ...e.props, kstyle: id } } : e])) });
 
@@ -138,7 +138,7 @@ export async function designSite(intent: string, facts: Facts, datasets: Record<
   let retry: string | undefined;
   try {
     for (let attempt = 1; attempt <= 2; attempt++) {
-      const { plan, dropped, read } = await askDesign(callModel, intent, facts, choices, retry);
+      const { plan, dropped, read } = await askDesign(callModel, intent, siteFacts(intent, facts), choices, retry);
       if (read.length) log.push(tr("模型写的名字不在清单里，按它指的那一个读：{list}", { list: read.join(", ") }));
       if (dropped.length) log.push(tr("设计方案里有 {n} 项不存在或不合用，已去掉：{list}", { n: dropped.length, list: dropped.join(", ") }));
       // A whole look is the plan's first choice. Without one the page would be barer than the page the rules dress by

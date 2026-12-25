@@ -31,7 +31,7 @@ const doc = process.argv.includes("--doc");
 
 /** What stays, and why. `page` and `at` are tested against the page's name and the finding's selector. */
 const KNOWN: { rule: string; page: RegExp; at?: RegExp; why: string }[] = [
-  { rule: "hard-offset-shadow", page: /^(brutal|memphis|pop)\b|^own:home/, why: "风格包自己声明的招牌（新粗野、孟菲斯、波普的硬投影）；自动配风格时这三个包仍会被选到，是否只留给人或模型来选，等负责人定" },
+  { rule: "hard-offset-shadow", page: /^(brutal|memphis|pop)\b|^own:home/, why: "风格包自己声明的招牌（新粗野、孟菲斯、波普的硬投影）；这三个包从不自动配，只由人或模型选（负责人 2026-12-25 定）" },
   { rule: "bounce-easing", page: /./, why: "只有“弹”这一档手感里，按下的控件弹回来用（`--ease-spring`）；安静档和减少动效时不动" },
   { rule: "radial-spotlight-glow", page: /^(aurora|deco|dream|pop)\b|^own:home/, why: "风格包声明的底层（`.k-site-ground`，上面不放字）；这几个包只由人或模型选（极光）或是包的招牌" },
   { rule: "ai-color-palette", page: /^aurora\b|^own:home/, why: "极光包声明的底层；这个包从不自动选，只由人或模型选" },
