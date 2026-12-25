@@ -5,12 +5,15 @@
  */
 import { LIBRARY, LIBRARY_DROPPED, TRADES, libraryFor, tradesOf } from "../../src/theme/library";
 import { TYPE_PAIRS, typeById } from "../../src/theme/type";
-import { checkPalette, choosePalette, paletteById, palettes } from "../../src/theme/palettes";
+import { checkPalette, choosePalette, contrast, paletteById, palettes } from "../../src/theme/palettes";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
 
-ok(LIBRARY.length >= 45 && LIBRARY.length + LIBRARY_DROPPED.length === 64, `${LIBRARY.length} palettes kept, ${LIBRARY_DROPPED.length} left out, 64 in the source`);
+ok(LIBRARY.length >= 45 && LIBRARY.length + LIBRARY_DROPPED.length === 74, `${LIBRARY.length} palettes kept, ${LIBRARY_DROPPED.length} left out, 74 in the two sources`);
+{ // the film sets: their middle colour is a field that carries the dark ink, never the colour of a button (it is too pale to find on the page), and no page is pure white or black
+  const film = LIBRARY.filter((p) => p.id.startsWith("lib-film-"));
+  ok(film.length === 10 && film.every((p) => contrast(p.secondary.ink, p.secondary.bg) >= 4.5 && contrast(p.accent.bg, p.dominant.bg) >= 4 && p.dominant.bg !== "#ffffff" && p.dominant.ink !== "#000000"), `ten film palettes, each with a readable field and a button that stands out (${film.length})`); }
 const bad = [...palettes, ...LIBRARY].flatMap((p) => checkPalette(p as never));
 ok(bad.length === 0, `every built-in and library palette passes checkPalette, status text on the tint included${bad.length ? `: ${bad.slice(0, 3).join(" | ")}` : ""}`);
 ok(LIBRARY_DROPPED.every((d) => d.why.length > 0), "every palette left out has a stated reason");

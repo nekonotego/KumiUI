@@ -7,6 +7,10 @@
  * (checkPalette). The ones that cannot pass, and the looks docs/ai-tells.md calls AI defaults (violet, cyan on black),
  * are left out, with the reason kept in LIBRARY_DROPPED.
  *
+ * Ten more ("film-…") come from a designer's video of film-like colour sets (source in library.json). What they teach:
+ * the lightest and darkest colours carry a little hue instead of being white and black. Their middle colour is too pale
+ * to press or read, so it is the field (the 30%), and the contrast colour is the accent (the 10%).
+ *
  * The eight built-in palettes stay the default: the composer picks only from those. The library is for a person
  * choosing a look for a trade.
  */
@@ -79,7 +83,7 @@ function build(s: Src): { pal?: LibraryPalette; why?: string } {
 
 export const LIBRARY: LibraryPalette[] = [];
 export const LIBRARY_DROPPED: { id: string; why: string }[] = [];
-for (const s of (data as { palettes: Src[] }).palettes) { const r = build(s); if (r.pal) LIBRARY.push(r.pal); else LIBRARY_DROPPED.push({ id: s.id, why: r.why ?? "" }); }
+for (const s of [...(data as { palettes: Src[] }).palettes, ...(data as { film: { palettes: Src[] } }).film.palettes]) { const r = build(s); if (r.pal) LIBRARY.push(r.pal); else LIBRARY_DROPPED.push({ id: s.id, why: r.why ?? "" }); }
 libraryRegistry.push(...LIBRARY);
 
 export const LOOKS: Look[] = ["light-neutral", "earth", "mono-accent", "dark-neutral", "two-tone", "photographic-neutral", "pastel-fields", "single-field", "flat-loud"];
