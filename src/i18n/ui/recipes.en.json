@@ -585,5 +585,12 @@
   "成员和权限": "Members and permissions",
   "{n} 位成员": "{n} members",
   "人数": "People",
-  "注册": "Sign up"
+  "注册": "Sign up",
+  "看这张表": "Look at this table",
+  "搜索这张表": "Search this table",
+  "{name}合计": "{name}, total",
+  "{name}平均": "{name}, average",
+  "{name}走势": "{name} over time",
+  "全部记录": "All records",
+  "{n} 行": "{n} rows"
 }

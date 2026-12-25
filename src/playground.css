@@ -404,6 +404,10 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .im-drop { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 36px; border: 1.5px dashed var(--n-300); border-radius: 14px; background: var(--n-0); cursor: pointer; color: var(--text-2); transition: all var(--dur-1); }
 .im-drop:hover, .im-drop[data-over] { border-color: var(--n-900); background: var(--n-50); }
 .im-drop span { font-size: var(--fs-xs); color: var(--text-3); }
+.im-notes { margin: 12px 0 0; padding-inline-start: 20px; list-style: disc; color: var(--text-2); font-size: var(--fs-sm); }
+.im-table { display: flex; flex-direction: column; }
+.im-table > ul { flex: 1; }
+.im-table > .k-btn { margin-top: 12px; align-self: flex-start; }
 .im-err { margin-top: 12px; color: var(--neg); font-size: var(--fs-sm); }
 .im-cur { display: flex; align-items: center; gap: 12px; margin: 16px 0 24px; font-size: var(--fs-sm); color: var(--text-2); }
 .im-fits h2, .im-tables h2, .im-fits h3, .im-tables h3 { font-size: var(--fs-md); font-weight: 600; margin-bottom: 12px; }

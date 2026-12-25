@@ -52,6 +52,9 @@ export function withData(spec: Spec, datasets: Record<string, Row[]>, ui: Record
   return { ...spec, state: { ...(spec.state ?? {}), data: datasets, ui: { period: "all", query: "", step: 0, ...ui, ...((spec.state?.ui as object) ?? {}) } } };
 }
 
+/** amounts from a person's own file: the file does not say which money it is, so no ¥ or $ is put in front of them */
+export const unsignedMoney = (spec: Spec): Spec => ({ ...spec, elements: JSON.parse(JSON.stringify(spec.elements), (k, v) => (k === "format" && v === "currency" ? "number" : v)) });
+
 /** Walk from root; yields [key, element, depth, parentKey] */
 export function* walk(spec: Spec): Generator<[string, UIElement, number, string | null]> {
   const seen = new Set<string>();

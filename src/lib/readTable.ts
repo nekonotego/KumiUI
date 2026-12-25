@@ -1,0 +1,151 @@
+/**
+ * A file with tables in it → rows, in the browser. What a person wrote is what they get: dates never pass through a time
+ * zone, a code that starts with 0 keeps it, a day/month that can be read two ways is left as written, and whatever could
+ * not be read is reported (`notes`), never dropped in silence. No words for people here: the page that shows it says them.
+ */
+import type { Row } from "../engine/infer";
+
+export type TableError = "type" | "json" | "excel" | "locked" | "empty";
+export class ReadError extends Error { constructor(public code: TableError) { super(code); } }
+export type Note = { table: string; column: string; kind: "ambiguous-date" } | { table: string; column: string; kind: "unread-number"; count: number; sample: string };
+type Cell = string | number | boolean | null;
+export type Table = { name: string; rows: Row[] };
+
+/** Excel saves CSV in the machine's own encoding: Shift_JIS in Japan, GBK in China, Windows-1252 in Spain */
+export function decodeText(buf: ArrayBuffer): string {
+  const b = new Uint8Array(buf);
+  if (b[0] === 0xff && b[1] === 0xfe) return new TextDecoder("utf-16le").decode(b);
+  if (b[0] === 0xfe && b[1] === 0xff) return new TextDecoder("utf-16be").decode(b);
+  try { return new TextDecoder("utf-8", { fatal: true }).decode(b); } catch { /* not UTF-8 */ }
+  const head = b.subarray(0, 200_000);
+  let high = 0, single = 0, control = 0;
+  for (let i = 0; i < head.length; i++) if (head[i] >= 0x80) { high++; if (head[i] < 0xa0) control++; if ((head[i - 1] ?? 0) < 0x80 && (head[i + 1] ?? 0) < 0x80) single++; }
+  if (single / high > 0.5 && control / high < 0.05) return new TextDecoder("windows-1252").decode(b); // accents stand alone between plain letters (so does the first half of a katakana, but in 0x80–0x9f)
+  // Chinese read as Shift_JIS falls apart into half-width katakana; Japanese does not
+  const ja = new TextDecoder("shift_jis").decode(head), odd = (ja.match(/[\uff61-\uff9f\ufffd\ue000-\uf8ff]/g) ?? []).length, wide = (ja.match(/[^\x00-\x7f]/g) ?? []).length;
+  return new TextDecoder(odd / wide < 0.15 ? "shift_jis" : "gb18030").decode(b);
+}
+
+const two = (n: number) => String(n).padStart(2, "0");
+const isDay = (y: number, m: number, d: number) => m >= 1 && m <= 12 && d >= 1 && d <= new Date(Date.UTC(y, m, 0)).getUTCDate();
+const YMD = /^(\d{4})[-/.年](\d{1,2})[-/.月](\d{1,2})日?(?:[T ]+(\d{1,2}):(\d{2})(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?$/; // i18n-skip
+const XYY = /^(\d{1,2})([-/.])(\d{1,2})\2(\d{4})(?: +(\d{1,2}):(\d{2})(?::\d{2})?)?$/;
+const at = (h?: string, m?: string) => (h ? `T${two(+h)}:${m}` : "");
+
+/** a column of dates → ISO; "?" when day and month cannot be told apart; null when it is not dates */
+function asDates(vs: string[]): Map<string, string> | "?" | null {
+  const out = new Map<string, string>();
+  if (vs.every((v) => YMD.test(v))) {
+    for (const v of vs) { const [, y, m, d, h, mi] = YMD.exec(v)!; if (!isDay(+y, +m, +d)) return null; out.set(v, `${y}-${two(+m)}-${two(+d)}${at(h, mi)}`); }
+    return out;
+  }
+  if (!vs.every((v) => XYY.test(v))) return null;
+  const p = vs.map((v) => XYY.exec(v)!), dayFirst = p.every((x) => isDay(+x[4], +x[3], +x[1])), monthFirst = p.every((x) => isDay(+x[4], +x[1], +x[3]));
+  if (!dayFirst && !monthFirst) return null;
+  // 12.01.2026 is only ever written day first; 12/01/2026 is not
+  if (dayFirst && monthFirst && !p.every((x) => x[2] === "." || x[1].padStart(2, "0") === x[3].padStart(2, "0"))) return "?";
+  p.forEach((x, i) => out.set(vs[i], `${x[4]}-${two(dayFirst ? +x[3] : +x[1])}-${two(dayFirst ? +x[1] : +x[3])}${at(x[5], x[6])}`));
+  return out;
+}
+
+const BLANK = /^(|-|–|—|n\/?a|null|nil|無|无|なし|#n\/a)$/i; // i18n-skip
+const NUM = /^\(?[-+−]?\s*[¥￥$€£₩]?\s*[-−]?\d[\d.,\s\u00a0']*\s*(%|円|元|日元|€|\$)?\)?$/; // i18n-skip
+function toNumber(raw: string, comma: boolean): number | null {
+  if (!NUM.test(raw)) return null;
+  const neg = /^\(.*\)$/.test(raw) || /[-−]/.test(raw), pct = /%/.test(raw);
+  let s = raw.replace(/[^\d.,]/g, "");
+  s = comma ? s.replace(/\./g, "").replace(",", ".") : s.replace(/,/g, "");
+  const n = Number(s);
+  return s === "" || !Number.isFinite(n) ? null : (neg ? -n : n) / (pct ? 100 : 1);
+}
+
+function column(table: string, name: string, cells: Cell[], notes: Note[]): Cell[] {
+  const clean = cells.map((c) => { if (typeof c !== "string") return c; const s = c.trim(); return BLANK.test(s) ? null : s; });
+  const texts = clean.filter((c): c is string => typeof c === "string");
+  if (!texts.length) return clean;
+  const all = texts.length === clean.filter((c) => c !== null).length;
+  if (all) {
+    const d = asDates(texts);
+    if (d === "?") { notes.push({ table, column: name, kind: "ambiguous-date" }); return clean; }
+    if (d) return clean.map((c) => (c === null ? null : d.get(c as string)!));
+  }
+  // 0312345678, 00123, a card or parcel number of 16 digits and more: names made of digits, not amounts
+  if (texts.some((t) => /^0\d+$/.test(t) || /^\d{16,}$/.test(t))) return clean.map((c) => (typeof c === "number" ? String(c) : c));
+  const comma = texts.some((t) => /,\d{1,2}\s*(%|€)?\)?$/.test(t)) && !texts.some((t) => /\.\d{1,2}\s*(%|€)?\)?$/.test(t)); // 1.234,50
+  const nums = texts.map((t) => toNumber(t, comma)), read = nums.filter((n) => n !== null).length;
+  if (read / texts.length < 0.95) return clean;
+  if (read < texts.length) notes.push({ table, column: name, kind: "unread-number", count: texts.length - read, sample: texts[nums.indexOf(null)].slice(0, 20) });
+  return clean.map((c) => (typeof c === "string" ? toNumber(c, comma) : c));
+}
+
+/** first row = headings → rows; a heading that is missing or repeated gets a name of its own */
+function toTable(name: string, grid: Cell[][], notes: Note[]): Table | null {
+  const body = grid.filter((r) => r.some((c) => c !== null && c !== ""));
+  if (body.length < 2) return null;
+  const width = Math.max(...body.slice(0, 50).map((r) => r.length), body[0].length), used = new Set<string>(), rows = body.slice(1);
+  const heads = Array.from({ length: width }, (_, i) => i).filter((i) => (body[0][i] ?? "") !== "" || rows.some((r) => (r[i] ?? "") !== "")).map((i) => {
+    const base = String(body[0][i] ?? "").replace(/\s+/g, " ").trim().replace(/^__proto__$/, "proto") || `#${i + 1}`;
+    let n = base; for (let k = 2; used.has(n); k++) n = `${base} ${k}`;
+    used.add(n); return { i, n };
+  });
+  const cols = heads.map((h) => column(name, h.n, rows.map((r) => r[h.i] ?? null), notes));
+  return { name, rows: rows.map((_, r) => Object.fromEntries(heads.map((h, c) => [h.n, cols[c][r]]))) };
+}
+
+const tableName = (s: string, i: number) => s.replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || `sheet${i + 1}`;
+
+/** one level of nesting is laid out ("who.name"), a list becomes its items */
+const flat = (o: Record<string, unknown>): Record<string, Cell> => Object.fromEntries(Object.entries(o).flatMap(([k, v]): [string, Cell][] => {
+  const cell = (x: unknown): Cell => (x === null || x === undefined ? null : Array.isArray(x) ? x.map((y) => (typeof y === "object" ? JSON.stringify(y) : String(y))).join(", ") : typeof x === "object" ? JSON.stringify(x) : (x as Cell));
+  return v && typeof v === "object" && !Array.isArray(v) ? Object.entries(v).map(([k2, x]) => [`${k}.${k2}`, cell(x)]) : [[k, cell(v)]];
+}));
+function jsonGrid(list: unknown[]): Cell[][] {
+  const rows = list.filter((x): x is Record<string, unknown> => !!x && typeof x === "object" && !Array.isArray(x)).map((x) => new Map(Object.entries(flat(x))));
+  const heads = [...new Set(rows.flatMap((r) => [...r.keys()]))];
+  return rows.length ? [heads, ...rows.map((r) => heads.map((h) => r.get(h) ?? null))] : [];
+}
+
+export async function readTables(fileName: string, buf: ArrayBuffer): Promise<{ tables: Record<string, Row[]>; notes: Note[] }> {
+  const ext = /\.([a-z]+)$/i.exec(fileName)?.[1].toLowerCase() ?? "", stem = fileName.replace(/\.[^.]+$/, "");
+  const grids: [string, Cell[][]][] = [];
+  if (ext === "json") {
+    let j: unknown;
+    try { j = JSON.parse(decodeText(buf).replace(/^\ufeff/, "")); } catch { throw new ReadError("json"); }
+    if (Array.isArray(j)) grids.push([stem, jsonGrid(j)]);
+    else if (j && typeof j === "object") Object.entries(j).forEach(([k, v]) => { if (Array.isArray(v)) grids.push([k, jsonGrid(v)]); });
+  } else if (["csv", "tsv", "txt", "xlsx", "xls"].includes(ext)) {
+    const lib = await import("xlsx"), X = lib.SSF ? lib : (lib as unknown as { default: typeof lib }).default; // Node hands it over whole
+    if (ext === "xlsx" || ext === "xls") {
+      const m = new Uint8Array(buf, 0, Math.min(4, buf.byteLength)), zip = m[0] === 0x50 && m[1] === 0x4b, ole = m[0] === 0xd0 && m[1] === 0xcf;
+      if (!zip && !ole) throw new ReadError("excel");
+      let wb: import("xlsx").WorkBook;
+      try { wb = X.read(buf, { type: "array", cellNF: true, cellText: true }); } catch (e) { throw new ReadError(/password|encrypt/i.test(String(e)) ? "locked" : "excel"); }
+      const date1904 = !!wb.Workbook?.WBProps?.date1904;
+      wb.SheetNames.forEach((sn) => {
+        const ws = wb.Sheets[sn];
+        for (const [a, c] of Object.entries(ws) as [string, import("xlsx").CellObject][]) {
+          if (a[0] === "!") continue;
+          if (c.t === "e") Object.assign(c, { t: "s", v: "" });
+          // a date is a number with a date's format: read its parts as they stand, with no clock or time zone in between
+          else if (c.t === "n" && c.z && X.SSF.is_date(String(c.z))) {
+            const d = X.SSF.parse_date_code(c.v as number, { date1904 }), time = d && (d.H || d.M) ? `${two(d.H)}:${two(d.M)}` : "";
+            if (d) Object.assign(c, { t: "s", v: (c.v as number) < 1 ? time || "00:00" : `${d.y}-${two(d.m)}-${two(d.d)}${time && `T${time}`}` });
+          } else if (c.t === "n" && c.w && /^0\d+$/.test(c.w)) Object.assign(c, { t: "s", v: c.w }); // 00123 shown by its format
+        }
+        grids.push([wb.SheetNames.length === 1 ? stem : sn, X.utils.sheet_to_json<Cell[]>(ws, { header: 1, defval: null, raw: true })]);
+      });
+    } else {
+      // every value as written (raw): the reader's own guess takes 12/1/26 for a US date
+      const wb = X.read(decodeText(buf).replace(/^\ufeff/, ""), { type: "string", raw: true });
+      grids.push([stem, X.utils.sheet_to_json<Cell[]>(wb.Sheets[wb.SheetNames[0]], { header: 1, defval: null, raw: true })]);
+    }
+  } else throw new ReadError("type");
+  const tables: Record<string, Row[]> = {}, notes: Note[] = [];
+  grids.forEach(([n, g], i) => {
+    const base = tableName(n, i); let name = base;
+    for (let k = 2; Object.hasOwn(tables, name); k++) name = `${base}_${k}`;
+    const t = toTable(name, g, notes); if (t) tables[name] = t.rows;
+  });
+  if (!Object.keys(tables).length) throw new ReadError("empty");
+  return { tables, notes };
+}

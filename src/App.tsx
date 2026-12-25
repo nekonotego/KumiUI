@@ -15,7 +15,7 @@ import { blankProps, compose } from "./engine/compose";
 import { lint } from "./engine/lint";
 import { score } from "./engine/score";
 import { applyTaste } from "./engine/pipeline";
-import { withData, walk, type Spec } from "./engine/spec";
+import { unsignedMoney, withData, walk, type Spec } from "./engine/spec";
 import { buildSystemPrompt } from "./engine/prompt";
 import { toA2UI, fromA2UI } from "./engine/a2ui";
 import { recipes } from "./engine/recipes";
@@ -119,6 +119,16 @@ const readSession = (): Session | null => {
   try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
 };
 const saved = typeof window !== "undefined" ? readSession() : null;
+/** tables imported from a file: kept for this tab only (never sent), apart from the page so an edit does not write them again.
+ *  `ds: null`: they were too large to keep, and the page must say so instead of showing the sample's figures */
+const DATA = "kumi.data";
+type Imported = { name: string; ds: Record<string, Row[]> | null };
+const readImported = (): Imported | null => { try { const j = JSON.parse(sessionStorage.getItem(DATA) ?? "null"); return j && typeof j.name === "string" ? j as Imported : null; } catch { return null; } };
+const keepImported = (x: Imported | null) => {
+  try { if (!x) { sessionStorage.removeItem(DATA); return; } sessionStorage.setItem(DATA, JSON.stringify(x)); }
+  catch { try { sessionStorage.setItem(DATA, JSON.stringify({ name: x!.name, ds: null })); } catch { /* storage blocked */ } }
+};
+const imported = typeof window !== "undefined" ? readImported() : null;
 
 function kindOf(spec: Spec): Palette["fits"][number] {
   return [...walk(spec)].some(([, e]) => e.type === "Site") ? "marketing" : "tool";
@@ -225,9 +235,10 @@ export function App() {
   const [showingExample, setShowingExample] = useState(false);
   const [saveNow, setSaveNow] = useState(false);
   const [path, setPath] = useState<string>(tr("规则组装"));
-  const [samples, setSamples] = useState<Record<string, Row[]>>(sampleData);
-  const [dataName, setDataName] = useState<string | null>(null);
-  const initial = useMemo(() => (saved ? withData(saved.spec, sampleData) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
+  const [samples, setSamples] = useState<Record<string, Row[]>>(imported ? imported.ds ?? {} : sampleData);
+  const [dataName, setDataName] = useState<string | null>(imported?.name ?? null);
+  useEffect(() => { if (imported && !imported.ds) setTimeout(() => toast(tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: imported.name })), 400); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+  const initial = useMemo(() => (saved ? withData(saved.spec, samples) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
   const h = useHistory(initial, !!saved?.edited);
   // The page on screen right now, for work that comes back seconds later (the model's design): what it comes back to
   // may no longer be the page it left. `pageRuns` counts the times a request put a new page on screen.
@@ -573,6 +584,7 @@ export function App() {
   const [gateInit, setGateInit] = useState<{ url: string; said: string; n: number } | null>(null);
   const product = PRODUCT_VIEWS.includes(view) || view === "ops" || view === "forge"; // the operator view is about the service, not a page: no generator around it
   const usedText = used.length ? paren(used.join(" + ")) : "";
+  const ownData = !!dataName && Object.values(spec.elements).some((e) => typeof e.props.source === "string" && Object.hasOwn(samples, e.props.source));
   const lacking = stillMissing(gaps, spec.elements);
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
@@ -698,7 +710,7 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub">
           <span>
-            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -780,20 +792,23 @@ export function App() {
           onLoad={(ds, name) => {
             setSamples(ds);
             setDataName(name);
+            keepImported({ name, ds });
           }}
           onReset={() => {
             setSamples(sampleData);
             setDataName(null);
+            keepImported(null);
           }}
           onBuild={(recipeId, label, ds) => {
             const r = compose(label, ds, { product: PRODUCT, only: recipeId });
-            const s2 = applyTaste(r.spec, taste);
-            h.reset(s2);
+            const s2 = applyTaste(dataName ? unsignedMoney(r.spec) : r.spec, taste);
+            if (h.edited) h.push(s2, false); else h.reset(s2);
+            setMade(true); setGaps([]); setShowingExample(false); asked.current = label;
             setIntent(label);
             setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
             setPath(tr("规则组装（你的数据）"));
             setNonce((n) => n + 1);
-            setView("studio");
+            setView("page");
           }}
         />
       )}

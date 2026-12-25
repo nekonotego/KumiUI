@@ -7,60 +7,28 @@ import { useEffect, useMemo, useState } from "react";
 import { api, isDemo } from "../lib/api";
 import { profileAll, type DatasetProfile, type Row } from "../engine/infer";
 import { recipes } from "../engine/recipes";
+import { readTables, ReadError, type Note, type TableError } from "../lib/readTable";
 import { Icon } from "../components/icons";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
 const KIND: Record<string, string> = { date: tr("日期"), currency: tr("金额"), number: tr("数字"), percent: tr("百分比"), status: tr("状态"), category: tr("分类"), person: tr("人"), text: tr("文字"), id: tr("编号") };
 
-/** "¥1,234.5" / "12%" / "1 234" → number when the whole column reads as numbers */
-function normalize(rows: Row[]): Row[] {
-  if (!rows.length) return rows;
-  const cols = Object.keys(rows[0]);
-  const numeric = (v: unknown) => typeof v === "number" || (typeof v === "string" && /^\s*[-+]?[¥$€£]?\s*[\d,\s]+(\.\d+)?\s*%?\s*$/.test(v) && /\d/.test(v));
-  const toNum = (v: unknown) => {
-    if (typeof v === "number") return v;
-    const s = String(v);
-    const n = Number(s.replace(/[¥$€£,\s%]/g, ""));
-    return s.includes("%") ? n / 100 : n;
-  };
-  const conv = new Set(cols.filter((c) => {
-    const vs = rows.map((r) => r[c]).filter((v) => v !== null && v !== "" && v !== undefined);
-    return vs.length > 0 && vs.filter(numeric).length / vs.length > 0.95;
-  }));
-  return rows.map((r) => {
-    const o: Row = {};
-    cols.forEach((c) => {
-      const v = r[c];
-      o[c] = v instanceof Date ? (v.getUTCHours() || v.getUTCMinutes() ? v.toISOString().slice(0, 16) : v.toISOString().slice(0, 10)) : conv.has(c) && v !== null && v !== "" ? toNum(v) : (v as Row[string]);
-    });
-    return o;
-  });
-}
-
-const safeName = (s: string, i: number) => s.replace(/[^\p{L}\p{N}_-]+/gu, "_").replace(/^_+|_+$/g, "") || `sheet${i + 1}`;
-
-async function parse(file: File): Promise<Record<string, Row[]>> {
-  const name = file.name.toLowerCase();
-  if (name.endsWith(".json")) {
-    const j = JSON.parse(await file.text());
-    if (Array.isArray(j)) return { [safeName(file.name.replace(/\.json$/i, ""), 0)]: normalize(j) };
-    return Object.fromEntries(Object.entries(j).filter(([, v]) => Array.isArray(v)).map(([k, v], i) => [safeName(k, i), normalize(v as Row[])]));
-  }
-  const XLSX = await import("xlsx");
-  const buf = await file.arrayBuffer();
-  const wb = XLSX.read(buf, { type: "array", cellDates: true, codepage: 65001 });
-  const out: Record<string, Row[]> = {};
-  wb.SheetNames.forEach((sn, i) => {
-    const rows = XLSX.utils.sheet_to_json<Row>(wb.Sheets[sn], { defval: null, raw: true });
-    if (rows.length) out[safeName(wb.SheetNames.length === 1 ? file.name.replace(/\.[^.]+$/, "") : sn, i)] = normalize(rows);
-  });
-  return out;
-}
+const REFUSED: Record<TableError, string> = {
+  type: tr("只能读 .csv、.tsv、.txt、.xlsx、.xls 和 .json。"),
+  json: tr("这个 JSON 文件的格式不对，读不了。"),
+  excel: tr("这不是能读的 Excel 文件：可能坏了，或者只是改了后缀名。用 Excel 打开再另存一次试试。"),
+  locked: tr("这个 Excel 文件有密码。去掉密码再导入。"),
+  empty: tr("文件里没有读到表格。第一行需要是表头。"),
+};
+const noteText = (n: Note) => n.kind === "ambiguous-date"
+  ? tr("“{table}”的“{column}”分不清哪个是日、哪个是月，按原样留着，不当日期用。改成 2026-12-31 这种写法再导入就能用。", { table: n.table, column: n.column })
+  : tr("“{table}”的“{column}”有 {n} 格读不出数字（例如“{sample}”），当作空的。", { table: n.table, column: n.column, n: n.count, sample: n.sample });
 
 export function ImportView(p: { current: string | null; datasets: Record<string, Row[]>; onLoad: (ds: Record<string, Row[]>, name: string) => void; onReset: () => void; onBuild: (recipeId: string, label: string, ds: Record<string, Row[]>) => void }) {
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState("");
+  const [notes, setNotes] = useState<Note[]>([]);
   const [over, setOver] = useState(false);
   const profiles = useMemo(() => profileAll(p.datasets), [p.datasets]);
   const [conns, setConns] = useState<{ id: string; name: string; for: string; env: string[]; configured: boolean; planned: boolean }[]>([]);
@@ -83,7 +51,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
   const fits = useMemo(
     () =>
       recipes
-        .filter((r) => !["landing", "onboarding", "studio", "global-site"].includes(r.id))
+        .filter((r) => r.id !== "any-table" && r.select([]) === null) // a page that can be made from no data at all (a sign-in, a 404) does not "fit" this data
         .map((r) => {
           try {
             return r.select(profiles) ? r : null;
@@ -99,11 +67,11 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
     setBusy(true);
     setErr("");
     try {
-      const ds = await parse(f);
-      if (!Object.keys(ds).length) throw new Error(tr("文件里没有读到表格。第一行需要是表头。"));
-      p.onLoad(ds, f.name);
+      const r = await readTables(f.name, await f.arrayBuffer());
+      setNotes(r.notes);
+      p.onLoad(r.tables, f.name);
     } catch (e) {
-      setErr((e as Error).message);
+      setErr(e instanceof ReadError ? REFUSED[e.code] : (e as Error).message);
     } finally {
       setBusy(false);
     }
@@ -140,7 +108,8 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
           </article>
         ))}
       </div>
-      {err ? <p className="im-err">{err}</p> : null}
+      {err ? <p className="im-err" role="alert">{err}</p> : null}
+      {p.current && notes.length ? <ul className="im-notes" role="status">{notes.slice(0, 8).map((n, i) => <li key={i}>{noteText(n)}</li>)}</ul> : null}
       <div className="im-cur">
         <span>
           {tr("现在用的数据：")}<b>{p.current ?? tr("示例数据（11 张表）")}</b>
@@ -165,7 +134,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
             ))}
           </div>
         ) : (
-          <p className="st-fx-empty">{tr("没有找到能直接套用的页面。通常是缺日期、金额或状态列；可以补一列，或者在编辑器里手动搭。")}</p>
+          <p className="st-fx-empty">{tr("没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。")}</p>
         )}
       </section>
 
@@ -184,6 +153,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
                 </li>
               ))}
             </ul>
+            {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name], ...p.datasets })}>{tr("看这张表")}</button> : null}
           </article>
         ))}
       </section>
@@ -207,7 +177,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
           <Icon name="cloud-upload" size={22} />
           <b>{busy ? tr("正在读取…") : tr("把文件拖到这里，或点击选择")}</b>
           <span>{tr(".csv .tsv .xlsx .xls .json · 第一行是表头 · 只在浏览器里解析")}</span>
-          <input type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.json" onChange={(e) => load(e.target.files?.[0])} />
+          <input type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void load(f); /* the same file, corrected, can be chosen again */ }} />
         </label>
       </details>
     </div>

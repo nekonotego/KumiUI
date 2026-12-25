@@ -67,6 +67,7 @@
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",
     "test:styles": "tsx scripts/adv/styles-check.mts",
     "test:blocks": "tsx scripts/adv/blocks-check.mts",
+    "test:import": "tsx scripts/test/import.test.mts",
     "test:use": "tsx scripts/test/use.test.mts",
     "test:colours": "tsx scripts/adv/colours-check.mts",
     "test:controls": "tsx scripts/test/controls.test.mts",

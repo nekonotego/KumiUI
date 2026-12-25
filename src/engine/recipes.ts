@@ -1238,4 +1238,36 @@ export const paywall: Recipe<Record<string, never>> = {
   },
 };
 
-export const recipes: Recipe[] = [signin, pricing, notFound, blog, about, careers, paywall, admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart];
+/** the person's own table with no scene of its own (chosen on the data page only): what its columns can answer, then every row.
+ *  Only things that add up are added up: a unit price, an age or a score is averaged, and says so; money carries no sign,
+ *  because the file does not say which */
+const anyTable: Recipe = {
+  id: "any-table",
+  label: tr("看这张表"),
+  icon: "table",
+  kind: "tool",
+  needsIntent: true,
+  keywords: /(?!)/,
+  select: (ps) => ps[0] ?? null,
+  build(b, ds: DatasetProfile) {
+    const src = ds.name, date = pick(ds, "date"), EACH = /单价|價格|价格|単価|価格|price|precio|age|年龄|年齢|edad|score|rating|评分|評価|temp|温度/i, COUNTED = /数量|件数|个数|個数|库存|在庫|人数|次数|回数|qty|quantity|count|units|stock|cantidad|unidades/i;
+    const nums = ds.fields.filter((f) => ["currency", "number"].includes(f.kind) && f.distinct > 1);
+    const adds = (f: { name: string; kind: string }) => !EACH.test(f.name) && (f.kind === "currency" || COUNTED.test(f.name));
+    const lead = nums.find((f) => adds(f) && f.kind === "currency") ?? nums.find(adds), figures = lead ? [lead, ...nums.filter((f) => f !== lead)] : nums, groups = ds.fields.filter((f) => ["category", "status", "person"].includes(f.kind) && f.distinct > 1 && f.distinct <= 40);
+    const kids = [b.row([12, b.el("FilterBar", { ...(date ? { periods: ["7d", "30d", "90d", "all"] } : {}), search: true, placeholder: tr("搜索这张表") })])];
+    kids.push(b.row([12, b.el("StatGroup", { source: src, items: [
+      { label: tr("行数"), agg: "count", format: "integer" },
+      ...figures.slice(0, 3).map((f) => ({ label: adds(f) ? tr("{name}合计", { name: f.name }) : tr("{name}平均", { name: f.name }), field: f.name, agg: adds(f) ? "sum" : "avg", format: "number" })),
+    ] })]));
+    const bars = groups.slice(0, 2).map((f) => b.el("BarList", { title: f.name, source: src, category: f.name, agg: lead ? "sum" : "count", ...(lead ? { value: lead.name } : {}), format: lead ? "number" : "integer", limit: 8 }));
+    const line = date && lead && ds.fields.find((f) => f.name === date)!.distinct >= 6 ? b.el("LineChart", { title: tr("{name}走势", { name: lead.name }), source: src, x: date, y: [lead.name], labels: [lead.name], bucket: "day", agg: "sum", format: "number" }) : null;
+    if (line && bars.length) { kids.push(b.row([8, line], [4, bars[0]])); if (bars[1]) kids.push(b.row([12, bars[1]])); }
+    else if (line) kids.push(b.row([12, line]));
+    else if (bars.length) kids.push(bars.length === 2 ? b.row([6, bars[0]], [6, bars[1]]) : b.row([12, bars[0]]));
+    const form = (k: string) => (k === "date" ? "date" : k === "status" ? "status" : k === "percent" ? "percent" : k === "currency" || k === "number" ? "number" : undefined);
+    kids.push(b.row([12, b.el("DataTable", { title: tr("全部记录"), source: src, columns: ds.fields.slice(0, 8).map((f) => ({ field: f.name, label: f.name, format: form(f.kind) })), ...(date ? { sort: { field: date, desc: true } } : {}), pageSize: 20, ...(ds.fields.length > 8 ? { detail: ds.fields.slice(8, 20).map((f) => f.name) } : {}) })]));
+    return b.el("Page", { title: ds.name.replace(/_/g, " "), subtitle: tr("{n} 行", { n: ds.rows.toLocaleString("en-US") }) }, kids);
+  },
+};
+
+export const recipes: Recipe[] = [signin, pricing, notFound, blog, about, careers, paywall, admin, studio, aiApp, schedule, commerce, saasMetrics, support, tasks, stock, finance, crm, quant, landing, onboarding, formPage, booking, orderDetail, customerDetail, settingsPage, files, verify, reviews, cart, anyTable];

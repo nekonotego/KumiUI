@@ -372,7 +372,6 @@
   "换回示例数据": "Volver a los datos de ejemplo",
   "这些页面适合你的数据": "Páginas que encajan con tus datos",
   "按需": "A petición",
-  "没有找到能直接套用的页面。通常是缺日期、金额或状态列；可以补一列，或者在编辑器里手动搭。": "Ninguna página encaja con estos datos tal como están. Suele faltar una columna de fecha, de importe o de estado; añade una, o monta la página a mano en el editor.",
   "{n} 行": "{n} filas",
   "开发试用：从文件导入（CSV / Excel / JSON）": "Para desarrollo: importar desde un archivo (CSV / Excel / JSON)",
   "只用于试用和开发。真实使用请连接上面的系统，否则数据一过期页面就不对了。": "Solo para probar y para desarrollo. Para un uso real, conecta uno de los sistemas de arriba; si no, la página fallará en cuanto los datos se queden antiguos.",
@@ -1194,5 +1193,13 @@
   "面粉与陶红": "Harina y terracota",
   "石膏与玫瑰": "Yeso y rosa",
   "钢灰与橙": "Acero y naranja",
-  "删除“{name}”和它的所有版本？删了拿不回来。": "¿Eliminar «{name}» y todas sus versiones? No se pueden recuperar."
+  "删除“{name}”和它的所有版本？删了拿不回来。": "¿Eliminar «{name}» y todas sus versiones? No se pueden recuperar.",
+  "看这张表": "Ver esta tabla",
+  "只能读 .csv、.tsv、.txt、.xlsx、.xls 和 .json。": "Solo se pueden leer .csv, .tsv, .txt, .xlsx, .xls y .json.",
+  "这个 JSON 文件的格式不对，读不了。": "Este archivo JSON tiene un formato incorrecto y no se puede leer.",
+  "这不是能读的 Excel 文件：可能坏了，或者只是改了后缀名。用 Excel 打开再另存一次试试。": "No es un archivo de Excel legible: puede estar dañado o solo renombrado. Ábrelo en Excel, guárdalo de nuevo y vuelve a probar.",
+  "这个 Excel 文件有密码。去掉密码再导入。": "Este archivo de Excel tiene contraseña. Quítala e impórtalo de nuevo.",
+  "“{table}”的“{column}”分不清哪个是日、哪个是月，按原样留着，不当日期用。改成 2026-12-31 这种写法再导入就能用。": "En «{table}», «{column}» no deja claro cuál es el día y cuál el mes. Se deja como está y no se usa como fecha. Escribe las fechas como 2026-12-31 e importa de nuevo.",
+  "“{table}”的“{column}”有 {n} 格读不出数字（例如“{sample}”），当作空的。": "En «{table}», {n} celdas de «{column}» no son números (por ejemplo «{sample}») y se tratan como vacías.",
+  "没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。": "Ninguna página preparada encaja con estos datos. Cada tabla de abajo se puede convertir en una página tal cual."
 }

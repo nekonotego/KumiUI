@@ -189,5 +189,7 @@
   "{model} 设计好了，但页面在这期间已经改过，没有换上": "{model} terminó un diseño, pero la página había cambiado entretanto; no se aplicó",
   "AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。今天的 AI 设计次数用了一次。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Eligió el estilo «{name}»; puedes elegirlo arriba, en «Estilo». Ha gastado uno de los diseños de IA de hoy.",
   "AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。": "El diseño de la IA está listo, pero cambiaste la página mientras trabajaba, así que no se aplicó. Ha gastado uno de los diseños de IA de hoy.",
-  "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "Hay una página nueva. La que cambiaste sigue ahí: pulsa «Editar esta página» y luego «Deshacer» para recuperarla."
+  "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "Hay una página nueva. La que cambiaste sigue ahí: pulsa «Editar esta página» y luego «Deshacer» para recuperarla.",
+  "“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。": "«{name}» era demasiado grande para conservarlo al recargar. Impórtalo otra vez y volverán las cifras.",
+  "页面里的数字来自你导入的“{name}”，只留在这个标签页里。": "Las cifras de esta página vienen del archivo que importaste, «{name}». Solo están en esta pestaña."
 }

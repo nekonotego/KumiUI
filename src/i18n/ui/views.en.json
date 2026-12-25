@@ -372,7 +372,6 @@
   "换回示例数据": "Switch back to sample data",
   "这些页面适合你的数据": "Pages that fit your data",
   "按需": "On request",
-  "没有找到能直接套用的页面。通常是缺日期、金额或状态列；可以补一列，或者在编辑器里手动搭。": "No page fits this data as it is. Usually a date, amount or status column is missing; add one, or build the page by hand in the editor.",
   "{n} 行": "{n} rows",
   "开发试用：从文件导入（CSV / Excel / JSON）": "For development: import from a file (CSV / Excel / JSON)",
   "只用于试用和开发。真实使用请连接上面的系统，否则数据一过期页面就不对了。": "For trying it out and development only. For real use, connect one of the systems above; otherwise the page goes wrong as soon as the data is out of date.",
@@ -1194,5 +1193,13 @@
   "面粉与陶红": "Flour and terracotta",
   "石膏与玫瑰": "Plaster and rose",
   "钢灰与橙": "Steel and orange",
-  "删除“{name}”和它的所有版本？删了拿不回来。": "Delete \"{name}\" and all its versions? They cannot be brought back."
+  "删除“{name}”和它的所有版本？删了拿不回来。": "Delete \"{name}\" and all its versions? They cannot be brought back.",
+  "看这张表": "Look at this table",
+  "只能读 .csv、.tsv、.txt、.xlsx、.xls 和 .json。": "Only .csv, .tsv, .txt, .xlsx, .xls and .json can be read.",
+  "这个 JSON 文件的格式不对，读不了。": "This JSON file is not written correctly and cannot be read.",
+  "这不是能读的 Excel 文件：可能坏了，或者只是改了后缀名。用 Excel 打开再另存一次试试。": "This is not a readable Excel file: it may be damaged, or only renamed. Open it in Excel, save it again and try once more.",
+  "这个 Excel 文件有密码。去掉密码再导入。": "This Excel file has a password. Remove it, then import again.",
+  "“{table}”的“{column}”分不清哪个是日、哪个是月，按原样留着，不当日期用。改成 2026-12-31 这种写法再导入就能用。": "In \"{table}\", \"{column}\" does not show which part is the day and which the month. It is kept as written and not used as a date. Write dates like 2026-12-31 and import again.",
+  "“{table}”的“{column}”有 {n} 格读不出数字（例如“{sample}”），当作空的。": "In \"{table}\", {n} cells of \"{column}\" are not numbers (for example \"{sample}\") and are treated as empty.",
+  "没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。": "No ready-made page fits this data. Each table below can be made into a page as it is."
 }

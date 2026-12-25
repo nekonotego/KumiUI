@@ -585,5 +585,12 @@
   "成员和权限": "Miembros y permisos",
   "{n} 位成员": "{n} miembros",
   "人数": "Personas",
-  "注册": "Regístrate"
+  "注册": "Regístrate",
+  "看这张表": "Ver esta tabla",
+  "搜索这张表": "Buscar en esta tabla",
+  "{name}合计": "{name}, total",
+  "{name}平均": "{name}, promedio",
+  "{name}走势": "{name} en el tiempo",
+  "全部记录": "Todos los registros",
+  "{n} 行": "{n} filas"
 }

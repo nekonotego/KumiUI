@@ -189,5 +189,7 @@
   "{model} 设计好了，但页面在这期间已经改过，没有换上": "{model} finished a design, but the page had been changed meanwhile; it was not put on",
   "AI 设计好了，但你在这期间已经改了页面，所以没有换上。它选的风格是“{name}”，想用可以在上面的“风格”里选。今天的 AI 设计次数用了一次。": "The AI design is ready, but you changed the page while it was working, so it was not put on. It picked the “{name}” style; you can choose it under “Style” above. It used one of today's AI designs.",
   "AI 设计好了，但你在这期间已经改了页面，所以没有换上。今天的 AI 设计次数用了一次。": "The AI design is ready, but you changed the page while it was working, so it was not put on. It used one of today's AI designs.",
-  "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "A new page is made. The one you changed is still there: press \"Edit this page\", then \"Undo\" to get it back."
+  "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "A new page is made. The one you changed is still there: press \"Edit this page\", then \"Undo\" to get it back.",
+  "“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。": "\"{name}\" was too large to keep through the reload. Import it once more and the figures come back.",
+  "页面里的数字来自你导入的“{name}”，只留在这个标签页里。": "The figures on this page come from the file you imported, \"{name}\". They stay in this tab."
 }
