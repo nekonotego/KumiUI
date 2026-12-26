@@ -1213,5 +1213,6 @@
   "分享链接": "Share link",
   "读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。": "The page changed while the picture was being read, so it was not applied. Choose the logo again.",
   "现在的样子": "How it looks now",
-  "这一页原来的": "The page's own"
+  "这一页原来的": "The page's own",
+  "就叫「{name}」": "It is “{name}”"
 }

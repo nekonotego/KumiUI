@@ -393,5 +393,7 @@
   "名称写在这里": "Name goes here",
   "价格写在这里": "Price goes here",
   "营业时间写在这里": "Opening hours go here",
-  "地址写在这里": "Address goes here"
+  "地址写在这里": "Address goes here",
+  "名字是「{name}」吗？": "Is the name “{name}”?",
+  "从你的话里读到的。对就空着，不对就写上正确的": "Read from what you wrote. Leave it empty if it is right; otherwise write the correct one"
 }

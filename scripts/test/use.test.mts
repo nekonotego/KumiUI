@@ -85,6 +85,18 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   ok(errors.length === 0, `${who}: no error on the way (${errors.slice(0, 2).join(" | ") || "none"})`);
   await ctx.close();
 }
+// the name inside the sentence: used where it is safe, one press where it is not, and always the person's to correct
+for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN" }), p = await ctx.newPage();
+  const start = async (q: string) => { await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator(".start-ask textarea").first().fill(q); await p.locator(".start-ask button").first().click(); await p.locator("#q-name").waitFor(); };
+  const made = async () => { await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".pg-preview h1").first().waitFor(); return (await p.locator(".pg-preview h1").first().innerText()).trim(); };
+  await start("给青叶咖啡做个官网"); const a1 = await made(); ok(a1 === "青叶咖啡", `${who}: a name said in the sentence heads the page (${a1})`);
+  await start("给青叶咖啡做个官网"); await p.locator("#q-name").fill("青葉珈琲店"); const a2 = await made(); ok(a2 === "青葉珈琲店", `${who}: a name read wrongly is put right in the same panel (${a2})`);
+  await start("青叶咖啡的官网"); const take = p.getByRole("button", { name: "就叫「青叶咖啡」" }), box = await take.boundingBox(); if (phone) await p.screenshot({ path: "/tmp/name-phone.png" }); else await p.screenshot({ path: "/tmp/name-desk.png" });
+  await take.click(); const kept = await p.locator("#q-name").inputValue(); const a3 = await made(); ok(kept === "青叶咖啡" && a3 === "青叶咖啡" && (!phone || (box?.height ?? 0) >= 43.5), `${who}: a name that is only likely is one press (${a3}, ${Math.round(box?.height ?? 0)}px high)`);
+  await start("青叶咖啡的官网"); const a4 = await made(); ok(a4 === "店名写在这里", `${who}: and without that press the page keeps its gap (${a4})`);
+  await ctx.close();
+}
 await b.close();
 console.log(fails ? `✗ use: ${fails} failed` : "✓ use: all passed");
 process.exit(fails ? 1 : 0);

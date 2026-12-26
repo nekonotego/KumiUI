@@ -1213,5 +1213,6 @@
   "分享链接": "Enlace para compartir",
   "读图片的时候页面已经变了，这次没有套用。再选一次 logo 就行。": "La página cambió mientras se leía la imagen, así que no se aplicó. Vuelve a elegir el logo.",
   "现在的样子": "Como está ahora",
-  "这一页原来的": "Los de la página"
+  "这一页原来的": "Los de la página",
+  "就叫「{name}」": "Es «{name}»"
 }

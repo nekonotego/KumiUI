@@ -38,6 +38,10 @@ const TRADE_WORDS: [Trade, RegExp][] = [
   ["game", W("游戏|电竞|ゲーム", "games?|gaming|esports?|gamers?|juegos?|videojuegos?")],
 ];
 // i18n-skip-end
+/** a phrase without the words that only say what kind of place it is ("青叶咖啡" → "青叶", "牙科诊所" → "") */
+export const withoutTrade = (s: string): string => TRADE_WORDS.reduce((x, [, re]) => x.replace(new RegExp(re.source, "gi"), " "), s).replace(/\s+/g, " ").trim();
+/** the trades whose word a phrase ends on ("青叶咖啡" → cafe) */
+export const tradesAtEnd = (s: string): Trade[] => TRADE_WORDS.filter(([, re]) => new RegExp(`(?:${re.source})$`, "i").test(s)).map(([t]) => t);
 const SPA = /(?<![A-Za-z])[Ss]pa(?![A-Za-z])/;
 export const tradesOf = (intent: string): Trade[] => {
   const out = TRADE_WORDS.filter(([, re]) => re.test(intent)).map(([t]) => t);

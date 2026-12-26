@@ -10,7 +10,7 @@
  * No model is called here. The same words always give the same questions and the same page.
  */
 import type { SpecBuilder } from "./spec";
-import { tradesOf, type Trade } from "../theme/trades";
+import { tradesAtEnd, tradesOf, withoutTrade, type Trade } from "../theme/trades";
 import { affirmed, findTerms } from "./vocab";
 import { heroLayoutFor, heroLayoutForImages } from "./recipes";
 import { HERO_PICS } from "../catalog/heroLayouts";
@@ -151,13 +151,50 @@ const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产�
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
 
+/** a name the request marks as one */
+function labelledName(t: string): string | undefined {
+  // a name: in quotes, after "called" / 叫 / 店名は / se llama, or set off by commas right after the kind of place ("my bakery, Crumb & Co, open…")
+  return /[「『“"《]([^」』”"》]{2,120})[」』”"》]/.exec(t)?.[1]
+    ?? /(?:店名(?:は|[是叫]做?)?|名叫做?|叫做?|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
+    ?? /\b(?:my|our|a|an|the|mi|nuestr[oa])\s+(?:[\w'-]+\s+){0,3}?[\w'-]+,\s*([A-ZÀ-Þ][\w&'’.\- ]{1,30}?)\s*(?=,|$)/.exec(t)?.[1]?.trim();
+}
+
+// i18n-skip-start
+const SITE_NOUN = "(?:官方|公式)?(?:官网|网站|主页|首页|网页|落地页|ホームページ|ウェブサイト|サイト|HP|LP)";
+// who is asking, or who the page is for: never the name of the place
+const NOT_A_NAME = /^(?:[一两几][家个间款所座位名套]|某|这|那|我|你|您|他|她|咱|自己|本店|个|家人|私|僕|うち|当店|弊社)|(?:人|者|孩子|学生|家长|用户|顾客|客户|老板|朋友|妈妈|爸爸|宝宝|老师|员工|读者|粉丝|同学|お客様|さん)$|[的の]|做|想|需要|可以/;
+// words that describe a kind of place without naming one
+const PLAIN = /素食|海鲜|有机|无人|亲子|二手|汽车|维修|纹身|全日制|24小时|作品|毕业|和食|ペット|事务所|事務所|[湖海河江山路街水乡村城][边辺头里中上]|市中心|郊区|家庭|家常|高端|精品|小型|大型|中型|连锁|独立|社区|本地|当地|街角|日式|中式|韩式|法式|意式|美式|西式|泰式|传统|现代|简约|个人|企业|公司|集团|工厂|机构|学校|培训|教育|课程|产品|新品|服务|活动|展会|展览|平台|系统|软件|应用|工具|项目|团队|自家|手冲|手工|体育|图书|博物|美术|儿童|宠物|猫咖|线上|实体|个体|个性|文艺|网红|特色|専門|自家焙煎|個人|会社|老人|社团|协会|东京|大阪|京都|上海|北京|广州|深圳|杭州|成都|香港|台北|東京|[店馆屋院所室厅堂铺]/g;
+const ENDS_AS_PLACE = /[店馆館屋房坊铺舗堂阁閣轩軒亭庵記记院]$|工作室$|事务所$|事務所$/;
+// i18n-skip-end
+/**
+ * The name in "给青叶咖啡做个官网", "青叶咖啡的官网", "青葉珈琲のホームページ", "a website for Aoba Coffee": what is left
+ * of the phrase once the words for the kind of place are taken out. Made *for* someone it is `sure`: used as the name,
+ * and the intake still asks (`understand`), so a wrong reading is put right there. "X的官网" is built the same for a name
+ * and for a description ("素食餐厅的官网"), so that one is only offered: it never reaches a page by itself.
+ */
+function guessName(t: string): { name: string; sure: boolean } | undefined {
+  const cjk = (x: string | undefined, sure: boolean) => {
+    const n = x?.trim(); if (!n || n.length < 2 || n.length > 20 || NOT_A_NAME.test(n)) return;
+    const own = withoutTrade(n).replace(PLAIN, "").replace(/\s/g, "");
+    if (own.length < 2 || /[ないたる]$/.test(own)) return; // "おしゃれな", "新しい": a description
+    return sure || tradesAtEnd(n).some(isLocal) || ENDS_AS_PLACE.test(n) ? { name: n, sure } : undefined; // "旧书交换的网站" says what it is about
+  };
+  for (const c of t.split(/[，,。；;、！!？?\n]/).map((x) => x.trim())) {
+    const for_ = new RegExp(`(?:给|帮|为|替)([^\\s].{1,20}?)(?:做|建|设计|搭|开发|制作|弄|写)(?:一下|[一]?[个份套张])?(?:新的?|简单的|漂亮的|好看的|正式的)?${SITE_NOUN}`).exec(c)?.[1];
+    const of = new RegExp(`^(?:(?:请|麻烦|帮我|给我|我想|我要|想要|需要|想)*(?:做|建|设计|搭|制作|生成)(?:一下|[一]?[个份套张])?)?(.{2,20}?)[的の]?${SITE_NOUN}`).exec(c)?.[1];
+    const n = cjk(for_, true) ?? cjk(of, false); if (n) return n;
+  }
+  // Latin letters: only a phrase written as a name (capitals), and not when it goes on as a description ("for New York bakeries")
+  const n = /\b(?:[Ww]eb ?site|[Ss]ite|[Ll]anding(?: [Pp]age)?|[Hh]ome ?[Pp]age|[Ww]eb(?: [Pp]age)?|[Pp][aá]gina(?: web)?|[Ss]itio(?: web)?)\s+(?:for|para|de)\s+((?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+)(?:\s+(?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+|(?:and|of|the|de|del|la|y)(?=\s+[A-ZÀ-Þ])))*)(?=\s*(?:[,.;:!?\n(—–-]|$)|\s+(?:with|that|which|where|in|at|on|so|and|to|open|selling|con|en|que|y)\b)/.exec(t)?.[1]?.replace(/[.,]+$/, "");
+  if (!n || n.length > 40 || /^(?:A|An|My|Our|Your|Their|His|Her|This|Some|Mi|Tu|Un|Una|Nuestr[oa])\b/.test(n)) return;
+  return /[A-Za-zÀ-ÿ]{2}/.test(withoutTrade(n).replace(/\b(?:new|small|local|online|modern|company|business|startup|the|and|of|de|la|el|kids|teens|mothers|fathers|parents|students|seniors|dogs?|cats?|pets?|vegan[oa]?|grooming)\b/gi, "")) ? { name: n, sure: true } : undefined;
+}
+
 /** what the request itself already says. Only things that can be read without guessing. */
 export function readFacts(text: string): Facts {
   const t = text ?? "";
-  // a name: in quotes, after "called" / 叫 / 店名は / se llama, or set off by commas right after the kind of place ("my bakery, Crumb & Co, open…")
-  const quoted = /[「『“"《]([^」』”"》]{2,120})[」』”"》]/.exec(t)?.[1]
-    ?? /(?:店名(?:は|[是叫]做?)?|名叫做?|叫做?|という名前の|called|named|se llama|llamad[oa])\s*[:：]?\s*([^\s，,。.；;、][^，,。.；;、\n]{0,28}?)(?=\s*(?:[，,。.；;、\n]|$|\s(?:open|at|in|on|with|phone|tel|abierto|en)\b))/i.exec(t)?.[1]?.trim()
-    ?? /\b(?:my|our|a|an|the|mi|nuestr[oa])\s+(?:[\w'-]+\s+){0,3}?[\w'-]+,\s*([A-ZÀ-Þ][\w&'’.\- ]{1,30}?)\s*(?=,|$)/.exec(t)?.[1]?.trim();
+  const guess = guessName(t), name = labelledName(t) ?? (guess?.sure ? guess.name : undefined);
   // hours and an address written into the request are read the way a pasted description is, clause by clause
   // a full stop ends a clause when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol")
   const clauses = t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean); // "5,500円" is one number
@@ -172,10 +209,10 @@ export function readFacts(text: string): Facts {
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
   const link = /https?:\/\/[^\s<>"，。、）)]+/i.exec(t)?.[0];
-  return tidyFacts({ link, name: quoted?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== quoted ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  return tidyFacts({ link, name: name?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== name ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
-export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string }
+export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string; /** an answer read from the request that is not certain enough to use: one press takes it */ suggest?: string }
 export interface Understanding {
   /** a public website, or a tool page (the composer's scenes handle those) */
   site: boolean;
@@ -225,7 +262,9 @@ export function understand(text: string, given?: Facts): Understanding {
 
   const local = isLocal(f.trade);
   const q: Question[] = [];
-  if (!f.name) q.push({ key: "name", kind: "text", ask: tr("叫什么名字？"), why: tr("会出现在页面最上面和页脚"), placeholder: tr("例如：青叶咖啡") });
+  const guess = !given?.name?.trim() && !labelledName(text) ? f.name : undefined; // read from the sentence: asked all the same, and it stands if nothing else is written
+  if (guess) q.push({ key: "name", kind: "text", ask: tr("名字是「{name}」吗？", { name: guess }), why: tr("从你的话里读到的。对就空着，不对就写上正确的"), placeholder: guess });
+  if (!f.name) q.push({ key: "name", kind: "text", ask: tr("叫什么名字？"), why: tr("会出现在页面最上面和页脚"), placeholder: tr("例如：青叶咖啡"), suggest: guessName(text)?.name });
   if (!f.trade) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
   if (!f.about) q.push({ key: "about", kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("会原样放在名字下面；不填就不放，不会替你编一句"), placeholder: tr("例如：三轩茶屋的自家烘焙咖啡店，每天现烤") });
   if (!f.goal) q.push({ key: "goal", kind: "choice", ask: tr("访客看完最该做哪一件事？"), why: tr("决定最显眼的那个按钮，以及页面有没有预约或联系表单"), options: (Object.keys(GOAL_LABEL) as Goal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] })) });
@@ -234,7 +273,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (local && !f.address) q.push({ key: "address", kind: "text", ask: tr("地址？"), why: tr("会带一个打开地图的链接"), placeholder: tr("例如：东京都世田谷区三轩茶屋 2-14-3") });
   if (f.goal === "get" && !f.link) q.push({ key: "link", kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" });
   if (!f.phone && (local || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
-  return { site, heard, questions: q, missing: q.map((x) => x.key) };
+  return { site, heard, questions: q, missing: q.map((x) => x.key).filter((k) => k !== "name" || !guess) };
 }
 
 const MISSING_NOTE: Record<FactKey, string> = {
