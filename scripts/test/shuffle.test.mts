@@ -41,6 +41,7 @@ try {
     const wait = (ms = 900) => page.waitForTimeout(ms), press = async (t: string, sel = "button:visible") => { await page.locator(sel, { hasText: t }).first().click(); await wait(); };
     const make = async (shop: string) => { await page.locator(".tb-cmd input").fill(`做一个网站，店名 ${shop}，每天 8 点到 18 点，地址 京都市中京区 1-2，电话 075-000-0000`); await page.locator(".tb-cmd input").press("Enter"); await wait(1800); };
     const shop = () => page.evaluate(() => { const s = JSON.parse(sessionStorage.getItem("kumi.session") ?? "null"); return String((Object.values(s?.spec.elements ?? {}).find((e: any) => e.type === "Site") as any)?.props.product ?? ""); });
+    const request = () => page.evaluate(() => String(JSON.parse(sessionStorage.getItem("kumi.session") ?? "{}").asked ?? ""));
     const bar = async () => (await page.locator(".tb-proj").count()) ? (await page.locator(".tb-proj").innerText()).replace(/^\/\s*/, "") : "";
     const toast = () => page.evaluate(() => { const e = document.getElementById("pg-toast"); return e?.dataset.on === "1" ? e.textContent ?? "" : ""; });
     const kept = async () => { const l = (await (await ctx.request.get(base + "/api/me/projects")).json()) as { id: string; name: string; versions: number }[]; return Promise.all(l.map(async (x) => { const p = await (await ctx.request.get(base + "/api/me/projects/" + x.id)).json(); return { id: x.id, name: x.name, versions: x.versions, holds: String((Object.values(p.latest.spec.elements).find((e: any) => e.type === "Site") as any)?.props.product ?? "") }; })); };
@@ -58,8 +59,8 @@ try {
     ok(await bar() === "" && await page.locator("button", { hasText: "保存新版本" }).count() === 0, `a new page is not the last one: nothing offers to save it over that one (${await bar() || "no name in the bar"})`);
     await page.locator(".pj-list > li > button", { hasText: "山茶咖啡" }).first().click(); await wait(400); const said = await toast(); await wait(800);
     await press("撤销");
-    ok(said.includes("还没存") && await shop() === "鹤见花店" && await bar() === "", `opening a saved page over one that is not saved says so, and undo brings it back, unsaved as it was (${said}; ${await shop()})`);
-    await press("重做"); ok(await shop() === "山茶咖啡" && await bar() === "山茶咖啡", "redo goes to the saved page again, and it is the saved page");
+    ok(said.includes("还没存") && await shop() === "鹤见花店" && await bar() === "" && (await request()).includes("鹤见花店"), `opening a saved page over one that is not saved says so, and undo brings it back with its own request, unsaved as it was (${said}; ${await shop()}; ${(await request()).slice(0, 14)})`);
+    await press("重做"); ok(await shop() === "山茶咖啡" && await bar() === "山茶咖啡" && (await request()).includes("山茶咖啡"), "redo goes to the saved page again, and it is the saved page");
     await press("我的页面", ".tb nav button"); await press("保存新版本"); const k = await kept();
     ok(k.length === 1 && k[0].holds === "山茶咖啡" && k[0].versions === 2, `a new version goes to the page it belongs to (${JSON.stringify(k.map((x) => [x.name, x.holds, x.versions]))})`);
     await press("退出登录"); ok(await bar() === "", "signed out, the bar does not name the account's page");

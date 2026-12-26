@@ -271,6 +271,14 @@ export function App() {
   // may no longer be the page it left. `pageRuns` counts the times a request put a new page on screen.
   const onScreen = useRef(h.spec); onScreen.current = h.spec;
   const pageRuns = useRef(0);
+  // the request a page was made from belongs to that page: undo back to it brings its own request, not the last one's
+  const asks = useRef<Record<number, { intent: string; asked: string; gaps: FactKey[] }>>({}), pageWas = useRef(h.version.page);
+  useEffect(() => {
+    const at = h.version.page, had = asks.current[at];
+    if (at !== pageWas.current && had) { asked.current = had.asked; setIntent(had.intent); setGaps(had.gaps); }
+    else asks.current[at] = { intent, asked: asked.current, gaps };
+    pageWas.current = at;
+  }, [h.version.page, intent, gaps]);
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
@@ -931,7 +939,7 @@ export function App() {
             else at = h.reset(next, true);
             if (id) setSavedAs((m) => ({ ...m, [at]: { id, name, owner } })); // a backup file opened from disk is not one of the saved pages yet
             setKeptSpec(latest ? next : null); setMade(true);
-            setIntent(it);
+            setIntent(it); asked.current = it; setGaps([]);
             if (pal) setPaletteId(pal);
             setNonce((n) => n + 1);
             setView("edit");
