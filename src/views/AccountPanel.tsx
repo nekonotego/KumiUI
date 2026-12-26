@@ -3,9 +3,9 @@
  * shown where an account is needed: saving a page ("my pages") and checking a page, when the server has accounts on
  * (/api/status → accounts). Talks to Better Auth at /api/auth/*.
  */
-import { useCallback, useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
-import { noAnswer } from "../lib/api";
+import { noAnswer, onAccount, tellAccount } from "../lib/api";
 const tr = trIn("views");
 
 export type Me = { user: { id: string; email: string; name: string }; plan?: string;
@@ -23,7 +23,9 @@ export function useAccount() {
   const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean; inbox: boolean } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [loaded, setLoaded] = useState(false); // false until the first answer: callers must not guess "no account" before it
+  const seen = useRef<string | null | undefined>(undefined), asked = useRef(0);
   const reload = useCallback(async () => {
+    const mine = ++asked.current;
     const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
     // no answer changes nothing that is known: a dropped connection must not look like being signed out (the pages would
     // then be looked for, and saved, in this browser instead of the account)
@@ -31,11 +33,12 @@ export function useAccount() {
     if (s?.accounts) {
       const r = await fetch("/api/me", { credentials: "same-origin" }).catch(() => Response.error());
       const m = r.ok ? await r.json().catch(() => undefined) : noAnswer(r.status) ? undefined : null;
-      if (m !== undefined) setMe(m);
+      if (mine !== asked.current) return; // asked again since: the later answer counts
+      if (m !== undefined) { setMe(m); const id = m?.user?.id ?? null; if (id !== seen.current) { const first = seen.current === undefined && id === null; seen.current = id; if (!first) tellAccount(); } }
     }
     setLoaded(true);
   }, []);
-  useEffect(() => { void reload(); }, [reload]);
+  useEffect(() => { void reload(); return onAccount(() => void reload()); }, [reload]);
   return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox && !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname), me, reload }; // a page downloaded from this machine's own address would post to the visitor's machine
 }
 
@@ -156,6 +159,7 @@ function Safety({ onChange }: { onChange: () => void }) {
   const [unread, setUnread] = useState(""); // why the lists below could not be read; what was read before stays
   const load = useCallback(async () => {
     const r = await fetch("/api/me/security", { credentials: "same-origin" }).catch(() => Response.error());
+    if (r.status === 401) tellAccount(); // the session has ended
     const d = r.ok ? await r.json().catch(() => null) : null;
     if (d) setData(d);
     setUnread(d ? "" : noAnswer(r.status) || tr("现在读不出来，刷新后再试"));

@@ -71,6 +71,22 @@ try {
     await ctx.request.delete(base + "/api/me/projects/" + k[0].id); await page.locator("button", { hasText: "保存新版本" }).first().click(); await wait(700);
     ok((await toast()).includes("在别处已经删了") && await page.locator("button", { hasText: "保存新版本" }).count() === 0, `deleted on another device meanwhile: said in plain words, and it can be saved anew (${await toast()})`);
     await press("存起来"); ok((await kept()).length === 1, "and it is");
+    // saved somewhere else meanwhile (another tab, another device)
+    const id = (await kept())[0].id, versions = async () => (await (await ctx.request.get(base + `/api/me/projects/${id}/versions`)).json()) as { id: number; note: string }[];
+    const spec = (await (await ctx.request.get(base + "/api/me/projects/" + id)).json()).latest.spec, post = (data: object) => ctx.request.post(base + `/api/me/projects/${id}/versions`, { headers: { origin: base }, data: { spec, ...data } });
+    await post({ note: "elsewhere" }); await press("保存新版本");
+    const v1 = await versions(), told = await toast(); await press("保存新版本"); const v2 = await versions();
+    ok(told.includes("更新的一版") && v1.length === 2 && v1[0].note === "elsewhere" && v2.length === 3 && v2[1].note === "elsewhere", `a newer version saved elsewhere: said first, nothing written; pressed again it is saved after it, and both are in the list (${told})`);
+    const both = await Promise.all([1, 2, 3, 4].map(() => post({ after: v2[0].id }))), codes = both.map((x) => x.status()).sort();
+    ok(codes.join() === "200,409,409,409", `four saves from the same version at the same moment: one is written (${codes.join()})`);
+    // the same browser, another tab
+    const p2 = await ctx.newPage(); await p2.goto(base + "/?lang=zh&view=projects"); await p2.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await p2.locator("form.gt-acct").waitFor(); await wait();
+    ok(await page.locator("form.gt-acct").count() === 1 && await bar() === "" && await shop() !== "", `signed out in another tab: this one shows it too, with the page still on screen (${await shop()})`);
+    db.exec("DELETE FROM rateLimit"); await p2.locator("form.gt-acct input[type=email]").fill("second@example.com"); await p2.locator("form.gt-acct input[type=password]").fill(PASS); await p2.locator("form.gt-acct button[type=submit]").click(); await p2.locator(".gt-acctbar").waitFor(); await wait(1200);
+    const shown = await page.locator(".gt-acctbar [role=status]").innerText().catch(() => ""), rows = await page.locator(".pj-list > li > button").count();
+    ok(shown.includes("second@example.com") && rows === 0 && await page.locator("button", { hasText: "保存新版本" }).count() === 0, `signed in there as somebody else: this tab says who, and lists that account's pages only (${shown.split(" ")[0]}, ${rows} pages)`);
+    await p2.close(); db.exec("DELETE FROM session"); await press("存起来"); await wait(500);
+    ok(await page.locator("form.gt-acct").count() === 1 && await shop() !== "", `signed out from another device: the next press shows the sign-in form, the page stays (${await toast()})`);
     await ctx.close();
   }
   for (const seed of SEEDS) {
@@ -89,6 +105,7 @@ try {
     // what is true, kept by the walk itself: who is signed in, which saved page the one on screen comes from, whether
     // it holds something the server does not have, and whether a refusal is to be expected
     let who: 0 | 1 | null = null, link: { id: string; who: 0 | 1 } | null = null, dirty = false, madeOne = false, cut = false;
+    let newer: string | null = null; // the saved page this one comes from got a newer version somewhere else since
     const trace: string[] = [];
     const from = () => (link && link.who === who ? link.id : null); // saved in one account, the page is nobody else's to save over
     const bad = (rule: string, why: string) => { const f = found.get(rule); if (f) f.n++; else found.set(rule, { n: 1, why: `seed ${seed}, step ${trace.length}: ${why}`, trace: trace.slice(-8) }); };
@@ -124,12 +141,16 @@ try {
         if (!fresh) return bad("“save” puts the page on screen in the account", t || "no notice");
         const l = await latest(fresh.id);
         if (l?.els !== els) bad("what is saved is what is on screen", `${fresh.name}: ${l?.els.length} against ${els.length} characters`);
-        link = { id: fresh.id, who: who! }; dirty = false; } },
+        link = { id: fresh.id, who: who! }; dirty = false; newer = null; } },
       saveVersion: { w: 4, can: () => madeOne && who !== null, go: async () => {
         await toPages(); const save = btn(".pj-new .k-btn", "保存新版本"), els = await screen();
         if (await save.count() === 0) return;
         const had = await mine(), before = new Map(await Promise.all(had.map(async (x) => [x.id, (await latest(x.id))?.els] as const)));
-        await save.click(); await settle(); const t = await toastNow();
+        await save.click(); await settle(); let t = await toastNow();
+        if (!cut && newer && newer === from()) { // saved over unseen: the other version must not be passed over without a word
+          if (!/更新的一版/.test(t) || (await latest(newer))?.els !== before.get(newer)) bad("a newer version saved elsewhere is not passed over unsaid", t || "no notice");
+          else { await save.click(); await settle(); t = await toastNow(); }
+          newer = null; }
         if (cut) { if (!/连不上/.test(t)) bad("a save without a connection says so", t || "no notice"); return; }
         if (!/已保存/.test(t)) return bad("“save a new version” is only offered where it works", t || "no notice");
         for (const x of had) { const l = await latest(x.id); if (l?.els !== before.get(x.id) && shopOf(before.get(x.id)!) !== shopOf(els)) bad("a page is never saved over another one", `${x.name} (${shopOf(before.get(x.id)!)}) now holds ${shopOf(els)}`); }
@@ -144,7 +165,30 @@ try {
           const undo = page.locator("button", { hasText: "撤销" }).first(); const can = await undo.count() > 0 && await undo.isEnabled();
           if (can) { await undo.click(); await settle(500); const back = await screen(); if (back !== was) bad("unsaved work is never thrown away unasked", `undo after opening ${all[i].name} does not bring ${shopOf(was)} back`); else { await page.locator("button", { hasText: "重做" }).first().click(); await settle(500); } }
           else bad("unsaved work is never thrown away unasked", `${shopOf(was)} was on screen, changed and not saved; opening ${all[i].name} replaced it, and there is no way back`); }
-        link = { id: all[i].id, who: who! }; dirty = false; } },
+        link = { id: all[i].id, who: who! }; dirty = false; newer = null; } },
+      restore: { w: 3, can: async () => !cut && !!from() && ((await api(`/api/me/projects/${from()}/versions`)) as unknown[] | null ?? []).length > 1, go: async () => {
+        if (await page.locator(".pj").count()) await nav("组件"); await toPages(); const vs = (await api(`/api/me/projects/${from()}/versions`)) as { id: number }[], i = 1 + Math.floor(R() * (vs.length - 1)), was = await screen(), lose = dirty;
+        await page.locator(".pj-col").nth(1).locator(".pj-list > li").nth(i).locator("button").click(); await settle(900);
+        const v = await api("/api/me/versions/" + vs[i].id), els = await screen();
+        if (JSON.stringify(v.spec.elements) !== els) return bad("restoring a version shows that version", `version ${i + 1} of ${vs.length}`);
+        if (lose && was !== els) { const undo = page.locator("button", { hasText: "撤销" }).first(); if (!await undo.count() || !await undo.isEnabled()) bad("unsaved work is never thrown away unasked", "restoring an older version replaced it, and there is no way back"); else { await undo.click(); await settle(500); if (await screen() !== was) bad("unsaved work is never thrown away unasked", "undo after restoring does not bring it back"); await page.locator("button", { hasText: "重做" }).first().click(); await settle(500); } }
+        dirty = true; newer = null; } },
+      savedElsewhere: { w: 2, can: async () => !cut && (await mine()).length > 0, go: async () => { // another tab or device saves a newer version of a page
+        const all = await mine(), x = from() && R() < 0.7 ? all.find((a) => a.id === from())! : pick(all); if (!x) return; const p = await api("/api/me/projects/" + x.id), spec = p.latest.spec;
+        (Object.values(spec.elements).find((e: any) => e.type === "Site") as any).props.kstyle = pick(STYLES); spec.elements.note = undefined;
+        await ctx.request.post(base + `/api/me/projects/${x.id}/versions`, { headers: { origin: base }, data: { spec: { ...spec, state: { ui: { from: "elsewhere " + steps } } }, note: "elsewhere" } });
+        if (x.id === from()) newer = x.id; if (await page.locator(".pj").count()) await nav("组件"); } }, // the list on screen is read again when they come back to it
+      otherTab: { w: 1.5, can: () => who !== null && !cut, go: async () => { // the same browser, another tab: signed out there, perhaps in as somebody else
+        const p2 = await ctx.newPage(); calm(); const swap = R() < 0.6; trace[trace.length - 1] += swap ? " signs in the other account" : " signs out";
+        await p2.goto(base + "/?lang=zh&view=projects"); await p2.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await p2.locator("form.gt-acct").waitFor(); const w = (1 - who!) as 0 | 1; who = null;
+        if (swap) { if (!db.prepare("SELECT 1 AS y FROM user WHERE email = ?").get(emails[w])) await p2.locator("button", { hasText: "还没有账号？注册" }).click();
+          await p2.locator("form.gt-acct input[type=email]").fill(emails[w]); const pws = p2.locator("form.gt-acct input[type=password]"); for (let i = 0; i < await pws.count(); i++) await pws.nth(i).fill(PASS);
+          await p2.locator("form.gt-acct button[type=submit]").click(); await p2.locator(".gt-acctbar").waitFor(); who = w; }
+        await settle(900); await p2.close(); } },
+      expired: { w: 1, can: () => who !== null && !cut && madeOne, go: async () => { // signed out from another device: this one learns of it when it asks
+        await toPages(); const els = await screen(); db.prepare("DELETE FROM session WHERE userId = (SELECT id FROM user WHERE email = ?)").run(emails[who!]); who = null;
+        await btn(".pj-new .k-btn", "存起来").click(); await settle(1000);
+        if (!await page.locator("form.gt-acct").count()) bad("a session that has ended shows the sign-in form", await toastNow() || "no notice"); if (await screen() !== els) bad("a session that has ended leaves the page as it is", ""); } },
       remove: { w: 1.2, can: async () => !cut && (await mine()).length > 0, go: async () => {
         await toPages(); const all = await mine(), i = Math.floor(R() * all.length); sayYes = true;
         await page.locator(".pj-col").first().locator(".pj-list .k-iconbtn").nth(i).click(); await settle();
@@ -179,8 +223,9 @@ try {
       trace.push(k); done[k] = (done[k] ?? 0) + 1; steps++;
       try { await acts[k].go(); } catch (e) { bad("every step can be taken", `${k}: ${(e as Error).message.split("\n")[0].slice(0, 140)}`); await page.goto(base + "/?lang=zh&view=projects").catch(() => undefined); await settle(1200); link = null; }
       // what must hold after any step
-      const tab = await page.evaluate(() => ({ proj: document.querySelector(".tb-proj")?.textContent?.replace(/^\/\s*/, "").trim() ?? "", demo: localStorage.getItem("kumi.demo.projects"), rows: [...(document.querySelectorAll(".pj-col")[0]?.querySelectorAll(".pj-list > li > button:first-child b") ?? [])].map((e) => e.textContent ?? ""), pj: !!document.querySelector(".gt-acctbar") && !!document.querySelector(".pj"), save: [...document.querySelectorAll(".pj-new .k-btn")].some((e) => e.textContent?.includes("保存新版本")) }));
+      const tab = await page.evaluate(() => ({ proj: document.querySelector(".tb-proj")?.textContent?.replace(/^\/\s*/, "").trim() ?? "", demo: localStorage.getItem("kumi.demo.projects"), rows: [...(document.querySelectorAll(".pj-col")[0]?.querySelectorAll(".pj-list > li > button:first-child b") ?? [])].map((e) => e.textContent ?? ""), who: document.querySelector<HTMLElement>(".gt-acctbar [role=status]")?.innerText ?? "", pj: !!document.querySelector(".gt-acctbar") && !!document.querySelector(".pj"), save: [...document.querySelectorAll(".pj-new .k-btn")].some((e) => e.textContent?.includes("保存新版本")) }));
       if (tab.demo) { bad("nothing is saved into the browser behind the account's back", k); await page.evaluate(() => localStorage.removeItem("kumi.demo.projects")); }
+      if (tab.who && !cut && (who === null || !tab.who.includes(emails[who]))) { bad("the account shown is the one signed in", `shown ${tab.who.split(" ")[0]}, really ${who === null ? "nobody" : emails[who]}, after ${k}`); await page.reload(); await settle(1200); continue; }
       if (tab.pj && !cut) { const srv = (await mine()).map((p) => p.name); if (JSON.stringify(srv) !== JSON.stringify(tab.rows)) bad("the list is the account's own pages", `shown ${tab.rows.join(",") || "none"}; the account has ${srv.join(",") || "none"}`); }
       if (tab.proj && !from()) bad("the bar names the saved page only while it is that page", `“${tab.proj}” after ${k}${who === null ? ", signed out" : ""}`);
       if (tab.pj && tab.save && !from()) bad("“save a new version” is offered only for the page on screen", `offered after ${k}, though the page on screen was never saved here`);

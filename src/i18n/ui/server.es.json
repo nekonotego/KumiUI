@@ -71,5 +71,6 @@
   "这是你现在用的这台设备，用“退出登录”": "Este es el dispositivo que estás usando. Usa «Cerrar sesión»",
   "没有找到": "No encontrado",
   "今天试的次数太多，明天再来": "Demasiados intentos hoy. Vuelve mañana",
-  "密码不对": "Contraseña incorrecta"
+  "密码不对": "Contraseña incorrecta",
+  "这一页在别处存了更新的一版，在版本列表最上面。要用屏幕上这一页接着存，再按一次“保存新版本”；那一版会留在列表里。": "En otro sitio se guardó una versión más nueva de esta página; está arriba en la lista de versiones. Para guardar después la que ves en pantalla, pulsa otra vez “Guardar una versión nueva”. La otra se queda en la lista."
 }

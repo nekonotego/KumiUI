@@ -53,6 +53,8 @@ const newId = () => Math.random().toString(36).slice(2, 10);
 /** /.well-known/…: the documents an MCP client reads to find where to sign in (served by the account system), and
  *  a plain 404 for anything else there or when accounts are off. They live outside /api, so the Worker and the Node
  *  server each hand such a request here. */
+/** a save made from a version that is no longer the newest: nothing was written */
+const newer = (c: any) => { const tr = trReq(c); return c.json({ error: tr("这一页在别处存了更新的一版，在版本列表最上面。要用屏幕上这一页接着存，再按一次“保存新版本”；那一版会留在列表里。") }, 409); };
 export function discovery(req: Request, opts: { store: Store; env: Env; mail?: Mailer }): Promise<Response> | Response {
   const none = () => new Response("Not found\n", { status: 404, headers: { "content-type": "text/plain; charset=utf-8" } });
   if (req.method !== "GET" || !accountsOn(opts.env, opts.store.raw)) return none();
@@ -602,7 +604,8 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const m = await mine(c); if (m instanceof Response) return m;
       const b = await c.req.json<any>().catch(() => ({}));
       const s = specOf(c, b?.spec); if (s instanceof Response) return s;
-      const id = await store.addVersion(m.id, s, String(b?.note ?? "").slice(0, 200), "human");
+      const id = await store.addVersion(m.id, s, String(b?.note ?? "").slice(0, 200), "human", Number.isInteger(b?.after) ? b.after : undefined);
+      if (id === null) return newer(c);
       await store.trimVersions(m.id, KEEP_VERSIONS);
       return c.json({ id, check: summary(b.spec, (await store.getProject(m.id))?.intent ?? "") });
     });
@@ -805,8 +808,9 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
 
   /** save a version; the server re-checks it so stored versions always carry their score */
   app.post("/projects/:id/versions", async (c) => {
-    const { spec, note = "", author = "human" } = await c.req.json<any>();
-    const id = await store.addVersion(c.req.param("id"), JSON.stringify(lean(spec)), note, author);
+    const { spec, note = "", author = "human", after } = await c.req.json<any>();
+    const id = await store.addVersion(c.req.param("id"), JSON.stringify(lean(spec)), note, author, Number.isInteger(after) ? after : undefined);
+    if (id === null) return newer(c);
     const p = await store.getProject(c.req.param("id"));
     return c.json({ id, check: summary(spec, p?.intent ?? "") });
   });

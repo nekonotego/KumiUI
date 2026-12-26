@@ -15,7 +15,8 @@ export interface Store {
   createProject(p: { id: string; name: string; intent: string; palette?: string | null }): Promise<void>;
   updateProject(id: string, p: { name?: string; palette?: string | null }): Promise<void>;
   deleteProject(id: string): Promise<void>;
-  addVersion(projectId: string, spec: string, note: string, author: string): Promise<number>;
+  /** `after`: the version the new one was made from. When a newer one has been saved since, nothing is written: null */
+  addVersion(projectId: string, spec: string, note: string, author: string, after?: number): Promise<number | null>;
   /** keep only the newest `keep` versions of a page */
   trimVersions(projectId: string, keep: number): Promise<void>;
   listVersions(projectId: string): Promise<Omit<VersionRow, "spec">[]>;
@@ -173,8 +174,10 @@ function makeStore(x: Exec): Store {
       await x.run("DELETE FROM user_projects WHERE project_id = ?", id);
       await x.run("DELETE FROM projects WHERE id = ?", id);
     },
-    async addVersion(projectId, spec, note, author) {
-      const r = await x.run("INSERT INTO versions (project_id, spec, note, author, created_at) VALUES (?, ?, ?, ?, ?)", projectId, spec, note, author, now());
+    async addVersion(projectId, spec, note, author, after) {
+      // one statement: looked up and written apart, two saves at the same moment would both find nothing newer
+      const r = await x.run("INSERT INTO versions (project_id, spec, note, author, created_at) SELECT ?, ?, ?, ?, ? WHERE ? IS NULL OR ? = (SELECT MAX(id) FROM versions WHERE project_id = ?)", projectId, spec, note, author, now(), after ?? null, after ?? null, projectId);
+      if (!r.changes) return null;
       await x.run("UPDATE projects SET updated_at = ? WHERE id = ?", now(), projectId);
       return r.lastId ?? 0;
     },

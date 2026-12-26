@@ -119,7 +119,9 @@ type Session = { spec: Spec; asked: string; palette: string | null; voice: strin
   from?: SavedAs; kept?: boolean };
 /** where a page on screen is saved. `owner`: the account it belongs to ("" where there are no accounts): signed out, or signed in
  *  as somebody else, it is not there to be saved into */
-type SavedAs = { id: string; name: string; owner: string };
+type SavedAs = { id: string; name: string; owner: string;
+  /** the version it was opened from or last saved as: saving over a newer one, made elsewhere, is not done unsaid */
+  version?: number };
 const readSession = (): Session | null => {
   try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
 };
@@ -766,11 +768,11 @@ export function App() {
               ) : null}
               <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
               {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in.
-                  What each line says was checked against the host's own documentation on 2026-12-25 (Vercel Drop: any file name, a countdown of about an hour without an account; Netlify Drop: a temporary password until claimed); check again when touching it. */}
+                  What each line says was checked against the host's own documentation on 2026-12-25 (Vercel Drop: any file name, a countdown of about an hour without an account, and tried for real on 2026-12-26: some addresses are refused without one; Netlify Drop: a temporary password until claimed); check again when touching it. */}
               <details className="tb-online" open={online} onToggle={(e) => setOnline((e.currentTarget as HTMLDetailsElement).open)}>
                 <summary>{tr("怎么放到网上")}</summary>
                 <ol>
-                  <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址（它问首页用哪个文件时，选这个文件）。不注册的话，这个网址大约一小时后失效，页面上有倒计时；要一直留着，在倒计时结束前点“Claim Project”，注册一个免费账号。")}</li>
+                  <li>{tr("最快：打开")} <a href="https://vercel.com/drop" target="_blank" rel="noopener noreferrer">vercel.com/drop</a>{tr("，把下载的文件拖进去，马上得到一个网址（它问首页用哪个文件时，选这个文件）。不注册的话，这个网址大约一小时后失效，页面上有倒计时；要一直留着，在倒计时结束前点“Claim Project”，注册一个免费账号。有些网络不注册传不上去（页面会说 IP address is blocked），那就先注册，或者用下面的 Netlify Drop。")}</li>
                   <li>{tr("或者")} <a href="https://app.netlify.com/drop" target="_blank" rel="noopener noreferrer">Netlify Drop</a>{tr("：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册并认领的话，这个网址带着临时密码、别人打不开，而且很快会被删掉。")}</li>
                   <li>{tr("已经有网站空间：把这个文件上传上去就行，不需要别的文件。")}</li>
                 </ol>
@@ -928,16 +930,18 @@ export function App() {
           paletteId={palette.id}
           current={project?.id ?? null}
           toast={toast}
-          onSaved={(id, name) => { setSavedAs((m) => ({ ...m, [h.version.page]: { id, name, owner } })); setKeptSpec(h.spec); }}
+          key={owner} // another account: none of the last one's list, versions or half-typed password
+          from={project?.version}
+          onSaved={(id, name, version, as) => { setSavedAs((m) => ({ ...m, [h.version.page]: { id, name, owner, version } })); if (as !== "seen") setKeptSpec(h.spec); }}
           onGone={(id) => setSavedAs((m) => Object.fromEntries(Object.entries(m).filter(([, x]) => x.id !== id)))}
-          onOpen={(id, name, s, it, pal, latest) => {
+          onOpen={(id, name, s, it, pal, version, latest) => {
             const next = withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {});
             // what was on screen stays one step back; said when it is not saved anywhere else
             let at: number;
             if (made) { at = h.turn(next, true, { palette: paletteId, brand: taste.brand, ...(packOnPage ? {} : { look: lookNow() }) }, { palette: pal ?? paletteId, brand: taste.brand });
               if (h.spec !== keptSpec) setTimeout(() => toast(tr("已打开“{name}”。刚才那一页还没存：点“撤销”就能拿回来。", { name })), 50); }
             else at = h.reset(next, true);
-            if (id) setSavedAs((m) => ({ ...m, [at]: { id, name, owner } })); // a backup file opened from disk is not one of the saved pages yet
+            if (id) setSavedAs((m) => ({ ...m, [at]: { id, name, owner, version } })); // a backup file opened from disk is not one of the saved pages yet
             setKeptSpec(latest ? next : null); setMade(true);
             setIntent(it); asked.current = it; setGaps([]);
             if (pal) setPaletteId(pal);

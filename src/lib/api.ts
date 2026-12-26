@@ -12,6 +12,12 @@ export const isDemo = () => noServer;
 /** the server has accounts (a public site): its visitors are never asked for the operator's token */
 let accounts = false;
 
+/** Who is signed in belongs to the browser, not to a tab: told here when a tab sees it change, or is told to sign in,
+ *  and every tab (this one too) asks the server again. A tab left behind would go on saving, into the other account. */
+const ACCOUNT = "kumi.account";
+export const tellAccount = () => { try { const c = new BroadcastChannel(ACCOUNT); c.postMessage(1); c.close(); } catch { /* no channel in this browser */ } };
+export const onAccount = (f: () => void) => { try { const c = new BroadcastChannel(ACCOUNT); c.onmessage = f; return () => c.close(); } catch { return () => {}; } };
+
 /** what to tell the person when a call got no answer: status 0 is a request that never got through (`Response.error()`),
  *  5xx a server in trouble. Empty when the server did answer: then its own answer is the reason. No full stop: it is set
  *  inside other sentences. */
@@ -58,6 +64,7 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         // account's saves into this browser). An account's own routes report the refusal; anything else a signed-in visitor
         // may not reach (the operator's projects, taste, models) is kept in this browser, for this call only.
         const j = await res.json().catch(() => ({}));
+        if (j.need === "signin" && path.startsWith("/api/me")) tellAccount(); // signed out since, here or from another device
         if (/^\/api\/(me|gate)(\/|$)/.test(path) || (res.status !== 401 && res.status !== 403)) throw new Error(j.error ?? `HTTP ${res.status}`);
         const { localApi } = await import("./localApi");
         return localApi(path, body, method) as Promise<T>;

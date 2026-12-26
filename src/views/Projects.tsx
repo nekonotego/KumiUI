@@ -28,10 +28,13 @@ export function Projects(p: {
   intent: string;
   paletteId: string;
   current: string | null;
-  onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null, /** this is how it is saved now (an older version is not) */ latest?: boolean) => void;
+  onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null, /** the newest version of it */ version?: number, /** this is how it is saved now (an older version is not) */ latest?: boolean) => void;
   /** the page this one was saved as is no longer there */
   onGone: (id: string) => void;
-  onSaved: (id: string, name: string) => void;
+  /** saved as this, or (`as: "seen"`) the newest version of it that the person has been shown */
+  onSaved: (id: string, name: string, version: number, as?: "seen") => void;
+  /** the version of the saved page that the one on screen was made from */
+  from?: number;
   toast: (m: string) => void;
   /** "/api/me" when an account is signed in (its own pages), "/api" otherwise */
   base?: string | null;
@@ -57,7 +60,7 @@ export function Projects(p: {
     let l: P[];
     try { l = await api<P[]>(`${B}/projects`, undefined, "GET"); setList(l); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
     if (p.current && !l.some((x) => x.id === p.current)) { setVersions([]); p.onGone(p.current); return "gone"; } // deleted, here or on another device
-    if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
+    if (p.current) { const vs = await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"); setVersions(vs); return vs[0]?.id; }
   };
   const wait = p.base === null || !!p.signIn; // not known yet whose pages these are, or nobody's until they sign in
   useEffect(() => {
@@ -68,9 +71,11 @@ export function Projects(p: {
 
   const saveVersion = async () => {
     if (!p.current) return;
-    let r; try { r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存") }); }
-    catch (e) { if (await refresh().catch(() => undefined) === "gone") throw new Error(tr("这个页面在别处已经删了。点“存起来”可以重新存一份。")); throw e; }
-    p.onSaved(p.current, list?.find((x) => x.id === p.current)?.name ?? fallback);
+    const name0 = list?.find((x) => x.id === p.current)?.name ?? fallback;
+    let r; try { r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存"), after: p.from }); }
+    catch (e) { const now = await refresh().catch(() => undefined); if (typeof now === "number" && p.from && now !== p.from) p.onSaved(p.current, name0, now, "seen"); // they are told, and it is in the list: the next press is meant
+      if (now === "gone") throw new Error(tr("这个页面在别处已经删了。点“存起来”可以重新存一份。")); throw e; }
+    p.onSaved(p.current, name0, r.id);
     setNote("");
     setLastCheck(r.check ? tr("服务器复查：{score} 分，{errors} 个错误，{warnings} 个提醒", { score: r.check.score, errors: r.check.errors, warnings: r.check.warnings }) : "");
     p.toast(tr("已保存为新版本"));
@@ -86,7 +91,7 @@ export function Projects(p: {
   const saveNew = async () => {
     const r = await api(`${B}/projects`, { name: name || fallback, intent: p.intent, palette: p.paletteId, spec: lean(p.spec) });
     setName("");
-    p.onSaved(r.id, name || fallback);
+    p.onSaved(r.id, name || fallback, r.version);
     p.toast(tr("已新建项目"));
     refresh().catch(() => {}); p.account?.reload();
   };
@@ -115,12 +120,12 @@ export function Projects(p: {
   const open = async (id: string) => {
     let r; try { r = await api(`${B}/projects/${id}`, undefined, "GET"); } catch (e) { p.toast((e as Error).message); refresh().catch(() => {}); return; } // deleted elsewhere (another tab or device) since this list was drawn
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
-    p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette, true);
+    p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette, r.latest.id, true);
   };
   const restore = async (vid: number) => {
     const v = await api(`${B}/versions/${vid}`, undefined, "GET");
     const cur = list?.find((x) => x.id === p.current);
-    p.onOpen(p.current!, cur?.name ?? "", v.spec, cur?.intent ?? p.intent, cur?.palette ?? null);
+    p.onOpen(p.current!, cur?.name ?? "", v.spec, cur?.intent ?? p.intent, cur?.palette ?? null, versions[0]?.id); // chosen with the newer ones in view
     p.toast(tr("已恢复到「{name}」，保存后成为最新版", { name: v.note || tr("该版本") }));
   };
 
