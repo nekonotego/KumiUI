@@ -71,6 +71,24 @@ try {
   await page.locator("button:visible", { hasText: "看完成的样子" }).first().click();
   await page.waitForURL(/view=page/);
 
+  // 1b. before it is known whose pages these are, nothing is claimed and nothing can be pressed that would act on a guess
+  // (until 2026-12-26 a visitor's "My pages" first showed an empty list and a "save" that saved into the browser, and a
+  // signed-in person's check page first showed the sign-in form). The account's answers are held back to look at that moment.
+  const early = async (view: string, slow: string[], who = page) => {
+    for (const s of slow) await who.route("**" + s, async (r) => { await new Promise((x) => setTimeout(x, 1500)); await r.continue().catch(() => {}); });
+    await who.goto(base + "/?lang=zh&view=" + view, { waitUntil: "commit" });
+    const seen: string[] = [], t0 = Date.now();
+    // nothing swallowed: a look that fails must fail the test, not read as "nothing seen"
+    await who.locator(".pj, .gt").first().waitFor();
+    while (Date.now() - t0 < 4500) { const x = await who.evaluate((l) => Object.entries(l).filter(([k, q]) => { const [css, words] = q as [string, string]; return [...document.querySelectorAll<HTMLElement>(css)].some((e) => k && (!words || e.innerText.includes(words))); }).map(([k]) => k).join("+") || "none",
+      { save: [".pj-new button", "存起来"], empty: [".pj-empty", "还没有保存"], signin: ["form.gt-acct", ""], check: [".gt-ways", ""], account: [".gt-acctbar", ""], reading: [".pj [role=status], .gt [role=status]", "正在读取"] }); if (x !== seen.at(-1)) seen.push(x); await who.waitForTimeout(40); }
+    for (const s of slow) await who.unroute("**" + s);
+    return seen.join(" → ");
+  };
+  { const mineV = await early("projects", ["/api/status"]), gateV = await early("gate", ["/api/status"]);
+    ok(mineV === "reading → signin" && gateV === "reading → signin", `a visitor's My pages and check page go from "reading" to the sign-in form with nothing else in between (${mineV} | ${gateV})`); }
+  await make();
+
   // 2. saving asks them to sign in, there; the waiting page lands in the account
   await page.locator("button:visible", { hasText: "存到我的页面" }).first().click();
   await page.waitForURL(/view=projects/); await page.waitForTimeout(600);
@@ -92,6 +110,18 @@ try {
   await page.reload({ waitUntil: "networkidle" });
   ok((await text()).includes("山茶咖啡") && (await text(".pj-acct")).includes("存了 1 个页面（最多 3 个）"), "after a reload it is listed, with the account's count");
   ok(await page.locator(".tb-signin").count() === 0, "signed in: the sign-in entry is gone");
+
+  // 2b. the same moment for someone signed in: the sign-in form is never shown to them, and the list is not called empty
+  { const mineA = await early("projects", ["/api/me", "/api/me/projects"]), gateA = await early("gate", ["/api/me"]);
+    ok(!/signin|empty/.test(mineA) && mineA.startsWith("reading") && mineA.endsWith("save+account"), `an account's My pages never shows a sign-in form or "nothing saved yet" while it is being read (${mineA})`);
+    ok(gateA === "reading → check+account", `an account's check page never shows the sign-in form first (${gateA})`);
+    await page.route("**/api/me/projects", (r) => r.abort("internetdisconnected"));
+    await page.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" }); await page.waitForTimeout(500);
+    const t = await text(); ok(t.includes("连不上服务器") && !t.includes("这里还没有保存的页面"), "a list that could not be read is not called empty");
+    await page.addScriptTag({ path: "node_modules/axe-core/axe.min.js" });
+    const badL = await page.evaluate(async () => (await (window as any).axe.run(document.querySelector(".pj"), { runOnly: { type: "tag", values: ["wcag2a", "wcag2aa", "wcag22aa"] } })).violations.map((v: any) => v.id));
+    ok(badL.length === 0, `and saying so leaves the list whole for a screen reader (${badL.join(", ") || "0"})`);
+    await page.unroute("**/api/me/projects"); }
 
   // 3. a signed-in account: the model designs its site through the account's own door, and it is counted
   calls.length = 0;

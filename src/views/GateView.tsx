@@ -212,7 +212,8 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
       {/* no paragraph restating the form below it: the fields say what goes in */}
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
-      {acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
+      {/* until it is known, neither: a form that turns into a sign-in, or a sign-in shown to someone signed in */}
+      {!acct.loaded ? <p className="gt-muted" role="status">{trv("正在读取…")}</p> : acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
       <div className="gt-form">
         <div className="gt-ways" role="radiogroup" aria-label={trv("要检查的页面从哪来")}>
           {(["url", "file", "paste"] as const).map((w) => (

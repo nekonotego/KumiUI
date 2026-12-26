@@ -44,19 +44,20 @@ export function Projects(p: {
   signIn?: { github: boolean; mail: boolean; onDone: () => void };
 }) {
   const B = p.base ?? "/api";
-  const [list, setList] = useState<P[]>([]);
+  const [list, setList] = useState<P[] | null>(null); // null until it has been read: "nothing saved yet" is only said of a list that was
+  const [unread, setUnread] = useState("");
   const [versions, setVersions] = useState<V[]>([]);
   const [name, setName] = useState("");
   const [note, setNote] = useState("");
   const [lastCheck, setLastCheck] = useState<string>("");
 
   const refresh = async () => {
-    setList(await api<P[]>(`${B}/projects`, undefined, "GET"));
+    try { setList(await api<P[]>(`${B}/projects`, undefined, "GET")); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
     if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
   };
   const wait = p.base === null || !!p.signIn; // not known yet whose pages these are, or nobody's until they sign in
   useEffect(() => {
-    if (wait) return; // asking now would show the wrong list, then overwrite the right one
+    if (wait) { setList(null); setUnread(""); return; } // asking now would show the wrong list, then overwrite the right one
     refresh().catch((e) => p.toast((e as Error).message));
   }, [p.current, B, wait]);
 
@@ -111,11 +112,14 @@ export function Projects(p: {
   };
   const restore = async (vid: number) => {
     const v = await api(`${B}/versions/${vid}`, undefined, "GET");
-    const cur = list.find((x) => x.id === p.current);
+    const cur = list?.find((x) => x.id === p.current);
     p.onOpen(p.current!, cur?.name ?? "", v.spec, cur?.intent ?? p.intent, cur?.palette ?? null);
     p.toast(tr("已恢复到「{name}」，保存后成为最新版", { name: v.note || tr("该版本") }));
   };
 
+  if (p.base === null) return ( // whose pages these are is not known yet: a "save" here would act on a guess
+    <div className="pj pj-in"><section className="pj-col"><h2>{tr("我的页面")}</h2><p className="pg-note" role="status">{tr("正在读取…")}</p></section></div>
+  );
   if (p.signIn) return (
     <div className="pj pj-in">
       <section className="pj-col">
@@ -144,7 +148,7 @@ export function Projects(p: {
           <button className="k-btn" onClick={backup}>{tr("下载备份")}</button>
         </div>
         <ul className="pj-list">
-          {list.map((x) => (
+          {(list ?? []).map((x) => (
             <li key={x.id} data-on={x.id === p.current || undefined}>
               <button onClick={() => open(x.id).catch((e) => p.toast(e.message))}>
                 <b>{x.name}</b>
@@ -166,7 +170,7 @@ export function Projects(p: {
               </button>
             </li>
           ))}
-          {list.length === 0 ? (
+          {!list ? <li className="pj-empty"><span role={unread ? "alert" : "status"}>{unread || tr("正在读取…")}</span></li> : list.length === 0 ? (
             <li className="pj-empty">
               <b>{tr("这里还没有保存的页面")}</b>
               <span>{tr("做好一个页面后在这里存起来，之后每次保存都是一个可以恢复的版本。")}</span>
