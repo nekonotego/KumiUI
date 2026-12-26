@@ -2,7 +2,7 @@
  * An account's pages, used in any order. Signing in and out, another account on the same computer, making, restyling,
  * saving, opening, restoring, deleting, reloading, a lost connection, the same account on another device: drawn at
  * random, and after every step what the screen offers and says is held against what the server really has.
- *   npm run build && npm run test:shuffle            (the walks that found something, on purpose; then SEEDS=2 STEPS=60)
+ *   npm run build && npm run test:shuffle            (the walks that found something, on purpose; then SEEDS=2,3 STEPS=45). Even seeds walk on a phone
  *   SEEDS=7 STEPS=200 npm run test:shuffle           (one long walk; the same seed walks the same way)
  * Why random: each of these steps worked when tried alone. What broke was one after another that nobody had tried.
  */
@@ -14,7 +14,7 @@ import { join } from "node:path";
 import { chromium, type Page } from "playwright-core";
 import { findChrome } from "../../src/check/page/node";
 
-const PORT = Number(process.env.PORT ?? 8798), base = `http://localhost:${PORT}`, STEPS = Number(process.env.STEPS ?? 60), SEEDS = (process.env.SEEDS ?? "2").split(",").map(Number);
+const PORT = Number(process.env.PORT ?? 8798), base = `http://localhost:${PORT}`, STEPS = Number(process.env.STEPS ?? 45), SEEDS = (process.env.SEEDS ?? "2,3").split(",").map(Number);
 const dir = mkdtempSync(join(tmpdir(), "kumi-shuffle-")), DB = join(dir, "walk.db");
 if (await fetch(base + "/api/status").then(() => true, () => false)) { console.log(`✗ something already answers on :${PORT}`); process.exit(1); }
 const server = spawn("npx", ["tsx", "server/node.ts"], { stdio: "ignore", detached: true, env: { ...process.env, PORT: String(PORT), KUMI_HOST: "0.0.0.0", KUMI_ACCESS_TOKEN: "operator-token-shuffle", KUMI_ACCOUNTS: "1", KUMI_FREE_PAGES: "4", KUMI_FREE_DESIGNS: "5000",
@@ -94,7 +94,7 @@ try {
   for (const seed of SEEDS) {
     let r = seed * 2654435761 >>> 0; const R = () => { r = (r + 0x6d2b79f5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
-    const ctx = await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" });
+    const phone = seed % 2 === 0, ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: phone, hasTouch: phone, locale: "zh-CN" });
     const page: Page = await ctx.newPage();
     // the other device: its own browser, signed in to the same account through the server's own door
     const emails = [`a${seed}@example.com`, `b${seed}@example.com`];
@@ -134,6 +134,19 @@ try {
         if (await page.locator(".tb-style select").count() === 0) await nav("这一页");
         const sel = page.locator(".tb-style select").first(); if (await sel.count() === 0) return;
         const before = await screen(); await sel.selectOption(pick(STYLES)); await settle(900); if (await screen() !== before) dirty = true; } },
+      type: { w: 4, can: () => madeOne, go: async () => { // a sentence typed into the first screen's settings, letter by letter as a person does, sometimes taken back
+        await nav("编辑"); await page.locator(".ed-canvas .k-site h1").first().click(); await settle(500);
+        const boxes = page.locator(".ed-right input.k-search[id]:not([type=number]), .ed-right textarea[id]"), at: number[] = [];
+        for (let i = 0; i < await boxes.count(); i++) { const v = await boxes.nth(i).inputValue(); if (await boxes.nth(i).isVisible() && v && !/[[{\n]/.test(v)) at.push(i); }
+        if (!at.length) return bad("the first screen has words to change", "no text setting found");
+        const box = boxes.nth(pick(at)), was = await screen(), old = await box.inputValue(), long = R() < 0.4;
+        const words = (long ? "我们每天早上六点开始准备，用的都是当天到的材料，做完为止，不隔夜，也不接受提前一天以上的预订，来之前可以先打电话问一声还有没有剩下的，免得白跑一趟，谢谢大家一直以来的照顾。" : "今天也照常营业") + steps;
+        await box.click(); await box.press("Control+End"); await box.pressSequentially(words, { delay: 4 }); await settle(500);
+        const els = await screen(); if (!els.includes(old + words)) return bad("what is typed is on the page", `${(await box.inputValue()).length} characters in the box, the page has ${els.includes(words) ? "them elsewhere" : "not got them"}`);
+        const lost = dirty; dirty = true;
+        if (R() < 0.5) { await btn("button", "撤销").click(); await settle(400);
+          if (await screen() !== was) { const now = await screen(); return bad("one press of undo takes back what was typed in one go", now.includes(words.slice(0, 5)) ? `${words.length} characters typed, one press leaves most of them` : "something else changed"); }
+          dirty = lost; if (R() < 0.5) { await btn("button", "重做").click(); await settle(400); if (await screen() !== els) return bad("redo brings back what was typed", ""); dirty = true; } } } },
       saveNew: { w: 3, can: () => madeOne && who !== null, go: async () => {
         await toPages(); const had = await mine(), els = await screen();
         await btn(".pj-new .k-btn", "存起来").click(); await settle(); const now = await mine(), t = await toastNow();
@@ -225,7 +238,8 @@ try {
       trace.push(k); done[k] = (done[k] ?? 0) + 1; steps++;
       try { await acts[k].go(); } catch (e) { bad("every step can be taken", `${k}: ${(e as Error).message.split("\n")[0].slice(0, 140)}`); await page.goto(base + "/?lang=zh&view=projects").catch(() => undefined); await settle(1200); link = null; }
       // what must hold after any step
-      const tab = await page.evaluate(() => ({ proj: document.querySelector(".tb-proj")?.textContent?.replace(/^\/\s*/, "").trim() ?? "", demo: localStorage.getItem("kumi.demo.projects"), rows: [...(document.querySelectorAll(".pj-col")[0]?.querySelectorAll(".pj-list > li > button:first-child b") ?? [])].map((e) => e.textContent ?? ""), who: document.querySelector<HTMLElement>(".gt-acctbar [role=status]")?.innerText ?? "", pj: !!document.querySelector(".gt-acctbar") && !!document.querySelector(".pj"), save: [...document.querySelectorAll(".pj-new .k-btn")].some((e) => e.textContent?.includes("保存新版本")) }));
+      const tab = await page.evaluate(() => ({ proj: document.querySelector(".tb-proj")?.textContent?.replace(/^\/\s*/, "").trim() ?? "", demo: localStorage.getItem("kumi.demo.projects"), rows: [...(document.querySelectorAll(".pj-col")[0]?.querySelectorAll(".pj-list > li > button:first-child b") ?? [])].map((e) => e.textContent ?? ""), who: document.querySelector<HTMLElement>(".gt-acctbar [role=status]")?.innerText ?? "", wide: document.documentElement.scrollWidth - document.documentElement.clientWidth, view: new URLSearchParams(location.search).get("view") ?? "home", pj: !!document.querySelector(".gt-acctbar") && !!document.querySelector(".pj"), save: [...document.querySelectorAll(".pj-new .k-btn")].some((e) => e.textContent?.includes("保存新版本")) }));
+      if (tab.wide > 1) bad("nothing scrolls sideways", `${tab.wide}px on ${tab.view}, ${phone ? "phone" : "computer"}, after ${k}`);
       if (tab.demo) { bad("nothing is saved into the browser behind the account's back", k); await page.evaluate(() => localStorage.removeItem("kumi.demo.projects")); }
       if (tab.who && !cut && (who === null || !tab.who.includes(emails[who]))) { bad("the account shown is the one signed in", `shown ${tab.who.split(" ")[0]}, really ${who === null ? "nobody" : emails[who]}, after ${k}`); await page.reload(); await settle(1200); continue; }
       if (tab.pj && !cut) { const srv = (await mine()).map((p) => p.name); if (JSON.stringify(srv) !== JSON.stringify(tab.rows)) bad("the list is the account's own pages", `shown ${tab.rows.join(",") || "none"}; the account has ${srv.join(",") || "none"}`); }

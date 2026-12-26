@@ -147,6 +147,8 @@ type Version = { spec: Spec; edited: boolean;
   /** which page this is a version of: changes keep it, another page gets its own. What a page is saved as goes by it, so a
    *  new page is never saved over the last one, and undo back to that one finds it again */
   page: number;
+  /** the box this step was typed in, and when last: letters typed there right after belong to the same step */
+  typed?: { box: number; at: number };
   /** the palette worn with it, noted only where a step changed one that is not written on the page (a logo's colours,
    *  kept whole: every logo's palette has the same id) */
   worn?: Worn };
@@ -156,7 +158,12 @@ let pages = 0;
 function useHistory(initial: Spec, byHand: boolean) {
   const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand, page: 0 }], i: 0 });
   /** the next version; unless told otherwise (a change of style or colours) it is as hand-made as the one before */
-  const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited, page: h.list[h.i].page }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  const push = useCallback((spec: Spec, edited?: boolean, box?: number) => { const at = Date.now(); setStack((h) => {
+    const now = h.list[h.i], next: Version = { spec, edited: edited ?? now.edited, page: now.page, ...(box ? { typed: { box, at } } : {}) };
+    // typed on in the same box, without a pause: one step (a step a letter would also push the page before out of the 60 kept)
+    if (box && now.typed?.box === box && at - now.typed.at < 2000) return { list: [...h.list.slice(0, h.i), next], i: h.i };
+    return { list: [...h.list.slice(0, h.i + 1), next].slice(-60), i: Math.min(h.i + 1, 59) };
+  }); }, []);
   /** a step that also takes one palette off and puts another on: undo and redo bring the right one back */
   const pushPalette = useCallback((spec: Spec, from: Worn, to: Worn, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], worn: from }, { spec, edited: edited ?? h.list[h.i].edited, page: h.list[h.i].page, worn: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   /** another page, with the ones before it still there to step back to */
@@ -955,7 +962,7 @@ export function App() {
           key={editSel ?? "editor"}
           initialSelect={editSel}
           spec={spec}
-          onChange={(x) => h.push(x, true)}
+          onChange={(x, typing) => h.push(x, true, typing)}
           undo={h.undo}
           redo={h.redo}
           canUndo={h.canUndo}

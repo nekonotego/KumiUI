@@ -99,6 +99,38 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await start("青叶咖啡的官网"); const a4 = await made(); ok(a4 === "店名写在这里", `${who}: and without that press the page keeps its gap (${a4})`);
   await ctx.close();
 }
+// 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
+// rest went nowhere), undo took back one letter, a page of typing pushed the page before out of what undo can reach, and
+// a list written a line each took no new line and no space.
+for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN" }), p = await ctx.newPage();
+  const page = () => p.evaluate(() => { const s = JSON.parse(sessionStorage.getItem("kumi.session") ?? "null"); return JSON.stringify(s?.spec.elements ?? {}); });
+  const ask = async (q: string) => { const c = p.locator(".tb-cmd input"); await c.fill(q); await c.press("Enter"); await p.waitForTimeout(1500); };
+  const undo = async (n = 1) => { for (let i = 0; i < n; i++) await p.getByRole("button", { name: "撤销" }).first().click(); await p.waitForTimeout(500); };
+  await p.goto("http://127.0.0.1:4173/?lang=zh&view=page"); await p.waitForTimeout(900);
+  await ask("做一个网站，店名 山茶咖啡，每天 8 点到 18 点，地址 京都市中京区 1-2，电话 075-000-0000");
+  await p.getByRole("button", { name: "编辑这一页" }).click(); await p.waitForTimeout(500);
+  await p.locator(".ed-canvas .k-site h1").first().click(); await p.waitForTimeout(500);
+  const first = await page(), box = p.locator(".ed-right input.k-search[id]").first(), long = "我们每天早上六点开始准备，用的都是当天到的材料，做完为止，不隔夜。来之前可以先打电话问一声还有没有剩下的，免得白跑一趟，谢谢大家一直以来的照顾，我们明天见。";
+  await box.click(); await box.press("End"); await p.keyboard.type(long, { delay: 4 }); await p.waitForTimeout(400);
+  ok((await page()).includes(long), `${who}: a sentence of ${long.length} letters typed into one setting is on the page to its last letter`);
+  await undo(); ok(await page() === first, `${who}: one press of undo takes the sentence back`);
+  await box.click(); await box.press("End"); await p.keyboard.type("早上", { delay: 4 }); await p.waitForTimeout(2300); await p.keyboard.type("好", { delay: 4 }); await undo();
+  ok((await page()).includes("早上") && !(await page()).includes("早上好"), `${who}: after a pause it is another step`); await undo();
+  // the page before, with a great deal typed into the new one
+  await box.click(); await box.press("End"); await p.keyboard.type("甲", { delay: 4 }); await p.waitForTimeout(300); const worked = await page();
+  await p.locator(".tb nav button", { hasText: "这一页" }).click(); await p.waitForTimeout(400); await ask("做一个网站，店名 鹤见花店，每天 9 点到 17 点");
+  await p.getByRole("button", { name: "编辑这一页" }).click(); await p.waitForTimeout(500); await p.locator(".ed-canvas .k-site h1").first().click(); await p.waitForTimeout(500);
+  await box.click(); await box.press("End"); await p.keyboard.type(long, { delay: 4 }); await p.waitForTimeout(300); await undo(2);
+  ok(await page() === worked, `${who}: with ${long.length} letters typed into the new page, the one before it can still be had back`);
+  // a list written a line each
+  await p.locator(".ed-item", { hasText: "方案选择" }).first().click(); await p.waitForTimeout(700);
+  const lines = p.locator(".ed-right .ed-field", { hasText: "一行一项" }).locator("textarea").first(), had = (await lines.inputValue()).split("\n").filter(Boolean);
+  await lines.click(); await lines.press("Control+End"); await p.keyboard.type("\nfree delivery", { delay: 4 }); await p.waitForTimeout(400);
+  const now = (await lines.inputValue()).split("\n");
+  ok(now.length === had.length + 1 && now.at(-1) === "free delivery" && (await page()).includes('"free delivery"'), `${who}: in a list written a line each, a new line and a space can be typed (${JSON.stringify(now)})`);
+  await ctx.close();
+}
 await b.close();
 console.log(fails ? `✗ use: ${fails} failed` : "✓ use: all passed");
 process.exit(fails ? 1 : 0);

@@ -47,7 +47,8 @@ const CHOICE: Record<string, string> = {
 
 export function Editor(p: {
   spec: Spec;
-  onChange: (s: Spec) => void;
+  /** `typing`: the box the change is being typed in (typingIn), so a sentence is one step to undo, not one a letter */
+  onChange: (s: Spec, typing?: number) => void;
   undo: () => void;
   redo: () => void;
   canUndo: boolean;
@@ -233,7 +234,7 @@ export function Editor(p: {
   const change = (v: Record<string, unknown>) => {
     if (!sel) return;
     const next = setShown(p.spec, sel, v), from = nameIn(p.spec, sel), to = nameIn(next, sel);
-    p.onChange(naming && from !== null && to !== null && from !== to ? nameThroughout(next, from, to) : next);
+    p.onChange(naming && from !== null && to !== null && from !== to ? nameThroughout(next, from, to) : next, typingIn());
   };
 
   const add = (type: string) => {
@@ -671,11 +672,24 @@ const limitOf = (raw: any, kind: "minimum" | "maximum"): number | undefined => {
   return c?.[kind];
 };
 
+/** a number for the text box the person is typing in, the same as long as it is that box; none when they press or choose */
+const boxes = new WeakMap<Element, number>(); let boxCount = 0;
+const typingIn = (): number | undefined => {
+  const e = document.activeElement;
+  if (!e || !e.matches('textarea, input:not([type="checkbox"], [type="radio"], [type="file"])')) return undefined;
+  if (!boxes.has(e)) boxes.set(e, ++boxCount);
+  return boxes.get(e);
+};
+
 function PlainField({ name, raw, value, set }: { name: string; raw: any; value: unknown; set: (v: unknown) => void }) {
   const id = useId(); // each setting's words are its field's label, for screen readers and for finding it by name
   const s = unwrap(raw);
   const t = s?.def?.type;
   const optional = raw?.safeParse?.(undefined)?.success;
+  // one line or several is settled when the setting is opened: changed while typing, it is another box, and the letters after go nowhere
+  const [tall] = useState((typeof value === "string" && value.length > 60) || name === "body" || name === "a");
+  const items = (text: string) => text.split("\n").map((x) => x.trim()).filter(Boolean), held = Array.isArray(value) ? (value as string[]).join("\n") : "";
+  const [draft, setDraft] = useState(held); // a list as it is being typed: the new line, still empty, and the space before the next word are not items yet
   if (t === "boolean")
     return (
       <label className="ed-check">
@@ -686,7 +700,7 @@ function PlainField({ name, raw, value, set }: { name: string; raw: any; value: 
     return (
       <div className="ed-field">
         <label htmlFor={id}>{fieldName(name)}</label>
-        <textarea id={id} className="ed-json" rows={Math.min(8, Math.max(2, ((value as string[]) ?? []).length + 1))} value={((value as string[]) ?? []).join("\n")} onChange={(e) => set(e.target.value.split("\n").map((x) => x.trim()).filter(Boolean))} />
+        <textarea id={id} className="ed-json" rows={Math.min(8, Math.max(2, draft.split("\n").length + 1))} value={isStrings(raw) && items(draft).join("\n") === held ? draft : held} onChange={(e) => { setDraft(e.target.value); set(items(e.target.value)); }} />
         <small>{tr("一行一项")}</small>
       </div>
     );
@@ -702,7 +716,7 @@ function PlainField({ name, raw, value, set }: { name: string; raw: any; value: 
         </select>
       ) : t === "number" ? (
         <input id={id} className="k-search" type="number" style={{ width: "100%" }} value={(value as number) ?? ""} onChange={(e) => set(e.target.value === "" ? undefined : Number(e.target.value))} />
-      ) : (value as string)?.length > 60 || name === "body" || name === "a" ? (
+      ) : tall ? (
         <textarea id={id} className="ed-json" rows={3} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
       ) : (
         <input id={id} className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || (optional ? undefined : ""))} />
