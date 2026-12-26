@@ -28,7 +28,9 @@ export function Projects(p: {
   intent: string;
   paletteId: string;
   current: string | null;
-  onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null) => void;
+  onOpen: (id: string, name: string, spec: Spec, intent: string, palette: string | null, /** this is how it is saved now (an older version is not) */ latest?: boolean) => void;
+  /** the page this one was saved as is no longer there */
+  onGone: (id: string) => void;
   onSaved: (id: string, name: string) => void;
   toast: (m: string) => void;
   /** "/api/me" when an account is signed in (its own pages), "/api" otherwise */
@@ -52,18 +54,23 @@ export function Projects(p: {
   const [lastCheck, setLastCheck] = useState<string>("");
 
   const refresh = async () => {
-    try { setList(await api<P[]>(`${B}/projects`, undefined, "GET")); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
+    let l: P[];
+    try { l = await api<P[]>(`${B}/projects`, undefined, "GET"); setList(l); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
+    if (p.current && !l.some((x) => x.id === p.current)) { setVersions([]); p.onGone(p.current); return "gone"; } // deleted, here or on another device
     if (p.current) setVersions(await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"));
   };
   const wait = p.base === null || !!p.signIn; // not known yet whose pages these are, or nobody's until they sign in
   useEffect(() => {
     if (wait) { setList(null); setUnread(""); return; } // asking now would show the wrong list, then overwrite the right one
+    setVersions([]); // the last page's, if there was one
     refresh().catch((e) => p.toast((e as Error).message));
   }, [p.current, B, wait]);
 
   const saveVersion = async () => {
     if (!p.current) return;
-    const r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存") });
+    let r; try { r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存") }); }
+    catch (e) { if (await refresh().catch(() => undefined) === "gone") throw new Error(tr("这个页面在别处已经删了。点“存起来”可以重新存一份。")); throw e; }
+    p.onSaved(p.current, list?.find((x) => x.id === p.current)?.name ?? fallback);
     setNote("");
     setLastCheck(r.check ? tr("服务器复查：{score} 分，{errors} 个错误，{warnings} 个提醒", { score: r.check.score, errors: r.check.errors, warnings: r.check.warnings }) : "");
     p.toast(tr("已保存为新版本"));
@@ -108,7 +115,7 @@ export function Projects(p: {
   const open = async (id: string) => {
     let r; try { r = await api(`${B}/projects/${id}`, undefined, "GET"); } catch (e) { p.toast((e as Error).message); refresh().catch(() => {}); return; } // deleted elsewhere (another tab or device) since this list was drawn
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
-    p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette);
+    p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette, true);
   };
   const restore = async (vid: number) => {
     const v = await api(`${B}/versions/${vid}`, undefined, "GET");
@@ -170,7 +177,7 @@ export function Projects(p: {
               </button>
             </li>
           ))}
-          {!list ? <li className="pj-empty"><span role={unread ? "alert" : "status"}>{unread || tr("正在读取…")}</span></li> : list.length === 0 ? (
+          {!list ? <li className="pj-empty"><span role={unread ? "alert" : "status"}>{unread || tr("正在读取…")}</span>{unread ? <span className="pj-empty-go"><button className="k-btn" onClick={() => void refresh().catch(() => {})}>{tr("再读一次")}</button></span> : null}</li> : list.length === 0 ? (
             <li className="pj-empty">
               <b>{tr("这里还没有保存的页面")}</b>
               <span>{tr("做好一个页面后在这里存起来，之后每次保存都是一个可以恢复的版本。")}</span>

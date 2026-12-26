@@ -8,7 +8,7 @@ import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
 import { noAnswer } from "../lib/api";
 const tr = trIn("views");
 
-export type Me = { user: { email: string; name: string }; plan?: string;
+export type Me = { user: { id: string; email: string; name: string }; plan?: string;
   /** this account is the operator: it reaches the back office (工作台 → 运营) with its own sign-in */
   operator?: boolean; checkout?: string | null; usedToday: number; daily: number;
   /** pages kept in the account, and how many its plan allows */

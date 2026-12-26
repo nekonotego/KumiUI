@@ -114,7 +114,12 @@ const paren = (s: string) => (isLatin(UI_LANG) ? ` (${s})` : `（${s}）`);
 /** the page being made in this tab, kept across a reload (sessionStorage: this tab only, gone when it closes).
  *  A reload used to put the example page back and lose the person's own. */
 const SESSION = "kumi.session";
-type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[]; density?: "compact" | "comfortable" | null; edited?: boolean };
+type Session = { spec: Spec; asked: string; palette: string | null; voice: string | null; gaps: FactKey[]; density?: "compact" | "comfortable" | null; edited?: boolean;
+  /** the saved page it comes from, and whether it is just as it was saved */
+  from?: SavedAs; kept?: boolean };
+/** where a page on screen is saved. `owner`: the account it belongs to ("" where there are no accounts): signed out, or signed in
+ *  as somebody else, it is not there to be saved into */
+type SavedAs = { id: string; name: string; owner: string };
 const readSession = (): Session | null => {
   try { const j = JSON.parse(sessionStorage.getItem(SESSION) ?? "null"); return j && j.spec?.root && j.spec?.elements ? j as Session : null; } catch { return null; }
 };
@@ -137,25 +142,34 @@ function kindOf(spec: Spec): Palette["fits"][number] {
 /** every version of the page, each knowing whether a person changed it by hand: making another page must not throw that work
  *  away, and a page brought back by undo is still theirs */
 type Version = { spec: Spec; edited: boolean;
+  /** which page this is a version of: changes keep it, another page gets its own. What a page is saved as goes by it, so a
+   *  new page is never saved over the last one, and undo back to that one finds it again */
+  page: number;
   /** the palette worn with it, noted only where a step changed one that is not written on the page (a logo's colours,
    *  kept whole: every logo's palette has the same id) */
   worn?: Worn };
 /** `look`: the rest of a look no style pack names (an example's, a page kept from before the packs), noted when a pack takes its place */
 type Worn = { palette: string | null; brand: Taste["brand"]; look?: Look };
+let pages = 0;
 function useHistory(initial: Spec, byHand: boolean) {
-  const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand }], i: 0 });
+  const [stack, setStack] = useState<{ list: Version[]; i: number }>({ list: [{ spec: initial, edited: byHand, page: 0 }], i: 0 });
   /** the next version; unless told otherwise (a change of style or colours) it is as hand-made as the one before */
-  const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  const push = useCallback((spec: Spec, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i + 1), { spec, edited: edited ?? h.list[h.i].edited, page: h.list[h.i].page }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
   /** a step that also takes one palette off and puts another on: undo and redo bring the right one back */
-  const pushPalette = useCallback((spec: Spec, from: Worn, to: Worn, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], worn: from }, { spec, edited: edited ?? h.list[h.i].edited, worn: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
-  const reset = useCallback((spec: Spec, edited = false) => setStack({ list: [{ spec, edited }], i: 0 }), []);
+  const pushPalette = useCallback((spec: Spec, from: Worn, to: Worn, edited?: boolean) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { ...h.list[h.i], worn: from }, { spec, edited: edited ?? h.list[h.i].edited, page: h.list[h.i].page, worn: to }].slice(-60), i: Math.min(h.i + 1, 59) })), []);
+  /** another page, with the ones before it still there to step back to */
+  const turn = useCallback((spec: Spec, edited: boolean, from?: Worn, to?: Worn) => { const page = ++pages; setStack((h) => ({ list: [...h.list.slice(0, h.i), from ? { ...h.list[h.i], worn: from } : h.list[h.i], { spec, edited, page, ...(to ? { worn: to } : {}) }].slice(-60), i: Math.min(h.i + 1, 59) })); return page; }, []);
+  const reset = useCallback((spec: Spec, edited = false) => { const page = ++pages; setStack({ list: [{ spec, edited, page }], i: 0 }); return page; }, []);
   /** another version of the page now on screen (the model's design of it): what came before stays reachable */
-  const swap = useCallback((spec: Spec, edited = false) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { spec, edited }], i: h.i })), []);
+  const swap = useCallback((spec: Spec, edited = false) => setStack((h) => ({ list: [...h.list.slice(0, h.i), { spec, edited, page: h.list[h.i].page }], i: h.i })), []);
   return {
     spec: stack.list[stack.i].spec,
     edited: stack.list[stack.i].edited,
     version: stack.list[stack.i],
+    /** a page a person worked on is somewhere behind this one: starting over would lose it */
+    holdsWork: stack.list.slice(0, stack.i + 1).some((v) => v.edited),
     push,
+    turn,
     pushPalette,
     reset,
     swap,
@@ -178,7 +192,7 @@ export function App() {
     },
     [storage],
   );
-  const [project, setProject] = useState<{ id: string; name: string } | null>(null);
+  const [savedAs, setSavedAs] = useState<Record<number, SavedAs>>(saved?.from ? { 0: saved.from } : {}); // by page (Version.page)
   const [intent, setIntent] = useState(saved?.asked || EXAMPLES[0]);
   const [made, setMade] = useState(!!saved); // a page was made in this visit: "this page" joins the front menu
   const [gaps, setGaps] = useState<FactKey[]>(saved?.gaps ?? []); // what the person has not given yet, in their words
@@ -249,6 +263,10 @@ export function App() {
   useEffect(() => { if (imported && !imported.ds) setTimeout(() => toast(tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: imported.name })), 400); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   const initial = useMemo(() => (saved ? withData(saved.spec, samples) : applyTaste(compose(EXAMPLES[0], sampleData, { product: PRODUCT }).spec, loadTaste())), []);
   const h = useHistory(initial, !!saved?.edited);
+  const owner = acct.on && acct.me ? acct.me.user.id : "";
+  const from = savedAs[h.version.page] as SavedAs | undefined;
+  const project = from && from.owner === owner ? from : null;
+  const [keptSpec, setKeptSpec] = useState<Spec | null>(saved?.kept ? initial : null); // the page exactly as it was last saved or opened
   // The page on screen right now, for work that comes back seconds later (the model's design): what it comes back to
   // may no longer be the page it left. `pageRuns` counts the times a request put a new page on screen.
   const onScreen = useRef(h.spec); onScreen.current = h.spec;
@@ -256,12 +274,12 @@ export function App() {
   // keep the page being made, so a reload or a slip of the back button does not lose it
   useEffect(() => {
     if (!made) return;
-    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, density: densityOverride, edited: h.edited }));
+    const keep = (spec: Spec) => sessionStorage.setItem(SESSION, JSON.stringify({ spec: lean(spec), asked: asked.current || intent, palette: paletteId, voice, gaps, density: densityOverride, edited: h.edited, from, kept: keptSpec === h.spec }));
     try { keep(h.spec); } catch {
       // the person's photos can be larger than the tab may keep: keep the page without them rather than nothing
       try { keep(JSON.parse(JSON.stringify(lean(h.spec), (k, v) => (k === "src" && typeof v === "string" && v.startsWith("data:") ? "" : v)))); } catch { /* storage blocked */ }
     }
-  }, [h.spec, made, paletteId, voice, gaps, densityOverride, h.edited]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [h.spec, made, paletteId, voice, gaps, densityOverride, h.edited, from, keptSpec]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
   const [editSel, setEditSel] = useState<string | null>(null);
@@ -356,8 +374,8 @@ export function App() {
     const mine = look?.style ? withStyle(s, look.style) : s;
     const my = ++pageRuns.current;
     dropHeldToast(); // an earlier request's "AI is designing" is about a page that this one replaces
-    if (h.edited) { h.push(mine, false); setTimeout(() => toast(tr("做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。")), 300); }
-    else h.reset(mine);
+    if (h.holdsWork) h.turn(mine, false); else h.reset(mine);
+    if (h.edited) { setTimeout(() => toast(tr("做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。")), 300); }
     onScreen.current = mine;
     setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
     const sc = score(s, text, lint(s, undefined, taste));
@@ -815,7 +833,7 @@ export function App() {
           onBuild={(recipeId, label, ds) => {
             const r = compose(label, ds, { product: PRODUCT, only: recipeId });
             const s2 = withData(applyTaste(dataName ? unsignedMoney(r.spec) : r.spec, taste), samples); // every table stays at hand for the editor
-            if (h.edited) h.push(s2, false); else h.reset(s2);
+            if (h.holdsWork) h.turn(s2, false); else h.reset(s2);
             setMade(true); setGaps([]); setShowingExample(false); asked.current = label;
             setIntent(label);
             setUsed(r.used.map((u) => recipes.find((x) => x.id === u.recipe)?.label ?? u.recipe));
@@ -902,12 +920,19 @@ export function App() {
           paletteId={palette.id}
           current={project?.id ?? null}
           toast={toast}
-          onSaved={(id, name) => setProject({ id, name })}
-          onOpen={(id, name, s, it, pal) => {
-            setProject(id ? { id, name } : null); // a backup file opened from disk is not one of the saved pages yet
+          onSaved={(id, name) => { setSavedAs((m) => ({ ...m, [h.version.page]: { id, name, owner } })); setKeptSpec(h.spec); }}
+          onGone={(id) => setSavedAs((m) => Object.fromEntries(Object.entries(m).filter(([, x]) => x.id !== id)))}
+          onOpen={(id, name, s, it, pal, latest) => {
+            const next = withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {});
+            // what was on screen stays one step back; said when it is not saved anywhere else
+            let at: number;
+            if (made) { at = h.turn(next, true, { palette: paletteId, brand: taste.brand, ...(packOnPage ? {} : { look: lookNow() }) }, { palette: pal ?? paletteId, brand: taste.brand });
+              if (h.spec !== keptSpec) setTimeout(() => toast(tr("已打开“{name}”。刚才那一页还没存：点“撤销”就能拿回来。", { name })), 50); }
+            else at = h.reset(next, true);
+            if (id) setSavedAs((m) => ({ ...m, [at]: { id, name, owner } })); // a backup file opened from disk is not one of the saved pages yet
+            setKeptSpec(latest ? next : null); setMade(true);
             setIntent(it);
             if (pal) setPaletteId(pal);
-            h.reset(withData(s, samples, (s.state?.ui as Record<string, unknown>) ?? {}), true);
             setNonce((n) => n + 1);
             setView("edit");
           }}
@@ -971,7 +996,7 @@ export function App() {
                 const t = a2uiText.trim();
                 const msgs = t.startsWith("[") ? JSON.parse(t) : t.split("\n").filter(Boolean).map((l) => JSON.parse(l));
                 const { spec: imported, dropped } = fromA2UI(msgs);
-                h.push(withData(imported, samples, (imported.state?.ui as Record<string, unknown>) ?? {}));
+                h.turn(withData(imported, samples, (imported.state?.ui as Record<string, unknown>) ?? {}), true);
                 toast(dropped.length ? tr("已导入；不在组件目录里、被丢弃：{list}", { list: dropped.join(", ") }) : tr("已导入"));
                 setView("edit");
               } catch (e) {
