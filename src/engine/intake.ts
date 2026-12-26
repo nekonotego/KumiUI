@@ -162,23 +162,24 @@ function labelledName(t: string): string | undefined {
 // i18n-skip-start
 const SITE_NOUN = "(?:官方|公式)?(?:官网|网站|主页|首页|网页|落地页|ホームページ|ウェブサイト|サイト|HP|LP)";
 // who is asking, or who the page is for: never the name of the place
-const NOT_A_NAME = /^(?:[一两几][家个间款所座位名套]|某|这|那|我|你|您|他|她|咱|自己|本店|个|家人|私|僕|うち|当店|弊社)|(?:人|者|孩子|学生|家长|用户|顾客|客户|老板|朋友|妈妈|爸爸|宝宝|老师|员工|读者|粉丝|同学|お客様|さん)$|[的の]|做|想|需要|可以/;
+const NOT_A_NAME = /^(?:[一两几][家个间款所座位名套]|某|这|那|我|你|您|他|她|咱|自己|本店|个|家人|私|僕|うち|当店|弊社)|(?:人|者|孩子|学生|家长|用户|会员|们|顾客|客户|老板|朋友|妈妈|爸爸|宝宝|老师|员工|读者|粉丝|同学|お客様|さん)$|[的の]|做|想|需要|可以/;
 // words that describe a kind of place without naming one
 const PLAIN = /素食|海鲜|有机|无人|亲子|二手|汽车|维修|纹身|全日制|24小时|作品|毕业|和食|ペット|事务所|事務所|[湖海河江山路街水乡村城][边辺头里中上]|市中心|郊区|家庭|家常|高端|精品|小型|大型|中型|连锁|独立|社区|本地|当地|街角|日式|中式|韩式|法式|意式|美式|西式|泰式|传统|现代|简约|个人|企业|公司|集团|工厂|机构|学校|培训|教育|课程|产品|新品|服务|活动|展会|展览|平台|系统|软件|应用|工具|项目|团队|自家|手冲|手工|体育|图书|博物|美术|儿童|宠物|猫咖|线上|实体|个体|个性|文艺|网红|特色|専門|自家焙煎|個人|会社|老人|社团|协会|东京|大阪|京都|上海|北京|广州|深圳|杭州|成都|香港|台北|東京|[店馆屋院所室厅堂铺]/g;
 const ENDS_AS_PLACE = /[店馆館屋房坊铺舗堂阁閣轩軒亭庵記记院]$|工作室$|事务所$|事務所$/;
 // i18n-skip-end
 /**
  * The name in "给青叶咖啡做个官网", "青叶咖啡的官网", "青葉珈琲のホームページ", "a website for Aoba Coffee": what is left
- * of the phrase once the words for the kind of place are taken out. Made *for* someone it is `sure`: used as the name,
+ * of the phrase once the words for the kind of place are taken out. Made *for* something that ends like a place it is `sure`: used as the name,
  * and the intake still asks (`understand`), so a wrong reading is put right there. "X的官网" is built the same for a name
- * and for a description ("素食餐厅的官网"), so that one is only offered: it never reaches a page by itself.
+ * and for a description ("素食餐厅的官网"), and "给老陈做" like "给会员做": those are only offered, they never reach a page by themselves.
  */
 function guessName(t: string): { name: string; sure: boolean } | undefined {
-  const cjk = (x: string | undefined, sure: boolean) => {
+  const cjk = (x: string | undefined, made: boolean) => {
     const n = x?.trim(); if (!n || n.length < 2 || n.length > 20 || NOT_A_NAME.test(n)) return;
     const own = withoutTrade(n).replace(PLAIN, "").replace(/\s/g, "");
     if (own.length < 2 || /[ないたる]$/.test(own)) return; // "おしゃれな", "新しい": a description
-    return sure || tradesAtEnd(n).some(isLocal) || ENDS_AS_PLACE.test(n) ? { name: n, sure } : undefined; // "旧书交换的网站" says what it is about
+    const place = tradesAtEnd(n).some(isLocal) || ENDS_AS_PLACE.test(n);
+    return made || place ? { name: n, sure: made && place } : undefined; // "旧书交换的网站" says what it is about
   };
   for (const c of t.split(/[，,。；;、！!？?\n]/).map((x) => x.trim())) {
     const for_ = new RegExp(`(?:给|帮|为|替)([^\\s].{1,20}?)(?:做|建|设计|搭|开发|制作|弄|写)(?:一下|[一]?[个份套张])?(?:新的?|简单的|漂亮的|好看的|正式的)?${SITE_NOUN}`).exec(c)?.[1];

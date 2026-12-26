@@ -448,10 +448,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
 // a name said without being labelled as one: read where it is safe, offered where it is not, never a description printed as the name
 {
   const name = (q: string) => readFacts(q).name, asks = (q: string) => understand(q).questions.find((x) => x.key === "name");
-  const said: [string, string][] = [["给青叶咖啡做个官网，三轩茶屋的自家烘焙咖啡店，每天现烤", "青叶咖啡"], ["帮小满花房做一个网站", "小满花房"], ["给老陈做个官网", "老陈"], ["Make a website for Aoba Coffee", "Aoba Coffee"], ["website for Crumb & Co with online booking", "Crumb & Co"], ["Página web para Café Aoba", "Café Aoba"]];
+  const said: [string, string][] = [["给青叶咖啡做个官网，三轩茶屋的自家烘焙咖啡店，每天现烤", "青叶咖啡"], ["帮小满花房做一个网站", "小满花房"], ["Make a website for Aoba Coffee", "Aoba Coffee"], ["website for Crumb & Co with online booking", "Crumb & Co"], ["Página web para Café Aoba", "Café Aoba"]];
   for (const [q, n] of said) ok(name(q) === n && asks(q)?.placeholder === n && !understand(q).missing.includes("name"), `“${q}”: the name is ${n}, and it can be put right (${name(q)})`);
-  for (const [q, n] of [["青叶咖啡的官网", "青叶咖啡"], ["做一个枫叶牙科的网站", "枫叶牙科"], ["青葉珈琲のホームページを作って", "青葉珈琲"]]) ok(!name(q) && asks(q)?.suggest === n && understand(q).missing.includes("name"), `“${q}”: ${n} is offered, not used (${asks(q)?.suggest})`);
-  const none = ["给一家咖啡店做个官网", "给我做个官网", "给客户做个官网", "给我的花店做个网站", "给年轻人做一个网站", "给宠物店做个官网", "一家咖啡店的官网", "牙科诊所的网站，可以在线预约", "律师事务所官网", "湖边民宿的网站", "摄影工作室的作品集网站", "SaaS 产品官网", "旧书交换的网站", "おしゃれなカフェのサイト", "駅前のパン屋のホームページ", "Make a website for my bakery", "website for New York bakeries", "Website For My Coffee Shop", "Website for Coffee Shop", "Página web para mi panadería"];
+  for (const [q, n] of [["青叶咖啡的官网", "青叶咖啡"], ["给老陈做个官网", "老陈"], ["给茶路做个官网", "茶路"], ["做一个枫叶牙科的网站", "枫叶牙科"], ["青葉珈琲のホームページを作って", "青葉珈琲"]]) ok(!name(q) && asks(q)?.suggest === n && understand(q).missing.includes("name"), `“${q}”: ${n} is offered, not used (${asks(q)?.suggest})`);
+  const none = ["给一家咖啡店做个官网", "给我做个官网", "给客户做个官网", "给我的花店做个网站", "给年轻人做一个网站", "给会员做个网站", "给咖啡爱好者们做个官网", "给宠物店做个官网", "一家咖啡店的官网", "牙科诊所的网站，可以在线预约", "律师事务所官网", "湖边民宿的网站", "摄影工作室的作品集网站", "SaaS 产品官网", "旧书交换的网站", "おしゃれなカフェのサイト", "駅前のパン屋のホームページ", "Make a website for my bakery", "website for New York bakeries", "Website For My Coffee Shop", "Website for Coffee Shop", "Página web para mi panadería"];
   const wrong = none.filter((q) => name(q) || asks(q)?.suggest); ok(!wrong.length, `a kind of place, or who it is for, is not taken for a name (${wrong.join("；") || none.length})`);
   const site = Object.values(compose(said[0][0], samples as never).spec.elements).find((e) => e.type === "Site")!; ok((site.props as any).product === "青叶咖啡", "and the page is headed by it");
 }
