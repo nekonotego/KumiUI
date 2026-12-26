@@ -410,7 +410,7 @@ export function Studio(p: {
                       </span>
                     </div>
                     <p className="st-why">{v.why}</p>
-                    {v.id === "current" ? <p className="st-fx-empty">{tr("当前使用")}</p> : <Effects items={v.fx.slice(0, 3)} empty={tr("和当前相比没有实质差别，只是排列不同。")} />}
+                    {v.id === "current" ? <p className="st-fx-empty">{tr("当前使用")}</p> : <Effects items={v.fx.slice(0, 3)} empty={v.density && JSON.stringify(v.spec.elements) === JSON.stringify(p.spec.elements) ? tr("内容和排法都不变，只是间距更紧。") : tr("和当前相比没有实质差别，只是排列不同。")} />}
                   </article>
                 ))}
               </div>

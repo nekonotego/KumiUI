@@ -1215,5 +1215,6 @@
   "现在的样子": "How it looks now",
   "这一页原来的": "The page's own",
   "就叫「{name}」": "It is “{name}”",
-  "就用「{text}」": "Use “{text}”"
+  "就用「{text}」": "Use “{text}”",
+  "内容和排法都不变，只是间距更紧。": "Same content, same arrangement, only tighter spacing."
 }

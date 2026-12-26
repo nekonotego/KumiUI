@@ -444,6 +444,11 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const ways = directionsFor(page, q, "tool"); ok(ways.length === 3 && ways.every((d) => menuRow(d.layout.spec) === was), `“${q}”: so do the three directions (${ways.map((d) => d.layout.id)})`);
     // a choice says what the person will see: nothing is called a swap or side by side when the screen in the picture stays as it is
     const shown = (s: any) => JSON.stringify(Object.fromEntries(Object.entries(s.elements).filter(([k]) => { const away = (x: string): string[] => [x, ...(s.elements[x].children ?? []).flatMap(away)]; return !Object.values<any>(s.elements).filter((e) => e.type === "Screens").flatMap((e) => e.children.slice(1).flatMap(away)).includes(k); })));
+    // opened on another screen, it is that screen's rows that count
+    const under = (x: string): string[] => [x, ...(page.elements[x].children ?? []).flatMap(under)], uneven = (k: string) => page.elements[k].type === "Row" && page.elements[k].children.length === 2 && (page.elements[k].props.spans as number[])[0] !== (page.elements[k].props.spans as number[])[1];
+    const frame = Object.values<any>(page.elements).find((e) => e.type === "Screens"), at = frame.children.findIndex((k: string) => under(k).some(uneven));
+    const swaps = (nav?: string) => variantsOf(nav ? { ...page, state: { ...page.state, ui: { ...(page.state as any)?.ui, nav } } } : page, q).some((v) => v.id === "flip");
+    ok(at > 0 && swaps(frame.props.screens[at].value) && !swaps() && !swaps(frame.props.screens[0].value), `“${q}”: the swap is offered by the screen that is open (${frame.props.screens[at]?.value}: ${swaps(frame.props.screens[at]?.value)}, as made: ${swaps()})`);
     const empty = variantsOf(page, q).filter((v) => v.id !== "current" && !v.density && shown(v.spec) === shown(page)).map((v) => v.name);
     ok(!empty.length && variantsOf(page, q).find((v) => v.id === "pair")?.name === "紧凑" && ways.slice(1).every((d) => shown(d.layout.spec) !== shown(page) || d.pitch.endsWith("排法不动")), `“${q}”: an arrangement nobody would see is not offered (${ways.map((d) => d.pitch).join(" / ")})`);
   }

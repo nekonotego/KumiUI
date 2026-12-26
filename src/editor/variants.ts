@@ -3,6 +3,7 @@
  * (instant, no model). Each one is scored by lint so the user can compare before applying.
  * The editor can also ask the model (/api/generate) for one more option.
  */
+import { getByPath } from "@json-render/core";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
 import { metaOf } from "../catalog/defs";
@@ -186,11 +187,16 @@ function focus(spec: Spec): Spec | null {
   return changed ? s : null;
 }
 
-/** what stands on the screens an app does not open on: a change there is a change nobody sees in the picture they choose from */
+/** what stands on the screens an app does not open on (which one it opens on is read the way `Screens` does): a change there is a change nobody sees in the picture they choose from */
 function offScreen(s: Spec): Set<string> {
   const out = new Set<string>();
   const add = (k: string) => { out.add(k); (s.elements[k]?.children ?? []).forEach(add); };
-  for (const [, el] of walk(s)) if (el.type === "Screens") el.children.slice(1).forEach(add);
+  for (const [, el] of walk(s)) {
+    if (el.type !== "Screens") continue;
+    const open = getByPath(s.state ?? {}, String(el.props.statePath ?? "/ui/nav"));
+    const at = Math.max(0, ((el.props.screens ?? []) as { value: string }[]).findIndex((x) => x.value === open));
+    el.children.filter((_, i) => i !== at).forEach(add);
+  }
   return out;
 }
 
