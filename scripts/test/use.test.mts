@@ -117,6 +117,9 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await undo(); ok(await page() === first, `${who}: one press of undo takes the sentence back`);
   await box.click(); await box.press("End"); await p.keyboard.type("早上", { delay: 4 }); await p.waitForTimeout(2300); await p.keyboard.type("好", { delay: 4 }); await undo();
   ok((await page()).includes("早上") && !(await page()).includes("早上好"), `${who}: after a pause it is another step`); await undo();
+  await box.click(); await box.press("End"); await p.keyboard.type("乙丙", { delay: 4 }); const typed = await p.waitForTimeout(150).then(page);
+  await p.getByRole("button", { name: "撤销" }).first().click(); await p.getByRole("button", { name: "重做" }).first().click(); await box.click(); await box.press("End"); await p.keyboard.type("丁", { delay: 4 }); await undo();
+  ok(typed !== first && await page() === typed, `${who}: typed on right after undo and redo, the step that was brought back stays a step`); await undo();
   // the page before, with a great deal typed into the new one
   await box.click(); await box.press("End"); await p.keyboard.type("甲", { delay: 4 }); await p.waitForTimeout(300); const worked = await page();
   await p.locator(".tb nav button", { hasText: "这一页" }).click(); await p.waitForTimeout(400); await ask("做一个网站，店名 鹤见花店，每天 9 点到 17 点");
