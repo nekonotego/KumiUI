@@ -160,7 +160,7 @@
   "最快：打开": "Quickest: open",
   "，把下载的文件拖进去，马上得到一个网址（它问首页用哪个文件时，选这个文件）。不注册的话，这个网址大约一小时后失效，页面上有倒计时；要一直留着，在倒计时结束前点“Claim Project”，注册一个免费账号。有些网络不注册传不上去（页面会说 IP address is blocked），那就先注册，或者用下面的 Netlify Drop。": " and drag the downloaded file in; you get an address right away (when it asks which file is the homepage, pick this one). Without an account the address stops working after about an hour, and the page shows a countdown; to keep it, press “Claim Project” before the countdown ends and create a free account. Some networks are refused without an account (the page says your IP address is blocked): sign up first, or use Netlify Drop below.",
   "或者": "Or",
-  "：先把文件改名为 index.html，放进一个文件夹，再把文件夹拖进去。不注册并认领的话，这个网址带着临时密码、别人打不开，而且很快会被删掉。": ": rename the file to index.html, put it in a folder, and drag the folder in. Until you sign up and claim it, the address is behind a temporary password, so nobody else can open it, and it is deleted soon.",
+  "：把下载的文件拖进去，它问要不要改名为 index.html 时，点“Rename and deploy”。不注册也有网址，但只留一小时，别人打开要输入那个页面上写着的访问密码；要一直留着、去掉密码，在一小时内点“Claim this site”，注册一个免费账号。": ": drop the downloaded file in, and when it asks whether to rename it to index.html, press “Rename and deploy”. You get an address without signing up, but it lasts one hour and visitors have to type the password shown on that page. To keep it and drop the password, press “Claim this site” within the hour and make a free account.",
   "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed.",
   "回去补内容": "Go back and add details",
   "细调（工作台）": "Fine-tune (workshop)",

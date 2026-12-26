@@ -17,6 +17,11 @@ export interface ZhCopy {
 }
 
 export const ZH: Record<string, ZhCopy> = {
+  // what holds a page: never offered as a block, but named wherever a person selects it
+  Shell: { title: tr("整个工具"), use: tr("一个工具里有两页以上：左边是菜单，右边是页面"), avoid: tr("只有一页的工具") },
+  Page: { title: tr("整页"), use: tr("页面最上面的标题、一句说明和按钮"), avoid: tr("一页里再放一页") },
+  Row: { title: tr("一排"), use: tr("把几个块左右并排，或让一个块占满整行"), avoid: tr("一排里放四个以上") },
+  Site: { title: tr("整个网站"), use: tr("网站的名字、顶部菜单和右上角的按钮"), avoid: tr("后台和内部工具") },
   Panel: { title: tr("设置面板"), use: tr("把几个表单控件归成一组，比如“导出设置”"), avoid: tr("包图表或表格（会变成卡片套卡片）"), demo: { title: tr("导出设置"), note: tr("改完自动保存") } },
   FilterBar: { title: tr("筛选条"), use: tr("按时间段切换、全页搜索；页面上所有数据块一起跟着变"), avoid: tr("没有日期也没有长列表的页面"), tryIt: tr("点 30天 / 90天，或在搜索框输入“房租”"), wide: true },
   StatGroup: { title: tr("关键数字"), use: tr("用户第一眼要看的 2–4 个数，全部从数据算出来"), avoid: tr("堆 6–8 个 KPI；编造的涨跌幅"), tryIt: tr("数字会在筛选变化时平滑过渡"), wide: true },

@@ -34,15 +34,10 @@ import { ZH } from "../views/galleryCopy";
 import { coach, fixAll, type Suggestion } from "./coach";
 import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
+import { FIELD, TECH, choiceName } from "./words";
 
 const GROUP_LABEL: Record<string, string> = {
   custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: tr("基础件"), list: tr("列表"), input: tr("输入"),
-};
-/** the layouts and tones a block offers, in words */
-const CHOICE: Record<string, string> = {
-  lines: tr("一行一项"), columns: tr("分栏"), large: tr("大字"), tiles: tr("方块"), cards: tr("卡片"), centred: tr("居中"),
-  rows: tr("一人一行"), names: tr("只写名字"), row: tr("横排"), stack: tr("竖排"), split: tr("左右分开"),
-  plain: tr("不加底色"), tint: tr("浅底"), wash: tr("淡彩底"), deep: tr("深底"), band: tr("色带"), wide: tr("通栏"),
 };
 
 export function Editor(p: {
@@ -301,7 +296,7 @@ export function Editor(p: {
               {layers.map(({ k, el, depth }) => (
                 <li key={k}>
                   <button aria-current={sel === k ? "true" : undefined} style={{ paddingLeft: 6 + depth * 12 }} onClick={() => setSel(k)}>
-                    <span className="ed-layer-type">{el.type}</span>
+                    <span className="ed-layer-type">{ZH[el.type]?.title ?? el.type}</span>
                     <span className="ed-layer-title">{String(el.props.title ?? el.props.label ?? el.props.product ?? "")}</span>
                     {locks.includes(k) ? <Icon name="lock" size={12} /> : null}
                   </button>
@@ -618,40 +613,6 @@ function unwrap(s: any): any {
   return cur;
 }
 
-/** what a setting is called for the person editing; a name not listed shows as written in the schema */
-const FIELD: Record<string, string> = {
-  title: tr("标题"), label: tr("文字"), items: tr("条目"), value: tr("值"), currency: tr("货币"), icon: tr("图标"), look: tr("排法"),
-  detail: tr("说明"), name: tr("名字"), placeholder: tr("框里的提示"), image: tr("图片地址"), body: tr("正文"), meta: tr("补充"),
-  note: tr("备注"), max: tr("最多"), min: tr("最少"), text: tr("文字"), product: tr("名字"), description: tr("说明"), options: tr("选项"),
-  hint: tr("提示"), steps: tr("步骤"), caption: tr("图下说明"), href: tr("链接"), primary: tr("主按钮"), actions: tr("按钮"),
-  status: tr("状态"), columns: tr("列"), fields: tr("填写项"), message: tr("消息"), unit: tr("单位"), alt: tr("图片说明（给看不见的人）"),
-  price: tr("价格"), subtitle: tr("副标题"), submit: tr("提交按钮"), success: tr("提交后显示"), required: tr("必填"), kind: tr("类型"),
-  date: tr("日期"), people: tr("人"), role: tr("职务"), posts: tr("文章"), lead: tr("导语"), intro: tr("开头一段"),
-  cta: tr("按钮文字"), tone: tr("底色"), q: tr("问题"), a: tr("回答"), single: tr("一次只展开一个"), plans: tr("套餐"),
-  groups: tr("分组"), monthly: tr("月价"), yearly: tr("年价"), features: tr("包含"), recommended: tr("推荐"), feature: tr("项目"), values: tr("各列的值"),
-  rows: tr("行"), highlight: tr("推荐第几项（从 0 数）"), group: tr("分组"), tag: tr("标签"), time: tr("时间"), size: tr("大小"),
-  updated: tr("更新时间"), owner: tr("负责人"), available: tr("今天在"), hours: tr("营业时间"), facts: tr("店的信息"), contact: tr("联系"),
-  sizes: tr("尺寸"), code: tr("代码"), images: tr("图片"), src: tr("图片地址"), links: tr("链接"), sections: tr("区块"), proof: tr("证明"),
-  nav: tr("导航"), layout: tr("版式"), type: tr("类型"), variant: tr("样式"), total: tr("合计"), done: tr("完成"), checked: tr("已勾选"),
-  disabled: tr("不能点"), tabs: tr("页签"), from: tr("从"), to: tr("到"), events: tr("日程"), day: tr("哪天"), start: tr("开始"), end: tr("结束"),
-  who: tr("谁"), qty: tr("数量"), amount: tr("金额"), percent: tr("百分比"), lines: tr("行"), cmd: tr("命令"), noun: tr("一条叫什么"),
-  op: tr("算法"), desc: tr("从大到小"), sticky: tr("表头和首列固定"), days: tr("日期"), slots: tr("可约的时间"), taken: tr("已约的时间"),
-  duration: tr("每次多久"), confirm: tr("确认按钮"), files: tr("文件清单"), word: tr("要输入的确认词"), step: tr("每次加减多少"), recent: tr("最近搜过的"),
-  retry: tr("重试按钮"), length: tr("几位"), resend: tr("重新发送按钮"), tags: tr("标签"), suggestions: tr("建议"), counts: tr("各星级的人数"),
-  imageAlt: tr("图片说明（给看不见的人）"), details: tr("详细信息"), add: tr("加入按钮"), all: tr("“全部”叫什么"), accept: tr("接受"), decline: tr("拒绝时的文字"),
-  more: tr("了解更多的文字"), until: tr("截止日期"), unitPrice: tr("单价"), per: tr("按什么算"), presets: tr("常用数量"), spots: tr("标注点"),
-  cutoff: tr("几点前下单"), shipDays: tr("哪几天发货"), leadDays: tr("几天送到"), undo: tr("撤销按钮"), shipping: tr("运费"), freeShippingAt: tr("满多少免运费"),
-  codes: tr("优惠码"), checkout: tr("结账按钮"), methods: tr("付款方式"), pay: tr("付款按钮"), cohorts: tr("各批用户"), period: tr("周期"),
-  send: tr("发送按钮"), minLength: tr("至少几位"), save: tr("保存按钮"), sub: tr("副标题"), maxSizeMB: tr("每个文件最大（MB）"), multiple: tr("可以选多个"),
-  count: tr("数量"), yearlyLabel: tr("年付叫什么"), keepLabel: tr("留下按钮"), skipLabel: tr("跳过按钮"), before: tr("之前"), after: tr("之后"),
-  seed: tr("示例图编号"), badge: tr("角标"), subject: tr("主题"), preview: tr("摘要"), on: tr("默认打开"), messages: tr("消息"),
-  today: tr("今天是哪天"), checks: tr("填写检查"), open: tr("几点开"), close: tr("几点关"), closed: tr("休息"), exceptions: tr("特别日子"),
-  timezone: tr("时区"), address: tr("地址"), phone: tr("电话"), transit: tr("怎么坐车"), parking: tr("停车"), mapUrl: tr("地图链接"),
-  yearAgo: tr("和去年同期比"), startLabel: tr("起点叫什么"), endLabel: tr("终点叫什么"), cols: tr("列"), dims: tr("按哪几项分"), by: tr("按什么分"),
-  window: tr("看多长一段"), threshold: tr("超过多少算异常"), within: tr("最近多少天"), priority: tr("优先级"), openStatuses: tr("算未处理的状态"), targets: tr("目标时限"),
-};
-/** settings that wire a block to data or state: kept, but folded away under "more" */
-const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "colours", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
 const fieldName = (k: string) => FIELD[k] || k;
 const kindOf = (raw: any): string | undefined => unwrap(raw)?.def?.type;
 const isPlain = (raw: any) => ["string", "number", "boolean", "enum"].includes(kindOf(raw) ?? "");
@@ -711,7 +672,7 @@ function PlainField({ name, raw, value, set }: { name: string; raw: any; value: 
         <select id={id} className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || undefined)}>
           <option value="">—</option>
           {(s.options as string[]).map((o) => (
-            <option key={o} value={o}>{CHOICE[o] ?? o}</option>
+            <option key={o} value={o}>{choiceName(name, o)}</option>
           ))}
         </select>
       ) : t === "number" ? (

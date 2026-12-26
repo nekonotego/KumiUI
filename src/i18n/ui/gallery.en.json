@@ -824,5 +824,17 @@
   "编出来的数字和评价": "Made-up figures and reviews",
   "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作；里面的名字、价格和数字都是示例。": "{n} components, {m} shown here. Every one is running and can be used; the names, prices and figures in them are examples.",
   "基础件": "Basics",
-  "改变节奏的一两段（展示、引言），铺在页面的主色上": "One or two sections that change the pace (a showcase, a quote), set on the page's main colour"
+  "改变节奏的一两段（展示、引言），铺在页面的主色上": "One or two sections that change the pace (a showcase, a quote), set on the page's main colour",
+  "整个工具": "The whole tool",
+  "一个工具里有两页以上：左边是菜单，右边是页面": "a tool with two or more pages: the menu on the left, the page on the right",
+  "只有一页的工具": "a tool with a single page",
+  "整页": "The whole page",
+  "页面最上面的标题、一句说明和按钮": "the title, the one-line note and the buttons at the top of the page",
+  "一页里再放一页": "a page inside a page",
+  "一排": "A row",
+  "把几个块左右并排，或让一个块占满整行": "putting blocks side by side, or giving one block the full width",
+  "一排里放四个以上": "more than four blocks in one row",
+  "整个网站": "The whole website",
+  "网站的名字、顶部菜单和右上角的按钮": "the site's name, its top menu and the button at the top right",
+  "后台和内部工具": "back offices and internal tools"
 }

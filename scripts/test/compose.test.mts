@@ -196,11 +196,6 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const { blankProps } = await import("../../src/engine/compose"); const { defaultProps } = await import("../../src/editor/defaults"); const { fillNullable } = await import("../../src/engine/spec");
   const { FRAMES: frames } = await import("../../src/editor/ops"); // the same list the editor and the gallery leave out
   const bad = Object.keys(defs).filter((t) => !frames.has(t)).flatMap((t) => [blankProps, defaultProps].filter((f) => !(defs as any)[t].props.safeParse(fillNullable(t, f(t, samples as never))).success).map(() => t));
-  // and every setting it shows has a plain name: a missing one shows the code's word ("spots", "cutoff")
-  const src = (await import("node:fs")).readFileSync("src/editor/Editor.tsx", "utf8"); const named = src.slice(src.indexOf("const FIELD"), src.indexOf("const TECH")), tech = src.slice(src.indexOf("const TECH"), src.indexOf(");", src.indexOf("const TECH")));
-  const raw = new Set<string>(); const walk = (x: any) => { while (x?.def?.innerType) x = x.def.innerType; for (const k of Object.keys(x?.shape ?? {})) { if (!new RegExp(`(^|[\\s,{])${k}:`).test(named) && !tech.includes(`"${k}"`)) raw.add(k); walk(x.shape[k]); } if (x?.def?.element) walk(x.def.element); };
-  for (const t of Object.keys(defs)) walk((defs as any)[t].props);
-  ok(!raw.size, `every setting has a plain name (${[...raw].join(", ") || "all"})`);
   const { choosePalette: choose } = await import("../../src/theme/palettes");
   const desk = ["电商订单后台", "咖啡店的库存后台", "consumer brand order admin", "bakery stock dashboard", "花店订单管理"].map((q) => choose("tool", q)) as { type?: string; looks?: string[] }[];
   ok(desk.every((p) => !p.type || ["public", "hanken", "figtree"].includes(p.type)) && desk.every((p) => !p.looks?.includes("pastel-fields")), `a page to work in takes a plain face and no candy colours (${desk.map((p) => p.type ?? "built-in").join(", ")})`);
@@ -471,6 +466,21 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   for (const [q, a] of [["给青叶咖啡做个官网，三轩茶屋的自家烘焙咖啡店，每天现烤。手冲 650 日元", "三轩茶屋的自家烘焙咖啡店，每天现烤"], ["枫叶牙科的网站。我们是横滨的一家儿童牙科诊所，要能预约", "我们是横滨的一家儿童牙科诊所"], ["给小满花房做个网站，开在老街上的小花店，周一休息", "开在老街上的小花店"], ["青葉珈琲のホームページ。三軒茶屋の自家焙煎カフェ、毎朝焼いています", "三軒茶屋の自家焙煎カフェ、毎朝焼いています"], ["Make a website for Aoba Coffee, a neighborhood coffee roastery in Sangenjaya, open 8:00-20:00", "a neighborhood coffee roastery in Sangenjaya"], ["website for Maple Dental, a family dental clinic for kids, book online", "a family dental clinic for kids"], ["给阿明面馆做个网站，开了二十年的老街面馆，每天营业", "开了二十年的老街面馆"]] as const) ok(offer(q) === a && q.includes(a) && !readFacts(q).about && understand(q).missing.includes("about"), `“${q.slice(0, 24)}…”: its own line is offered, and only offered (${offer(q)})`);
   const wishes = ["一家咖啡店的官网，要能看到价目和营业时间", "牙科诊所的网站，可以在线预约", "给青叶咖啡做个官网，风格参考隔壁的面包店", "给青叶咖啡做个官网，想要温暖一点的咖啡店", "街头小吃店的网站，菜单和营业时间", "湖边民宿的网站，四间房，可以预约", "给青叶咖啡做个官网，咖啡店", "给青叶咖啡做个官网，目标是年轻人常去的咖啡店", "Make a website for Aoba Coffee, like a cosy coffee shop", "A website for my bakery, Crumb & Co, open Tue–Sun 7am–3pm, 215 Maple Street", "SaaS 产品官网，年轻人喜欢的"];
   const wrong = wishes.filter(offer); ok(!wrong.length, `a wish about the page is not offered as its introduction (${wrong.map((q) => `${q} → ${offer(q)}`).join("；") || wishes.length})`);
+}
+
+// a person changing a page by hand never reads a name out of the code: not a block's, not a setting's, not a choice's
+{
+  const { FIELD, TECH, choiceName } = await import("../../src/editor/words"); const { ZH } = await import("../../src/views/galleryCopy");
+  const inner = (r: any): any => { while (r?.def?.innerType) r = r.def.innerType; return r; };
+  const raw = new Set<string>(Object.keys(defs).filter((t) => !ZH[t]?.title)); let read = 0;
+  const walk = (shape: any, t: string) => { for (const [k, r] of Object.entries<any>(shape ?? {})) {
+    if (TECH.has(k)) continue; // folded away under "more"
+    read++; if (!FIELD[k]) raw.add(`${t}.${k}`);
+    const s = inner(r); if (s?.def?.type === "enum") for (const o of s.options) { read++; if (choiceName(k, o) === o) raw.add(`${t}.${k}=${o}`); }
+    const e = s?.def?.type === "array" ? inner(s.def.element) : null; if (e?.shape) walk(e.shape, t);
+  } };
+  for (const [t, d] of Object.entries<any>(defs)) walk(d.props?.shape, t);
+  ok(read > 500 && !raw.size, `every block, setting and choice in the editor has a plain name (${[...raw].slice(0, 12).join(", ") || `${read} read`})`);
 }
 
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
