@@ -74,7 +74,9 @@ try {
     // saved somewhere else meanwhile (another tab, another device)
     const id = (await kept())[0].id, versions = async () => (await (await ctx.request.get(base + `/api/me/projects/${id}/versions`)).json()) as { id: number; note: string }[];
     const spec = (await (await ctx.request.get(base + "/api/me/projects/" + id)).json()).latest.spec, post = (data: object) => ctx.request.post(base + `/api/me/projects/${id}/versions`, { headers: { origin: base }, data: { spec, ...data } });
-    await post({ note: "elsewhere" }); await press("保存新版本");
+    await post({ note: "elsewhere" });
+    await page.route("**/versions", (r) => (r.request().method() === "POST" ? r.abort("internetdisconnected") : r.continue())); await press("保存新版本"); await page.unroute("**/versions"); // a save that was lost on the way has told them nothing yet
+    await press("保存新版本");
     const v1 = await versions(), told = await toast(); await press("保存新版本"); const v2 = await versions();
     ok(told.includes("更新的一版") && v1.length === 2 && v1[0].note === "elsewhere" && v2.length === 3 && v2[1].note === "elsewhere", `a newer version saved elsewhere: said first, nothing written; pressed again it is saved after it, and both are in the list (${told})`);
     const both = await Promise.all([1, 2, 3, 4].map(() => post({ after: v2[0].id }))), codes = both.map((x) => x.status()).sort();

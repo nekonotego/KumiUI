@@ -73,7 +73,7 @@ export function Projects(p: {
     if (!p.current) return;
     const name0 = list?.find((x) => x.id === p.current)?.name ?? fallback;
     let r; try { r = await api(`${B}/projects/${p.current}/versions`, { spec: lean(p.spec), note: note || tr("保存"), after: p.from }); }
-    catch (e) { const now = await refresh().catch(() => undefined); if (typeof now === "number" && p.from && now !== p.from) p.onSaved(p.current, name0, now, "seen"); // they are told, and it is in the list: the next press is meant
+    catch (e) { const now = await refresh().catch(() => undefined); if ((e as { status?: number }).status === 409 && typeof now === "number") p.onSaved(p.current, name0, now, "seen"); // this very answer tells them, and it is in the list: the next press is meant. Any other failure tells them nothing
       if (now === "gone") throw new Error(tr("这个页面在别处已经删了。点“存起来”可以重新存一份。")); throw e; }
     p.onSaved(p.current, name0, r.id);
     setNote("");

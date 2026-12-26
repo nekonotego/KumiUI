@@ -65,7 +65,7 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         // may not reach (the operator's projects, taste, models) is kept in this browser, for this call only.
         const j = await res.json().catch(() => ({}));
         if (j.need === "signin" && path.startsWith("/api/me")) tellAccount(); // signed out since, here or from another device
-        if (/^\/api\/(me|gate)(\/|$)/.test(path) || (res.status !== 401 && res.status !== 403)) throw new Error(j.error ?? `HTTP ${res.status}`);
+        if (/^\/api\/(me|gate)(\/|$)/.test(path) || (res.status !== 401 && res.status !== 403)) throw Object.assign(new Error(j.error ?? `HTTP ${res.status}`), { status: res.status });
         const { localApi } = await import("./localApi");
         return localApi(path, body, method) as Promise<T>;
       }
