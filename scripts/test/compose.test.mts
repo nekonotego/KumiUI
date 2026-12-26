@@ -456,5 +456,13 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const site = Object.values(compose(said[0][0], samples as never).spec.elements).find((e) => e.type === "Site")!; ok((site.props as any).product === "青叶咖啡", "and the page is headed by it");
 }
 
+// what the place says about itself, written into the request: offered word for word, a wish about the page is not
+{
+  const offer = (q: string) => understand(q).questions.find((x) => x.key === "about")?.suggest;
+  for (const [q, a] of [["给青叶咖啡做个官网，三轩茶屋的自家烘焙咖啡店，每天现烤。手冲 650 日元", "三轩茶屋的自家烘焙咖啡店，每天现烤"], ["枫叶牙科的网站。我们是横滨的一家儿童牙科诊所，要能预约", "我们是横滨的一家儿童牙科诊所"], ["给小满花房做个网站，开在老街上的小花店，周一休息", "开在老街上的小花店"], ["青葉珈琲のホームページ。三軒茶屋の自家焙煎カフェ、毎朝焼いています", "三軒茶屋の自家焙煎カフェ、毎朝焼いています"], ["Make a website for Aoba Coffee, a neighborhood coffee roastery in Sangenjaya, open 8:00-20:00", "a neighborhood coffee roastery in Sangenjaya"], ["website for Maple Dental, a family dental clinic for kids, book online", "a family dental clinic for kids"], ["给阿明面馆做个网站，开了二十年的老街面馆，每天营业", "开了二十年的老街面馆"]] as const) ok(offer(q) === a && q.includes(a) && !readFacts(q).about && understand(q).missing.includes("about"), `“${q.slice(0, 24)}…”: its own line is offered, and only offered (${offer(q)})`);
+  const wishes = ["一家咖啡店的官网，要能看到价目和营业时间", "牙科诊所的网站，可以在线预约", "给青叶咖啡做个官网，风格参考隔壁的面包店", "给青叶咖啡做个官网，想要温暖一点的咖啡店", "街头小吃店的网站，菜单和营业时间", "湖边民宿的网站，四间房，可以预约", "给青叶咖啡做个官网，咖啡店", "给青叶咖啡做个官网，目标是年轻人常去的咖啡店", "Make a website for Aoba Coffee, like a cosy coffee shop", "A website for my bakery, Crumb & Co, open Tue–Sun 7am–3pm, 215 Maple Street", "SaaS 产品官网，年轻人喜欢的"];
+  const wrong = wishes.filter(offer); ok(!wrong.length, `a wish about the page is not offered as its introduction (${wrong.map((q) => `${q} → ${offer(q)}`).join("；") || wishes.length})`);
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

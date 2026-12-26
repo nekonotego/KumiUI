@@ -528,7 +528,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
                             : <input id={`q-${q.key}`} value={val(q.key)} placeholder={q.placeholder} onChange={(e) => set(q.key, e.target.value)} />}
                         </>
                       )}
-                      {q.suggest && val(q.key) !== q.suggest ? <div><button type="button" className="k-btn" onClick={() => set(q.key, q.suggest!)}>{tr("就叫「{name}」", { name: q.suggest })}</button></div> : null}
+                      {q.suggest && val(q.key) !== q.suggest ? <div><button type="button" className="k-btn" onClick={() => set(q.key, q.suggest!)}>{q.key === "name" ? tr("就叫「{name}」", { name: q.suggest }) : tr("就用「{text}」", { text: q.suggest })}</button></div> : null}
                       <small>{q.why}</small>
                     </div>
                   ))}

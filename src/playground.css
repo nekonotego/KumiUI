@@ -734,6 +734,8 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-q { display: grid; gap: 4px; }
 .start-q label, .start-q legend, .start-free legend { font-size: var(--fs-sm); font-weight: 600; padding: 0; margin-bottom: 8px; }
 .start-q fieldset, .start-free fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
+/* a button that quotes the person's own sentence grows with it */
+.start-work .start-q .k-btn, .start-work .start-heard .k-btn { height: auto; min-height: 44px; padding-block: 8px; text-align: start; }
 .start-q small { font-size: var(--fs-xs); color: var(--text-3); }
 .start-chips { display: flex; flex-wrap: wrap; gap: 8px; }
 .start-chips label { display: inline-flex; align-items: center; min-height: 36px; padding: 4px 16px; border: 1px solid var(--n-300); border-radius: 999px; font-size: var(--fs-xs); font-weight: 400; margin: 0; cursor: pointer; color: var(--text-2); }

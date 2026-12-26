@@ -197,6 +197,30 @@ function guessName(t: string): { name: string; sure: boolean } | undefined {
 }
 // i18n-skip-end
 
+// i18n-skip-start
+// a wish about the page, a comparison or a plan: not something the place says about itself
+const WISH = new RegExp(`${SITE_NOUN}|页面|页|风格|颜色|配色|色调|字体|照片|图片|按钮|菜单|价目|价格|预约|预定|联系|介绍|展示|显示|目标|受众|客户|用户|放|加上|包括|参考|类似|模仿|好像|竞品|隔壁|对面|附近有|要|想|需|可以|希望|不|请|帮|给|叫|名|作って|作り|してほしい|欲しい|たい|できる|よう|予約|メニュー|写真|ください|\\b(?:want|need|should|please|like|similar|look|feel|show|include|with|page|website|site|called|named|menu|photos?|book(?:ing)?|online|orders?|colou?rs?|target|customers?|prices?|quiero|necesito|como|p[aá]gina|web|sitio|llamad[oa]|se llama)\\b`, "i");
+/**
+ * The line a place says about itself, written into the request ("三轩茶屋的自家烘焙咖啡店，每天现烤"): a clause that ends on
+ * the kind of place and says more than that, with the one after it when that is no wish about the page. Only offered:
+ * whether a sentence is for the page or for us is the person's to say.
+ */
+function guessAbout(t: string): string | undefined {
+  const plain = (c: string | undefined): c is string => !!c && !WISH.test(c) && !/\d{3}|\d[:：]\d|\d\s*(?:元|円|日元|€|\$)|[$¥€]\s*\d/.test(c) && !HOURS.test(c) && !(DAYS.test(c) && /休|营业|開|开门|开放|open|close|cerrad|abiert/i.test(c)); // "每天现烤" is about the bread, "每天营业" about the hours
+  for (const sentence of t.split(/[。！!？?\n]|\.\s+(?=[A-ZÀ-Þ])/)) {
+    const cs = clausesOf(sentence);
+    const i = cs.findIndex((c) => {
+      if (!plain(c) || c.length > 80) return false;
+      if (/[\u3040-\u9fff]/.test(c)) return (tradesAtEnd(c).some(isLocal) || ENDS_AS_PLACE.test(c)) && c.replace(/^(?:我们)?(?:是|在)?(?:一[家间个所])?/, "").length >= 6;
+      return /^(?:an?|the|we(?:'re| are)|un[ao]?|somos)\s/i.test(c) && tradesOf(c).some(isLocal) && c.split(/\s+/).length >= 4;
+    });
+    if (i < 0) continue;
+    const next = cs[i + 1], cjk = /[\u3040-\u9fff]/.test(cs[i]);
+    return cs[i] + (plain(next) && next.length <= 24 ? (cjk ? (/[\u3040-\u30ff]/.test(t) ? "、" : "，") : ", ") + next : "");
+  }
+}
+// i18n-skip-end
+
 /** what the request itself already says. Only things that can be read without guessing. */
 export function readFacts(text: string): Facts {
   const t = text ?? "";
@@ -271,7 +295,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (guess) q.push({ key: "name", kind: "text", ask: tr("名字是「{name}」吗？", { name: guess }), why: tr("从你的话里读到的。对就空着，不对就写上正确的"), placeholder: guess });
   if (!f.name) q.push({ key: "name", kind: "text", ask: tr("叫什么名字？"), why: tr("会出现在页面最上面和页脚"), placeholder: tr("例如：青叶咖啡"), suggest: guessName(text)?.name });
   if (!f.trade) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
-  if (!f.about) q.push({ key: "about", kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("会原样放在名字下面；不填就不放，不会替你编一句"), placeholder: tr("例如：三轩茶屋的自家烘焙咖啡店，每天现烤") });
+  if (!f.about) q.push({ key: "about", kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("会原样放在名字下面；不填就不放，不会替你编一句"), placeholder: tr("例如：三轩茶屋的自家烘焙咖啡店，每天现烤"), suggest: guessAbout(text) });
   if (!f.goal) q.push({ key: "goal", kind: "choice", ask: tr("访客看完最该做哪一件事？"), why: tr("决定最显眼的那个按钮，以及页面有没有预约或联系表单"), options: (Object.keys(GOAL_LABEL) as Goal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] })) });
   if (!f.offers?.length) q.push({ key: "offers", kind: "lines", ask: tr("卖什么、做什么？一行一项，后面可以写价格"), why: tr("会排成价目表；不填就没有这一块"), placeholder: tr("手冲咖啡 650 円\n拿铁 580 円") });
   if (local && !f.hours) q.push({ key: "hours", kind: "text", ask: tr("营业时间？"), why: tr("照你写的原样显示"), placeholder: tr("例如：周三至周一 8:00–20:00，周二休息") });
