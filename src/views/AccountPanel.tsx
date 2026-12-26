@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
-import { noAnswer, onAccount, tellAccount } from "../lib/api";
+import { askStatus, noAnswer, onAccount, tellAccount } from "../lib/api";
 const tr = trIn("views");
 
 export type Me = { user: { id: string; email: string; name: string }; plan?: string;
@@ -23,10 +23,14 @@ export function useAccount() {
   const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean; inbox: boolean } | null>(null);
   const [me, setMe] = useState<Me | null>(null);
   const [loaded, setLoaded] = useState(false); // false until the first answer: callers must not guess "no account" before it
-  const seen = useRef<string | null | undefined>(undefined), asked = useRef(0);
+  const [unread, setUnread] = useState(""); // nobody could be asked: nothing is known, and the person is told so
+  const seen = useRef<string | null | undefined>(undefined), asked = useRef(0), known = useRef(false);
   const reload = useCallback(async () => {
     const mine = ++asked.current;
-    const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
+    if (!known.current) setUnread("");
+    const s = await askStatus();
+    if (mine !== asked.current) return;
+    if (typeof s === "number") { if (!known.current) setUnread(noAnswer(s)); return; }
     // no answer changes nothing that is known: a dropped connection must not look like being signed out (the pages would
     // then be looked for, and saved, in this browser instead of the account)
     if (s) setStatus({ accounts: !!s.accounts, github: !!s.github, mail: !!s.mail, inbox: !!s.inbox });
@@ -34,12 +38,29 @@ export function useAccount() {
       const r = await fetch("/api/me", { credentials: "same-origin" }).catch(() => Response.error());
       const m = r.ok ? await r.json().catch(() => undefined) : noAnswer(r.status) ? undefined : null;
       if (mine !== asked.current) return; // asked again since: the later answer counts
+      if (m === undefined && !known.current) return setUnread(noAnswer(r.status) || noAnswer(500)); // accounts there are, but not whether this is one
       if (m !== undefined) { setMe(m); const id = m?.user?.id ?? null; if (id !== seen.current) { const first = seen.current === undefined && id === null; seen.current = id; if (!first) tellAccount(); } }
     }
-    setLoaded(true);
+    known.current = true; setUnread(""); setLoaded(true);
   }, []);
-  useEffect(() => { void reload(); return onAccount(() => void reload()); }, [reload]);
-  return { loaded, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox && !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname), me, reload }; // a page downloaded from this machine's own address would post to the visitor's machine
+  useEffect(() => {
+    const back = () => { if (!known.current) void reload(); };
+    void reload(); window.addEventListener("online", back);
+    const off = onAccount(() => void reload());
+    return () => { off(); window.removeEventListener("online", back); };
+  }, [reload]);
+  return { loaded, unread, on: !!status?.accounts, github: !!status?.github, mail: !!status?.mail, inbox: !!status?.inbox && !/^(localhost|127\.|\[::1\]|0\.0\.0\.0)/.test(location.hostname), me, reload }; // a page downloaded from this machine's own address would post to the visitor's machine
+}
+
+/** until it is known whose place this is: being read, or nobody could be asked and the person can ask again */
+export function Asking({ unread, again }: { unread: string; again: () => void }) {
+  const [pressed, setPressed] = useState(false); // the button stays while it asks again, so whoever pressed it keeps their place
+  return (
+    <div className="gt-asking">
+      <p className="gt-muted" role={unread ? "alert" : "status"}>{unread || tr("正在读取…")}</p>
+      {unread || pressed ? <button type="button" className="k-btn" onClick={() => { setPressed(true); again(); }}>{tr("再读一次")}</button> : null}
+    </div>
+  );
 }
 
 /** Token handed over by the password-reset link (?view=reset&token=…), read once. */

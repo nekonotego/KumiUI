@@ -2,6 +2,7 @@
  * Calls to the backend (server/ or the Vite dev middleware). With no backend at all
  * (static build, published demo) the call runs in the browser against the mock model.
  */
+declare const __KUMI_ALONE__: boolean | undefined;
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
 const tr = trIn("data");
 let noServer = false;
@@ -11,6 +12,22 @@ export const hasServer = () => met;
 export const isDemo = () => noServer;
 /** the server has accounts (a public site): its visitors are never asked for the operator's token */
 let accounts = false;
+/** This copy can never reach a server: the preview build, or a file opened from a disk. Everywhere else a place without
+ *  a server still answers (404, 501, its own page), so no answer at all is a connection that failed, also the first time. */
+const ALONE = (typeof __KUMI_ALONE__ !== "undefined" && __KUMI_ALONE__) || (typeof location !== "undefined" && location.protocol === "file:");
+/** 0: never got through; 5xx: a server in trouble. 501 is how a plain file server refuses a POST. */
+export const silent = (status: number) => !ALONE && (status === 0 || (status >= 500 && status !== 501));
+
+/** What the server says about itself. `null`: there is no server here. A number: nobody could be asked (see noAnswer),
+ *  so nothing is known yet, neither that there is a server nor that there is none. */
+export async function askStatus(): Promise<any | null | number> {
+  const r = await fetch("/api/status").catch(() => Response.error());
+  const j = r.ok && (r.headers.get("content-type") ?? "").includes("json") ? await r.json().catch(() => null) : null;
+  if (j) { met = true; accounts = !!j.accounts; return j; }
+  if (met || silent(r.status)) return r.status >= 500 ? r.status : 0;
+  noServer = true;
+  return null;
+}
 
 /** Who is signed in belongs to the browser, not to a tab: told here when a tab sees it change, or is told to sign in,
  *  and every tab (this one too) asks the server again. A tab left behind would go on saving, into the other account. */
@@ -33,8 +50,9 @@ export function authHeaders(): Record<string, string> {
   return t ? { ...base, "x-kumi-token": t } : base;
 }
 /** whether this browser may reach the operator's own routes (projects, taste, models, admin): always on a server
- *  without accounts (a local or team copy), and on a public site only where the operator has entered the token */
-export const isOperator = () => !accounts || !!readToken();
+ *  without accounts (a local or team copy), and on a public site only where the operator has entered the token. Not
+ *  before it is known which of the two this is */
+export const isOperator = () => ((met || noServer) && !accounts) || !!readToken();
 export function askToken(): boolean {
   const t = typeof window !== "undefined" ? window.prompt(tr("这个 KumiUI 服务需要访问口令（服务器上的 KUMI_ACCESS_TOKEN）：")) : null;
   if (!t) return false;
@@ -69,11 +87,11 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         const { localApi } = await import("./localApi");
         return localApi(path, body, method) as Promise<T>;
       }
-      if (met) throw new Error(noAnswer(res.status) || `HTTP ${res.status}`);
+      if (met || silent(res.status)) throw new Error(noAnswer(res.status) || `HTTP ${res.status}`);
       noServer = true; // 404/405/501 or HTML fallback page: there is no API here
     } catch (e) {
       if (!(e instanceof TypeError)) throw e; // a real API error, not "no server"
-      if (met) throw new Error(noAnswer(0));
+      if (met || silent(0)) throw new Error(noAnswer(0));
       noServer = true;
     }
   }

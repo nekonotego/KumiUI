@@ -197,6 +197,53 @@ try {
   ok(me.designs?.used === 1, `and counts against today's designs (${JSON.stringify(me.designs)})`);
   ok(dialogs.length === 0, "still no prompt");
 
+  // 3a. the app is opened while the server cannot be reached. Until 2026-12-26 that was taken for "there is no server":
+  // the whole tab became the demo, a save went into this browser and said it was kept, and a visitor was offered the
+  // operator's rooms. Making a page needs no server and goes on; whatever does need one says so and can ask again.
+  for (const how of ["gone", "502"] as const) {
+    const c = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "zh-CN" }), p = await c.newPage(), words = how === "gone" ? "连不上服务器" : "服务器没有回应";
+    const main = async () => (await p.locator("#main").first().innerText()).replace(/\s+/g, " ");
+    const cut = () => p.route("**/api/**", (r) => how === "gone" ? r.abort("internetdisconnected") : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
+    await cut(); await p.goto(base + "/?lang=zh", { waitUntil: "networkidle" });
+    const box = p.locator("textarea").first(); await box.fill("给山茶咖啡做个官网"); await box.press("Enter");
+    await p.locator("button:visible", { hasText: "打开这个页面" }).first().click(); await p.waitForURL(/view=page/); await p.waitForTimeout(800);
+    ok((await p.locator(".k-site").first().innerText()).includes("山茶咖啡"), `opened with ${how === "gone" ? "no connection" : "a server in trouble"}: a page is still made`);
+    await p.locator(".tb-more > summary").click(); const rooms = await p.locator(".tb-pop-back").innerText(); await p.keyboard.press("Escape");
+    ok(!rooms.includes("运营后台") && !rooms.includes("审阅"), "and the operator's rooms are not offered to whoever this is");
+    await p.locator(".tb nav button", { hasText: "我的页面" }).first().click(); await p.waitForTimeout(700);
+    const mine = await main(), again = p.locator(".gt-asking button");
+    ok(mine.includes(words) && !mine.includes("存起来") && !mine.includes("浏览器里") && mine.includes("下载备份"), `My pages says so and offers no save that would land in this browser (${mine.slice(0, 80)})`);
+    await again.focus(); await p.keyboard.press("Enter"); await p.waitForTimeout(600);
+    ok((await main()).includes(words) && await again.evaluate((e) => e === document.activeElement), "asked again in vain: it says so again, and the button keeps its place");
+    await p.unroute("**/api/**"); await again.click(); await p.locator("form.gt-acct").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(await p.locator("form.gt-acct").count() === 1 && await p.evaluate(() => !Object.keys(localStorage).some((k) => /project/i.test(k))), "the server is back: one press brings the sign-in form, without a reload, and nothing was left in this browser");
+    await cut();
+    await p.goto(base + "/?lang=zh&view=gate", { waitUntil: "networkidle" }); await p.waitForTimeout(400); const gate = await main();
+    await p.goto(base + "/?lang=zh&view=pricing", { waitUntil: "networkidle" }); await p.waitForTimeout(400); const price = await main();
+    await p.goto(base + "/?lang=zh&view=ops", { waitUntil: "networkidle" }); await p.waitForTimeout(400); const ops = await main();
+    ok(gate.includes(words) && await p.locator(".gt-ways").count() === 0, `the check page says it too (${gate.slice(0, 60)})`);
+    ok(price.includes("不用注册") && !/每天 \d+ 次/.test(price), "the price page names no number nobody gave it");
+    ok(ops.includes(words) && !ops.includes("演示版"), `the back office does not call it a demo (${ops.slice(0, 120)})`);
+    await c.close();
+  }
+  { // signed in, opened with no connection: not taken for signed out, and the pages come by themselves when it is back
+    await page.route("**/api/**", (r) => r.abort("internetdisconnected"));
+    await page.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" }); await page.waitForTimeout(500);
+    const t = await text(), form = await page.locator("form.gt-acct").count();
+    await page.unroute("**/api/**");
+    await page.route("**/api/me", (r) => r.abort("internetdisconnected")); await page.locator(".gt-asking button").click(); await page.waitForTimeout(500);
+    const half = await page.locator("form.gt-acct").count() + await page.locator(".pj-new .k-btn.primary").count(); // the server answered, but not who this is
+    await page.unroute("**/api/me"); await page.evaluate(() => { window.dispatchEvent(new Event("online")); }); await page.locator(".gt-acctbar").waitFor({ timeout: 5000 }).catch(() => {});
+    ok(t.includes("连不上服务器") && form === 0 && half === 0 && await page.locator(".gt-acctbar").isVisible(), `an account opening with no connection is not shown the sign-in form, and is there again once it is back (${t.slice(0, 60)})`);
+  }
+  { // a place that really has no server answers, with a 404 or its own page: that is still the demo
+    const c = await b.newContext({ locale: "zh-CN" }), p = await c.newPage();
+    await p.route("**/api/**", (r) => r.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }));
+    await p.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
+    const t = (await p.locator("#main").innerText()).replace(/\s+/g, " "); ok(t.includes("存起来") && t.includes("浏览器"), `a plain file host is still the copy that keeps pages in this browser (${t.slice(0, 80)})`);
+    await c.close();
+  }
+
   // 3b. the connection drops. Before 2026-12-26 one lost call turned the whole tab into the demo without a server: the
   // person read "demo mode does not support /api/me/design", every later save failed until a reload, and an account whose
   // details could not be read was taken for signed out, so its pages went into the browser instead

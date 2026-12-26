@@ -9,7 +9,7 @@ import { UI_LANG } from "../i18n/ui";
 import { words } from "../check/i18n";
 import { STYLE } from "../check/report";
 import { askToken, authHeaders, hasServer, noAnswer } from "../lib/api";
-import { AccountBar, SignIn, useAccount } from "./AccountPanel";
+import { AccountBar, Asking, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
 import { findComplaints } from "../engine/vocab";
 
@@ -213,7 +213,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
       {/* until it is known, neither: a form that turns into a sign-in, or a sign-in shown to someone signed in */}
-      {!acct.loaded ? <p className="gt-muted" role="status">{trv("正在读取…")}</p> : acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
+      {!acct.loaded ? <Asking unread={acct.unread} again={() => void acct.reload()} /> : acct.on && !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={acct.reload} /> : (
       <div className="gt-form">
         <div className="gt-ways" role="radiogroup" aria-label={trv("要检查的页面从哪来")}>
           {(["url", "file", "paste"] as const).map((w) => (

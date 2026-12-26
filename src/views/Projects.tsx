@@ -7,7 +7,7 @@
  */
 import { defs } from "../catalog/defs";
 import { FormInbox } from "./FormInbox";
-import { AccountBar, SignIn, type Me } from "./AccountPanel";
+import { AccountBar, Asking, SignIn, type Me } from "./AccountPanel";
 import { useEffect, useState } from "react";
 import { api, isDemo, lean } from "../lib/api";
 import type { Spec } from "../engine/spec";
@@ -38,6 +38,9 @@ export function Projects(p: {
   toast: (m: string) => void;
   /** "/api/me" when an account is signed in (its own pages), "/api" otherwise */
   base?: string | null;
+  /** why it is not known yet whose pages these are (the server could not be asked), and asking again */
+  unread?: string;
+  again?: () => void;
   onStart: () => void;
   onImport: () => void;
   /** came from a "save to my pages" button: save the page on screen once, right away */
@@ -130,7 +133,7 @@ export function Projects(p: {
   };
 
   if (p.base === null) return ( // whose pages these are is not known yet: a "save" here would act on a guess
-    <div className="pj pj-in"><section className="pj-col"><h2>{tr("我的页面")}</h2><p className="pg-note" role="status">{tr("正在读取…")}</p></section></div>
+    <div className="pj pj-in"><section className="pj-col"><h2>{tr("我的页面")}</h2><Asking unread={p.unread ?? ""} again={p.again ?? (() => {})} />{p.unread ? <div className="pj-new"><button className="k-btn" onClick={backup}>{tr("下载备份")}</button>{openFile}</div> : null}</section></div>
   );
   if (p.signIn) return (
     <div className="pj pj-in">

@@ -5,7 +5,7 @@
  * so instead of falling back to the browser, because there is nothing in a browser to run.
  */
 import { useEffect, useState } from "react";
-import { askToken, authHeaders } from "../lib/api";
+import { askToken, authHeaders, noAnswer, silent } from "../lib/api";
 import { trIn } from "../i18n/ui";
 import { deviceName, eventText, whenText, type AccountEvent } from "./AccountPanel";
 const tr = trIn("views");
@@ -17,12 +17,11 @@ type Account = { email: string; name: string; since: string; verified: boolean; 
 type Accounts = { total: number; accounts: Account[] };
 type State = { kind: "loading" } | { kind: "none" } | { kind: "off" } | { kind: "token" } | { kind: "error"; msg: string } | { kind: "ok"; s: Stats };
 
+/** null: there is no server here. A server that could not be reached is an answer with that as its error. */
 async function call(path: string, body?: unknown): Promise<{ status: number; json: any } | null> {
-  try {
-    const r = await fetch(path, { method: body ? "POST" : "GET", headers: authHeaders(), body: body ? JSON.stringify(body) : undefined });
-    if (!(r.headers.get("content-type") ?? "").includes("json")) return null; // a static host answers with the page itself
-    return { status: r.status, json: await r.json().catch(() => ({})) };
-  } catch { return null; }
+  const r = await fetch(path, { method: body ? "POST" : "GET", headers: authHeaders(), body: body ? JSON.stringify(body) : undefined }).catch(() => Response.error());
+  if (!(r.headers.get("content-type") ?? "").includes("json")) return silent(r.status) ? { status: r.status, json: { error: noAnswer(r.status) } } : null; // a static host answers with the page itself
+  return { status: r.status, json: await r.json().catch(() => ({})) };
 }
 
 export function OperatorView({ onToken }: { onToken?: () => void }) {
@@ -75,7 +74,7 @@ export function OperatorView({ onToken }: { onToken?: () => void }) {
           <button type="button" className="k-btn" onClick={() => { if (askToken()) { onToken?.(); void load(); } }}>{tr("输入口令")}</button>
         </div>
       ) : null}
-      {st.kind === "error" ? <div className="op-box" role="alert"><p>{st.msg}</p></div> : null}
+      {st.kind === "error" ? <div className="op-box"><p role="alert">{st.msg}</p><button type="button" className="k-btn" onClick={() => void load()}>{tr("再读一次")}</button></div> : null}
       {st.kind === "ok" ? (<>
         <dl className="op-stats">
           <div><dt>{tr("账号")}</dt><dd className="num">{st.s.accounts.users}</dd></div>

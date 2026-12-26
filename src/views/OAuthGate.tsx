@@ -3,7 +3,7 @@
 // the assistant's request in the address, signed; these pages hand that back unchanged and go where the server says.
 import { useEffect, useState } from "react";
 import { trIn } from "../i18n/ui";
-import { SignIn, useAccount } from "./AccountPanel";
+import { Asking, SignIn, useAccount } from "./AccountPanel";
 
 const tr = trIn("views");
 
@@ -53,7 +53,7 @@ export function OAuthGate({ step }: { step: OAuthStep }) {
       <p className="og-brand">KumiUI</p>
       <h1>{tr("{who} 想用你的 KumiUI 账号", { who })}</h1>
       {backTo ? <p className="og-to">{tr("同意以后，你会被带回 {host}。不认识这个地址就不要同意。", { host: backTo })}</p> : null}
-      {!acct.loaded ? <p className="gt-muted" role="status">{tr("正在读取…")}</p>
+      {!acct.loaded ? <Asking unread={acct.unread} again={() => void acct.reload()} />
         : !acct.on ? <p className="gt-err" role="alert">{tr("这个站点没有开账号功能，没法登录。")}</p>
         : !acct.me ? <SignIn github={acct.github} mail={acct.mail} onDone={() => void acct.reload()} why="assistant" />
         : step === "sign-in" ? <p className="gt-muted" role="status">{failed ? tr("这一步没有走通。请回到助手那里重新连接一次。") : tr("已登录，正在继续…")}</p>

@@ -314,7 +314,12 @@ export function App() {
     });
   }, []);
 
+  useEffect(() => { if (acct.unread && view === "projects") void acct.reload(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps -- going there is asking
+  // asked when the app opens, and again once a server that could not be reached then has answered
+  const statusAsked = useRef(false);
   useEffect(() => {
+    if (statusAsked.current) return;
+    statusAsked.current = true;
     api("/api/status")
       .then(async (j) => {
         setModel(j.ready ? j.model : null); setDemoModel(!!j.demo);
@@ -324,8 +329,8 @@ export function App() {
           if (remote && remote.feedback) setTasteRaw({ ...loadTaste(), ...remote });
         }
       })
-      .catch(() => setModel(null));
-  }, []);
+      .catch(() => { setModel(null); statusAsked.current = false; });
+  }, [acct.loaded]);
 
   // an example opened from the home page keeps the look it was shown in (palette, type voice, first screen);
   // the next request the person writes goes back to the automatic choice
@@ -925,6 +930,8 @@ export function App() {
       )}
       {view === "projects" && (
         <Projects
+          unread={acct.unread}
+          again={() => void acct.reload()}
           base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}
           account={acct.on && acct.me ? { me: acct.me, reload: acct.reload } : undefined}
           signIn={acct.loaded && acct.on && !acct.me && !isOperator() ? { github: acct.github, mail: acct.mail, onDone: acct.reload } : undefined}

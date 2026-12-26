@@ -10,6 +10,7 @@
  */
 import { useEffect, useState } from "react";
 import { trIn } from "../i18n/ui";
+import { askStatus } from "../lib/api";
 const tr = trIn("views");
 
 type Go = (v: "home" | "projects" | "gate" | "usage") => void;
@@ -22,10 +23,8 @@ const PILOT = (import.meta.env.VITE_PILOT_EMAIL as string | undefined)?.trim() |
 export function PricingView({ onGo }: { onGo: Go }) {
   const [s, setS] = useState<S>({ plans: null, pages: null, designs: null, inbox: false, accounts: false, checkout: false });
   useEffect(() => {
-    fetch("/api/status").then((r) => r.json()).then((j) => setS({ plans: j.plans ?? null, pages: j.limits?.pages ?? null, designs: j.limits?.designs ?? null, inbox: !!j.inbox, accounts: !!j.accounts, checkout: !!j.checkout })).catch(() => {});
+    void askStatus().then((j) => { if (j && typeof j === "object") setS({ plans: j.plans ?? null, pages: j.limits?.pages ?? null, designs: j.limits?.designs ?? null, inbox: !!j.inbox, accounts: !!j.accounts, checkout: !!j.checkout }); });
   }, []);
-  const free = s.plans?.free ?? 5;
-  const pro = s.plans?.pro ?? 100;
   return (
     <div className="lp">
       <section className="lp-hero lp-hero-s">
@@ -51,7 +50,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
           <ul className="lp-list">
             {s.pages ? <li>{tr("存 {n} 个页面，换一台电脑也能接着改", { n: s.pages.free })}</li> : null}
             {s.designs ? <li>{tr("AI 来设计你的网站，每天 {n} 次", { n: s.designs.free })}</li> : null}
-            <li>{tr("检查别处做的网页，每天 {n} 次", { n: free })}</li>
+            {s.plans ? <li>{tr("检查别处做的网页，每天 {n} 次", { n: s.plans.free })}</li> : null}
             <li>{tr("自动修复 HTML、修改要求")}</li>
             {s.inbox ? <li>{tr("表单收件箱：访客在你的网页上填的内容存到账号里")}</li> : null}
             <li>{tr("API key 和远程 MCP")}</li>
@@ -64,7 +63,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
           <ul className="lp-list">
             {s.pages ? <li>{tr("存 {n} 个页面：给客户做的站都放得下", { n: s.pages.pro })}</li> : null}
             {s.designs ? <li>{tr("AI 设计每天 {n} 次", { n: s.designs.pro })}</li> : null}
-            <li>{tr("每天 {n} 次检查", { n: pro })}</li>
+            {s.plans ? <li>{tr("每天 {n} 次检查", { n: s.plans.pro })}</li> : null}
             <li>{tr("适合每次预览部署都查一遍")}</li>
             <li>{tr("其余和免费版相同")}</li>
           </ul>
