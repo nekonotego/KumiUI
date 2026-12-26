@@ -151,6 +151,9 @@ const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产�
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
 
+/** a request in clauses: a full stop ends one when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol"); "5,500円" is one number */
+const clausesOf = (t: string): string[] => t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean);
+
 /** a name the request marks as one */
 function labelledName(t: string): string | undefined {
   // a name: in quotes, after "called" / 叫 / 店名は / se llama, or set off by commas right after the kind of place ("my bakery, Crumb & Co, open…")
@@ -166,7 +169,6 @@ const NOT_A_NAME = /^(?:[一两几][家个间款所座位名套]|某|这|那|我
 // words that describe a kind of place without naming one
 const PLAIN = /素食|海鲜|有机|无人|亲子|二手|汽车|维修|纹身|全日制|24小时|作品|毕业|和食|ペット|事务所|事務所|[湖海河江山路街水乡村城][边辺头里中上]|市中心|郊区|家庭|家常|高端|精品|小型|大型|中型|连锁|独立|社区|本地|当地|街角|日式|中式|韩式|法式|意式|美式|西式|泰式|传统|现代|简约|个人|企业|公司|集团|工厂|机构|学校|培训|教育|课程|产品|新品|服务|活动|展会|展览|平台|系统|软件|应用|工具|项目|团队|自家|手冲|手工|体育|图书|博物|美术|儿童|宠物|猫咖|线上|实体|个体|个性|文艺|网红|特色|専門|自家焙煎|個人|会社|老人|社团|协会|东京|大阪|京都|上海|北京|广州|深圳|杭州|成都|香港|台北|東京|[店馆屋院所室厅堂铺]/g;
 const ENDS_AS_PLACE = /[店馆館屋房坊铺舗堂阁閣轩軒亭庵記记院]$|工作室$|事务所$|事務所$/;
-// i18n-skip-end
 /**
  * The name in "给青叶咖啡做个官网", "青叶咖啡的官网", "青葉珈琲のホームページ", "a website for Aoba Coffee": what is left
  * of the phrase once the words for the kind of place are taken out. Made *for* something that ends like a place it is `sure`: used as the name,
@@ -181,24 +183,26 @@ function guessName(t: string): { name: string; sure: boolean } | undefined {
     const place = tradesAtEnd(n).some(isLocal) || ENDS_AS_PLACE.test(n);
     return made || place ? { name: n, sure: made && place } : undefined; // "旧书交换的网站" says what it is about
   };
-  for (const c of t.split(/[，,。；;、！!？?\n]/).map((x) => x.trim())) {
+  const clauses = clausesOf(t);
+  for (const c of clauses.flatMap((x) => x.split(/[！!？?]/)).map((x) => x.trim())) {
     const for_ = new RegExp(`(?:给|帮|为|替)([^\\s].{1,20}?)(?:做|建|设计|搭|开发|制作|弄|写)(?:一下|[一]?[个份套张])?(?:新的?|简单的|漂亮的|好看的|正式的)?${SITE_NOUN}`).exec(c)?.[1];
     const of = new RegExp(`^(?:(?:请|麻烦|帮我|给我|我想|我要|想要|需要|想)*(?:做|建|设计|搭|制作|生成)(?:一下|[一]?[个份套张])?)?(.{2,20}?)[的の]?${SITE_NOUN}`).exec(c)?.[1];
     const n = cjk(for_, true) ?? cjk(of, false); if (n) return n;
   }
   // Latin letters: only a phrase written as a name (capitals), and not when it goes on as a description ("for New York bakeries")
-  const n = /\b(?:[Ww]eb ?site|[Ss]ite|[Ll]anding(?: [Pp]age)?|[Hh]ome ?[Pp]age|[Ww]eb(?: [Pp]age)?|[Pp][aá]gina(?: web)?|[Ss]itio(?: web)?)\s+(?:for|para|de)\s+((?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+)(?:\s+(?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+|(?:and|of|the|de|del|la|y)(?=\s+[A-ZÀ-Þ])))*)(?=\s*(?:[,.;:!?\n(—–-]|$)|\s+(?:with|that|which|where|in|at|on|so|and|to|open|selling|con|en|que|y)\b)/.exec(t)?.[1]?.replace(/[.,]+$/, "");
+  const latin = /\b(?:[Ww]eb ?site|[Ss]ite|[Ll]anding(?: [Pp]age)?|[Hh]ome ?[Pp]age|[Ww]eb(?: [Pp]age)?|[Pp][aá]gina(?: web)?|[Ss]itio(?: web)?)\s+(?:for|para|de)\s+((?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+)(?:\s+(?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+|(?:and|of|the|de|del|la|y)(?=\s+[A-ZÀ-Þ])))*)(?=\s*(?:[,.;:!?\n(—–-]|$)|\s+(?:with|that|which|where|in|at|on|so|and|to|open|selling|con|en|que|y)\b)/;
+  const n = clauses.map((c) => latin.exec(c)?.[1]).find(Boolean)?.replace(/[.,]+$/, "");
   if (!n || n.length > 40 || /^(?:A|An|My|Our|Your|Their|His|Her|This|Some|Mi|Tu|Un|Una|Nuestr[oa])\b/.test(n)) return;
   return /[A-Za-zÀ-ÿ]{2}/.test(withoutTrade(n).replace(/\b(?:new|small|local|online|modern|company|business|startup|the|and|of|de|la|el|kids|teens|mothers|fathers|parents|students|seniors|dogs?|cats?|pets?|vegan[oa]?|grooming)\b/gi, "")) ? { name: n, sure: true } : undefined;
 }
+// i18n-skip-end
 
 /** what the request itself already says. Only things that can be read without guessing. */
 export function readFacts(text: string): Facts {
   const t = text ?? "";
   const guess = guessName(t), name = labelledName(t) ?? (guess?.sure ? guess.name : undefined);
   // hours and an address written into the request are read the way a pasted description is, clause by clause
-  // a full stop ends a clause when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol")
-  const clauses = t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean); // "5,500円" is one number
+  const clauses = clausesOf(t);
   const said = factsFromText(clauses.join("\n")).facts;
   // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
   const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "") })).filter((o) => o.name);
