@@ -122,6 +122,7 @@ export function Studio(p: {
 
   // 0 方向
   const dirs = useMemo(() => directionsFor(p.spec, p.intent, p.kind, p.taste, p.palette), [p.spec, p.intent, p.kind, p.taste, p.palette]);
+  const apart = useMemo(() => new Set(dirs.map((d) => JSON.stringify(d.layout.spec.elements))).size > 1, [dirs]); // with one arrangement for all three there is nothing to mix
   const [mixA, setMixA] = useState<Direction["id"]>("steady");
   const [mixB, setMixB] = useState<Direction["id"]>("distinct");
   const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
@@ -292,7 +293,7 @@ export function Studio(p: {
             <>
               <header className="st-h">
                 <h2>{tr("先挑一个方向")}</h2>
-                <p>{tr("同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。")}</p>
+                <p>{apart ? tr("同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。") : tr("同一页、同一份数据，三种外观。挑一个再细调。在别的工具里做页面时，下载设计说明给它照着做。")}</p>
               </header>
               <div className="st-grid st-dirs">
                 {dirs.map((d) => (
@@ -313,7 +314,7 @@ export function Studio(p: {
                   </article>
                 ))}
               </div>
-              <div className="st-mix">
+              {apart ? <div className="st-mix">
                 <label>{tr("排法取自")}
                   <select value={mixA} onChange={(e) => setMixA(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
                 </label>
@@ -321,7 +322,7 @@ export function Studio(p: {
                   <select value={mixB} onChange={(e) => setMixB(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
                 </label>
                 <button className="k-btn" onClick={() => useDirection(mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!))}>{tr("拼起来用")}</button>
-              </div>
+              </div> : null}
             </>
           ) : null}
 

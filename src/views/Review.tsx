@@ -62,6 +62,7 @@ export function Review(p: {
   const [reasons, setReasons] = useState<Reason[]>([]);
   const [note, setNote] = useState("");
   const [msg, setMsg] = useState("");
+  const [asking, setAsking] = useState(false); // a second press while the model works would ask it again and list its answer twice
   const [done, setDone] = useState<Record<string, "keep" | "reject">>({});
 
   const make = async () => {
@@ -83,7 +84,7 @@ export function Review(p: {
     allowed.slice(0, 2).forEach((pal) => list.push({ id: `palette-${pal.id}`, candidate: "palette", title: tr("配色：{name}", { name: pal.name }), why: pal.note, spec: p.spec, palette: pal, density: p.density, score: sc(p.spec) }));
     setCands(list);
     if (p.modelReady) {
-      setMsg(tr("正在请模型出一个方案…"));
+      setMsg(tr("正在请模型出一个方案…")); setAsking(true);
       try {
         const j = await api("/api/generate", { intent: p.intent, forceLLM: true, taste: p.taste, base: lean(p.spec) });
         const s: Spec = { ...j.spec, state: { ...p.spec.state, ...(j.spec.state ?? {}), data: p.spec.state?.data } };
@@ -91,7 +92,7 @@ export function Review(p: {
         setMsg("");
       } catch (e) {
         setMsg(tr("模型方案没有生成：{error}", { error: (e as Error).message }));
-      }
+      } finally { setAsking(false); }
     } else setMsg(tr("没有连接模型，所以只有规则方案和配色方案。在 .env 里放 ANTHROPIC_API_KEY 后会多一个模型方案。"));
   };
 
@@ -102,7 +103,7 @@ export function Review(p: {
           <h1>{tr("审阅")}</h1>
           <p className="pg-note">{tr("规则和模型出方案，你来定。每次「采用」或「不要 + 原因」都会记下来，攒够了就变成看得见、删得掉的偏好（在「设定」里）。")}</p>
         </div>
-        <button className="k-btn primary" onClick={make}>
+        <button className="k-btn primary" onClick={make} disabled={asking}>
           {tr("生成候选")}
         </button>
       </div>

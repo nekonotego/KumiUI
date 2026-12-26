@@ -915,6 +915,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 
 /* 运营后台 */
 .op { max-width: 1120px; padding: 0 24px 48px; margin-inline: 0; display: grid; gap: 16px; }
+@media (max-width: 640px) { .op { padding-inline: 12px; } } /* on the line its heading stands on */
 .op-box { padding: 16px; border: 1px solid var(--n-200); border-radius: var(--radius); background: var(--n-50); display: grid; gap: 8px; }
 .op-box p { margin: 0; }
 .op-stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 12px; margin: 0; }

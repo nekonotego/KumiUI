@@ -1216,5 +1216,6 @@
   "这一页原来的": "The page's own",
   "就叫「{name}」": "It is “{name}”",
   "就用「{text}」": "Use “{text}”",
-  "内容和排法都不变，只是间距更紧。": "Same content, same arrangement, only tighter spacing."
+  "内容和排法都不变，只是间距更紧。": "Same content, same arrangement, only tighter spacing.",
+  "同一页、同一份数据，三种外观。挑一个再细调。在别的工具里做页面时，下载设计说明给它照着做。": "Same page, same data, three looks. Pick one, then fine-tune. Building in another tool? Download the design brief for it to follow."
 }

@@ -1216,5 +1216,6 @@
   "这一页原来的": "Los de la página",
   "就叫「{name}」": "Es «{name}»",
   "就用「{text}」": "Usar «{text}»",
-  "内容和排法都不变，只是间距更紧。": "Mismo contenido y misma disposición, solo menos espacio."
+  "内容和排法都不变，只是间距更紧。": "Mismo contenido y misma disposición, solo menos espacio.",
+  "同一页、同一份数据，三种外观。挑一个再细调。在别的工具里做页面时，下载设计说明给它照着做。": "La misma página y los mismos datos, con tres aspectos. Elige uno y luego ajusta. Si la haces en otra herramienta, descarga la guía de diseño para que la siga."
 }
