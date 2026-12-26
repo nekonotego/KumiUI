@@ -711,5 +711,7 @@
   "优先级": "Priority",
   "算未处理的状态": "Statuses that count as open",
   "目标时限": "Target times",
-  "文件清单": "Files"
+  "文件清单": "Files",
+  "紧凑": "Compact",
+  "排法不动，只收紧间距：一屏看到更多": "Same arrangement, tighter spacing: more fits on one screen"
 }

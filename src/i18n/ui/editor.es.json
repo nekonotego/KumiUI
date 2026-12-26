@@ -711,5 +711,7 @@
   "优先级": "Prioridad",
   "算未处理的状态": "Estados que cuentan como abiertos",
   "目标时限": "Plazos objetivo",
-  "文件清单": "Archivos"
+  "文件清单": "Archivos",
+  "紧凑": "Compacto",
+  "排法不动，只收紧间距：一屏看到更多": "La misma disposición con menos espacio: cabe más en una pantalla"
 }

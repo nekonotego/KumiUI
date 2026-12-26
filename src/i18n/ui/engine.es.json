@@ -395,5 +395,6 @@
   "营业时间写在这里": "El horario va aquí",
   "地址写在这里": "La dirección va aquí",
   "名字是「{name}」吗？": "¿El nombre es «{name}»?",
-  "从你的话里读到的。对就空着，不对就写上正确的": "Lo leímos en lo que escribiste. Si es correcto, déjalo vacío; si no, escribe el correcto"
+  "从你的话里读到的。对就空着，不对就写上正确的": "Lo leímos en lo que escribiste. Si es correcto, déjalo vacío; si no, escribe el correcto",
+  "排法不动": "disposición sin cambios"
 }

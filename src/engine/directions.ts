@@ -80,6 +80,9 @@ export function directionsFor(spec: Spec, request: string, kind: string, taste?:
   const wideLayout = [site ? first("proof", "plain") : first("focus", "wide"), first("flip", "plain"), byId("current")].find((v) => v && v.id !== denseLayout.id) ?? byId("current");
   const distinct = pick(pool.length > 2 ? pool : palettes, { preset: bold, density: "comfortable" as Density, layout: wideLayout.id }, [steady, dense]);
 
+  // an arrangement that is the page as it stands is not announced as another one
+  const now = JSON.stringify(byId("current").spec.elements);
+  const laid = (id: string) => JSON.stringify(byId(id).spec.elements) === now ? tr("排法不动") : byId(id).name;
   // every direction gives something up; say it even when the preset text does not
   const BASE_COST: Record<Direction["id"], string> = {
     steady: tr("和大多数同类页面最像，不容易被记住"),
@@ -92,8 +95,8 @@ export function directionsFor(spec: Spec, request: string, kind: string, taste?:
   });
   return [
     mk("steady", tr("稳妥"), tr("{preset} · {palette}，排法不动", { preset: steady.preset.name, palette: steady.palette.name.split(" ")[0] }), tr("第一次上线、不想冒险"), steady),
-    mk("dense", tr("紧凑高效"), tr("{preset} · {palette} · 紧凑密度 · {layout}", { preset: dense.preset.name, palette: dense.palette.name.split(" ")[0], layout: byId(dense.layout).name }), tr("每天盯数字、逐条核对的人"), dense),
-    mk("distinct", tr("有个性"), `${distinct.preset.name} · ${distinct.palette.name.split(" ")[0]} · ${byId(distinct.layout).name}`, tr("要让人记住、不想像模板"), distinct),
+    mk("dense", tr("紧凑高效"), tr("{preset} · {palette} · 紧凑密度 · {layout}", { preset: dense.preset.name, palette: dense.palette.name.split(" ")[0], layout: laid(dense.layout) }), tr("每天盯数字、逐条核对的人"), dense),
+    mk("distinct", tr("有个性"), `${distinct.preset.name} · ${distinct.palette.name.split(" ")[0]} · ${laid(distinct.layout)}`, tr("要让人记住、不想像模板"), distinct),
   ];
 }
 

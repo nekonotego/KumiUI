@@ -186,12 +186,20 @@ function focus(spec: Spec): Spec | null {
   return changed ? s : null;
 }
 
+/** what stands on the screens an app does not open on: a change there is a change nobody sees in the picture they choose from */
+function offScreen(s: Spec): Set<string> {
+  const out = new Set<string>();
+  const add = (k: string) => { out.add(k); (s.elements[k]?.children ?? []).forEach(add); };
+  for (const [, el] of walk(s)) if (el.type === "Screens") el.children.slice(1).forEach(add);
+  return out;
+}
+
 /** 左右对调: in rows of two unequal blocks the narrow one moves to the left (a reading order many tools use: context, then detail) */
 function flip(spec: Spec): Spec | null {
-  const s = clone(spec);
+  const s = clone(spec), hidden = offScreen(s);
   let changed = false;
   for (const [k, el] of walk(s)) {
-    if (el.type !== "Row" || el.children.length !== 2) continue;
+    if (hidden.has(k) || el.type !== "Row" || el.children.length !== 2) continue;
     const sp = el.props.spans as number[];
     if (sp[0] === sp[1]) continue;
     if (el.children.some((c) => TOP.includes(s.elements[c]?.type))) continue;
@@ -235,11 +243,13 @@ export function variantsOf(spec: Spec, intent: string, taste?: Taste): Variant[]
     const issues = lint(locked, undefined, taste);
     return { id, name, why, spec: locked, density, score: score(locked, intent, issues).total };
   };
+  const paired = sideBySide(spec);
   const list = [
     mk("current", tr("当前"), tr("你现在的排法"), spec),
     mk("table", tr("明细优先"), tr("表格紧跟在关键数字后面：适合每天要逐条核对的人"), tableFirst(spec)),
     mk("wide", tr("主视图独占一行"), tr("趋势图/看板拉满宽度，辅助块移到下面：适合大屏、投影"), mainWide(spec)),
-    mk("pair", tr("并排紧凑"), tr("把相邻的窄块并排，减少滚动；同时切到紧凑密度"), sideBySide(spec) ?? spec, "compact"),
+    paired ? mk("pair", tr("并排紧凑"), tr("把相邻的窄块并排，减少滚动；同时切到紧凑密度"), paired, "compact")
+      : mk("pair", tr("紧凑"), tr("排法不动，只收紧间距：一屏看到更多"), spec, "compact"), // nothing to set side by side, so it does not say so
     mk("plain", tr("去掉装饰"), tr("删掉徽章、提示条和展示卡片，只留数据"), withoutDecor(spec)),
     mk("rail", tr("主栏 + 侧栏"), tr("每个主视图旁边配一个辅助块（8 / 4），整页是稳定的两栏：一屏看到更多，视线不用跳"), rail(spec)),
     mk("flip", tr("左右对调"), tr("两栏的行把窄的那块放到左边：先看背景和筛选，再看细节"), flip(spec)),

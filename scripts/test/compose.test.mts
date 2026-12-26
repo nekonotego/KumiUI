@@ -442,6 +442,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const moved = variantsOf(page, q).filter((v) => menuRow(v.spec) !== was).map((v) => v.id);
     ok(!!was && !moved.length, `“${q}”: every arrangement leaves the menu beside the page (${was ? moved.join() || "all" : "no menu"})`);
     const ways = directionsFor(page, q, "tool"); ok(ways.length === 3 && ways.every((d) => menuRow(d.layout.spec) === was), `“${q}”: so do the three directions (${ways.map((d) => d.layout.id)})`);
+    // a choice says what the person will see: nothing is called a swap or side by side when the screen in the picture stays as it is
+    const shown = (s: any) => JSON.stringify(Object.fromEntries(Object.entries(s.elements).filter(([k]) => { const away = (x: string): string[] => [x, ...(s.elements[x].children ?? []).flatMap(away)]; return !Object.values<any>(s.elements).filter((e) => e.type === "Screens").flatMap((e) => e.children.slice(1).flatMap(away)).includes(k); })));
+    const empty = variantsOf(page, q).filter((v) => v.id !== "current" && !v.density && shown(v.spec) === shown(page)).map((v) => v.name);
+    ok(!empty.length && variantsOf(page, q).find((v) => v.id === "pair")?.name === "紧凑" && ways.slice(1).every((d) => shown(d.layout.spec) !== shown(page) || d.pitch.endsWith("排法不动")), `“${q}”: an arrangement nobody would see is not offered (${ways.map((d) => d.pitch).join(" / ")})`);
   }
 }
 
