@@ -5,9 +5,17 @@
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
 const tr = trIn("data");
 let noServer = false;
+/** a server has answered this page: from then on a call that gets no answer is a lost connection, never "there is no server" */
+let met = false;
+export const hasServer = () => met;
 export const isDemo = () => noServer;
 /** the server has accounts (a public site): its visitors are never asked for the operator's token */
 let accounts = false;
+
+/** what to tell the person when a call got no answer: status 0 is a request that never got through (`Response.error()`),
+ *  5xx a server in trouble. Empty when the server did answer: then its own answer is the reason. No full stop: it is set
+ *  inside other sentences. */
+export const noAnswer = (status: number): string => status === 0 ? tr("连不上服务器，检查一下网络再试") : status >= 500 ? tr("服务器没有回应，过一会儿再试") : "";
 
 /** access token for a KumiUI server that is not local-only; kept for this browser tab only */
 const TOKEN_KEY = "kumi.accessToken";
@@ -40,6 +48,7 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
       if (res.ok && ct.includes("json")) {
         const j = await res.json();
         if (j.error) throw new Error(j.error);
+        met = true;
         if (path === "/api/status") accounts = !!j.accounts;
         return j as T;
       }
@@ -53,9 +62,11 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         const { localApi } = await import("./localApi");
         return localApi(path, body, method) as Promise<T>;
       }
+      if (met) throw new Error(noAnswer(res.status) || `HTTP ${res.status}`);
       noServer = true; // 404/405/501 or HTML fallback page: there is no API here
     } catch (e) {
       if (!(e instanceof TypeError)) throw e; // a real API error, not "no server"
+      if (met) throw new Error(noAnswer(0));
       noServer = true;
     }
   }

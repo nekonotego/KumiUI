@@ -8,7 +8,7 @@ const trv = trIn("views");
 import { UI_LANG } from "../i18n/ui";
 import { words } from "../check/i18n";
 import { STYLE } from "../check/report";
-import { askToken, authHeaders } from "../lib/api";
+import { askToken, authHeaders, hasServer, noAnswer } from "../lib/api";
 import { AccountBar, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
 import { findComplaints } from "../engine/vocab";
@@ -190,13 +190,13 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
       if (need === "signin") { await acct.reload(); throw new Error(t.signIn); }
       if (need === "token" && askToken()) r = await send();
       // a static host answers with its own page (or 404 / 405 / 501): there is no checking server here
-      if (!(r.headers.get("content-type") ?? "").includes("json")) throw new Error(t.noServer);
+      if (!(r.headers.get("content-type") ?? "").includes("json")) throw new Error(hasServer() ? noAnswer(r.status) || t.failed(r.status) : t.noServer);
       const j = await r.json().catch(() => ({ error: t.failed(r.status) }));
       if (!r.ok) throw new Error(j.error ?? t.failed(r.status));
       setRes(j);
       if (acct.on) void acct.reload();
     } catch (e) {
-      setErr(e instanceof TypeError ? t.noServer : e instanceof Error ? e.message : String(e)); // TypeError: the request never reached a server
+      setErr(e instanceof TypeError ? (hasServer() ? noAnswer(0) : t.noServer) : e instanceof Error ? e.message : String(e)); // TypeError: the request never reached a server
     } finally { setBusy(false); setSettled((n) => n + 1); }
   };
 

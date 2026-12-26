@@ -31,6 +31,12 @@ try {
   await p.goto(APP + "/?lang=zh"); await p.waitForTimeout(2500);
   await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(2000);
   ok((await p.locator(".tb-export-note").count()) === 1 && (await p.locator(".tb-export-mail").count()) === 0, "the page view says the form's entries go to the account");
+  // no connection at that moment: no file, rather than a file whose form goes nowhere after the page said it goes to the account
+  let files0 = 0; p.on("download", () => { files0++; });
+  await p.route("**/api/me/inbox", (r) => r.abort("internetdisconnected")); await p.click(".tb-export button.primary"); await p.waitForTimeout(2500);
+  const lost = (await p.locator("#pg-toast").textContent()) ?? "";
+  ok(files0 === 0 && lost.includes("连不上服务器"), `without a connection the page is not downloaded with a dead form (${lost})`);
+  await p.unroute("**/api/me/inbox");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button.primary")]);
   await dl.saveAs(join(dir, "site.html"));
   const html = readFileSync(join(dir, "site.html"), "utf8");
@@ -57,6 +63,11 @@ try {
   // the owner reads it
   await p.goto(APP + "/?lang=zh&view=projects"); await p.waitForTimeout(2500);
   ok((await p.locator(".fi").count()) === 1 && /1 条/.test(await p.locator(".fi .pj-list").innerText()), "the owner's My pages shows the inbox with one entry");
+  await p.route("**/api/me/inbox/**", (r) => r.abort("internetdisconnected"));
+  await p.locator(".fi .pj-list > li button").first().click(); await p.waitForTimeout(600);
+  const dark = await p.locator(".fi").innerText();
+  ok(dark.includes("连不上服务器") && !dark.includes("还没有人提交"), "an inbox that cannot be read is not called empty");
+  await p.unroute("**/api/me/inbox/**"); await p.locator(".fi .pj-list > li button").first().click();
   await p.locator(".fi .pj-list > li button").first().click(); await p.waitForTimeout(1200);
   const shown = await p.locator(".fi-subs").innerText();
   ok(shown.includes("Mika") && shown.includes("<b>靠窗</b>") && (await p.locator(".fi-subs b, .fi-subs a").count()) === 0, "what the visitor wrote is shown as text, markup and all, never as markup or a link");

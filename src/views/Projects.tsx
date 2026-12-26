@@ -66,7 +66,7 @@ export function Projects(p: {
     setNote("");
     setLastCheck(r.check ? tr("服务器复查：{score} 分，{errors} 个错误，{warnings} 个提醒", { score: r.check.score, errors: r.check.errors, warnings: r.check.warnings }) : "");
     p.toast(tr("已保存为新版本"));
-    refresh();
+    refresh().catch(() => {}); // it is saved: a list that could not be read again must not say otherwise
   };
   // the page that came with "save to my pages" is saved once it is known where to: at once for an account or a local
   // copy, right after signing in for a visitor who had to
@@ -80,7 +80,7 @@ export function Projects(p: {
     setName("");
     p.onSaved(r.id, name || fallback);
     p.toast(tr("已新建项目"));
-    refresh(); p.account?.reload();
+    refresh().catch(() => {}); p.account?.reload();
   };
   const backup = () => {
     // the page as a file of its own, to keep anywhere; "打开备份" reads it back
@@ -105,7 +105,7 @@ export function Projects(p: {
     } catch { p.toast(tr("这个文件不是 KumiUI 的备份。")); }
   };
   const open = async (id: string) => {
-    let r; try { r = await api(`${B}/projects/${id}`, undefined, "GET"); } catch (e) { p.toast((e as Error).message); void refresh(); return; } // deleted elsewhere (another tab or device) since this list was drawn
+    let r; try { r = await api(`${B}/projects/${id}`, undefined, "GET"); } catch (e) { p.toast((e as Error).message); refresh().catch(() => {}); return; } // deleted elsewhere (another tab or device) since this list was drawn
     if (!r.latest) return p.toast(tr("这个项目还没有保存过版本"));
     p.onOpen(id, r.name, r.latest.spec, r.intent, r.palette);
   };
@@ -159,7 +159,7 @@ export function Projects(p: {
                   // a deleted page and its versions do not come back: ask first
                   if (!window.confirm(tr("删除“{name}”和它的所有版本？删了拿不回来。", { name: x.name }))) return;
                   await api(`${B}/projects/${x.id}`, undefined, "DELETE").catch((e) => p.toast((e as Error).message));
-                  refresh();
+                  refresh().catch(() => {});
                 }}
               >
                 ×

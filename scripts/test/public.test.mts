@@ -167,6 +167,54 @@ try {
   ok(me.designs?.used === 1, `and counts against today's designs (${JSON.stringify(me.designs)})`);
   ok(dialogs.length === 0, "still no prompt");
 
+  // 3b. the connection drops. Before 2026-12-26 one lost call turned the whole tab into the demo without a server: the
+  // person read "demo mode does not support /api/me/design", every later save failed until a reload, and an account whose
+  // details could not be read was taken for signed out, so its pages went into the browser instead
+  {
+    const cut = (how: "gone" | "502" = "gone") => page.route("**/api/**", (r) => how === "gone" ? r.abort("internetdisconnected") : r.fulfill({ status: 502, contentType: "text/html", body: "<h1>Bad gateway</h1>" }));
+    const back = () => page.unroute("**/api/**");
+    const saved = async () => (await (await ctx.request.get(base + "/api/me/projects")).json()) as { id: string }[];
+    const had = (await saved()).map((x) => x.id);
+    const keep = page.locator(".pj-new .k-btn.primary", { hasText: "存起来" });
+    await page.route("**/api/me/design", (r) => r.abort("internetdisconnected"));
+    await make(); await page.waitForTimeout(500);
+    const drop = (await notice()).text;
+    ok(drop.includes("连不上服务器") && drop.includes("按你的行业配的") && !drop.includes("演示模式"), `the connection drops while the model works: the notice says so in plain words (${drop})`);
+    await page.unroute("**/api/me/design");
+    await page.locator(".tb nav button", { hasText: "我的页面" }).first().click();
+    await keep.waitFor(); await keep.click(); await page.waitForTimeout(1200);
+    ok((await saved()).length === had.length + 1, `the connection is back: the page is saved to the account without a reload (${(await notice()).text})`);
+    for (const how of ["gone", "502"] as const) {
+      await cut(how); await keep.click(); await page.waitForTimeout(700);
+      const said = (await notice()).text;
+      ok(said.includes(how === "gone" ? "连不上服务器" : "服务器没有回应") && (await saved()).length === had.length + 1 && await page.locator(".gt-acctbar").isVisible(), `saving with ${how === "gone" ? "no connection" : "a server in trouble"} says it was not saved, and the account is still there (${said})`);
+      await back();
+    }
+    await page.locator(".gt-acctbar button", { hasText: "账号和安全" }).click();
+    await page.locator(".gt-safe li").first().waitFor();
+    await cut();
+    const pw = page.locator(".gt-safe form").first().locator("input");
+    await pw.nth(0).fill("not-checked-by-anyone"); await pw.nth(1).fill("another-long-one-1"); await pw.nth(2).fill("another-long-one-1");
+    await page.locator(".gt-safe form").first().locator("button").click(); await page.waitForTimeout(400);
+    const why = await page.locator(".gt-safe .gt-err").allInnerTexts();
+    ok(why.length === 1 && why[0].includes("连不上服务器"), `a password that nobody could check is not called wrong (${why.join(" | ")})`);
+    await page.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await page.waitForTimeout(500);
+    const out = await page.locator(".gt-acctbar > .gt-err").allInnerTexts();
+    ok(out.length === 1 && out[0].includes("还没有退出登录") && await page.locator(".gt-acctbar").isVisible(), `signing out without a connection says it has not happened (${out.join(" | ")})`);
+    await back();
+    await keep.click(); await page.waitForTimeout(1200);
+    ok((await saved()).length === had.length + 2 && !(await page.evaluate(() => localStorage.getItem("kumi.demo.projects"))), "after all that the account is still where pages are saved, and nothing went into the browser");
+    await page.goto(base + "/?lang=zh&view=gate", { waitUntil: "networkidle" });
+    await cut();
+    await page.locator(".gt-form input[type=url]").fill("https://example.com");
+    await page.locator(".gt-form button.primary").first().click(); await page.waitForTimeout(500);
+    const gate = (await page.locator(".gt .gt-err").allInnerTexts()).join(" ");
+    ok(gate.includes("连不上服务器") && !gate.includes("npm run server"), `checking a page without a connection does not claim this site has no checking server (${gate.slice(0, 60)})`);
+    await back();
+    for (const x of await saved()) if (!had.includes(x.id)) await ctx.request.delete(base + "/api/me/projects/" + x.id);
+    await page.goto(base + "/?lang=zh&view=page", { waitUntil: "networkidle" });
+  }
+
   // 4. download: a file, and the next step opens beside the button
   const [dl] = await Promise.all([page.waitForEvent("download"), page.locator("button", { hasText: "下载网页文件" }).click()]);
   const file = readFileSync((await dl.path())!, "utf8");

@@ -224,5 +224,7 @@
   "财务": "Finanzas",
   "正常": "Activo",
   "已停用": "Desactivado",
-  "待激活": "Invitado"
+  "待激活": "Invitado",
+  "连不上服务器，检查一下网络再试": "No se pudo conectar con el servidor. Revisa tu conexión e inténtalo de nuevo",
+  "服务器没有回应，过一会儿再试": "El servidor no respondió. Inténtalo de nuevo en un momento"
 }

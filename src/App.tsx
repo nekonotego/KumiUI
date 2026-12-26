@@ -39,7 +39,7 @@ import { Forge } from "./views/Forge";
 import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
-import { isOperator } from "./lib/api";
+import { isOperator, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
 import { missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
@@ -504,7 +504,10 @@ export function App() {
       // a signed-in account on a server with the form inbox on: the form posts to that account's inbox for this site
       let formAction: string | undefined;
       if (hasForm(spec) && acct.inbox && acct.me && /^https?:$/.test(location.protocol)) {
-        const k = await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: site }) }).then((x) => (x.ok ? x.json() : null)).catch(() => null);
+        const k = await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: site }) }).catch(() => Response.error()).then((x) => {
+          if (noAnswer(x.status)) throw new Error(noAnswer(x.status)); // a file whose form goes nowhere, when the person was told it goes to their account, is worse than no file yet
+          return x.ok ? x.json() : null;
+        });
         if (k?.key) formAction = `${location.origin}/api/inbox/${k.key}`;
       }
       // the shop's own name, address and phone become the file's structured data, so search and maps can read them

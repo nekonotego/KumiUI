@@ -5,6 +5,7 @@
  */
 import { useCallback, useEffect, useId, useState } from "react";
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
+import { noAnswer } from "../lib/api";
 const tr = trIn("views");
 
 export type Me = { user: { email: string; name: string }; plan?: string;
@@ -16,7 +17,7 @@ export type Me = { user: { email: string; name: string }; plan?: string;
   designs?: { used: number; max: number } | null;
   keys: { id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[] };
 
-const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" });
+const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" }).catch(() => Response.error()); // no connection: status 0, see noAnswer()
 
 export function useAccount() {
   const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean; inbox: boolean } | null>(null);
@@ -24,10 +25,13 @@ export function useAccount() {
   const [loaded, setLoaded] = useState(false); // false until the first answer: callers must not guess "no account" before it
   const reload = useCallback(async () => {
     const s = await fetch("/api/status").then((r) => r.json()).catch(() => null);
-    setStatus(s ? { accounts: !!s.accounts, github: !!s.github, mail: !!s.mail, inbox: !!s.inbox } : null);
+    // no answer changes nothing that is known: a dropped connection must not look like being signed out (the pages would
+    // then be looked for, and saved, in this browser instead of the account)
+    if (s) setStatus({ accounts: !!s.accounts, github: !!s.github, mail: !!s.mail, inbox: !!s.inbox });
     if (s?.accounts) {
-      const r = await fetch("/api/me", { credentials: "same-origin" });
-      setMe(r.ok ? await r.json() : null);
+      const r = await fetch("/api/me", { credentials: "same-origin" }).catch(() => Response.error());
+      const m = r.ok ? await r.json().catch(() => undefined) : noAnswer(r.status) ? undefined : null;
+      if (m !== undefined) setMe(m);
     }
     setLoaded(true);
   }, []);
@@ -59,14 +63,15 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
     setBusy(true);
     try {
       if (mode === "forgot") {
-        await post("/api/auth/request-password-reset", { email, redirectTo: "/?view=reset" });
+        const r = await post("/api/auth/request-password-reset", { email, redirectTo: "/?view=reset" });
+        if (noAnswer(r.status)) return setErr(noAnswer(r.status));
         // same answer whether or not the address has an account
         setNote(tr("如果这个邮箱注册过，一分钟内会收到重设密码的邮件。链接一小时内有效。"));
         return;
       }
       if (mode === "reset") {
         const r = await post("/api/auth/reset-password", { newPassword: password, token: resetToken() });
-        if (!r.ok) return setErr(tr("链接已经失效，请重新申请"));
+        if (!r.ok) return setErr(noAnswer(r.status) || tr("链接已经失效，请重新申请"));
         history.replaceState(null, "", back);
         setPassword(""); go("in"); setNote(tr("密码已经改好，用新密码登录。"));
         return;
@@ -75,7 +80,8 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
       if (r.ok && mode === "up" && mail) { setPassword(""); go("in"); setNote(why === "save" ? tr("确认邮件已经发到 {email}。点邮件里的链接确认后，回到这个标签页登录，这一页就会存进你的账号。", { email }) : tr("确认邮件已经发到 {email}，点邮件里的链接就能开始用。", { email })); return; }
       if (r.ok) return onDone();
       const j = await r.json().catch(() => ({}));
-      setErr(r.status === 429 ? tr("尝试次数太多，过一分钟再试")
+      setErr(noAnswer(r.status) ? noAnswer(r.status)
+        : r.status === 429 ? tr("尝试次数太多，过一分钟再试")
         : r.status === 403 ? tr("这个邮箱还没确认，请先点确认邮件里的链接")
         : mode === "up" && /short|length/i.test(j.message ?? "") ? tr("密码至少 10 个字符")
         : mode === "up" ? tr("注册没成功：这个邮箱可能已经注册过") : tr("邮箱或密码不对"));
@@ -84,7 +90,7 @@ export function SignIn({ github, mail, onDone, why = "check" }: { github: boolea
   const gh = async () => {
     const r = await post("/api/auth/sign-in/social", { provider: "github", callbackURL: back });
     const j = await r.json().catch(() => ({}));
-    if (j.url) location.href = j.url; else setErr(tr("现在用不了 GitHub 登录"));
+    if (j.url) location.href = j.url; else setErr(noAnswer(r.status) || tr("现在用不了 GitHub 登录"));
   };
   const title = { in: why === "assistant" ? tr("登录") : why === "save" ? tr("登录后存到你的账号") : tr("登录后检查"), up: tr("注册账号"), forgot: tr("找回密码"), reset: tr("设置新密码") }[mode];
   return (
@@ -147,23 +153,29 @@ function Safety({ onChange }: { onChange: () => void }) {
   const [err, setErr] = useState("");
   const [now, setNow] = useState(""), [next, setNext] = useState(""), [twice, setTwice] = useState(""), [bye, setBye] = useState("");
   const ids = { now: useId(), next: useId(), twice: useId(), bye: useId() };
-  const load = useCallback(async () => { const r = await fetch("/api/me/security", { credentials: "same-origin" }); setData(r.ok ? await r.json() : null); }, []);
+  const [unread, setUnread] = useState(""); // why the lists below could not be read; what was read before stays
+  const load = useCallback(async () => {
+    const r = await fetch("/api/me/security", { credentials: "same-origin" }).catch(() => Response.error());
+    const d = r.ok ? await r.json().catch(() => null) : null;
+    if (d) setData(d);
+    setUnread(d ? "" : noAnswer(r.status) || tr("现在读不出来，刷新后再试"));
+  }, []);
   useEffect(() => { void load(); }, [load]);
   const said = (ok: string, bad = "") => { setNote(ok); setErr(bad); };
-  const end = async (id: string) => { const r = await post("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : tr("没能退出，刷新后再试")); void load(); };
-  const endOthers = async () => { const r = await post("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : tr("没能退出，刷新后再试")); void load(); };
-  const takeBack = async (id: string, name: string) => { const r = await post("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : tr("没能收回，刷新后再试")); void load(); };
+  const end = async (id: string) => { const r = await post("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
+  const endOthers = async () => { const r = await post("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
+  const takeBack = async (id: string, name: string) => { const r = await post("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : noAnswer(r.status) || tr("没能收回，刷新后再试")); void load(); };
   const change = async (e: React.FormEvent) => {
     e.preventDefault();
     if (next !== twice) return said("", tr("两次输入的密码不一样"));
     const r = await post("/api/auth/change-password", { currentPassword: now, newPassword: next, revokeOtherSessions: true });
-    if (!r.ok) return said("", r.status === 429 ? ((await r.json().catch(() => ({}))).need === "pw-day" ? tr("今天试的次数太多，明天再来") : tr("尝试次数太多，过一分钟再试")) : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对"));
+    if (!r.ok) return said("", noAnswer(r.status) || (r.status === 429 ? ((await r.json().catch(() => ({}))).need === "pw-day" ? tr("今天试的次数太多，明天再来") : tr("尝试次数太多，过一分钟再试")) : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对")));
     setNow(""); setNext(""); setTwice(""); said(tr("密码已经改好，其他设备都已经退出")); void load();
   };
   const remove = async (e: React.FormEvent) => {
     e.preventDefault();
     const r = await post("/api/me/delete", { password: bye });
-    if (!r.ok) return said("", r.status === 429 ? tr("今天试的次数太多，明天再来") : tr("密码不对"));
+    if (!r.ok) return said("", noAnswer(r.status) || (r.status === 429 ? tr("今天试的次数太多，明天再来") : tr("密码不对")));
     onChange();
   };
   const others = (data?.sessions ?? []).filter((x) => !x.current).length;
@@ -177,7 +189,8 @@ function Safety({ onChange }: { onChange: () => void }) {
           <li key={x.id}>{deviceName(x.agent)}{x.current ? <> · <strong>{tr("这台设备")}</strong></> : null} <span className="gt-muted">· {x.ip} · {tr("{date} 登录", { date: x.since.slice(0, 10) })}</span>{" "}
             {x.current ? null : <button className="k-btn" aria-label={tr("让 {device}（{date} 登录）退出", { device: deviceName(x.agent), date: x.since.slice(0, 10) })} onClick={() => end(x.id)}>{tr("退出")}</button>}</li>
         ))}</ul>
-      ) : <p className="gt-muted">{tr("正在读取")}</p>}
+      ) : unread ? null : <p className="gt-muted">{tr("正在读取")}</p>}
+      {unread ? <p className="gt-err" role="alert">{unread}</p> : null}
       {others ? <div className="gt-actions"><button className="k-btn" onClick={endOthers}>{tr("退出其他所有设备")}</button></div> : null}
       <h3>{tr("最近的登录和改动")}</h3>
       <p className="gt-muted">{tr("看到不是你的登录、不是你做的改动，或者不是你输错的“密码不对”，就在下面改密码。")}</p>
@@ -193,7 +206,7 @@ function Safety({ onChange }: { onChange: () => void }) {
           <li key={x.id}>{x.name || tr("没有名字的助手")} <span className="gt-muted">{x.to ? <>· {tr("带回 {host}", { host: x.to })} </> : null}· {tr("{date} 同意", { date: x.since.slice(0, 10) })}</span>{" "}
             <button className="k-btn" aria-label={tr("收回 {name} 的许可", { name: x.name || tr("没有名字的助手") })} onClick={() => takeBack(x.id, x.name || tr("没有名字的助手"))}>{tr("收回")}</button></li>
         ))}</ul>
-      ) : <p className="gt-muted">{tr("还没有让任何助手进来。助手只能替你检查网页和修 HTML，看不到你存的页面。")}</p>}
+      ) : !data ? null : <p className="gt-muted">{tr("还没有让任何助手进来。助手只能替你检查网页和修 HTML，看不到你存的页面。")}</p>}
       {note ? <p className="gt-note" role="status">{note}</p> : null}
       {err ? <p className="gt-err" role="alert">{err}</p> : null}
       <h3>{tr("改密码")}</h3>
@@ -226,11 +239,12 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
     setErr("");
     const r = await post("/api/me/keys", { name });
     const j = await r.json().catch(() => ({}));
-    if (!r.ok) return setErr(j.error ?? tr("没能创建"));
+    if (!r.ok) return setErr(noAnswer(r.status) || (j.error ?? tr("没能创建")));
     setFresh(j.key); setName(""); onChange();
   };
-  const remove = async (id: string) => { await fetch(`/api/me/keys/${id}`, { method: "DELETE", credentials: "same-origin" }); onChange(); };
-  const signOut = async () => { await post("/api/auth/sign-out", {}); onChange(); };
+  const [stuck, setStuck] = useState("");
+  const remove = async (id: string) => { const r = await fetch(`/api/me/keys/${id}`, { method: "DELETE", credentials: "same-origin" }).catch(() => Response.error()); setErr(noAnswer(r.status)); onChange(); };
+  const signOut = async () => { const r = await post("/api/auth/sign-out", {}); setStuck(noAnswer(r.status)); onChange(); };
   const mcp = `${location.origin}/api/v1/mcp`;
   return (
     <div className="gt-acctbar">
@@ -244,6 +258,7 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
         <button className="k-btn" aria-expanded={safe} aria-controls={ids.safe} onClick={() => setSafe(!safe)}>{tr("账号和安全")}</button>
         <button className="k-btn" onClick={signOut}>{tr("退出登录")}</button>
       </div>
+      {stuck ? <p className="gt-err" role="alert">{tr("还没有退出登录：{why}", { why: stuck })}</p> : null}
       <div id={ids.safe} hidden={!safe} className="gt-keys gt-safe">{safe ? <Safety onChange={onChange} /> : null}</div>
       <div id={ids.keys} hidden={!open} className="gt-keys">
         <p className="gt-muted">{tr("在支持 MCP 的工具里添加自定义 MCP 服务器：地址填")}{" "}<code>{mcp}</code>{tr("，认证方式选 Bearer token，填下面创建的 key。CI 和部署检查用")}{" "}<code>POST /api/v1/check-page</code>{tr("，同一个 key。和网页共用每天的次数。")}</p>
