@@ -432,5 +432,18 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(!!fix && deadAnchors(mended).filter((d) => d.at === said[0]?.at).length === 0 && !nav(mended).includes("#offers") && nav(mended).includes("#visit"), `and one press takes those links off, leaving the others (${nav(mended)})`);
 }
 
+// an app's menu is where the person finds their way: no arrangement moves it, or the page ends up squeezed into the menu's column
+{
+  const { variantsOf } = await import("../../src/editor/variants");
+  const { directionsFor } = await import("../../src/engine/directions");
+  const menuRow = (s: any) => { const kids = s.elements[s.root].children, at = kids.findIndex((k: string) => s.elements[k].children.some((c: string) => s.elements[c].type === "AppSidebar")); const row = s.elements[kids[at]]; return row && JSON.stringify([at, row.children, row.props.spans]); };
+  for (const q of ["AI 助手应用"]) {
+    const page = compose(q, samples as never).spec, was = menuRow(page);
+    const moved = variantsOf(page, q).filter((v) => menuRow(v.spec) !== was).map((v) => v.id);
+    ok(!!was && !moved.length, `“${q}”: every arrangement leaves the menu beside the page (${was ? moved.join() || "all" : "no menu"})`);
+    const ways = directionsFor(page, q, "tool"); ok(ways.length === 3 && ways.every((d) => menuRow(d.layout.spec) === was), `“${q}”: so do the three directions (${ways.map((d) => d.layout.id)})`);
+  }
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

@@ -107,7 +107,8 @@ function withoutDecor(spec: Spec): Spec | null {
 }
 
 /* ── structural arrangements: rebuild the rows instead of nudging them ── */
-const TOP = ["FilterBar", "StatGroup", "Breadcrumb", "Alert"];
+/** a row with one of these stays as it is: filters and key numbers on top, an app's menu beside its screens */
+const TOP = ["FilterBar", "StatGroup", "Breadcrumb", "Alert", "AppSidebar"];
 const spanOf = (s: Spec, k: string) => metaOf(s.elements[k]?.type)?.span;
 /** a main view wants 7+ columns; a supporting block is fine at 4 */
 const isMain = (s: Spec, k: string) => (spanOf(s, k)?.ideal ?? 12) >= 7 || (spanOf(s, k)?.min ?? 12) > 4;
