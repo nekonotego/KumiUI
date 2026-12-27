@@ -1805,6 +1805,8 @@
 .k-site[data-kstyle=swiss] .k-site-nav { border-bottom: 2px solid var(--c-ink); }
 .k-site[data-kstyle=swiss] .k-hero { position: relative; overflow: hidden; }
 .k-site[data-kstyle=swiss] .k-hero::after { content: ""; position: absolute; right: 48px; top: 50%; translate: 0 -50%; width: min(34vw, 460px); aspect-ratio: 1; border-radius: 50%; background: var(--c-acc); z-index: -1; }
+/* the drawn circle has the button's own colour: where they meet, a ring of the ground keeps the button a button */
+.k-site:is([data-kstyle=swiss], [data-kstyle=bauhaus]) .k-hero .k-btn.primary { box-shadow: 0 0 0 6px var(--c-dom); }
 .k-site[data-kstyle=swiss] .k-hero h1 { max-width: 9em; }
 .k-site[data-kstyle=swiss] .k-hero-lead { max-width: 24em; border-top: 2px solid var(--c-ink); padding-top: 16px; }
 
