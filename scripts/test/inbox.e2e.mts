@@ -39,11 +39,6 @@ try {
   await p.unroute("**/api/me/inbox");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button.primary")]);
   await dl.saveAs(join(dir, "site.html"));
-  // every inbox of the account is in use: the page asks for an address instead (last, because the question stays until a file is made)
-  await p.route("**/api/me/inbox", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "full" }) })); files0 = 0;
-  await p.click(".tb-export button.primary"); await p.waitForTimeout(1500);
-  ok(files0 === 0 && await p.evaluate(() => !!document.querySelector(".tb-export-ask") && document.activeElement === document.querySelector(".tb-export-mail input")), "an account with no inbox left is asked for an address, with the box ready to type in");
-  await p.unroute("**/api/me/inbox");
   const html = readFileSync(join(dir, "site.html"), "utf8");
   const action = /<form[^>]+action="([^"]+)"/.exec(html)?.[1] ?? "";
   ok(/^http:\/\/kumi\.test:8791\/api\/inbox\/fi_[A-Za-z0-9]{32}$/.test(action), `the downloaded form posts to the server's inbox (${action.slice(0, 44)}…)`);
@@ -88,6 +83,15 @@ try {
   // delete asks twice
   const del = p.locator(".fi button", { hasText: "删除这个收件箱" }); await del.click(); await p.waitForTimeout(300);
   ok(/再点一次/.test(await p.locator(".fi").innerText()) && (await p.locator(".fi .pj-list > li").count()) === 1, "deleting an inbox asks a second time");
+  // every inbox of that account is in use, for real: the page says so and asks for an address instead
+  const full = await o.evaluate(async () => { let last = 0; for (let i = 0; i < 12; i++) last = (await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: "filler " + i }) })).status; return last; });
+  await o.goto(APP + "/?lang=zh"); await o.waitForTimeout(2500); await o.locator(".start-wall-cap button").nth(1).click(); await o.waitForTimeout(2000);
+  let files1 = 0; o.on("download", () => { files1++; });
+  await o.click(".tb-export button.primary"); await o.waitForTimeout(1500);
+  const why = (await o.locator("#pg-toast").textContent()) ?? "";
+  ok(full === 409 && files1 === 0 && why.includes("收件箱最多 10 个") && await o.evaluate(() => !!document.querySelector(".tb-export-ask") && document.activeElement === document.querySelector(".tb-export-mail input")), `an account with no inbox left (${full}) is told why and asked for an address, the box ready to type in (${why})`);
+  const [bare] = await Promise.all([o.waitForEvent("download"), o.click(".tb-export-ask button")]);
+  ok(!/<form/.test(readFileSync((await bare.path())!, "utf8")), "or takes the file without the form");
 } finally { await b.close(); try { process.kill(-server.pid!); } catch { server.kill(); } files.kill(); } // the server runs under npx: stop its whole group, which this test started
 if (failed) { console.log(`\n✗ ${failed} failed`); process.exit(1); }
 console.log("\ninbox end to end: all passed");

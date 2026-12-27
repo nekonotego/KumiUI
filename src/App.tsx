@@ -547,11 +547,14 @@ export function App() {
       const lead = Object.values(spec.elements).find((e) => e.type === "Hero")?.props as { lead?: string } | undefined;
       // a signed-in account on a server with the form inbox on: the form posts to that account's inbox for this site
       let formAction: string | undefined;
-      if (hasForm(spec) && acct.inbox && acct.me && /^https?:$/.test(location.protocol)) {
+      if (!withoutForm && hasForm(spec) && acct.inbox && acct.me && /^https?:$/.test(location.protocol)) {
         const k = await forAccount("/api/me/inbox", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: site }) }).then(async (x) => {
           if (noAnswer(x.status)) throw new Error(noAnswer(x.status)); // a file whose form goes nowhere, when the person was told it goes to their account, is worse than no file yet
-          if (x.status === 409) throw new Error((await x.json()).error); // somebody else is signed in by now: the form must not go to them
-          return x.ok ? x.json() : null;
+          const said = await x.json().catch(() => null);
+          if (said?.need === "account") throw new Error(said.error); // somebody else is signed in by now: the form must not go to them
+          if (x.ok) return said;
+          if (!withoutForm && !mailOf(formEmail) && said?.error) toast(said.error); // no inbox to be had (every one in use): say why, and an address is asked for below
+          return null;
         });
         if (k?.key) formAction = `${location.origin}/api/inbox/${k.key}`;
       }
