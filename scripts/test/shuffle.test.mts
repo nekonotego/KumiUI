@@ -4,6 +4,8 @@
  * random, and after every step what the screen offers and says is held against what the server really has.
  *   npm run build && npm run test:shuffle            (the walks that found something, on purpose; then SEEDS=2,3 STEPS=45). Even seeds walk on a phone
  *   SEEDS=7 STEPS=200 npm run test:shuffle           (one long walk; the same seed walks the same way)
+ * Two tabs stay open in the same browser, each with its own page: the walk goes from one to the other as it likes, and the
+ * second one starts empty or as a copy of the first (what a browser's "duplicate tab" does, with what the tab had kept).
  * Why random: each of these steps worked when tried alone. What broke was one after another that nobody had tried.
  */
 import { spawn } from "node:child_process";
@@ -87,7 +89,30 @@ try {
     db.exec("DELETE FROM rateLimit"); await p2.locator("form.gt-acct input[type=email]").fill("second@example.com"); await p2.locator("form.gt-acct input[type=password]").fill(PASS); await p2.locator("form.gt-acct button[type=submit]").click(); await p2.locator(".gt-acctbar").waitFor(); await wait(1200);
     const shown = await page.locator(".gt-acctbar [role=status]").innerText().catch(() => ""), rows = await page.locator(".pj-list > li > button").count();
     ok(shown.includes("second@example.com") && rows === 0 && await page.locator("button", { hasText: "保存新版本" }).count() === 0, `signed in there as somebody else: this tab says who, and lists that account's pages only (${shown.split(" ")[0]}, ${rows} pages)`);
-    await p2.close(); db.exec("DELETE FROM session"); await press("存起来"); await wait(500);
+    // a tab that slept through the change (a phone puts tabs to sleep) still believes the first account is in
+    const asleep = await ctx.newPage(); await asleep.addInitScript(() => { (window as any).BroadcastChannel = undefined; });
+    await asleep.goto(base + "/?lang=zh&view=page"); await asleep.waitForTimeout(900); await asleep.locator(".tb-cmd input").fill("做一个网站，店名 星野理发"); await asleep.locator(".tb-cmd input").press("Enter"); await asleep.waitForTimeout(1800);
+    await asleep.locator(".tb nav button", { hasText: "我的页面" }).first().click(); await asleep.waitForTimeout(700);
+    const names = async () => ((await (await ctx.request.get(base + "/api/me/projects")).json()) as { name: string }[]).map((x) => x.name);
+    await p2.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await p2.locator("form.gt-acct").waitFor(); db.exec("DELETE FROM rateLimit");
+    await p2.locator("form.gt-acct input[type=email]").fill("first@example.com"); await p2.locator("form.gt-acct input[type=password]").fill(PASS); await p2.locator("form.gt-acct button[type=submit]").click(); await p2.locator(".gt-acctbar").waitFor();
+    const before = await names(); await asleep.locator(".pj-new button", { hasText: "存起来" }).click(); await asleep.waitForTimeout(1200); const after = await names(), now = await asleep.locator(".gt-acctbar [role=status]").innerText().catch(() => "nobody");
+    const words = await asleep.evaluate(() => document.getElementById("pg-toast")?.textContent ?? "");
+    ok(before.join() === after.join() && now.includes("first@example.com"), `a tab that slept while somebody else signed in does not save its page into their account: it says who is in now (${before.join()} → ${after.join()}; shown ${now.split(" ")[0]}; ${words})`);
+    await asleep.locator(".pj-new button", { hasText: "存起来" }).click(); await asleep.waitForTimeout(900); ok((await names()).length === before.length + 1, "told so, the next press is meant");
+    // both tabs at the same moment
+    const press2 = (p: Page, t: string) => p.locator(".pj-new button", { hasText: t }).first().click();
+    await p2.goto(base + "/?lang=zh&view=projects"); await p2.waitForTimeout(900); await p2.locator(".pj-list > li > button", { hasText: "星野理发" }).first().click(); await p2.waitForTimeout(1200);
+    await p2.locator(".tb nav button", { hasText: "我的页面" }).first().click(); await p2.waitForTimeout(700);
+    const star = ((await (await ctx.request.get(base + "/api/me/projects")).json()) as { id: string; name: string }[]).find((x) => x.name === "星野理发")!.id, count = async () => ((await (await ctx.request.get(base + `/api/me/projects/${star}/versions`)).json()) as unknown[]).length;
+    const c0 = await count(); await Promise.all([press2(p2, "保存新版本"), press2(asleep, "保存新版本")]); await p2.waitForTimeout(1200); const c1 = await count();
+    const heard = await Promise.all([p2, asleep].map((p) => p.evaluate(() => document.getElementById("pg-toast")?.textContent ?? "")));
+    ok(c1 === c0 + 1 && heard.filter((t) => t.includes("更新的一版")).length === 1, `both tabs save the same page at the same moment: one is written, the other is told (${c0} → ${c1}; ${heard.join(" | ")})`);
+    // room for one more page, asked for by several at once
+    const some = (await (await ctx.request.get(base + "/api/me/projects/" + star)).json()).latest.spec, room = 4 - (await names()).length;
+    const rush = await Promise.all(Array.from({ length: 6 }, () => ctx.request.post(base + "/api/me/projects", { headers: { origin: base }, data: { name: "rush", intent: "", spec: some } })));
+    ok((await names()).length === 4 && rush.filter((x) => x.ok()).length === room, `saves that arrive together never go past the number of pages an account has (room for ${room}, ${rush.filter((x) => x.ok()).length} written, ${(await names()).length} of 4)`);
+    await asleep.close(); await p2.close(); db.exec("DELETE FROM session"); await press("存起来"); await wait(500);
     ok(await page.locator("form.gt-acct").count() === 1 && await shop() !== "", `signed out from another device: the next press shows the sign-in form, the page stays (${await toast()})`);
     await ctx.close();
   }
@@ -95,19 +120,28 @@ try {
     let r = seed * 2654435761 >>> 0; const R = () => { r = (r + 0x6d2b79f5) >>> 0; let t = r; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
     const pick = <T,>(a: T[]) => a[Math.floor(R() * a.length)];
     const phone = seed % 2 === 0, ctx = await b.newContext({ viewport: phone ? { width: 390, height: 844 } : { width: 1280, height: 900 }, isMobile: phone, hasTouch: phone, locale: "zh-CN" });
-    const page: Page = await ctx.newPage();
+    let page: Page = await ctx.newPage();
     // the other device: its own browser, signed in to the same account through the server's own door
     const emails = [`a${seed}@example.com`, `b${seed}@example.com`];
     const api = async (path: string, method = "GET") => { const x = await ctx.request.fetch(base + path, { method, headers: { origin: base } }); return x.ok() ? x.json() : null; };
     const calm = () => db.exec("DELETE FROM rateLimit"); // the walk signs in far more often than a person: its limits have their own test
     let prompts = 0; const crashes: string[] = []; let asked: string | null = null, sayYes = true;
-    page.on("dialog", async (d) => { if (d.type() === "prompt") { prompts++; await d.dismiss(); } else { asked = d.message(); if (sayYes) await d.accept(); else await d.dismiss(); } });
-    page.on("pageerror", (e) => crashes.push(e.message));
+    const watch = (p: Page) => {
+      p.on("dialog", async (d) => { if (d.type() === "prompt") { prompts++; await d.dismiss(); } else { asked = d.message(); if (sayYes) await d.accept(); else await d.dismiss(); } });
+      p.on("pageerror", (e) => crashes.push(e.message));
+    };
+    watch(page);
 
     // what is true, kept by the walk itself: who is signed in, which saved page the one on screen comes from, whether
     // it holds something the server does not have, and whether a refusal is to be expected
-    let who: 0 | 1 | null = null, link: { id: string; who: 0 | 1 } | null = null, dirty = false, madeOne = false, cut = false;
+    type Link = { id: string; who: 0 | 1 } | null;
+    let who: 0 | 1 | null = null, link: Link = null, dirty = false, madeOne = false, cut = false;
     let newer: string | null = null; // the saved page this one comes from got a newer version somewhere else since
+    // the tab that is not in front, with what is true of the page in it
+    type Tab = { page: Page; link: Link; dirty: boolean; madeOne: boolean; newer: string | null; gone: boolean };
+    let other = null as Tab | null, gone = false as boolean; // gone: the page this tab's was saved as was deleted in the other one
+    const elsewhereNewer = (id: string) => { if (other?.link?.id === id) other.newer = id; };
+    const elsewhereGone = (id: string) => { if (other?.link?.id === id) { other.link = null; other.dirty = true; other.gone = true; } };
     const trace: string[] = [];
     const from = () => (link && link.who === who ? link.id : null); // saved in one account, the page is nobody else's to save over
     const bad = (rule: string, why: string) => { const f = found.get(rule); if (f) f.n++; else found.set(rule, { n: 1, why: `seed ${seed}, step ${trace.length}: ${why}`, trace: trace.slice(-8) }); };
@@ -135,6 +169,7 @@ try {
         const sel = page.locator(".tb-style select").first(); if (await sel.count() === 0) return;
         const before = await screen(); await sel.selectOption(pick(STYLES)); await settle(900); if (await screen() !== before) dirty = true; } },
       type: { w: 4, can: () => madeOne, go: async () => { // a sentence typed into the first screen's settings, letter by letter as a person does, sometimes taken back
+        if (trace.at(-2)?.startsWith("type")) await settle(2100); // two goes at typing less than two seconds apart are one step to undo, on purpose
         await nav("编辑"); await page.locator(".ed-canvas .k-site h1").first().click(); await settle(500);
         const boxes = page.locator(".ed-right input.k-search[id]:not([type=number]), .ed-right textarea[id]"), at: number[] = [];
         for (let i = 0; i < await boxes.count(); i++) { const v = await boxes.nth(i).inputValue(); if (await boxes.nth(i).isVisible() && v && !/[[{\n]/.test(v)) at.push(i); }
@@ -170,7 +205,7 @@ try {
         if (!/已保存/.test(t)) return bad("“save a new version” is only offered where it works", t || "no notice");
         for (const x of had) { const l = await latest(x.id); if (l?.els !== before.get(x.id) && shopOf(before.get(x.id)!) !== shopOf(els)) bad("a page is never saved over another one", `${x.name} (${shopOf(before.get(x.id)!)}) now holds ${shopOf(els)}`); }
         if (from() && (await latest(from()!))?.els !== els) bad("what is saved is what is on screen", "the saved page is not the one on screen");
-        dirty = false; } },
+        dirty = false; if (from()) elsewhereNewer(from()!); } },
       open: { w: 3, can: async () => !cut && (await mine()).length > 0, go: async () => {
         await toPages(); const all = await mine(), i = Math.floor(R() * all.length), row = page.locator(".pj-col").first().locator(".pj-list > li > button:first-child").nth(i);
         const was = await screen(), lose = dirty; asked = null; sayYes = true;
@@ -192,7 +227,7 @@ try {
         const all = await mine(), x = from() && R() < 0.7 ? all.find((a) => a.id === from())! : pick(all); if (!x) return; const p = await api("/api/me/projects/" + x.id), spec = p.latest.spec;
         (Object.values(spec.elements).find((e: any) => e.type === "Site") as any).props.kstyle = pick(STYLES); spec.elements.note = undefined;
         await ctx.request.post(base + `/api/me/projects/${x.id}/versions`, { headers: { origin: base }, data: { spec: { ...spec, state: { ui: { from: "elsewhere " + steps } } }, note: "elsewhere" } });
-        if (x.id === from()) newer = x.id; if (await page.locator(".pj").count()) await nav("组件"); } }, // the list on screen is read again when they come back to it
+        if (x.id === from()) newer = x.id; elsewhereNewer(x.id); if (await page.locator(".pj").count()) await nav("组件"); } }, // the list on screen is read again when they come back to it
       otherTab: { w: 1.5, can: () => who !== null && !cut, go: async () => { // the same browser, another tab: signed out there, perhaps in as somebody else
         const p2 = await ctx.newPage(); calm(); const swap = R() < 0.6; trace[trace.length - 1] += swap ? " signs in the other account" : " signs out";
         await p2.goto(base + "/?lang=zh&view=projects"); await p2.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await p2.locator("form.gt-acct").waitFor(); const w = (1 - who!) as 0 | 1; who = null;
@@ -208,9 +243,9 @@ try {
         await toPages(); const all = await mine(), i = Math.floor(R() * all.length); sayYes = true;
         await page.locator(".pj-col").first().locator(".pj-list .k-iconbtn").nth(i).click(); await settle();
         if ((await mine()).some((x) => x.id === all[i].id)) bad("a deleted page is gone", all[i].name);
-        if (link?.id === all[i].id) { link = null; dirty = true; } } },
+        elsewhereGone(all[i].id); if (link?.id === all[i].id) { link = null; dirty = true; } } },
       elsewhere: { w: 1, can: async () => !cut && (await mine()).length > 0, go: async () => { // the same account on another device deletes a page
-        const x = pick(await mine()); await api("/api/me/projects/" + x.id, "DELETE"); if (link?.id === x.id) { link = null; dirty = true; }
+        const x = pick(await mine()); await api("/api/me/projects/" + x.id, "DELETE"); elsewhereGone(x.id); if (link?.id === x.id) { link = null; dirty = true; }
         await nav("组件"); await toPages(); } } ,
       signOut: { w: 1.5, can: () => who !== null && !cut, go: async () => {
         await toPages(); await btn(".gt-acctbar button", "退出登录").click(); await settle(900); who = null; } },
@@ -227,8 +262,18 @@ try {
         const was = await screen(); await toPages(); const could = who !== null && !!from() && await btn(".pj-new .k-btn", "保存新版本").count() > 0;
         await page.reload(); await settle(1300); if (await screen() !== was) bad("a reload keeps the page being made", `${shopOf(was)} → ${shopOf(await screen())}`);
         if (could && await btn(".pj-new .k-btn", "保存新版本").count() === 0) { bad("a reload keeps which saved page this is", "“save a new version” was there before the reload and is not after: the next save makes a second copy"); link = null; dirty = true; } } },
-      connection: { w: 1, can: () => who !== null, go: async () => { if (cut) await page.unroute("**/api/**"); else await page.route("**/api/**", (x) => x.abort("internetdisconnected")); cut = !cut; trace[trace.length - 1] += cut ? " lost" : " back";
+      connection: { w: 1, can: () => who !== null, go: async () => { if (cut) await ctx.unroute("**/api/**"); else await ctx.route("**/api/**", (x) => x.abort("internetdisconnected")); cut = !cut; trace[trace.length - 1] += cut ? " lost" : " back";
         const again = page.locator(".pj button", { hasText: "再读一次" }); if (!cut && await again.count()) { await again.click(); await settle(); } } },
+      tab: { w: 5, can: () => !cut, go: async () => { // to the other tab; the first time it is opened, empty or as a copy of this one
+        const here: Tab = { page, link, dirty, madeOne, newer, gone };
+        if (!other) {
+          const copy = madeOne && R() < 0.6; trace[trace.length - 1] += copy ? " (a copy)" : " (a new one)";
+          if (copy) { const [p] = await Promise.all([ctx.waitForEvent("page"), page.evaluate(() => { window.open(location.href); })]); watch(p); await p.waitForLoadState(); other = { ...here, page: p }; }
+          else { const p = await ctx.newPage(); watch(p); await p.goto(base + "/?lang=zh"); other = { page: p, link: null, dirty: false, madeOne: false, newer: null, gone: false }; }
+        }
+        const to: Tab = other; page = to.page; link = to.link; dirty = to.dirty; madeOne = to.madeOne; newer = to.newer; gone = to.gone; other = here;
+        await page.bringToFront(); await page.evaluate(() => { window.dispatchEvent(new Event("focus")); }); await settle(900); // a browser driven by a program keeps every tab focused: the event a person's return brings is sent by hand
+        if (gone) { gone = false; if (await page.locator(".pj").count() === 0) await toPages(); } } }, // the bar may go on naming it until this tab looks at the list
     };
 
     await page.goto(base + "/?lang=zh"); await settle(1200);

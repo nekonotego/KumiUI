@@ -189,6 +189,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
       const need = r.status === 401 ? (await r.clone().json().catch(() => ({}))).need : null;
       if (need === "signin") { await acct.reload(); throw new Error(t.signIn); }
       if (need === "token" && askToken()) r = await send();
+      if (r.status === 409) void acct.reload(); // somebody else is signed in by now: the answer says who
       // a static host answers with its own page (or 404 / 405 / 501): there is no checking server here
       if (!(r.headers.get("content-type") ?? "").includes("json")) throw new Error(hasServer() ? noAnswer(r.status) || t.failed(r.status) : t.noServer);
       const j = await r.json().catch(() => ({ error: t.failed(r.status) }));

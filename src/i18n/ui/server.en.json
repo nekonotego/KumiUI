@@ -72,5 +72,6 @@
   "没有找到": "Not found",
   "今天试的次数太多，明天再来": "Too many tries today. Come back tomorrow",
   "密码不对": "Wrong password",
-  "这一页在别处存了更新的一版，在版本列表最上面。要用屏幕上这一页接着存，再按一次“保存新版本”；那一版会留在列表里。": "A newer version of this page was saved elsewhere; it is at the top of the version list. To save the one on screen after it, press “Save new version” again. The other stays in the list."
+  "这一页在别处存了更新的一版，在版本列表最上面。要用屏幕上这一页接着存，再按一次“保存新版本”；那一版会留在列表里。": "A newer version of this page was saved elsewhere; it is at the top of the version list. To save the one on screen after it, press “Save new version” again. The other stays in the list.",
+  "这个浏览器里现在登录的是 {email}，所以刚才什么都没做。要用这个账号，再按一次。": "{email} is signed in to this browser now, so nothing was done just now. To use this account, press again."
 }

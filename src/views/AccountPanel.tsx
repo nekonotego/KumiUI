@@ -5,7 +5,7 @@
  */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import { trIn, UI_CODE, UI_LANG } from "../i18n/ui";
-import { askStatus, noAnswer, onAccount, tellAccount } from "../lib/api";
+import { actAs, askStatus, forAccount, noAnswer, onAccount, tellAccount } from "../lib/api";
 const tr = trIn("views");
 
 export type Me = { user: { id: string; email: string; name: string }; plan?: string;
@@ -18,6 +18,7 @@ export type Me = { user: { id: string; email: string; name: string }; plan?: str
   keys: { id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[] };
 
 const post = (path: string, body: unknown) => fetch(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body), credentials: "same-origin" }).catch(() => Response.error()); // no connection: status 0, see noAnswer()
+const postMine = (path: string, body: unknown) => forAccount(path, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(body) }); // for the account shown, and nobody else
 
 export function useAccount() {
   const [status, setStatus] = useState<{ accounts: boolean; github: boolean; mail: boolean; inbox: boolean } | null>(null);
@@ -39,7 +40,7 @@ export function useAccount() {
       const m = r.ok ? await r.json().catch(() => undefined) : noAnswer(r.status) ? undefined : null;
       if (mine !== asked.current) return; // asked again since: the later answer counts
       if (m === undefined && !known.current) return setUnread(noAnswer(r.status) || noAnswer(500)); // accounts there are, but not whether this is one
-      if (m !== undefined) { setMe(m); const id = m?.user?.id ?? null; if (id !== seen.current) { const first = seen.current === undefined && id === null; seen.current = id; if (!first) tellAccount(); } }
+      if (m !== undefined) { actAs(m?.user?.id ?? null); setMe(m); const id = m?.user?.id ?? null; if (id !== seen.current) { const first = seen.current === undefined && id === null; seen.current = id; if (!first) tellAccount(); } }
     }
     known.current = true; setUnread(""); setLoaded(true);
   }, []);
@@ -179,7 +180,7 @@ function Safety({ onChange }: { onChange: () => void }) {
   const ids = { now: useId(), next: useId(), twice: useId(), bye: useId() };
   const [unread, setUnread] = useState(""); // why the lists below could not be read; what was read before stays
   const load = useCallback(async () => {
-    const r = await fetch("/api/me/security", { credentials: "same-origin" }).catch(() => Response.error());
+    const r = await forAccount("/api/me/security");
     if (r.status === 401) tellAccount(); // the session has ended
     const d = r.ok ? await r.json().catch(() => null) : null;
     if (d) setData(d);
@@ -187,9 +188,9 @@ function Safety({ onChange }: { onChange: () => void }) {
   }, []);
   useEffect(() => { void load(); }, [load]);
   const said = (ok: string, bad = "") => { setNote(ok); setErr(bad); };
-  const end = async (id: string) => { const r = await post("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
+  const end = async (id: string) => { const r = await postMine("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
   const endOthers = async () => { const r = await post("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
-  const takeBack = async (id: string, name: string) => { const r = await post("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : noAnswer(r.status) || tr("没能收回，刷新后再试")); void load(); };
+  const takeBack = async (id: string, name: string) => { const r = await postMine("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : noAnswer(r.status) || tr("没能收回，刷新后再试")); void load(); };
   const change = async (e: React.FormEvent) => {
     e.preventDefault();
     if (next !== twice) return said("", tr("两次输入的密码不一样"));
@@ -199,7 +200,7 @@ function Safety({ onChange }: { onChange: () => void }) {
   };
   const remove = async (e: React.FormEvent) => {
     e.preventDefault();
-    const r = await post("/api/me/delete", { password: bye });
+    const r = await postMine("/api/me/delete", { password: bye });
     if (!r.ok) return said("", noAnswer(r.status) || (r.status === 429 ? tr("今天试的次数太多，明天再来") : tr("密码不对")));
     onChange();
   };
@@ -262,13 +263,13 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   const left = Math.max(0, me.daily - me.usedToday);
   const create = async () => {
     setErr("");
-    const r = await post("/api/me/keys", { name });
+    const r = await postMine("/api/me/keys", { name });
     const j = await r.json().catch(() => ({}));
     if (!r.ok) return setErr(noAnswer(r.status) || (j.error ?? tr("没能创建")));
     setFresh(j.key); setName(""); onChange();
   };
   const [stuck, setStuck] = useState("");
-  const remove = async (id: string) => { const r = await fetch(`/api/me/keys/${id}`, { method: "DELETE", credentials: "same-origin" }).catch(() => Response.error()); setErr(noAnswer(r.status)); onChange(); };
+  const remove = async (id: string) => { const r = await forAccount(`/api/me/keys/${id}`, { method: "DELETE" }); setErr(noAnswer(r.status)); onChange(); };
   const signOut = async () => { const r = await post("/api/auth/sign-out", {}); setStuck(noAnswer(r.status)); onChange(); };
   const mcp = `${location.origin}/api/v1/mcp`;
   return (

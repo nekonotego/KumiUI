@@ -32,8 +32,21 @@ export async function askStatus(): Promise<any | null | number> {
 /** Who is signed in belongs to the browser, not to a tab: told here when a tab sees it change, or is told to sign in,
  *  and every tab (this one too) asks the server again. A tab left behind would go on saving, into the other account. */
 const ACCOUNT = "kumi.account";
-export const tellAccount = () => { try { const c = new BroadcastChannel(ACCOUNT); c.postMessage(1); c.close(); } catch { /* no channel in this browser */ } };
-export const onAccount = (f: () => void) => { try { const c = new BroadcastChannel(ACCOUNT); c.onmessage = f; return () => c.close(); } catch { return () => {}; } };
+const here = new Set<() => void>(); // a browser without the channel: at least this tab hears itself
+export const tellAccount = () => { try { const c = new BroadcastChannel(ACCOUNT); c.postMessage(1); c.close(); } catch { here.forEach((f) => f()); } };
+export const onAccount = (f: () => void) => { try { const c = new BroadcastChannel(ACCOUNT); c.onmessage = f; return () => c.close(); } catch { here.add(f); return () => { here.delete(f); }; } };
+
+/** The account this tab shows. Every call made for an account says so, and the server does nothing when somebody else is
+ *  signed in by now (409, need "account"): a tab that slept through the change would act in the other one's name. */
+let actingAs = "";
+export const actAs = (id: string | null) => { actingAs = id ?? ""; };
+const meant = (): Record<string, string> => (actingAs ? { "x-kumi-account": actingAs } : {});
+/** a call to the account's own routes by a screen that reads the answer itself; no connection is status 0, see noAnswer() */
+export async function forAccount(path: string, init: RequestInit = {}): Promise<Response> {
+  const r = await fetch(path, { credentials: "same-origin", ...init, headers: { ...(init.headers as Record<string, string>), ...meant() } }).catch(() => Response.error());
+  if (r.status === 409 && (await r.clone().json().catch(() => ({}))).need === "account") tellAccount();
+  return r;
+}
 
 /** what to tell the person when a call got no answer: status 0 is a request that never got through (`Response.error()`),
  *  5xx a server in trouble. Empty when the server did answer: then its own answer is the reason. No full stop: it is set
@@ -46,7 +59,7 @@ const readToken = () => { try { return sessionStorage.getItem(TOKEN_KEY) ?? ""; 
 export function authHeaders(): Record<string, string> {
   const t = readToken();
   // the server answers in the page's language (it also covers a ?lang= that differs from the browser's)
-  const base = { "content-type": "application/json", "accept-language": UI_CODE[UI_LANG] };
+  const base = { "content-type": "application/json", "accept-language": UI_CODE[UI_LANG], ...meant() };
   return t ? { ...base, "x-kumi-token": t } : base;
 }
 /** whether this browser may reach the operator's own routes (projects, taste, models, admin): always on a server
@@ -82,7 +95,7 @@ export async function api<T = any>(path: string, body?: unknown, method: "GET" |
         // account's saves into this browser). An account's own routes report the refusal; anything else a signed-in visitor
         // may not reach (the operator's projects, taste, models) is kept in this browser, for this call only.
         const j = await res.json().catch(() => ({}));
-        if (j.need === "signin" && path.startsWith("/api/me")) tellAccount(); // signed out since, here or from another device
+        if ((j.need === "signin" && path.startsWith("/api/me")) || j.need === "account") tellAccount(); // signed out since, here or from another device; or somebody else is in
         if (/^\/api\/(me|gate)(\/|$)/.test(path) || (res.status !== 401 && res.status !== 403)) throw Object.assign(new Error(j.error ?? `HTTP ${res.status}`), { status: res.status });
         const { localApi } = await import("./localApi");
         return localApi(path, body, method) as Promise<T>;

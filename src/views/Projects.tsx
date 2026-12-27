@@ -8,7 +8,7 @@
 import { defs } from "../catalog/defs";
 import { FormInbox } from "./FormInbox";
 import { AccountBar, Asking, SignIn, type Me } from "./AccountPanel";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api, isDemo, lean } from "../lib/api";
 import type { Spec } from "../engine/spec";
 import { trIn } from "../i18n/ui";
@@ -59,18 +59,22 @@ export function Projects(p: {
   const [note, setNote] = useState("");
   const [lastCheck, setLastCheck] = useState<string>("");
 
+  const reads = useRef(0); // only the newest reading is shown: an older one may come back after it
   const refresh = async () => {
-    let l: P[];
-    try { l = await api<P[]>(`${B}/projects`, undefined, "GET"); setList(l); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
+    let l: P[]; const mine = ++reads.current;
+    try { l = await api<P[]>(`${B}/projects`, undefined, "GET"); if (mine === reads.current) setList(l); setUnread(""); } catch (e) { setUnread((e as Error).message); throw e; }
     if (p.current && !l.some((x) => x.id === p.current)) { setVersions([]); p.onGone(p.current); return "gone"; } // deleted, here or on another device
-    if (p.current) { const vs = await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"); setVersions(vs); return vs[0]?.id; }
+    if (p.current) { const vs = await api<V[]>(`${B}/projects/${p.current}/versions`, undefined, "GET"); if (mine === reads.current) setVersions(vs); return vs[0]?.id; }
   };
   const wait = p.base === null || !!p.signIn; // not known yet whose pages these are, or nobody's until they sign in
   useEffect(() => {
     if (wait) { setList(null); setUnread(""); return; } // asking now would show the wrong list, then overwrite the right one
     setVersions([]); // the last page's, if there was one
     refresh().catch((e) => p.toast((e as Error).message));
-  }, [p.current, B, wait]);
+    // back from another tab, window or device, where pages may have been saved or deleted meanwhile
+    const again = () => void refresh().catch(() => {});
+    window.addEventListener("focus", again); return () => window.removeEventListener("focus", again);
+  }, [p.current, B, wait]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const saveVersion = async () => {
     if (!p.current) return;

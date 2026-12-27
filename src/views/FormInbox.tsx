@@ -4,12 +4,12 @@
  */
 import { useCallback, useEffect, useState } from "react";
 import { trIn } from "../i18n/ui";
-import { noAnswer } from "../lib/api";
+import { forAccount, noAnswer } from "../lib/api";
 const tr = trIn("views");
 
 interface Box { key: string; label: string; created_at: string; count: number }
 interface Sub { id: number; at: string; fields: [string, string][] }
-const call = (path: string, method = "GET") => fetch(path, { method, credentials: "same-origin" }).catch(() => Response.error()).then(async (r) => ({ json: r.ok ? await r.json().catch(() => null) : null, lost: noAnswer(r.status) }));
+const call = (path: string, method = "GET") => forAccount(path, { method }).then(async (r) => ({ json: r.ok ? await r.json().catch(() => null) : null, lost: noAnswer(r.status) }));
 
 export function FormInbox() {
   const [boxes, setBoxes] = useState<Box[] | null>(null);
