@@ -594,6 +594,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .lp-ol { list-style: decimal; }
 .lp-list b { color: var(--text-1); }
 .lp-price { list-style: none; display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 240px), 1fr)); gap: 12px; margin-top: 24px; }
+@media (min-width: 560px) and (max-width: 1100px) { .lp-price { grid-template-columns: repeat(2, minmax(0, 1fr)); } } /* four plans: two and two, never three and one */
 .lp-plan { display: flex; flex-direction: column; gap: 12px; padding: 20px; border: var(--hairline); border-radius: var(--radius); background: var(--c-surface); }
 .lp-plan h2 { font-size: var(--fs-lg); font-weight: 600; }
 .lp-plan .lp-list { flex: 1; }
