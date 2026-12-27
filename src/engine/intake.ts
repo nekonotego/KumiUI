@@ -257,6 +257,8 @@ function guessAbout(t: string): string | undefined {
 }
 // i18n-skip-end
 
+/** a budget, a threshold or a count is not something sold ("人均 50 元", "满 3000 円", "座位20") */
+const NOT_SOLD = /^(?:人均|每人|面积|座位|电话|房间|楼层|员工|成立|开业|至少|最多|不到|超过|共|第|预算|大约|约|满|起|budget|about|around|over|from|desde|presupuesto|予算|約|平均)/i; // i18n-skip
 /** what the request itself already says. Only things that can be read without guessing. */
 export function readFacts(text: string): Facts {
   const t = text ?? "";
@@ -267,9 +269,9 @@ export function readFacts(text: string): Facts {
   // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
   const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "").replace(new RegExp(`^.*${SITE_NOUN}\\s+`), "") })).filter((o) => o.name);
   // one thing with its price is enough ("可颂 18 元"); a budget or a threshold is not something sold ("人均 50 元", "满 3000 円")
-  const sold = offers.filter((o) => !/^(?:人均|预算|大约|约|满|起|budget|about|around|over|from|desde|presupuesto|予算|約|平均)/i.test(o.name));
+  const sold = offers.filter((o) => !NOT_SOLD.test(o.name));
   // "换机油200 补胎50 洗车30": two or more in a row, each a name with its number, are a list even without the currency
-  const bare = clauses.map((c) => c.split(/\s+/).filter((w) => /^[\u4e00-\u9fff]{2,8}\d{1,5}$/.test(w))).find((x) => x.length >= 2);
+  const bare = clauses.map((c) => c.split(/\s+/).filter((w) => /^[\u4e00-\u9fff]{2,8}\d{1,5}$/.test(w) && !NOT_SOLD.test(w))).find((x) => x.length >= 2);
   if (!sold.length && bare) sold.push(...bare.map((w) => ({ name: w.replace(/\d+$/, ""), price: /\d+$/.exec(w)![0] })));
   // the closed day is often its own clause right after the hours ("11:00〜22:00、水曜定休")
   const closed = clauses.find((c) => /定休|休み|休息|休业|休業|閉店|closed|cerrado/i.test(c) && !/\d{1,2}[:：]\d{2}/.test(c) && c.length <= 24);

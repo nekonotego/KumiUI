@@ -512,6 +512,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(list("劳动纠纷\n合同审查 2000元/份\n离婚与继承") === "劳动纠纷=|合同审查=2000元/份|离婚与继承=", "… and a service without a price among others is a service");
   ok(parseOffers(Array.from({ length: 60 }, (_, i) => `菜${i} ${i + 10}元`).join("\n")).length === 60, "a menu of sixty dishes loses none");
   ok(readFacts("奶茶店官网 珍珠奶茶18元 柠檬茶15元").offers?.[0].name === "珍珠奶茶" && readFacts("修车的 换机油200 补胎50 洗车30").offers?.length === 3, "a list inside the sentence is read, without the words about the site");
+  ok(["咖啡店官网 预算2000 人均50", "餐厅官网 座位20 面积80", "咖啡店官网，人均 50 元，预算 2000 元"].every((t) => !readFacts(t).offers), "a budget, a figure per head and a count of seats are nobody's price list");
   ok(readFacts("健身房官网，24小时营业").hours === "24小时营业" && readFacts("花店網站，台北市大安區").address === "台北市大安區", "round the clock is hours, a district is a place");
   ok(factsFromText("💅小满美甲💅\n电话：0571-0000-0000").facts.name === "小满美甲" && factsFromText("さくら整体院\n9:00〜19:00").facts.name === "さくら整体院", "the name on top of a pasted listing is read as the name");
   ok(understand("搬家公司网站", {}).questions.some((q) => q.key === "phone") && !understand("a SaaS landing page", {}).questions.some((q) => q.key === "phone"), "everybody but a product is asked for a phone");
