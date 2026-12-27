@@ -41,6 +41,9 @@ export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, 
     kids.splice(at < 0 ? kids.length : at, 0, copy(from));
   };
   if (key === "offers") {
+    // cards asked for by number and still unwritten ("三个特性卡片") give way to what was given
+    const cards = Object.keys(els).find((k) => els[k].type === "FeatureList" && [els[k].props.lead, ...((els[k].props.items ?? []) as unknown[])].some((x) => gap.has(String((x as { body?: string })?.body))));
+    if (cards) { const holds = (k: string): boolean => k === cards || (els[k].children ?? []).some(holds), i = kids.findIndex(holds), drop = (k: string) => { (els[k].children ?? []).forEach(drop); delete els[k]; }; if (i >= 0) drop(kids.splice(i, 1)[0]); }
     // a price list added by hand and still empty is filled, not doubled
     const empty = Object.keys(els).find((k) => els[k].type === "PriceMenu" && !((els[k].props.groups ?? []) as { items?: { name?: string }[] }[]).some((g) => (g.items ?? []).some((i) => real(i.name))));
     if (empty) { const list = given.offers!, heads = [...new Set(list.map((o) => o.group ?? ""))]; set(empty, { groups: heads.map((g) => ({ name: g, items: list.filter((o) => (o.group ?? "") === g).map(({ name, price, note }) => ({ name, ...(price ? { price } : {}), ...(note ? { note } : {}) })) })) }); } else graft("offers");
