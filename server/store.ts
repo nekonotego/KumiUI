@@ -1,4 +1,5 @@
 /** Storage interface + two implementations: local SQLite (node:sqlite) and Cloudflare D1. Same SQL. */
+import { fingerprint, lacking, SHAPE_SQL } from "./shape";
 export interface ProjectRow { id: string; name: string; intent: string; palette: string | null; created_at: string; updated_at: string; versions?: number }
 export interface VersionRow { id: number; project_id: string; spec: string; note: string; author: string; created_at: string }
 
@@ -10,6 +11,8 @@ export interface AccountRow { email: string; name: string; since: string; verifi
 export interface Store {
   /** the underlying database (node:sqlite DatabaseSync or a D1 binding), for Better Auth */
   raw?: unknown;
+  /** what the database is made of, as a fingerprint (server/shape.ts) */
+  shape(): Promise<string>;
   listProjects(): Promise<ProjectRow[]>;
   getProject(id: string): Promise<(ProjectRow & { latest: VersionRow | null }) | null>;
   createProject(p: { id: string; name: string; intent: string; palette?: string | null }): Promise<void>;
@@ -133,6 +136,7 @@ function makeStore(x: Exec): Store {
     listProjects: () => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p WHERE p.id NOT IN (SELECT project_id FROM user_projects) ORDER BY updated_at DESC"),
     listUserProjects: (userId) => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p JOIN user_projects u ON u.project_id = p.id WHERE u.user_id = ? ORDER BY p.updated_at DESC", userId),
     ownsProject: async (userId, projectId) => !!(await x.first("SELECT 1 AS y FROM user_projects WHERE user_id = ? AND project_id = ?", userId, projectId)),
+    shape: async () => fingerprint(await x.all<{ x: string }>(SHAPE_SQL)),
     // How many an account may have is decided by the statement that writes (pages, keys, inboxes). Counted first and
     // written afterwards, twelve saves at the same moment on D1 all found room and all twelve were kept.
     claimProject: async (userId, projectId, max) => (await x.run("INSERT INTO user_projects (project_id, user_id) SELECT ?, ? WHERE (SELECT COUNT(*) FROM user_projects WHERE user_id = ?) < ?", projectId, userId, userId, max)).changes > 0,
@@ -339,12 +343,7 @@ export async function sqliteStore(file = "kumi.db", schema: string): Promise<Sto
   // otherwise whatever writes that column fails later, quietly, for as long as nobody looks.
   if (file !== ":memory:") {
     const fresh = new DatabaseSync(":memory:"); fresh.exec(schema);
-    const cols = (d: InstanceType<typeof DatabaseSync>, t: string) => d.prepare(`SELECT name, type, "notnull" AS nn, dflt_value AS dflt FROM pragma_table_info('${t.replace(/'/g, "''")}')`).all() as { name: string; type: string; nn: number; dflt: string | null }[];
-    const fix: string[] = [];
-    for (const { name: t } of fresh.prepare("SELECT name FROM sqlite_master WHERE type = 'table' AND name NOT LIKE 'sqlite_%'").all() as { name: string }[]) {
-      const have = new Set(cols(db, t).map((c) => c.name));
-      for (const c of cols(fresh, t)) if (!have.has(c.name)) fix.push(`ALTER TABLE "${t}" ADD COLUMN "${c.name}" ${c.type}${c.nn ? " NOT NULL" : ""}${c.dflt !== null ? ` DEFAULT ${c.dflt}` : ""};`);
-    }
+    const fix = lacking(fresh, db);
     fresh.close();
     if (fix.length) { db.close(); throw new Error(`${file} was made by an older version and lacks ${fix.length} column(s). Run on it:\n  ${fix.join("\n  ")}\nor move the file away to start with an empty one.`); }
   }

@@ -54,6 +54,13 @@ if (ci && /database_id = "REPLACE/.test(readFileSync("wrangler.toml", "utf8"))) 
   writeFileSync("wrangler.toml", readFileSync("wrangler.toml", "utf8").replace(/database_id = "[^"]*"/, `database_id = "${id}"`));
 }
 
+// what this code writes must have a place in the live database: a push with a missing column would succeed, and lose
+// those writes until somebody looks. Stops here when it has not (a first deploy, with no address yet, has nothing to ask)
+if (origin) {
+  step("对照线上数据库");
+  if (spawnSync(win ? "npx.cmd" : "npx", ["tsx", "scripts/schema-check.ts", origin], { stdio: "inherit", shell: win }).status !== 0) process.exit(1);
+}
+
 step("构建");
 if (spawnSync(win ? "npm.cmd" : "npm", ["run", "build"], { stdio: "inherit", shell: win }).status !== 0) process.exit(1);
 

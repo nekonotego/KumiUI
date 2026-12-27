@@ -1060,5 +1060,25 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok((await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "same shop" }) })).status === 200, "a full account still gets the inbox a site already has");
 }
 
+// 13. a push with a column the live database lacks: before 2026-12-27 it went out all the same, and those writes were
+// lost until somebody looked. The site says what its database is made of, and the deploy stops when that is not enough.
+{
+  const { check } = await import("../schema-check");
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1" }), ask = async (q = "?schema=1") => (await a.call("/api/status" + q)).json();
+  const master = () => (a.store.raw as any).prepare("SELECT type, name, sql FROM sqlite_master WHERE sql IS NOT NULL AND name NOT LIKE 'sqlite_%'").all();
+  ok(!("schema" in await ask("")) && /^[0-9a-f]{16}$/.test((await ask()).schema), "13. the site gives the fingerprint only when asked, and nothing but a fingerprint");
+  ok(!(await check(schema, ask, () => null)).stop, "13. the same schema: the deploy goes on, with no permission to read the database");
+  const next = schema.replace("CREATE TABLE IF NOT EXISTS taste (", "CREATE TABLE IF NOT EXISTS taste (\n  mood TEXT NOT NULL DEFAULT '',") + "\nCREATE TABLE IF NOT EXISTS later (id TEXT PRIMARY KEY);\nCREATE INDEX IF NOT EXISTS later_i ON judgments(at);\n";
+  const named = await check(next, ask, master), blind = await check(next, ask, () => null);
+  const run = named.say.split("\n").slice(1).map((l) => l.trim());
+  ok(named.stop && run.length === 3 && run[0].startsWith('ALTER TABLE "taste" ADD COLUMN "mood"'), `13. a new column, table and index the live database lacks: stopped, with the statements to run (${run.join(" ")})`);
+  ok(blind.stop && blind.say.includes("schema-check"), "13. and stopped just the same where the database may not be read, saying how to find out");
+  for (const q of run) (a.store.raw as any).exec(q);
+  ok(!(await check(next, ask, () => null)).stop, "13. those statements run on it, the deploy goes on");
+  ok(!(await check(schema, ask, master)).stop, "13. a database that has more than the code needs does not stop it");
+  const none = await check(next, async () => null, master), older = await check(next, async () => ({}), master);
+  ok(!none.stop && none.say.includes("没有检查") && !older.stop && older.say.includes("没有检查"), "13. a site that does not answer, or cannot say yet, holds nothing back, and the log says it was not checked");
+}
+
 if (failed) { console.log(`\n✗ ${failed} 项失败`); process.exit(1); }
 console.log("\n账号测试全部通过");

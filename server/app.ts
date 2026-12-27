@@ -712,9 +712,11 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     return inboxPage(lang, true, 200, back);
   });
 
-  const status = (c: any) => {
+  const status = async (c: any) => {
     const m = model();
-    return c.json({ model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, inbox, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null,
+    // ?schema=1: asked by the deploy script (scripts/schema-check.ts), which stops when this differs from schema.sql
+    const schema = c.req.query("schema") === "1" ? { schema: await store.shape() } : {};
+    return c.json({ ...schema, model: m.name, ready: !!m.call, demo: false, storage: true, accounts: acct, inbox, github: acct && !!env.GITHUB_CLIENT_ID, mail: acct && mail.real, checkout: acct && !!env.KUMI_PRO_CHECKOUT_URL, plans: acct ? PLAN_DAILY : null,
       limits: acct ? { pages: PLAN_PAGES, designs: m.call ? PLAN_DESIGNS : null, versions: KEEP_VERSIONS } : null });
   };
   app.get("/status", status);
