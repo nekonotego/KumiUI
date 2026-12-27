@@ -1,4 +1,8 @@
 {
+  "不跳转": "Goes nowhere",
+  "跳到：{name}": "Go to: {name}",
+  "跳到的那一块已经不在了": "Goes to a part that is no longer here",
+  "网址、电话或邮箱": "A web address, phone or email",
   "去掉 emoji": "Remove emoji",
   "删掉营销腔词汇": "Remove marketing words",
   "感叹号改成句号": "Change exclamation marks to periods",
@@ -291,7 +295,7 @@
   "折线超过 3 条，读不出来。拆图或改用表格。": "More than 3 lines makes the chart unreadable. Split the chart or use a table.",
   "数据源 “{src}” 不存在。可用：{list}": "Data source “{src}” does not exist. Available: {list}",
   "字段 “{field}” 不在 {src} 里。": "Field “{field}” is not in {src}.",
-  "“{title}”这个标题在同一页出现了两次（另一个是 {type}）。读屏按区域跳转时分不清；改个名字，或者合并成一块。": "The title “{title}” appears twice on this page (the other is a {type}). Screen reader users jumping by region cannot tell them apart; rename one, or merge them.",
+  "“{title}”这个标题在同一页出现了两次。读屏按区域跳转时分不清；改个名字，或者合并成一块。": "The title “{title}” appears twice on this page. Screen reader users jumping by region cannot tell them apart; rename one, or merge them.",
   "页面上有 {n} 个主按钮。只能有一个主操作。": "The page has {n} primary buttons. There can be only one primary action.",
   "站点里有 {n} 种不同的主按钮（{labels}）。强调色只留给一两个动作。": "The site has {n} different primary buttons ({labels}). Save the accent color for one or two actions.",
   "文案里有 {n} 个破折号。破折号密度高是 AI 文案的特征。": "The copy has {n} dashes. Many dashes are a sign of AI copy.",

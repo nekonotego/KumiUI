@@ -11,8 +11,8 @@ import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
 import { ensureFonts, facesFor, typeById } from "../theme/type";
-import { surfaceVars, feelVars, type Feel } from "../theme/surface";
-import { restyle, type Look } from "../engine/restyle";
+import { feelVars, type Feel } from "../theme/surface";
+import { answerFor, siteStyle, tellAnswer } from "./siteComplaint";
 import { findComplaints } from "../engine/vocab";
 import { paletteOptions } from "../engine/brief";
 import type { Row } from "../engine/infer";
@@ -20,7 +20,7 @@ import { FitThumb, Thumb } from "./Thumb";
 import { homeSpec } from "./homeSpec";
 import { BRAND } from "../theme/brand";
 import { refForPack, type StyleFamily } from "../theme/styleRefs";
-import { STYLES, autoPack, styleVars, withStyle, type StylePack } from "../theme/styles";
+import { STYLES, autoPack, restyle as restyleTo, siteLook, styleById, styleOf, styleVars, withSiteLook, withStyle, type StylePack } from "../theme/styles";
 import { tradesOf } from "../theme/trades";
 import { paletteName } from "../theme/paletteNames";
 import { HERO_PICS } from "../catalog/heroLayouts";
@@ -290,45 +290,36 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
 }
 
 
-/** "say what is wrong": a real example page in a loud, generated-looking start, and the complaints a person would type;
- * each one runs the same restyle the page view runs (engine/restyle.ts), so what changes here is what would change there */
+/** "say what is wrong": a real example page in a dark, glowing look many generated pages have, and the complaints a
+ *  person would type; each is answered by the same code as on the page view (siteComplaint.ts) */
 // shown in the person's language; heard by the Chinese words the complaint table already knows
 // i18n-skip-next
 const SAY: [string, string][] = [[tr("太土了"), "太土了"], [tr("高级一点"), "高级一点"], [tr("太挤了"), "太挤了"], [tr("颜色不搭"), "颜色不搭"]];
-const LOUD: Look = { material: "glass", surface: "raised", motion: "expressive", density: "compact", type: "poster", palette: "lib-graphite-safety-orange" }; // a loud, dark, glassy start: what a generated page often looks like
+const SAY_FROM = "aurora";
 function SayIt({ datasets }: { datasets: Record<string, Row[]> }) {
-  const d = DEMOS[3]; // the florist: a shop the first screen does not show
-  const spec = useMemo(() => compose(d.intent, datasets, { facts: d.facts }).spec, [d, datasets]);
-  const [look, setLook] = useState<Look>(LOUD);
-  const [hist, setHist] = useState<Look[]>([]);
-  const [note, setNote] = useState("");
-  const faces = useMemo(() => facesFor("retail"), []);
-  const pal = useMemo(() => {
-    const base = (look.palette && ALL_PALETTES.find((x) => x.id === look.palette)) || ALL_PALETTES.find((x) => x.id === LOOKS[3].palette) || choosePalette("marketing", d.intent);
-    return look.type ? { ...base, type: look.type, fonts: typeById(look.type).fonts } : base;
-  }, [look, d.intent]);
+  const first = useMemo(() => { const d = DEMOS[3]; const pack = styleById(SAY_FROM)!; // the florist: a shop the first screen does not show
+    return withStyle(compose(d.intent, datasets, { facts: d.facts, plan: pack.plan }).spec, pack.id); }, [datasets]);
+  const [hist, setHist] = useState<Spec[]>([]), [now, setNow] = useState<Spec | null>(null), [note, setNote] = useState("");
+  const spec = now ?? first, look = useMemo(() => siteStyle(spec), [spec]);
   useEffect(() => { if (look.type) ensureFonts(look.type); }, [look.type]);
-  const DONE: Record<string, string> = { material: trApp("去掉了玻璃和透明效果"), surface: trApp("卡片改成平的，不加阴影和描边"), motion: trApp("动效调到最安静"), density: trApp("放宽了间距"), type: trApp("换了一套适合这个行业的字体（{name}）", { name: typeById(look.type).name }), palette: trApp("配色换回这个行业的默认配色") }; // i18n-skip: translated through trApp (the app dictionary)
-  const undo = () => { const last = hist[hist.length - 1]; if (last) { setLook(last); setHist(hist.slice(0, -1)); setNote(trApp("改回去了。")); } }; // i18n-skip: translated through trApp (the app dictionary)
-  const say = (t: string, heard: string) => {
-    const r = restyle(findComplaints(heard), look, faces.map((x) => x.id), faces.filter((x) => x.kind === "wide" || x.kind === "slab").map((x) => x.id));
-    if (!r.done.length) { setNote(trApp("“{heard}”对应的设置已经是这样了。", { heard: t })); return; } // i18n-skip: translated through trApp (the app dictionary)
-    setHist([...hist, look]); setLook(r.next);
-    setNote(trApp("按“{heard}”改了：{list}。", { heard: t, list: r.done.map((k) => k === "type" ? trApp("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }) : DONE[k]).join(LIST) })); // i18n-skip: translated through trApp (the app dictionary)
+  const undo = () => { const last = hist.at(-1); if (last) { setNow(last); setHist(hist.slice(0, -1)); setNote(trApp("改回去了。")); } }; // i18n-skip: translated through trApp (the app dictionary)
+  const say = (heard: string) => {
+    const said = findComplaints(heard), a = answerFor(said, spec, look.type, "retail", hist.map((x) => ({ ...siteLook(x), style: styleOf(x), type: siteStyle(x).type })));
+    if (a.done.length) { setHist([...hist, spec]); setNow(withSiteLook(a.pack ? restyleTo(spec, styleById(a.pack)!) : spec, a.look)); }
+    setNote(tellAnswer(a, said));
   };
-  const style = useMemo(() => ({ ...paletteVars(pal), ...surfaceVars(look.material, look.motion, look.surface) }) as CSSProperties, [pal, look]);
   return (
     <section className="start-say k-site" aria-labelledby="start-say-h" data-reveal>
       <div className="start-say-ctl">
         <h2 id="start-say-h">{tr("哪里不好看，就说哪里")}</h2>
         <ul className="start-say-chips" aria-label={tr("例子")}>
-          {SAY.map(([label, heard]) => <li key={heard}><button type="button" onClick={() => say(label, heard)}>{label}</button></li>)}
+          {SAY.map(([label, heard]) => <li key={heard}><button type="button" onClick={() => say(heard)}>{label}</button></li>)}
           <li><button type="button" className="start-say-undo" disabled={!hist.length} onClick={undo}>{tr("改回去")}</button></li>
         </ul>
         <p className="start-say-note" role="status">{note}</p>
       </div>
       <div className="start-stage start-say-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div>
-        <div className="start-say-page" key={JSON.stringify(look)}><Live spec={spec} style={style} density={look.density} ratio={0.8} /></div></div>
+        <div className="start-say-page" key={hist.length + (styleOf(spec) ?? "")}><Live spec={spec} style={look.style} density={look.density} ratio={0.8} /></div></div>
     </section>
   );
 }

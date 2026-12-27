@@ -78,3 +78,12 @@ const CHOICE: Record<string, string> = {
 
 /** what one choice of a setting is called */
 export const choiceName = (setting: string, o: string): string => CHOICE[`${setting}.${o}`] ?? CHOICE[o] ?? o;
+
+/** what a person writes for a link, as an address: a bare phone number or mail address is made one that opens */
+export const addressOf = (typed: string): string | undefined => {
+  const t = typed.trim();
+  if (!t) return undefined;
+  if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return "mailto:" + t;
+  if (/^\+?[\d\s()-]{5,}$/.test(t)) return "tel:" + t;
+  return t;
+};

@@ -2358,8 +2358,13 @@
 .k-site[data-roomy] > main > .k-section:not([data-tone=wide]) { padding-block: 152px; }
 .k-site[data-roomy][data-kstyle=bento] > main > .k-section:not([data-tone=wide]) { padding-block: 72px; }
 .k-site[data-roomy] .st-menu li { padding-block: 24px; }
+.k-site[data-roomy] .k-hero { padding-block: 136px 120px; }
+.k-site[data-roomy] .k-hero-lead { margin-block: 24px 32px; }
+.k-site[data-roomy] .k-hero-facts:not(.strip) { gap: 20px; margin-top: 48px; }
+.k-site[data-roomy] .k-hero-facts:not(.strip) > div { padding-top: 20px; }
 .k-site[data-roomy] .k-form { row-gap: 32px; }
 @media (max-width: 720px) {
   .k-site[data-roomy] > main > .k-section:not([data-tone=wide]) { padding-block: 96px; }
+  .k-site[data-roomy] .k-hero { padding-block: 112px 104px; }
   .k-site[data-roomy][data-kstyle=bento] > main > .k-section:not([data-tone=wide]) { padding-block: 56px; }
 }

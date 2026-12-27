@@ -212,7 +212,10 @@ export function lint(spec: Spec, datasets?: Record<string, Row[]>, taste?: Taste
       const t = String((el.props as any)?.title ?? "").trim();
       if (!t) continue;
       const first = byTitle.get(t);
-      if (first) add("L10", "warn", k, tr("“{title}”这个标题在同一页出现了两次（另一个是 {type}）。读屏按区域跳转时分不清；改个名字，或者合并成一块。", { title: t, type: String(inPage.find(([x]) => x === first)?.[1].type) }));
+      // a section and the block it holds are one thing with one visible heading (that is how a site is made): not two
+      const holds = (a: string, b: string): boolean => (spec.elements[a]?.children ?? []).some((c) => c === b || holds(c, b));
+      if (first && inPage.find(([x]) => x === first)?.[1].type === "Section" && holds(first, k)) continue;
+      if (first) add("L10", "warn", k, tr("“{title}”这个标题在同一页出现了两次。读屏按区域跳转时分不清；改个名字，或者合并成一块。", { title: t }));
       else byTitle.set(t, k);
     }
 

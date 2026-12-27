@@ -1,4 +1,8 @@
 {
+  "不跳转": "No lleva a ningún sitio",
+  "跳到：{name}": "Ir a: {name}",
+  "跳到的那一块已经不在了": "Lleva a una parte que ya no está",
+  "网址、电话或邮箱": "Una web, un teléfono o un correo",
   "去掉 emoji": "Quitar emojis",
   "删掉营销腔词汇": "Quitar palabras de marketing",
   "感叹号改成句号": "Cambiar exclamaciones por puntos",
@@ -291,7 +295,7 @@
   "折线超过 3 条，读不出来。拆图或改用表格。": "Con más de 3 líneas el gráfico no se lee. Divide el gráfico o usa una tabla.",
   "数据源 “{src}” 不存在。可用：{list}": "La fuente de datos «{src}» no existe. Disponibles: {list}",
   "字段 “{field}” 不在 {src} 里。": "El campo «{field}» no está en {src}.",
-  "“{title}”这个标题在同一页出现了两次（另一个是 {type}）。读屏按区域跳转时分不清；改个名字，或者合并成一块。": "El título «{title}» aparece dos veces en esta página (el otro es un {type}). Quien navega por regiones con lector de pantalla no puede distinguirlos; cambia el nombre de uno o fusiónalos.",
+  "“{title}”这个标题在同一页出现了两次。读屏按区域跳转时分不清；改个名字，或者合并成一块。": "El título «{title}» aparece dos veces en esta página. Quien navega por regiones con lector de pantalla no puede distinguirlos; cambia el nombre de uno o fusiónalos.",
   "页面上有 {n} 个主按钮。只能有一个主操作。": "La página tiene {n} botones principales. Solo puede haber una acción principal.",
   "站点里有 {n} 种不同的主按钮（{labels}）。强调色只留给一两个动作。": "El sitio tiene {n} botones principales distintos ({labels}). Reserva el color de acento para una o dos acciones.",
   "文案里有 {n} 个破折号。破折号密度高是 AI 文案的特征。": "El texto tiene {n} rayas. Muchas rayas delatan un texto de IA.",

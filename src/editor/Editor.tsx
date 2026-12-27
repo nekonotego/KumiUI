@@ -11,7 +11,7 @@ import { blankProps } from "../engine/compose";
 import { placeholderTexts } from "../engine/intake";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -34,7 +34,7 @@ import { ZH } from "../views/galleryCopy";
 import { coach, fixAll, type Suggestion } from "./coach";
 import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
-import { FIELD, TECH, choiceName } from "./words";
+import { FIELD, TECH, addressOf, choiceName } from "./words";
 
 const GROUP_LABEL: Record<string, string> = {
   custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: tr("基础件"), list: tr("列表"), input: tr("输入"),
@@ -557,7 +557,7 @@ export function Editor(p: {
                 </button>
               </div>
               <IssueList issues={issues.filter((i) => i.at === sel)} />
-              <PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} />
+              <Places.Provider value={placesOf(p.spec)}><PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} /></Places.Provider>
               <details className="ed-more">
                 <summary>{tr("锁定和宽度")}</summary>
               <div className="ed-lock">
@@ -643,11 +643,39 @@ const typingIn = (): number | undefined => {
   return boxes.get(e);
 };
 
+/** the parts of this page a link can go to: what they are called, not what they are addressed by */
+const Places = createContext<{ to: string; name: string }[] | null>(null); // null: a page to work in, whose links are its maker's addresses
+const placesOf = (spec: Spec): { to: string; name: string }[] | null => {
+  const all = [...walk(spec)]; if (!all.some(([, el]) => el.type === "Site")) return null;
+  const titled = (k: string): string => { const el = spec.elements[k]; return String((el?.props as { title?: unknown } | undefined)?.title ?? "").trim() || (el?.children ?? []).map(titled).find(Boolean) || ""; }; // a section without a heading goes by what is in it
+  return all.flatMap(([k, el]) => { const id = (el.props as { id?: unknown }).id; return el.type === "Section" && typeof id === "string" && id ? [{ to: "#" + id, name: titled(k) || id }] : []; });
+};
+
+/** where a button or a menu word goes: a part of this page by its name, or an address the person writes */
+function LinkField({ id, value, set }: { id: string; value: unknown; set: (v: unknown) => void }) {
+  const places = useContext(Places) ?? [], now = typeof value === "string" ? value : "";
+  const [other, setOther] = useState(!!now && !now.startsWith("#"));
+  const [typed, setTyped] = useState(now.replace(/^(tel|mailto):/, "")); // as it is being written; the page gets the address made of it
+  const known = places.some((x) => x.to === now);
+  return (
+    <>
+      <select id={id} className="k-search" style={{ width: "100%" }} value={other ? "other" : now} onChange={(e) => { const v = e.target.value; setOther(v === "other"); setTyped(""); set(v === "other" || !v ? undefined : v); }}>
+        <option value="">{tr("不跳转")}</option>
+        {places.map((x) => <option key={x.to} value={x.to}>{tr("跳到：{name}", { name: x.name })}</option>)}
+        {now.startsWith("#") && !known ? <option value={now}>{tr("跳到的那一块已经不在了")}</option> : null}
+        <option value="other">{tr("网址、电话或邮箱")}</option>
+      </select>
+      {other ? <input className="k-search" style={{ width: "100%" }} aria-label={tr("网址、电话或邮箱")} placeholder="https://" value={typed} onChange={(e) => { setTyped(e.target.value); set(addressOf(e.target.value)); }} /> : null}
+    </>
+  );
+}
+
 function PlainField({ name, raw, value, set }: { name: string; raw: any; value: unknown; set: (v: unknown) => void }) {
   const id = useId(); // each setting's words are its field's label, for screen readers and for finding it by name
   const s = unwrap(raw);
   const t = s?.def?.type;
   const optional = raw?.safeParse?.(undefined)?.success;
+  const places = useContext(Places);
   // one line or several is settled when the setting is opened: changed while typing, it is another box, and the letters after go nowhere
   const [tall] = useState((typeof value === "string" && value.length > 60) || name === "body" || name === "a");
   const items = (text: string) => text.split("\n").map((x) => x.trim()).filter(Boolean), held = Array.isArray(value) ? (value as string[]).join("\n") : "";
@@ -669,7 +697,7 @@ function PlainField({ name, raw, value, set }: { name: string; raw: any; value: 
   return (
     <div className="ed-field">
       <label htmlFor={id}>{fieldName(name)}</label>
-      {t === "enum" ? (
+      {(name === "href" || name === "ctaHref") && places ? <LinkField id={id} value={value} set={set} /> : t === "enum" ? (
         <select id={id} className="k-search" style={{ width: "100%" }} value={(value as string) ?? ""} onChange={(e) => set(e.target.value || undefined)}>
           <option value="">—</option>
           {(s.options as string[]).map((o) => (

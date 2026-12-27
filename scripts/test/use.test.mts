@@ -148,6 +148,13 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator(".start-wall-cap button").first().click(); await p.locator(".pg-preview h1").first().waitFor(); await p.waitForTimeout(700);
   const start = await look(); for (const t of ["高级一点", "太挤了，按了没感觉", "太像AI做的", "看不清，颜色不协调"]) await say(t); let back = await look(); for (let i = 0; i < 4; i++) back = await say("改回去");
   ok(back.page === start.page && back.vars === start.vars, `${who}: “改回去” four times is the example exactly as it was opened`);
+  // where the button goes is chosen by name, never by an address the person has to know
+  await p.getByRole("button", { name: "编辑这一页" }).click(); await p.locator(".ed-canvas .k-site h1").first().click(); await p.waitForTimeout(700);
+  { const go = p.locator(".ed-right select").filter({ hasText: "网址、电话或邮箱" }).first(), offers = (await go.locator("option").allTextContents()).join(" / ");
+    const shown = await p.locator(".ed-right input").evaluateAll((all) => all.some((i) => (i as HTMLInputElement).value.startsWith("#")));
+    await go.selectOption("other"); await p.getByLabel("网址、电话或邮箱").first().pressSequentially("03 1234 5678"); await p.waitForTimeout(300);
+    const href = await p.locator(".ed-canvas .k-hero a.k-btn").first().getAttribute("href");
+    ok(!shown && /跳到：/.test(offers) && !/[a-z]/.test(offers) && href === "tel:03 1234 5678", `${who}: a button's link is picked by the name of the part, or written as a phone number (${offers.slice(0, 60)} → ${href})`); }
   await ctx.close();
 }
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
