@@ -154,7 +154,10 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
     const shown = await p.locator(".ed-right input").evaluateAll((all) => all.some((i) => (i as HTMLInputElement).value.startsWith("#")));
     await go.selectOption("other"); await p.getByLabel("网址、电话或邮箱").first().pressSequentially("03 1234 5678"); await p.waitForTimeout(300);
     const href = await p.locator(".ed-canvas .k-hero a.k-btn").first().getAttribute("href");
-    ok(!shown && /跳到：/.test(offers) && !/[a-z]/.test(offers) && href === "tel:03 1234 5678", `${who}: a button's link is picked by the name of the part, or written as a phone number (${offers.slice(0, 60)} → ${href})`); }
+    ok(!shown && /跳到：/.test(offers) && !/[a-z]/.test(offers) && href === "tel:03 1234 5678", `${who}: a button's link is picked by the name of the part, or written as a phone number (${offers.slice(0, 60)} → ${href})`);
+    for (let i = 0; i < 2; i++) { await p.getByRole("button", { name: "撤销" }).first().click(); await p.waitForTimeout(400); } // the choice and the number are a step each
+    const back = await go.inputValue(), page = await p.locator(".ed-canvas .k-hero a.k-btn").first().getAttribute("href");
+    ok(back === page && await p.getByLabel("网址、电话或邮箱").count() === 0, `${who}: undo puts the link back in the page and in its box alike (${back} / ${page})`); }
   await ctx.close();
 }
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the

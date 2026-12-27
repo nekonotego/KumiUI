@@ -654,18 +654,22 @@ const placesOf = (spec: Spec): { to: string; name: string }[] | null => {
 /** where a button or a menu word goes: a part of this page by its name, or an address the person writes */
 function LinkField({ id, value, set }: { id: string; value: unknown; set: (v: unknown) => void }) {
   const places = useContext(Places) ?? [], now = typeof value === "string" ? value : "";
-  const [other, setOther] = useState(!!now && !now.startsWith("#"));
-  const [typed, setTyped] = useState(now.replace(/^(tel|mailto):/, "")); // as it is being written; the page gets the address made of it
+  const outside = !!now && !now.startsWith("#"), plain = now.replace(/^(tel|mailto):/, "");
+  const [other, setOther] = useState(outside), [typed, setTyped] = useState(plain); // as it is being written; the page gets the address made of it
+  // the setting changed by another hand (undo, redo, a row moved or deleted): show what it is now, not what was typed here
+  const [mine, setMine] = useState(now);
+  if (mine !== now) { setMine(now); setOther(outside); setTyped(plain); }
+  const put = (v: string | undefined) => { setMine(v ?? ""); set(v); };
   const known = places.some((x) => x.to === now);
   return (
     <>
-      <select id={id} className="k-search" style={{ width: "100%" }} value={other ? "other" : now} onChange={(e) => { const v = e.target.value; setOther(v === "other"); setTyped(""); set(v === "other" || !v ? undefined : v); }}>
+      <select id={id} className="k-search" style={{ width: "100%" }} value={other ? "other" : now} onChange={(e) => { const v = e.target.value; setOther(v === "other"); setTyped(""); put(v === "other" || !v ? undefined : v); }}>
         <option value="">{tr("不跳转")}</option>
         {places.map((x) => <option key={x.to} value={x.to}>{tr("跳到：{name}", { name: x.name })}</option>)}
         {now.startsWith("#") && !known ? <option value={now}>{tr("跳到的那一块已经不在了")}</option> : null}
         <option value="other">{tr("网址、电话或邮箱")}</option>
       </select>
-      {other ? <input className="k-search" style={{ width: "100%" }} aria-label={tr("网址、电话或邮箱")} placeholder="https://" value={typed} onChange={(e) => { setTyped(e.target.value); set(addressOf(e.target.value)); }} /> : null}
+      {other ? <input className="k-search" style={{ width: "100%" }} aria-label={tr("网址、电话或邮箱")} placeholder="https://" value={typed} onChange={(e) => { setTyped(e.target.value); put(addressOf(e.target.value)); }} /> : null}
     </>
   );
 }
