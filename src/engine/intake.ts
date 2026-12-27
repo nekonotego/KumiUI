@@ -183,7 +183,8 @@ const SITE_WORDS = /官网|官網|网站|網站|主页|主頁|首页|首頁|网�
 /** a page people work in, said by its own words, whatever the trade */
 export const forWork = (text: string): boolean => WORK_WORDS.test(text) && !wantsSite(text);
 /** words about the page on screen ("加一个地图", "把电话改成…", "add a map"), not a request for another one */
-export const asksChange = (text: string): boolean => /^\s*(?:请|麻烦|帮我|能不能|可以|想)*(?:把|加|添加|增加|再加|删|去掉|去除|移除|改|换|调|隐藏|不要|拿掉|刪|換)|^\s*(?:please |can you |could you )?(?:add|remove|delete|change|move|hide|replace|rename|put|make (?:it|the|this))\b|(?:追加|削除|変更|直)して|^\s*(?:añad|agreg|quita|cambia|elimina|pon )/i.test(text) && !(wantsSite(text) && tradesOf(text).length); // i18n-skip
+export const asksChange = (text: string): boolean => /^\s*(?:请|麻烦|帮我|能不能|可以|想)*(?:把|加|添加|增加|再加|删|去掉|去除|移除|改|换|调|隐藏|不要|拿掉|刪|換)|^\s*(?:please |can you |could you )?(?:add|remove|delete|change|move|hide|replace|rename|put|make (?:it|the|this))\b|(?:追加|削除|変更|直)して|^\s*(?:añad|agreg|quita|cambia|elimina|pon )/i.test(text) && !(wantsSite(text) && tradesOf(text).length)
+  && !(forWork(text) && /换成|換成|改成|改做|换做|\b(?:change|switch) (?:it |this |the page )?(?:in)?to\b|turn (?:it|this) into|に(?:変|替)えて|cambia\w* (?:a|por)\b/i.test(text)); // i18n-skip -- "换成库存管理页面" is another page
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
 
