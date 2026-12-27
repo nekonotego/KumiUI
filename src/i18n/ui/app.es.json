@@ -95,6 +95,8 @@
   "开始": "Empezar",
   "表单发到这个邮箱": "Enviar el formulario a esta dirección",
   "正在打包…": "Empaquetando…",
+  "还没有下载：页面上的表单要发到哪个邮箱？填好再按下载。不填的话，文件里不会有表单，也不会有通向它的按钮。": "Aún no se ha descargado: ¿a qué correo debe llegar el formulario de esta página? Escríbelo y pulsa descargar. Sin él, el archivo no llevará el formulario ni los botones que llevan a él.",
+  "不要表单，直接下载": "Descargar sin formulario",
   "下载网页文件（HTML）": "Descargar el archivo del sitio (HTML)",
   "已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。": "Descargado ({kb} KB). El formulario se ha dejado fuera: escribe una dirección de destino y descarga de nuevo para incluirlo.",
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Descargado ({kb} KB). Cuando alguien envía el formulario, su propio programa de correo lo manda a la dirección que has puesto.",

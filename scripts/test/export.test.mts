@@ -66,7 +66,23 @@ ok(/^0 条必须改/m.test(c1), `the exported page passes KumiUI's own browser c
 await p.goto(APP); await p.waitForTimeout(2000);
 await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(1500);
 ok((await p.locator(".tb-export-mail").count()) === 1, "a page with a form asks where the form should be sent");
-const o2 = await offline(await exportFrom(p, "stay-noform.html", ""));
+// a form with nowhere to go is asked about before the file is made: nobody finds out afterwards that their booking page books nothing
+const ask = async (typed: string) => {
+  let made = 0; const seen = () => { made++; }; p.on("download", seen);
+  await p.fill(".tb-export-mail input", typed); await p.click(".tb-export button.primary"); await p.waitForTimeout(1500); p.off("download", seen);
+  return { made, ...(await p.evaluate(() => { const i = document.querySelector<HTMLInputElement>(".tb-export-mail input")!; return { said: document.getElementById(i.getAttribute("aria-describedby") ?? "")?.textContent ?? "", focused: document.activeElement === i, busy: !!document.querySelector(".tb-export [aria-busy]") }; })) };
+};
+for (const typed of ["", "owner@"]) { const a = await ask(typed); ok(a.made === 0 && a.focused && !a.busy && a.said.includes("还没有下载"), `a form with ${typed ? "half an address" : "no address"}: nothing is downloaded, the box is ready to type in and says why`); }
+// …and on a phone the question and the steps for going online are inside the screen, whole
+await p.setViewportSize({ width: 390, height: 844 });
+await p.locator(".tb-online > summary").first().click(); await p.waitForTimeout(300);
+const cut = await p.evaluate(() => [".tb-export-ask", ".tb-online[open] > ol"].filter((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || r.width < 200 || r.left < 0 || r.right > innerWidth; }));
+ok(cut.length === 0 && (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `on a phone nothing of the download step is cut off (${cut.join(", ") || "all inside"})`);
+await p.locator(".tb-online > summary").first().click(); await p.setViewportSize({ width: 1440, height: 900 });
+const [bare] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export-ask button")]);
+await bare.saveAs(join(dir, "stay-noform.html"));
+ok((await p.locator(".tb-export-ask").count()) === 0, "once downloaded without the form, the question is gone");
+const o2 = await offline(join(dir, "stay-noform.html"));
 ok(o2.forms === 0 && o2.deadLinks === 0 && o2.buttons === 0, "without an address the form is left out, with every link to it");
 const stay = await exportFrom(p, "stay.html", "owner@example.com");
 const o3 = await offline(stay);

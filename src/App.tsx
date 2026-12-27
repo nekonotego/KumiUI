@@ -534,13 +534,16 @@ export function App() {
   // the finished website as one file (src/lib/exportHtml.ts)
   const previewRef = useRef<HTMLDivElement>(null);
   const [formEmail, setFormEmail] = useState("");
+  const [askMail, setAskMail] = useState(false); // the page has a form and nowhere to send it: asked before the file is made, never told afterwards
+  const mailBox = useRef<HTMLInputElement>(null);
+  useEffect(() => { if (askMail) mailBox.current?.focus(); }, [askMail]); // the box may only be drawn now: an account whose inboxes are used up is asked too
   const [exporting, setExporting] = useState(false);
   const [online, setOnline] = useState(false); // "how to put it online" opens by itself once a file has been downloaded
-  const exportSite = async () => {
+  const exportSite = async (withoutForm = false) => {
     const root = previewRef.current, site = siteOf(spec); if (!root || !site || exporting) return;
     setExporting(true);
     try {
-      const { exportHtml } = await import("./lib/exportHtml");
+      const { exportHtml, mailOf } = await import("./lib/exportHtml");
       const lead = Object.values(spec.elements).find((e) => e.type === "Hero")?.props as { lead?: string } | undefined;
       // a signed-in account on a server with the form inbox on: the form posts to that account's inbox for this site
       let formAction: string | undefined;
@@ -552,6 +555,7 @@ export function App() {
         });
         if (k?.key) formAction = `${location.origin}/api/inbox/${k.key}`;
       }
+      if (hasForm(spec) && !formAction && !withoutForm && !mailOf(formEmail)) { setAskMail(true); setExporting(false); mailBox.current?.focus(); return; }
       // the shop's own name, address and phone become the file's structured data, so search and maps can read them
       // (the when-and-where band, or the facts on a "place" first screen when there is no band)
       const loc = Object.values(spec.elements).find((e) => e.type === "StoreLocation")?.props as { address?: string; phone?: string; hours?: string } | undefined;
@@ -560,12 +564,12 @@ export function App() {
       const said = trIn("engine"); // the labels were written by the intake, in the engine's words (the app's own may differ: 电话 is "Call" on a button)
       const where = { address: loc?.address ?? fact(said("地址")), phone: loc?.phone ?? fact(said("电话")), hours: loc?.hours ?? fact(said("营业时间")) }; // i18n-skip
       const place = where.address || where.phone ? { type: schemaType(intent), name: site, address: where.address, phone: where.phone, hours: where.hours ? schemaHours(where.hours) : undefined } : undefined;
-      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail, formAction, place,
+      const r = await exportHtml(root, { title: site, lang: UI_CODE[UI_LANG], description: lead?.lead, formEmail: withoutForm ? "" : formEmail, formAction, place,
         live: { elements: spec.elements as never, state: { ui: (spec.state as { ui?: unknown } | undefined)?.ui ?? {} }, lang: UI_LANG, say: (group, zh) => (group ? trIn(group as UiGroup) : trAny)(zh) } });
       const url = URL.createObjectURL(new Blob([r.html], { type: "text/html" }));
       const a = Object.assign(document.createElement("a"), { href: url, download: (site.replace(/[\\/:*?"<>|\s]+/g, "-").slice(0, 40) || "page") + ".html" });
       document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
-      setOnline(true);
+      setOnline(true); setAskMail(false);
       const kb = Math.round(r.bytes / 1024);
       // a page still holding a marked gap is not ready to go online: say so before anything else
       const gaps = placeholderTexts().filter((t) => root.textContent?.includes(t)).length;
@@ -775,12 +779,18 @@ export function App() {
           </span>
           {siteOf(spec) ? (
             <span className="tb-export">
-              {hasForm(spec) && acct.inbox && acct.me ? <small className="tb-export-note">{tr("表单提交会存到你的账号")}</small> : hasForm(spec) ? (
+              {hasForm(spec) && acct.inbox && acct.me && !askMail ? <small className="tb-export-note">{tr("表单提交会存到你的账号")}</small> : hasForm(spec) ? (
                 <label className="tb-export-mail">{tr("表单发到这个邮箱")}
-                  <input type="email" value={formEmail} placeholder="name@example.com" onChange={(e) => setFormEmail(e.target.value)} />
+                  <input ref={mailBox} type="email" autoComplete="email" value={formEmail} placeholder="name@example.com" aria-invalid={askMail || undefined} aria-describedby={askMail ? "tb-ask-mail" : undefined} onChange={(e) => setFormEmail(e.target.value)} />
                 </label>
               ) : null}
-              <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={exportSite}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
+              {askMail && hasForm(spec) ? (
+                <span className="tb-export-ask">
+                  <span id="tb-ask-mail">{tr("还没有下载：页面上的表单要发到哪个邮箱？填好再按下载。不填的话，文件里不会有表单，也不会有通向它的按钮。")}</span>
+                  <button type="button" className="k-btn" onClick={() => exportSite(true)}>{tr("不要表单，直接下载")}</button>
+                </span>
+              ) : null}
+              <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={() => exportSite()}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
               {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in.
                   What each line says was checked against the host's own documentation on 2026-12-25 (Vercel Drop: any file name, a countdown of about an hour without an account, and tried for real on 2026-12-26: some addresses are refused without one; Netlify Drop, tried for real on 2026-12-26: takes the single file, offers to rename it, an hour without an account, and visitors need the password its page shows until it is claimed); check again when touching it. */}
               <details className="tb-online" open={online} onToggle={(e) => setOnline((e.currentTarget as HTMLDetailsElement).open)}>

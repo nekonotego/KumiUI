@@ -21,6 +21,8 @@ const fetchData = async (url: string): Promise<string | null> => { try { const r
 const esc = (s: string) => s.replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]!);
 const fam = (s: string) => s.split(",")[0].trim().replace(/^["']|["']$/g, "").toLowerCase();
 
+/** the address a form can be mailed to, or "" when what was typed is not one */
+export const mailOf = (typed?: string): string => { const m = typed?.trim() ?? ""; return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(m) ? m : ""; };
 export interface ExportOptions { title: string; lang: string; description?: string; /** the shop as its owner described it: becomes the page's structured data (name, address, phone; nothing else is guessed) */ place?: { type: string; name: string; address?: string; phone?: string; hours?: string }; /** the page's elements, its language and the app's translator, for the parts a script draws again (src/live/) */ live?: { elements: Record<string, { type: string; props?: Record<string, unknown> }>; state: Payload["state"]; lang: Payload["lang"]; say: (group: string, zh: string) => string }; formEmail?: string; /** an inbox on a KumiUI server (absolute https address): the form posts there instead of opening a mail program */ formAction?: string }
 export interface ExportResult { html: string; notes: string[]; bytes: number }
 
@@ -184,7 +186,7 @@ export async function exportHtml(root: HTMLElement, o: ExportOptions): Promise<E
   for (const part of Object.values(parts)) part.props = pointAt(part.props) as Record<string, unknown>;
 
   // a form: sent by mail to the owner's address, or left out together with the links that lead to it
-  const mail = o.formEmail?.trim() && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(o.formEmail.trim()) ? o.formEmail.trim() : "";
+  const mail = mailOf(o.formEmail);
   const post = o.formAction && /^https?:\/\/[^\s"'<>]+$/.test(o.formAction) ? o.formAction : "";
   const named = (form: Element) => form.querySelectorAll<HTMLElement>("input, textarea, select").forEach((f, i) => { if (!f.getAttribute("name")) f.setAttribute("name", (f.id && page.querySelector(`label[for="${CSS.escape(f.id)}"]`)?.textContent?.trim().slice(0, 60)) || `field-${i + 1}`); });
   for (const form of [...page.querySelectorAll("form")]) {

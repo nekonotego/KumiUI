@@ -95,6 +95,8 @@
   "开始": "Start",
   "表单发到这个邮箱": "Send the form to this address",
   "正在打包…": "Packing…",
+  "还没有下载：页面上的表单要发到哪个邮箱？填好再按下载。不填的话，文件里不会有表单，也不会有通向它的按钮。": "Not downloaded yet: which address should the form on this page go to? Fill it in, then press download. Without one, the file will have no form and no buttons leading to it.",
+  "不要表单，直接下载": "No form, download anyway",
   "下载网页文件（HTML）": "Download the website file (HTML)",
   "已下载（{kb} KB）。表单没有放进去：填一个收件邮箱再下载，表单才会在里面。": "Downloaded ({kb} KB). The form was left out: enter an address for it and download again to include it.",
   "已下载（{kb} KB）。访客提交表单时，会用他自己的邮件程序发到你填的邮箱。": "Downloaded ({kb} KB). When a visitor sends the form, their own mail program sends it to the address you gave.",

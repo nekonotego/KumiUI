@@ -39,6 +39,11 @@ try {
   await p.unroute("**/api/me/inbox");
   const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button.primary")]);
   await dl.saveAs(join(dir, "site.html"));
+  // every inbox of the account is in use: the page asks for an address instead (last, because the question stays until a file is made)
+  await p.route("**/api/me/inbox", (r) => r.fulfill({ status: 403, contentType: "application/json", body: JSON.stringify({ error: "full" }) })); files0 = 0;
+  await p.click(".tb-export button.primary"); await p.waitForTimeout(1500);
+  ok(files0 === 0 && await p.evaluate(() => !!document.querySelector(".tb-export-ask") && document.activeElement === document.querySelector(".tb-export-mail input")), "an account with no inbox left is asked for an address, with the box ready to type in");
+  await p.unroute("**/api/me/inbox");
   const html = readFileSync(join(dir, "site.html"), "utf8");
   const action = /<form[^>]+action="([^"]+)"/.exec(html)?.[1] ?? "";
   ok(/^http:\/\/kumi\.test:8791\/api\/inbox\/fi_[A-Za-z0-9]{32}$/.test(action), `the downloaded form posts to the server's inbox (${action.slice(0, 44)}…)`);
