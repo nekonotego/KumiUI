@@ -254,7 +254,7 @@ registerPack({
     PriceMenu: {
       props: z.object({
         title: z.string(),
-        groups: z.array(z.object({ name: z.string(), items: z.array(z.object({ name: z.string(), price: z.string().nullish(), note: z.string().nullish(), tag: z.string().max(8).nullish() })).max(40) })).max(8),
+        groups: z.array(z.object({ name: z.string(), items: z.array(z.object({ name: z.string(), price: z.string().nullish(), note: z.string().nullish(), tag: z.string().max(40).nullish() })).max(80) })).max(40),
         note: z.string().nullish(),
         look: z.enum(["lines", "columns", "large", "tiles", "cards", "centred"]).nullish().describe("lines: one column, name and price on one rule each; columns: groups side by side; large: few items, each set large with its note under it; tiles: each group on its own card; cards: each item on its own card; centred: one centred column, like a wine list"), // i18n-skip
       }),

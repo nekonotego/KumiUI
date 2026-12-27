@@ -511,6 +511,9 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(list("Bread\nSourdough $8\nRye $7.50\nPastries\nCroissant $4\nRoll $5") === "Bread>Sourdough=$8|Bread>Rye=$7.50|Pastries>Croissant=$4|Pastries>Roll=$5", "bare headings over priced lines are headings");
   ok(list("劳动纠纷\n合同审查 2000元/份\n离婚与继承") === "劳动纠纷=|合同审查=2000元/份|离婚与继承=", "… and a service without a price among others is a service");
   ok(parseOffers(Array.from({ length: 60 }, (_, i) => `菜${i} ${i + 10}元`).join("\n")).length === 60, "a menu of sixty dishes loses none");
+  { const { lint: check } = await import("../../src/engine/lint"), menu = (heads: number) => parseOffers(Array.from({ length: 80 }, (_, i) => (heads && i % 4 === 0 ? `【类${i}】\n` : "") + `菜${i} ${i + 10}元`).join("\n"));
+    const bad = [0, 1].flatMap((h) => check(compose("川菜馆的网站", samples, { facts: { name: "辣得好", offers: menu(h) } }).spec).filter((x) => x.severity === "error").map((x) => x.message));
+    ok(bad.length === 0, `the longest menu the intake takes is one the page may hold, with headings and without (${bad[0] ?? "no errors"})`); }
   ok(readFacts("奶茶店官网 珍珠奶茶18元 柠檬茶15元").offers?.[0].name === "珍珠奶茶" && readFacts("修车的 换机油200 补胎50 洗车30").offers?.length === 3, "a list inside the sentence is read, without the words about the site");
   ok(["咖啡店官网 预算2000 人均50", "餐厅官网 座位20 面积80", "咖啡店官网，人均 50 元，预算 2000 元"].every((t) => !readFacts(t).offers), "a budget, a figure per head and a count of seats are nobody's price list");
   ok(readFacts("健身房官网，24小时营业").hours === "24小时营业" && readFacts("花店網站，台北市大安區").address === "台北市大安區", "round the clock is hours, a district is a place");
