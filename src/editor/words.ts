@@ -83,6 +83,7 @@ export const choiceName = (setting: string, o: string): string => CHOICE[`${sett
 export const addressOf = (typed: string): string | undefined => {
   const t = typed.trim();
   if (!t) return undefined;
+  if (/^[a-z][a-z\d+.-]*:/i.test(t)) return t; // already a whole address
   if (/^[^\s@/]+@[^\s@/]+\.[^\s@/]+$/.test(t)) return "mailto:" + t;
   if (/^\+?[\d\s()-]{5,}$/.test(t)) return "tel:" + t;
   return t;

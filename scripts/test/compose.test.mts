@@ -176,7 +176,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     ok(!lint(made).some((i) => i.rule === "L10"), "a site as it was made has no “same title twice”: a section and the block in it share one heading");
     const kids = Object.entries(made.elements).filter(([, e]) => e.type === "Section").map(([k]) => k); const twice = { ...made, elements: { ...made.elements, [kids[0]]: { ...made.elements[kids[0]], props: { ...made.elements[kids[0]].props, title: "同名" } }, [kids[1]]: { ...made.elements[kids[1]], props: { ...made.elements[kids[1]].props, title: "同名" } } } };
     const told = lint(twice).filter((i) => i.rule === "L10"); ok(told.length > 0 && !/[A-Z][a-z]+/.test(told[0].message), `two sections with one title are, in words without our own names for blocks (${told[0]?.message.slice(0, 24)})`); }
-  ok(addressOf("03-1234-5678") === "tel:03-1234-5678" && addressOf(" me@shop.jp ") === "mailto:me@shop.jp" && addressOf("https://x.jp/a") === "https://x.jp/a" && addressOf("  ") === undefined, "a phone number or a mail address written as a link becomes one that opens");
+  ok(addressOf("03-1234-5678") === "tel:03-1234-5678" && addressOf(" me@shop.jp ") === "mailto:me@shop.jp" && addressOf("https://x.jp/a") === "https://x.jp/a" && addressOf("  ") === undefined && addressOf("mailto:me@shop.jp") === "mailto:me@shop.jp" && addressOf("tel:0312345678") === "tel:0312345678", "a phone number or a mail address written as a link becomes one that opens");
   // things heard in one sentence of a request (the fifty-person run)
   { const f = readFacts("我开了一家咖啡店叫“小满咖啡”，手冲 38 元，拿铁 32 元");
     ok(f.offers?.length === 2 && f.offers[0].name === "手冲" && f.offers[0].price === "38 元", "prices written into the request become the menu"); }
