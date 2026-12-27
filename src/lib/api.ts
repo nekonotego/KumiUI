@@ -41,10 +41,16 @@ export const onAccount = (f: () => void) => { try { const c = new BroadcastChann
 let actingAs = "";
 export const actAs = (id: string | null) => { actingAs = id ?? ""; };
 const meant = (): Record<string, string> => (actingAs ? { "x-kumi-account": actingAs } : {});
+/** sent on the window when a call was not done because somebody else is signed in; `detail` is what to tell the person */
+export const MOVED = "kumi.moved";
 /** a call to the account's own routes by a screen that reads the answer itself; no connection is status 0, see noAnswer() */
 export async function forAccount(path: string, init: RequestInit = {}): Promise<Response> {
   const r = await fetch(path, { credentials: "same-origin", ...init, headers: { ...(init.headers as Record<string, string>), ...meant() } }).catch(() => Response.error());
-  if (r.status === 409 && (await r.clone().json().catch(() => ({}))).need === "account") tellAccount();
+  if (r.status === 409) {
+    const j = await r.clone().json().catch(() => ({}));
+    // the panel that was pressed goes away with its account: the app says why, in its own notice
+    if (j.need === "account") { tellAccount(); window.dispatchEvent(new CustomEvent(MOVED, { detail: String(j.error ?? "") })); }
+  }
   return r;
 }
 

@@ -355,6 +355,36 @@ try {
     const yes = new URL(p5.url());
     ok(!!yes.searchParams.get("code") && yes.searchParams.get("state") === "second" && !yes.searchParams.has("error"), "“agree” sends the browser back with a code for the assistant to exchange");
 
+    // 4f2. somebody else signs in to this browser in another tab while the question is on screen, and this tab sleeps
+    // through it. The yes was meant for the account shown: it must not be given in the other one's name.
+    {
+      const c = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "zh-CN" }), H = { origin: base };
+      await c.addInitScript(() => { (window as any).BroadcastChannel = undefined; });
+      const enter = async (email: string, up = false) => { const r = await c.request.post(base + `/api/auth/sign-${up ? "up" : "in"}/email`, { headers: H, data: { email, password: "a-long-password-2", ...(up ? { name: email.split("@")[0] } : {}) } }); if (!r.ok()) throw new Error(`${email}: ${r.status()} ${await r.text()}`); };
+      const lets = async () => ((await (await c.request.get(base + "/api/me/security")).json()).assistants as { name: string }[]).map((x) => x.name);
+      await enter("moved-in@example.com", true); await enter("first-in@example.com", true);
+      const p = await c.newPage(); await p.route("http://127.0.0.1:9/**", (r) => r.fulfill({ status: 200, contentType: "text/plain", body: "back at the assistant" }));
+      // a second assistant, which neither of them has let in yet
+      const reg2 = await (await fetch(base + "/api/auth/oauth2/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Second Assistant", application_type: "native", redirect_uris: [BACK], grant_types: ["authorization_code", "refresh_token"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();
+      await p.goto(ask("third").replace(reg.client_id, reg2.client_id), { waitUntil: "networkidle" }); await p.waitForSelector(".og-actions");
+      const shown = await p.locator("main.og").innerText();
+      await enter("moved-in@example.com");
+      const yesBtn = p.locator(".og-actions button", { hasText: /^同意$/ });
+      await yesBtn.click(); await p.waitForTimeout(1500);
+      const gave = await lets(), here = new URL(p.url()), now = here.pathname === "/consent" ? await p.locator("main.og").innerText() : "gone back to the assistant";
+      ok(shown.includes("first-in@example.com") && gave.length === 0 && now.includes("现在登录的是 moved-in@example.com") && now.includes("当前账号：moved-in@example.com"), `a yes pressed for the account shown is not given in the name of the one signed in since: nothing is allowed, and the page says who is in now (${gave.join() || "nobody let in"}; ${now.split("\n").filter((x) => x.includes("moved-in")).join(" | ") || now})`);
+      if (here.pathname === "/consent") { await Promise.all([p.waitForURL((u) => u.host === "127.0.0.1:9"), yesBtn.click()]); ok(!!new URL(p.url()).searchParams.get("code") && (await lets()).join() === "Second Assistant", "told so, the next yes is meant, and is that account's own"); }
+      // the same tab, signing out: it means the account it shows
+      await enter("first-in@example.com"); await p.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" }); await p.locator(".gt-acctbar").waitFor();
+      await enter("moved-in@example.com"); await p.locator(".gt-acctbar button", { hasText: "退出登录" }).click(); await p.waitForTimeout(1200);
+      const still = (await (await c.request.get(base + "/api/me")).json()).user?.email, bar = await p.locator(".gt-acctbar [role=status]").innerText().catch(() => "no account bar"), notice = await p.evaluate(() => document.getElementById("pg-toast")?.textContent ?? "");
+      ok(still === "moved-in@example.com" && bar.includes("moved-in@example.com") && notice.includes("现在登录的是 moved-in@example.com"), `signing out means the account shown: the one signed in since stays in, and is named (${still}; ${bar.split(" ")[0]}; ${notice})`);
+      if (!outside) { const d = new DatabaseSync(join(dir, "walk.db"), { timeout: 5000 }); d.exec("DELETE FROM rateLimit");
+        for (const { id } of d.prepare("SELECT id FROM user WHERE email IN ('first-in@example.com', 'moved-in@example.com')").all() as { id: string }[]) { d.prepare("DELETE FROM account_events WHERE user_id = ?").run(id); d.prepare("DELETE FROM session WHERE userId = ?").run(id); d.prepare("DELETE FROM user WHERE id = ?").run(id); } // the back office is looked at below with one account in it
+        d.close(); } // signed in more often here than a person does in a minute; the walk goes on signing in below
+      await c.close();
+    }
+
     // an assistant may register any name and any address: a look-alike address must not read as the real one
     {
       const fake = await (await fetch(base + "/api/auth/oauth2/register", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ client_name: "Claude", redirect_uris: ["evil-app://claude.ai/api/mcp/auth_callback"], grant_types: ["authorization_code"], response_types: ["code"], token_endpoint_auth_method: "none" }) })).json();

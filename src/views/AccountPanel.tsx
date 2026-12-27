@@ -189,12 +189,12 @@ function Safety({ onChange }: { onChange: () => void }) {
   useEffect(() => { void load(); }, [load]);
   const said = (ok: string, bad = "") => { setNote(ok); setErr(bad); };
   const end = async (id: string) => { const r = await postMine("/api/me/sessions/end", { id }); said(r.ok ? tr("那台设备已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
-  const endOthers = async () => { const r = await post("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
+  const endOthers = async () => { const r = await postMine("/api/auth/revoke-other-sessions", {}); said(r.ok ? tr("其他设备都已经退出") : "", r.ok ? "" : noAnswer(r.status) || tr("没能退出，刷新后再试")); void load(); };
   const takeBack = async (id: string, name: string) => { const r = await postMine("/api/me/assistants/revoke", { id }); said(r.ok ? tr("已经收回 {name} 的许可，它手里的许可立刻失效", { name }) : "", r.ok ? "" : noAnswer(r.status) || tr("没能收回，刷新后再试")); void load(); };
   const change = async (e: React.FormEvent) => {
     e.preventDefault();
     if (next !== twice) return said("", tr("两次输入的密码不一样"));
-    const r = await post("/api/auth/change-password", { currentPassword: now, newPassword: next, revokeOtherSessions: true });
+    const r = await postMine("/api/auth/change-password", { currentPassword: now, newPassword: next, revokeOtherSessions: true });
     if (!r.ok) return said("", noAnswer(r.status) || (r.status === 429 ? ((await r.json().catch(() => ({}))).need === "pw-day" ? tr("今天试的次数太多，明天再来") : tr("尝试次数太多，过一分钟再试")) : next.length < 10 ? tr("密码至少 10 个字符") : tr("现在的密码不对")));
     setNow(""); setNext(""); setTwice(""); said(tr("密码已经改好，其他设备都已经退出")); void load();
   };
@@ -270,7 +270,7 @@ export function AccountBar({ me, onChange }: { me: Me; onChange: () => void }) {
   };
   const [stuck, setStuck] = useState("");
   const remove = async (id: string) => { const r = await forAccount(`/api/me/keys/${id}`, { method: "DELETE" }); setErr(noAnswer(r.status)); onChange(); };
-  const signOut = async () => { const r = await post("/api/auth/sign-out", {}); setStuck(noAnswer(r.status)); onChange(); };
+  const signOut = async () => { const r = await postMine("/api/auth/sign-out", {}); setStuck(noAnswer(r.status)); onChange(); };
   const mcp = `${location.origin}/api/v1/mcp`;
   return (
     <div className="gt-acctbar">

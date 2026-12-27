@@ -39,7 +39,7 @@ import { Forge } from "./views/Forge";
 import { GateView } from "./views/GateView";
 import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
-import { forAccount, isOperator, noAnswer } from "./lib/api";
+import { forAccount, isOperator, MOVED, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
 import { missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
@@ -315,6 +315,7 @@ export function App() {
   }, []);
 
   useEffect(() => { if (acct.unread && view === "projects") void acct.reload(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps -- going there is asking
+  useEffect(() => { const f = (e: Event) => toast((e as CustomEvent<string>).detail); window.addEventListener(MOVED, f); return () => window.removeEventListener(MOVED, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // asked when the app opens, and again once a server that could not be reached then has answered
   const statusAsked = useRef(false);
   useEffect(() => {

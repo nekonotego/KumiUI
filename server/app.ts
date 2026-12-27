@@ -133,13 +133,15 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     if (origin && originHost !== host && origin !== env.KUMI_PUBLIC_ORIGIN) return c.json({ error: tr("跨站请求已拒绝"), need: "same-origin" }, 403);
     // accounts (KUMI_ACCOUNTS=1): sign-up / sign-in are Better Auth's (its own origin check and rate limits);
     // a signed-in visitor reaches only the page check and their own account — everything else needs the token
-    if (acct && path.startsWith("/api/auth/")) return next();
-    if (acct && USER_PATHS.test(path)) {
+    const signIn = acct && path.startsWith("/api/auth/");
+    if (signIn && !c.req.header("x-kumi-account")) return next();
+    if (acct && (signIn || USER_PATHS.test(path))) {
       const s = await getAuth(env, store.raw as object, mail).api.getSession({ headers: c.req.raw.headers }).catch(() => null);
       // whose account the page believes this is. A tab can sleep through somebody else signing in here: what it then
       // sends was meant for the first account, so it is not done in the second one's name
       const meant = c.req.header("x-kumi-account");
       if (s?.user && meant && meant !== s.user.id) return c.json({ error: tr("这个浏览器里现在登录的是 {email}，所以刚才什么都没做。要用这个账号，再按一次。", { email: s.user.email }), need: "account" }, 409);
+      if (signIn) return next(); // signing out, a new password, a yes to an assistant: the sign-in library goes on from here
       if (s?.user) { users.set(c.req.raw, { ...s.user, sid: s.session.id }); return next(); }
       if (!c.req.header("x-kumi-token") && !c.req.header("authorization")) return c.json({ error: tr("请先登录"), need: "signin" }, 401);
     }
