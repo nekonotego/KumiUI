@@ -527,5 +527,18 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(["农场网站", "tutor website", "搬家公司网站"].every((t) => ["swiss", "editorial", "washi", "nature", "bento", "material"].includes(autoPack(t).id)), "a trade nobody knows gets a look that suits anybody");
 }
 
+// a fact given on the page itself goes where it would have been, and leaves the rest of the page alone
+{
+  const { fillGap } = await import("../../src/engine/fill"), { lint: check } = await import("../../src/engine/lint");
+  const ask = "咖啡店的官网", start = compose(ask, samples, { facts: { offers: [{ name: "手冲", price: "38元" }] } }).spec;
+  const mine = { ...start, elements: Object.fromEntries(Object.entries(start.elements).map(([k, e]) => [k, e.type === "PriceMenu" ? { ...e, props: { ...e.props, title: "我改过的标题" } } : e])) };
+  const put = (s: typeof start, k: Parameters<typeof fillGap>[2], v: string) => fillGap(s, ask, k, v)!;
+  const done = [["name", "青叶咖啡"], ["phone", "03-0000-0000"], ["hours", "8:00–18:00"], ["address", "三轩茶屋 2-14-3"], ["about", "自家烘焙"]].reduce((s, [k, v]) => put(s, k as never, v), mine), all = Object.values(done.elements), text = JSON.stringify(all);
+  const site = all.find((e) => e.type === "Site")!, acts = all.find((e) => e.type === "Hero")!.props.actions as { href: string }[];
+  ok(text.includes("我改过的标题") && all.filter((e) => e.type === "PriceMenu").length === 1 && all.filter((e) => e.type === "StoreLocation").length === 1 && !text.includes("店名写在这里"), "what was changed by hand stays, and three facts about the place share one block");
+  ok(acts.filter((a) => a.href.startsWith("tel:")).length === 1 && (site.props.nav as { href: string }[]).some((n) => n.href === "#visit") && site.children.every((k) => done.elements[k]) && check(done).filter((x) => x.severity === "error").length === 0, "the phone is one button, the new part is in the menu, and the page has no errors");
+  ok(fillGap(start, ask, "phone", "没有") === null && fillGap(start, ask, "offers", "  ") === null && JSON.stringify(start) === JSON.stringify(compose(ask, samples, { facts: { offers: [{ name: "手冲", price: "38元" }] } }).spec), "what cannot be used is refused, and the page handed in is not touched");
+}
+
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }
 console.log("\n✓ compose");

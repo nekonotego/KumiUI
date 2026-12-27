@@ -107,6 +107,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | The account's own safety page | `server/app.ts`, `/api/me/security`, `/me/sessions/end`, `/me/assistants/revoke`; `npm run test:accounts`, `npm run test:public` | [areas §42](docs/areas.md) |
 | Cloudflare's own model as the designer | `src/engine/providers.ts`, `server/app.ts`, `/me/design`, `server/store.ts`; `npm run test:accounts` | [areas §43](docs/areas.md) |
 | Fifty made-up people, from the first sentence to the file | `scripts/test/people.data.ts`, `scripts/test/people.test.mts`; `npm run test:people` | [areas §44](docs/areas.md) |
+| An empty place says what it is for, and is filled in on the page | `src/views/GapSlots.tsx`, `src/engine/fill.ts`; `npm run test:use` | [areas §45](docs/areas.md) |
 | Public split | `scripts/split-public.mjs` | private docs |
 | Paid pack (not in public repo) | `packs/pro/` | `packs/pro/LICENSE.md` |
 

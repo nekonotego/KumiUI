@@ -177,7 +177,6 @@
   "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Si ya tienes alojamiento: sube este archivo; no hace falta nada más.",
   "回去补内容": "Volver y completar",
   "细调（工作台）": "Ajustar (taller)",
-  "页面上还没有：{list}。": "Aún no está en la página: {list}.",
   "组件工坊": "Taller de componentes",
   "{model} 正在设计这个页面…": "{model} está diseñando esta página…",
   "{model} 设计，规则检查通过": "Diseñada por {model}, pasó las comprobaciones",
@@ -209,5 +208,10 @@
   "不好看": "feo",
   "太平淡": "demasiado simple",
   "没听懂这句，页面没有动。想换样子，可以说“太土了”“颜色不协调”“太挤了”；想加东西或改内容，点“编辑这一页”；想做另一页，说清楚是什么，比如“咖啡店的网站”。": "No he entendido la frase, así que la página sigue igual. Para otro aspecto, di «anticuado», «los colores no combinan» o «apretado»; para añadir o cambiar contenido, pulsa «Editar esta página»; para otra página, di cuál, por ejemplo «una web para una cafetería».",
-  "加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。": "Añadir o quitar bloques y cambiar textos o precios se hace en el editor: pulsa «Editar esta página». De momento la página sigue igual."
+  "加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。": "Añadir o quitar bloques y cambiar textos o precios se hace en el editor: pulsa «Editar esta página». De momento la página sigue igual.",
+  "这样写用不了：{what}": "Así no se puede usar: {what}",
+  "电话里要有数字": "un teléfono necesita números",
+  "链接要以 https:// 开头": "un enlace empieza por https://",
+  "“{what}”放上去了。不对的话，到编辑里改或撤销。": "«{what}» ya está en la página. Si no es correcto, cámbialo o deshazlo en el editor.",
+  "还差：{list}。在页面的虚线框里直接填。": "Falta: {list}. Rellénalo en el cuadro de línea discontinua de la página."
 }

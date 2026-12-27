@@ -160,6 +160,32 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
     ok(back === page?.replace(/^tel:/, "") && back !== "03 1234 5678", `${who}: undo puts the link back in the page and in its box alike (${back} / ${page})`); }
   await ctx.close();
 }
+// an empty place on the page says what goes in it and takes it there: nothing on the page is left looking unfinished
+for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN", acceptDownloads: true, reducedMotion: "reduce" }), p = await ctx.newPage(), errors: string[] = [];
+  p.on("pageerror", (e) => errors.push(e.message));
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator("#start-in").fill("咖啡店的官网"); await p.locator(".start-top .start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".gap").waitFor();
+  const slots = () => p.locator(".gap li").count(), site = () => p.evaluate(() => { const c = document.querySelector(".pg-preview .k-site")!.cloneNode(true) as HTMLElement; c.querySelector(".gap")?.remove(); return c.textContent ?? ""; });
+  const all = await slots(), why = await p.locator(".gap small").allInnerTexts(); await p.screenshot({ path: `/tmp/gap-${who}.png`, fullPage: true });
+  ok(all === 6 && why.every((t) => t.length > 6), `${who}: a page with nothing given shows what it waits for and what each is for (${all})`);
+  const give = async (k: string, v: string) => { await p.locator(`#gap-${k}`).fill(v); await p.locator(`.gap li:has(#gap-${k}) button[type=submit]`).click(); await p.waitForTimeout(500); };
+  await p.locator("#gap-address").fill("三轩茶屋 2-14-3"); // half done in one place while another is filled
+  await give("offers", "手冲 38元\n拿铁 32元"); const kept = await p.locator("#gap-address").inputValue();
+  await give("name", "青叶咖啡"); await give("hours", "8:00–18:00"); await give("address", "三轩茶屋 2-14-3");
+  const text = await site(); ok(["手冲", "38元", "拿铁", "青叶咖啡", "8:00–18:00", "三轩茶屋 2-14-3"].every((t) => text.includes(t)) && !text.includes("店名写在这里") && kept === "三轩茶屋 2-14-3" && await slots() === 2, `${who}: what is filled in is on the page at once, and what was half typed elsewhere is still there (${await slots()} left)`);
+  const order = await p.evaluate(() => [...document.querySelectorAll(".pg-preview .k-site main > *")].map((e) => e.id || e.className.toString().split(" ")[0])); const go = await p.locator(".pg-preview .k-hero a.k-btn").first().getAttribute("href");
+  ok(order.indexOf("offers") > 0 && order.indexOf("offers") < order.indexOf("visit") && order.indexOf("visit") < order.indexOf("gap") && go === "#visit" || go === "#offers", `${who}: in the order the page would have had, with a button that leads there (${order.join(" ")} ${go})`);
+  await give("phone", "没有"); ok(await slots() === 2 && /数字/.test(await p.locator("#pg-toast").innerText()), `${who}: a phone without digits is not put on the page, and why is said`);
+  await p.locator(".gap li:has(#gap-phone) .gap-no").click(); await p.waitForTimeout(300); ok(await slots() === 1, `${who}: what this shop has no use for is crossed off`);
+  await p.reload(); await p.waitForTimeout(1000); ok(await slots() === 1 && (await site()).includes("青叶咖啡"), `${who}: a reload keeps what was filled in and what was crossed off`);
+  if (phone) await p.getByRole("button", { name: "下载网页", exact: true }).click();
+  const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /下载网页文件/ }).click()]), html = readFileSync(await file.path(), "utf8");
+  ok(!/class="gap|只有你知道|gap-about/.test(html.replace(/<style[\s\S]*?<\/style>/g, "")) && html.includes("青叶咖啡"), `${who}: and none of the waiting places is in the downloaded file`);
+  await p.locator("#gap-about").fill("自家烘焙"); await p.locator(".gap button[type=submit]").click(); await p.waitForTimeout(500);
+  const wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); await p.screenshot({ path: `/tmp/gap-${who}-done.png`, fullPage: true });
+  ok(await p.locator(".gap").count() === 0 && (await site()).includes("自家烘焙") && wide <= 0 && errors.length === 0, `${who}: with the last one the box is gone and the page is whole (${errors[0] ?? "no errors"})`);
+  await ctx.close();
+}
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
 // rest went nowhere), undo took back one letter, a page of typing pushed the page before out of what undo can reach, and
 // a list written a line each took no new line and no space.

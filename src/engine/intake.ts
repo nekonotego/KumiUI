@@ -309,6 +309,18 @@ export const isLocal = (t?: Trade): boolean => !!t && LOCAL.includes(t);
 /** facts from the request merged under the ones the person typed in the form (the form wins) */
 export const mergeFacts = (text: string, given?: Facts): Facts => { const a = readFacts(text), b = tidyFacts(given); return tidyFacts({ ...a, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v != null && (!Array.isArray(v) || v.length))) }); };
 
+/** what is asked about a fact, and what it does for a visitor: the same words before the page is made and on the page itself */
+const QUESTIONS: Partial<Record<FactKey, Omit<Question, "key">>> = {
+  name: { kind: "text", ask: tr("叫什么名字？"), why: tr("客人靠它记住你、再找到你；会放在最上面和页脚"), placeholder: tr("例如：青叶咖啡") },
+  about: { kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("第一次来的人靠这句知道来对了没有；会原样放在名字下面，不会替你编"), placeholder: tr("自家烘焙咖啡店，每天现烤") },
+  offers: { kind: "lines", ask: tr("卖什么、做什么？一行一项，后面可以写价格"), why: tr("客人用它决定要不要来；会排成价目表"), placeholder: tr("手冲咖啡 650 円\n拿铁 580 円") },
+  hours: { kind: "text", ask: tr("营业时间？"), why: tr("免得客人白跑一趟；照你写的原样显示"), placeholder: tr("周三至周一 8:00–20:00") },
+  address: { kind: "text", ask: tr("地址？"), why: tr("客人点一下就打开地图"), placeholder: tr("东京都世田谷区三轩茶屋 2-14-3") },
+  phone: { kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" },
+  link: { kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" },
+};
+export const gapQuestion = (key: FactKey): Question => ({ key, ...QUESTIONS[key]! });
+
 export function understand(text: string, given?: Facts): Understanding {
   const f = mergeFacts(text, given);
   // a back office for a shop is a page to work in, even though "shop" is a local trade
@@ -335,15 +347,15 @@ export function understand(text: string, given?: Facts): Understanding {
   const q: Question[] = [];
   const guess = !given?.name?.trim() && !labelledName(text) ? f.name : undefined; // read from the sentence: asked all the same, and it stands if nothing else is written
   if (guess) q.push({ key: "name", kind: "text", ask: tr("名字是「{name}」吗？", { name: guess }), why: tr("从你的话里读到的。对就空着，不对就写上正确的"), placeholder: guess });
-  if (!f.name) q.push({ key: "name", kind: "text", ask: tr("叫什么名字？"), why: tr("会出现在页面最上面和页脚"), placeholder: tr("例如：青叶咖啡"), suggest: guessName(text)?.name });
+  if (!f.name) q.push({ ...gapQuestion("name"), suggest: guessName(text)?.name });
   if (!f.trade) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
-  if (!f.about) q.push({ key: "about", kind: "text", ask: tr("用一句话说你们做什么、给谁"), why: tr("会原样放在名字下面；不填就不放，不会替你编一句"), placeholder: tr("自家烘焙咖啡店，每天现烤"), suggest: guessAbout(text) });
+  if (!f.about) q.push({ ...gapQuestion("about"), suggest: guessAbout(text) });
   if (!f.goal) q.push({ key: "goal", kind: "choice", ask: tr("访客看完最该做哪一件事？"), why: tr("决定最显眼的那个按钮，以及页面有没有预约或联系表单"), options: (Object.keys(GOAL_LABEL) as Goal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] })) });
-  if (!f.offers?.length) q.push({ key: "offers", kind: "lines", ask: tr("卖什么、做什么？一行一项，后面可以写价格"), why: tr("会排成价目表；不填就没有这一块"), placeholder: tr("手冲咖啡 650 円\n拿铁 580 円") });
-  if (local && !f.hours) q.push({ key: "hours", kind: "text", ask: tr("营业时间？"), why: tr("照你写的原样显示"), placeholder: tr("周三至周一 8:00–20:00") });
-  if (local && !f.address) q.push({ key: "address", kind: "text", ask: tr("地址？"), why: tr("会带一个打开地图的链接"), placeholder: tr("东京都世田谷区三轩茶屋 2-14-3") });
-  if (f.goal === "get" && !f.link) q.push({ key: "link", kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" });
-  if (!f.phone && (local || !f.trade || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
+  if (!f.offers?.length) q.push(gapQuestion("offers"));
+  if (local && !f.hours) q.push(gapQuestion("hours"));
+  if (local && !f.address) q.push(gapQuestion("address"));
+  if (f.goal === "get" && !f.link) q.push(gapQuestion("link"));
+  if (!f.phone && (local || !f.trade || f.goal === "contact" || f.goal === "book")) q.push(gapQuestion("phone"));
   return { site, heard, questions: q, missing: q.map((x) => x.key).filter((k) => k !== "name" || !guess) };
 }
 

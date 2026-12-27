@@ -1228,5 +1228,10 @@
   "日文": "Japanese",
   "西班牙文": "Spanish",
   "你写的是{said}，但页面上固定的字（“价目”“营业时间”“预约”这些）会是{now}。": "You wrote in {said}, but the page's fixed words (“Prices”, “Opening hours”, “Book”) will be in {now}.",
-  "页面用{said}": "Make the page in {said}"
+  "页面用{said}": "Make the page in {said}",
+  "还差 {n} 样，只有你知道": "{n} left that only you know",
+  "填一样，这一页就多一样。用不上的划掉；这个框不会出现在下载的网页里。": "Each one you fill in goes straight onto the page. Cross off what you don't need; this box is never in the page you download.",
+  "放到页面上": "Put it on the page",
+  "不需要": "Not needed",
+  "不需要：{what}": "Not needed: {what}"
 }

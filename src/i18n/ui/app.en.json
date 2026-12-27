@@ -177,7 +177,6 @@
   "已经有网站空间：把这个文件上传上去就行，不需要别的文件。": "Already have web hosting: upload this one file; nothing else is needed.",
   "回去补内容": "Go back and add details",
   "细调（工作台）": "Fine-tune (workshop)",
-  "页面上还没有：{list}。": "Not on the page yet: {list}.",
   "组件工坊": "Component forge",
   "{model} 正在设计这个页面…": "{model} is designing this page…",
   "{model} 设计，规则检查通过": "Designed by {model}, passed the rule checks",
@@ -209,5 +208,10 @@
   "不好看": "not nice to look at",
   "太平淡": "too plain",
   "没听懂这句，页面没有动。想换样子，可以说“太土了”“颜色不协调”“太挤了”；想加东西或改内容，点“编辑这一页”；想做另一页，说清楚是什么，比如“咖啡店的网站”。": "I didn't understand that, so the page is unchanged. For another look, say “tacky”, “the colours clash” or “too cramped”; to add or change content, press “Edit this page”; for a new page, say what it is, such as “a website for a coffee shop”.",
-  "加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。": "Adding or removing a block and changing words or prices are done in the editor: press “Edit this page”. The page is unchanged for now."
+  "加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。": "Adding or removing a block and changing words or prices are done in the editor: press “Edit this page”. The page is unchanged for now.",
+  "这样写用不了：{what}": "That can't be used: {what}",
+  "电话里要有数字": "a phone number needs digits",
+  "链接要以 https:// 开头": "a link starts with https://",
+  "“{what}”放上去了。不对的话，到编辑里改或撤销。": "“{what}” is on the page. If it isn't right, change or undo it in the editor.",
+  "还差：{list}。在页面的虚线框里直接填。": "Still missing: {list}. Fill them in inside the dashed box on the page."
 }

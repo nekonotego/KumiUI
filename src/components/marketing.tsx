@@ -7,7 +7,7 @@
  *  - Band is the 30% secondary surface, used for one or two sections, not every other one
  */
 import type { ReactNode } from "react";
-import { Children, useState } from "react";
+import { Children, createContext, useContext, useState } from "react";
 import { Icon } from "./icons";
 import { CoverFlow } from "./motion";
 import { trIn } from "../i18n/ui";
@@ -19,9 +19,15 @@ type Action = { label: string; primary?: boolean | null; icon?: string | null; h
 /** a link a page may carry: a place on the same page, a phone number, a mail address or a web address; anything else is dropped */
 const safeHref = (h?: string | null): string | undefined => (typeof h === "string" && /^(#[^\s]{1,80}|tel:[+\d][\d\s().-]{3,24}|mailto:[^\s@]+@[^\s@]+|https?:\/\/[^\s]{3,300})$/i.test(h.trim()) ? h.trim() : undefined);
 
+/** what the page view puts at the end of a site's own content while it is being made (views/GapSlots.tsx); nothing anywhere else */
+export const SiteSlot = createContext<ReactNode>(null);
+
 export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; kstyle?: string | null; roomy?: boolean | null; larger?: boolean | null }>) {
   // kstyle: the page's style pack (src/theme/styles.ts); its ground (grain, grid, glow, halftone) is drawn on the layer
   // below, which holds no content and no text
+  // after what the page says, before its closing band and foot: what is filled in appears right above
+  const slot = useContext(SiteSlot), own = Children.toArray(children);
+  let end = own.length; while (end > 1 && ["Band", "Footer"].includes((own[end - 1] as { props?: { element?: { type?: string } } }).props?.element?.type ?? "")) end--;
   const kstyle = typeof props.kstyle === "string" && /^[a-z0-9-]{2,24}$/.test(props.kstyle) ? props.kstyle : undefined;
   return (
     <div className="k-site" data-kstyle={kstyle} data-roomy={props.roomy ? "" : undefined} data-larger={props.larger ? "" : undefined}>
@@ -37,7 +43,7 @@ export function Site({ props, children }: Ctx<{ product: string; nav?: { label: 
         </nav>
         {props.cta ? (safeHref(props.ctaHref) ? <a className="k-btn primary" href={safeHref(props.ctaHref)}>{props.cta}</a> : <button className="k-btn primary">{props.cta}</button>) : <span />}
       </header>
-      <main>{children}</main>
+      <main>{slot ? <>{own.slice(0, end)}{slot}{own.slice(end)}</> : children}</main>
     </div>
   );
 }

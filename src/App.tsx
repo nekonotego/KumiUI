@@ -11,6 +11,9 @@ import { findComplaints } from "./engine/vocab";
 import { isUndo, restyle, type Look } from "./engine/restyle";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
+import { fillGap } from "./engine/fill";
+import { GapSlots } from "./views/GapSlots";
+import { SiteSlot } from "./components/marketing";
 import { blankProps, compose, isGuess } from "./engine/compose";
 import { lint } from "./engine/lint";
 import { score } from "./engine/score";
@@ -365,7 +368,7 @@ export function App() {
     if (vt && motionLevel !== "quiet" && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
   };
   const run = async (text: string, aiDemo = false, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => {
-    asked.current = text; prevLook.current = []; setGaps([]); setShowingExample(!!look); // only the home page's examples come with a look already chosen
+    asked.current = text; prevLook.current = []; setGaps([]); setDrafts({}); setGapAt(null); setShowingExample(!!look); // only the home page's examples come with a look already chosen
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
       const pack = styleById(look.style); appliedStyle.current = look.style; if (pack) texture(pack); }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
@@ -669,6 +672,18 @@ export function App() {
   const usedText = used.length ? paren(used.join(" + ")) : "";
   const ownData = !!dataName && Object.values(spec.elements).some((e) => typeof e.props.source === "string" && Object.hasOwn(samples, e.props.source));
   const lacking = stillMissing(gaps, spec.elements);
+  // the places on the page that wait for its owner: filled on the spot, or crossed off
+  const [drafts, setDrafts] = useState<Partial<Record<FactKey, string>>>({}), [gapAt, setGapAt] = useState<FactKey | null>(null);
+  const nextGap = (k: FactKey) => { const i = lacking.indexOf(k); return lacking[i + 1] ?? lacking[i - 1] ?? null; };
+  const giveFact = (k: FactKey) => {
+    const next = fillGap(h.spec, asked.current, k, drafts[k] ?? "", styleById(styleOf(h.spec))?.plan);
+    if (!next) { toast(tr("这样写用不了：{what}", { what: k === "phone" ? tr("电话里要有数字") : k === "link" ? tr("链接要以 https:// 开头") : missingLabel(k) })); return; }
+    setDrafts((d) => ({ ...d, [k]: undefined })); setGapAt(nextGap(k)); h.push(next, true);
+    toast(tr("“{what}”放上去了。不对的话，到编辑里改或撤销。", { what: missingLabel(k) }));
+  };
+  const slots = view === "page" && made && siteOf(spec) && !showingExample && lacking.length ? (
+    <GapSlots gaps={lacking} drafts={drafts} focus={gapAt} onDraft={(k, v) => setDrafts((d) => ({ ...d, [k]: v }))} onFill={giveFact} onDrop={(k) => { setGapAt(nextGap(k)); setGaps((g) => g.filter((x) => x !== k)); }} />
+  ) : null;
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
   const specText = useMemo(() => JSON.stringify(lean(spec), null, 2), [spec]);
@@ -799,7 +814,7 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
           <span>
-            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("还差：{list}。在页面的虚线框里直接填。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -945,11 +960,11 @@ export function App() {
                 <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}
         </div>
         <div ref={previewRef} className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
-          <MotionRoot>
+          <SiteSlot.Provider value={slots}><MotionRoot>
             <JSONUIProvider key={nonce + spec.root + Object.keys(spec.elements).length} registry={registry} initialState={spec.state}>
               <Renderer spec={keyed as any} registry={registry} />
             </JSONUIProvider>
-          </MotionRoot>
+          </MotionRoot></SiteSlot.Provider>
         </div>
       </>)}
       {view === "gallery" && (
