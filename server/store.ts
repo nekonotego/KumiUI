@@ -23,7 +23,8 @@ export interface Store {
   /** an account's own pages: listed, counted and claimed by user id; a page is theirs only if a row here says so */
   listUserProjects(userId: string): Promise<ProjectRow[]>;
   ownsProject(userId: string, projectId: string): Promise<boolean>;
-  claimProject(userId: string, projectId: string): Promise<void>;
+  /** false: the account already has `max` pages, and the page is not theirs */
+  claimProject(userId: string, projectId: string, max: number): Promise<boolean>;
   /** the account's own safety page: where it is signed in (never the session tokens), which assistants it let in */
   sessionsOf(userId: string): Promise<{ id: string; createdAt: string; expiresAt: string; ipAddress: string | null; userAgent: string | null }[]>;
   /** signs one device out; false when that session is not this account's */
@@ -50,7 +51,8 @@ export interface Store {
   dropCount(keyHash: string): Promise<void>;
   usage(keyHash: string): Promise<{ day: string; calls: number }[]>;
   /** per-user API keys (accounts): only hashes are stored */
-  addKey(k: { id: string; userId: string; hash: string; prefix: string; name: string }): Promise<void>;
+  /** false: the account already has `max` keys, and nothing was written */
+  addKey(k: { id: string; userId: string; hash: string; prefix: string; name: string }, max: number): Promise<boolean>;
   listKeys(userId: string): Promise<{ id: string; prefix: string; name: string; created_at: string; last_used_at: string | null }[]>;
   deleteKey(userId: string, id: string): Promise<boolean>;
   keyOwner(hash: string): Promise<string | null>;
@@ -86,7 +88,8 @@ export interface Store {
   usageByDay(prefix: string, days: number): Promise<{ day: string; calls: number; who: number }[]>;
   /** form inbox: an account's inboxes and what visitors sent to them */
   listInboxes(userId: string): Promise<{ key: string; label: string; created_at: string; count: number }[]>;
-  addInbox(i: { key: string; userId: string; label: string }): Promise<void>;
+  /** false: nothing was written, because the account has an inbox of this label or already `max` of them */
+  addInbox(i: { key: string; userId: string; label: string }, max: number): Promise<boolean>;
   deleteInbox(userId: string, key: string): Promise<boolean>;
   inboxExists(key: string): Promise<boolean>;
   countSubmissions(key: string): Promise<number>;
@@ -130,7 +133,9 @@ function makeStore(x: Exec): Store {
     listProjects: () => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p WHERE p.id NOT IN (SELECT project_id FROM user_projects) ORDER BY updated_at DESC"),
     listUserProjects: (userId) => x.all<ProjectRow>("SELECT p.*, (SELECT COUNT(*) FROM versions v WHERE v.project_id = p.id) AS versions FROM projects p JOIN user_projects u ON u.project_id = p.id WHERE u.user_id = ? ORDER BY p.updated_at DESC", userId),
     ownsProject: async (userId, projectId) => !!(await x.first("SELECT 1 AS y FROM user_projects WHERE user_id = ? AND project_id = ?", userId, projectId)),
-    claimProject: async (userId, projectId) => { await x.run("INSERT INTO user_projects (project_id, user_id) VALUES (?, ?)", projectId, userId); },
+    // How many an account may have is decided by the statement that writes (pages, keys, inboxes). Counted first and
+    // written afterwards, twelve saves at the same moment on D1 all found room and all twelve were kept.
+    claimProject: async (userId, projectId, max) => (await x.run("INSERT INTO user_projects (project_id, user_id) SELECT ?, ? WHERE (SELECT COUNT(*) FROM user_projects WHERE user_id = ?) < ?", projectId, userId, userId, max)).changes > 0,
     async getProject(id) {
       const p = await x.first<ProjectRow>("SELECT * FROM projects WHERE id = ?", id);
       if (!p) return null;
@@ -198,7 +203,7 @@ function makeStore(x: Exec): Store {
       await x.run("UPDATE usage SET calls = calls - 1 WHERE key_hash = ? AND day = ? AND calls > 0", keyHash, now().slice(0, 10));
     },
     dropCount: async (keyHash) => { await x.run("DELETE FROM usage WHERE key_hash = ?", keyHash); },
-    addKey: async (k) => { await x.run("INSERT INTO api_keys (id, user_id, key_hash, prefix, name, created_at) VALUES (?, ?, ?, ?, ?, ?)", k.id, k.userId, k.hash, k.prefix, k.name, new Date().toISOString()); },
+    addKey: async (k, max) => (await x.run("INSERT INTO api_keys (id, user_id, key_hash, prefix, name, created_at) SELECT ?, ?, ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM api_keys WHERE user_id = ?) < ?", k.id, k.userId, k.hash, k.prefix, k.name, new Date().toISOString(), k.userId, max)).changes > 0,
     listKeys: (userId) => x.all("SELECT id, prefix, name, created_at, last_used_at FROM api_keys WHERE user_id = ? ORDER BY created_at DESC", userId),
     async deleteKey(userId, id) { const r = await x.first<{ n: number }>("SELECT COUNT(*) AS n FROM api_keys WHERE user_id = ? AND id = ?", userId, id); await x.run("DELETE FROM api_keys WHERE user_id = ? AND id = ?", userId, id); return (r?.n ?? 0) > 0; },
     async keyOwner(hash) {
@@ -207,7 +212,7 @@ function makeStore(x: Exec): Store {
       return r?.user_id ?? null;
     },
     listInboxes: (userId) => x.all("SELECT i.key, i.label, i.created_at, (SELECT COUNT(*) FROM form_submissions s WHERE s.key = i.key) AS count FROM form_inbox i WHERE i.user_id = ? ORDER BY i.created_at DESC", userId),
-    addInbox: async (i) => { await x.run("INSERT INTO form_inbox (key, user_id, label, created_at) VALUES (?, ?, ?, ?)", i.key, i.userId, i.label, now()); },
+    addInbox: async (i, max) => (await x.run("INSERT INTO form_inbox (key, user_id, label, created_at) SELECT ?, ?, ?, ? WHERE (SELECT COUNT(*) FROM form_inbox WHERE user_id = ?) < ? AND NOT EXISTS (SELECT 1 FROM form_inbox WHERE user_id = ? AND label = ?)", i.key, i.userId, i.label, now(), i.userId, max, i.userId, i.label)).changes > 0,
     async deleteInbox(userId, key) {
       if (!(await x.first("SELECT 1 AS y FROM form_inbox WHERE user_id = ? AND key = ?", userId, key))) return false;
       await x.run("DELETE FROM form_submissions WHERE key = ?", key); await x.run("DELETE FROM form_inbox WHERE key = ?", key); return true;

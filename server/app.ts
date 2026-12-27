@@ -531,11 +531,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       const tr = trReq(c);
       const u = me(c);
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
-      if ((await store.listKeys(u.id)).length >= 5) return c.json({ error: tr("最多 5 个 API key，先删掉不用的") }, 400);
       const name = String((await c.req.json<any>().catch(() => ({})))?.name ?? "").slice(0, 40);
       const { key, prefix } = newApiKey();
       const id = crypto.randomUUID();
-      await store.addKey({ id, userId: u.id, hash: await sha(key), prefix, name });
+      if (!(await store.addKey({ id, userId: u.id, hash: await sha(key), prefix, name }, 5))) return c.json({ error: tr("最多 5 个 API key，先删掉不用的") }, 400);
       return c.json({ id, prefix, name, key });   // the only time the key is shown
     });
     app.delete("/me/keys/:id", async (c) => {
@@ -552,13 +551,10 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
       if (!u) return c.json({ error: tr("用访问口令进来的没有账号") }, 400);
       if (!inbox) return c.json({ error: tr("这个服务没有开启表单收件") }, 404);
       const label = String((await c.req.json<any>().catch(() => ({}))).label ?? "").replace(/[\u0000-\u001f]/g, " ").trim().slice(0, 60);
-      const have = await store.listInboxes(u.id);
-      const same = have.find((i) => i.label === label);
-      if (same) return c.json({ key: same.key, label });
-      if (have.length >= 10) return c.json({ error: tr("收件箱最多 10 个，先删掉不用的") }, 409);
       const key = "fi_" + [...crypto.getRandomValues(new Uint8Array(32))].map((b) => INBOX_ABC[b % INBOX_ABC.length]).join("");
-      await store.addInbox({ key, userId: u.id, label });
-      return c.json({ key, label });
+      if (await store.addInbox({ key, userId: u.id, label }, 10)) return c.json({ key, label });
+      const same = (await store.listInboxes(u.id)).find((i) => i.label === label); // the same site downloaded again keeps its inbox
+      return same ? c.json({ key: same.key, label }) : c.json({ error: tr("收件箱最多 10 个，先删掉不用的") }, 409);
     });
     app.get("/me/inbox/:key", async (c) => {
       const tr = trReq(c); const u = me(c);
@@ -590,13 +586,12 @@ export function createApp(opts: { store: Store; env: Env; pages?: PageRunner; ma
     app.get("/me/projects", async (c) => { const m = await mine(c); return m instanceof Response ? m : c.json(await store.listUserProjects(m.u.id)); });
     app.post("/me/projects", async (c) => {
       const tr = trReq(c); const m = await mine(c); if (m instanceof Response) return m;
-      const max = await pagesOf(m.u.id);
-      if ((await store.listUserProjects(m.u.id)).length >= max) return c.json({ error: tr("最多保存 {n} 个页面，先删掉不用的", { n: max }) }, 400);
       const b = await c.req.json<any>().catch(() => ({}));
       const s = specOf(c, b?.spec); if (s instanceof Response) return s;
       const intent = String(b?.intent ?? "").slice(0, 2000), id = newId();
       await store.createProject({ id, name: String(b?.name || intent || tr("未命名页面")).slice(0, 80), intent, palette: typeof b?.palette === "string" ? b.palette.slice(0, 80) : null });
-      await store.claimProject(m.u.id, id);
+      const max = await pagesOf(m.u.id);
+      if (!(await store.claimProject(m.u.id, id, max))) { await store.deleteProject(id); return c.json({ error: tr("最多保存 {n} 个页面，先删掉不用的", { n: max }) }, 400); }
       return c.json({ id, version: await store.addVersion(id, s, String(b?.note ?? tr("第一版")).slice(0, 200), "human") });
     });
     app.get("/me/projects/:id", async (c) => {

@@ -1042,5 +1042,23 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   ok(st.accounts?.users === 1 && st.accounts?.pro === 1, "operator stats count accounts and plans");
 }
 
+// 12. what an account may have at most, asked for by many requests at the same moment. SQLite in this process answers
+// before the next request gets a turn, which hid it; D1 does not: on 2026-12-27 twelve saves at once were all kept by an
+// account allowed three. Here every answer of the store takes a moment, as D1's do.
+{
+  const a = await make({ ...base, KUMI_ACCOUNTS: "1", KUMI_FORM_INBOX: "1", KUMI_FREE_PAGES: "3" });
+  await a.call("/api/auth/sign-up/email", { method: "POST", body: JSON.stringify({ email: "rush@b.co", password: "long-password-1", name: "r" }) });
+  for (const [k, f] of Object.entries(a.store)) if (typeof f === "function") (a.store as any)[k] = async (...x: unknown[]) => { const r = await (f as any)(...x); await new Promise((d) => setTimeout(d, 5)); return r; };
+  const spec = { root: "a", elements: { a: { type: "Page", props: { title: "x" }, children: [] } } };
+  const rush = async (path: string, body: (i: number) => object) => (await Promise.all(Array.from({ length: 14 }, (_, i) => a.call(path, { method: "POST", body: JSON.stringify(body(i)) })))).filter((r) => r.status === 200).length;
+  const n = (t: string) => (a.store.raw as any).prepare(`SELECT COUNT(*) AS n FROM ${t}`).get().n as number;
+  const pages = await rush("/api/me/projects", (i) => ({ name: "p" + i, spec }));
+  ok(pages === 3 && n("user_projects") === 3 && n("projects") === 3 && n("versions") === 3, `fourteen saves at once: three are kept and the rest leave nothing behind (${pages} said yes; ${n("user_projects")} pages, ${n("projects")} rows, ${n("versions")} versions)`);
+  const keys = await rush("/api/me/keys", (i) => ({ name: "k" + i })); ok(keys === 5 && n("api_keys") === 5, `fourteen API keys at once: five (${keys}, ${n("api_keys")})`);
+  const one = await rush("/api/me/inbox", () => ({ label: "same shop" })); ok(one === 14 && n("form_inbox") === 1, `the same site downloaded from many tabs at once: one inbox, and every download gets it (${one}, ${n("form_inbox")})`);
+  const boxes = await rush("/api/me/inbox", (i) => ({ label: "shop " + i })); ok(boxes === 9 && n("form_inbox") === 10, `fourteen inboxes at once: ten in all (${boxes} more, ${n("form_inbox")})`);
+  ok((await a.call("/api/me/inbox", { method: "POST", body: JSON.stringify({ label: "same shop" }) })).status === 200, "a full account still gets the inbox a site already has");
+}
+
 if (failed) { console.log(`\n✗ ${failed} 项失败`); process.exit(1); }
 console.log("\n账号测试全部通过");
