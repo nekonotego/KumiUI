@@ -546,6 +546,8 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   ok(order("hours") === "visit,offers" && order("offers") === "visit,offers", `a part goes where the style puts it, whichever is given first (${order("hours")} / ${order("offers")})`);
   const cards = compose("App 的落地页，三个特性卡片", samples, { facts: { name: "X" } }).spec, wrote = fillGap(cards, "App 的落地页，三个特性卡片", "offers", "记一笔\n看月报\n导出表格")!, said = JSON.stringify(wrote.elements);
   ok(!said.includes("写在这里") && !said.includes("用一句话写它") && said.includes("看月报") && wrote.elements[wrote.root].children.filter((k) => wrote.elements[k].props.id === "offers").length === 1, "cards left as gaps give way to what is given, never stand beside it");
+  const priced = fillGap(cards, "App 的落地页，三个特性卡片", "offers", "月付 12 元\n年付 98 元")!, ids = priced.elements[priced.root].children.map((k) => priced.elements[k].props.id).filter(Boolean) as string[];
+  ok(JSON.stringify(priced.elements).includes("98 元") && ids.includes("features") && ids.includes("offers") && new Set(ids).size === ids.length && stillMissing(["offers"], priced.elements).length === 0, `prices given beside cards still to be written: both stand, each under its own name (${ids.join()})`);
   const picked = compose("一个网站\ncafe", samples, { facts: { name: "X", trade: "cafe" } }).spec; // the front door hands the trade picked there on in the request itself (Start.tsx `request`)
   ok(Object.values(fillGap(picked, "一个网站\ncafe", "offers", "手冲\n拿铁\n司康")!.elements).some((e) => e.type === "PriceMenu"), "the trade picked at the front door still decides how the list is set");
   ok(stillMissing(["offers"], compose("App 的落地页，三个特性卡片", samples, { facts: { name: "X" } }).spec.elements).length === 1, "… while feature cards left as gaps do not");

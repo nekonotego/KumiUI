@@ -470,8 +470,9 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const asFeatures = !local && (f.offers?.length ?? 0) >= 3 && f.offers!.every((o) => !o.price); // FeatureList shows one lead and two or more beside it
   const feats = asFeatures ? f.offers!.slice(0, 7).map((o) => ({ title: o.name, body: o.note ?? "" })) : (askedCards(text) ?? 0) >= 3 ? Array.from({ length: askedCards(text)! }, (_, i) => ({ title: tr("第 {n} 个特点：写在这里", { n: i + 1 }), body: tr("用一句话写它替用户做了什么。") })) : [];
   if (feats.length >= 3) {
-    nav.push({ label: tr("能做什么"), href: "#offers" });
-    kids.push(b.el("Section", { id: "offers", title: tr("能做什么") }, [b.row([12, b.el("FeatureList", { lead: feats[0], items: feats.slice(1) })])]));
+    const id = asFeatures ? "offers" : "features"; // cards still to be written can stand beside a price list: never two parts with one id
+    nav.push({ label: tr("能做什么"), href: "#" + id });
+    kids.push(b.el("Section", { id, title: tr("能做什么") }, [b.row([12, b.el("FeatureList", { lead: feats[0], items: feats.slice(1) })])]));
   }
   if (f.offers?.length && !asFeatures) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
