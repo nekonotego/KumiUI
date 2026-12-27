@@ -9,6 +9,9 @@ with sync_playwright() as p:
     b = p.chromium.launch()
     for lang in ["zh", "en", "ja", "es"]:
         pg = b.new_page(viewport={"width": 1440, "height": 860}, device_scale_factor=1)
+        # as a visitor of the public site sees it: the operator's tools (AI rearranging, readings, error counts) are not theirs
+        pg.route("**/api/status", lambda r: r.fulfill(json={"accounts": True}))
+        pg.route("**/api/me", lambda r: r.fulfill(status=401, json={"error": "signed out"}))
         pg.goto(f"{BASE}/?lang={lang}"); pg.wait_for_timeout(3000)
         # the café from the home page's second panel, in the style it shows first, opened in the editor
         pg.locator(".twoup-foot .k-btn.primary").click(); pg.wait_for_timeout(2500)

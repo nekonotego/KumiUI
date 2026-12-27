@@ -167,6 +167,7 @@ try {
       restyle: { w: 3, can: () => madeOne, go: async () => {
         if (await page.locator(".tb-style select").count() === 0) await nav("这一页");
         const sel = page.locator(".tb-style select").first(); if (await sel.count() === 0) return;
+        if (!(await sel.isVisible())) await page.locator(".tb-fold").first().click(); // folded on a phone
         const before = await screen(); await sel.selectOption(pick(STYLES)); await settle(900); if (await screen() !== before) dirty = true; } },
       type: { w: 4, can: () => madeOne, go: async () => { // a sentence typed into the first screen's settings, letter by letter as a person does, sometimes taken back
         if (trace.at(-2)?.startsWith("type")) await settle(2100); // two goes at typing less than two seconds apart are one step to undo, on purpose

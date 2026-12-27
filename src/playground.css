@@ -1395,6 +1395,36 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .start [tabindex="-1"], .start section { scroll-margin-top: 88px; }
 @media (max-width: 640px) { .start [tabindex="-1"], .start section { scroll-margin-top: 112px; } }
 
+.start-back { display: none; }
+.tb-fold { display: none !important; }
+.tb-look { display: contents; }
+/* phones: after "Start" there is one thing on the screen, the questions, with the way on always in reach */
+@media (max-width: 640px) {
+  .start[data-asked] > :not(.start-work) { display: none; }
+  .start > .start-work { display: block; border-bottom: 0; }
+  .start[data-asked] > section.start-work { padding-block: 16px 0; }
+  .start-back { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+  .start-back .k-btn { flex: none; min-height: 44px; }
+  .start-back > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: var(--fs-sm); color: var(--text-2); }
+  .start-top .start-ask textarea { min-height: 184px; }
+  .start-right { display: contents; }
+  .start-right > * { margin-block: 0 16px; }
+  .start-right > h2 { margin-top: 32px; }
+  .start-right > .start-go { position: sticky; bottom: 0; z-index: 5; margin: 0 -24px; padding: 12px 24px; background: var(--n-0); border-top: 1px solid var(--n-200); }
+  .start-go .k-btn { width: 100%; justify-content: center; }
+  .start-work :is(input, textarea, select, button, summary) { scroll-margin-bottom: 96px; }
+  /* the page made is what they came to see: its look and its download are one press away instead of on top of it */
+  .tb-page .tb-fold { display: inline-flex !important; }
+  .tb-page .tb-fold[aria-expanded=true] { background: var(--n-200); }
+  .tb-page .tb-look { display: none; }
+  .tb-page[data-open="look"] .tb-look { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; flex-basis: 100%; }
+  .tb-page:not([data-open="get"]) .tb-export { display: none; }
+  .tb-page > span { gap: 8px; }
+  .pg-rendered-more { display: none; }
+  /* the page already stands at a phone's width; previews of other widths and the workshop's readings need a wide screen */
+  .ed-devices, .ed-sep, .ed-wide { display: none !important; }
+}
+
 /* A phone zooms the whole page when a text box under 16px gets focus (our own check: input-zoom). On phone widths every
    text box of the app's own pages is 16px. Kept last so it wins over the rules above at equal weight. */
 @media (max-width: 640px) {

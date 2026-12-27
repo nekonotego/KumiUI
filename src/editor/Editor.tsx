@@ -350,7 +350,7 @@ export function Editor(p: {
               ))}
             </div>
             <span className="ed-sep" />
-            <button className="k-btn" onClick={() => setVariants(variantsOf(p.spec, p.intent, p.taste))}>
+            <button className="k-btn ed-wide" onClick={() => setVariants(variantsOf(p.spec, p.intent, p.taste))}>
               <Icon name="layers" size={15} />
               {tr("参考方案")}
             </button>
@@ -358,9 +358,10 @@ export function Editor(p: {
               <Icon name="refresh" size={15} />
               {tr("让 AI 重排")}
             </button>}
-            <button className="k-btn" onClick={checkA11y}>
+            {/* the two readings below are for whoever runs the workshop; a page's owner gets suggestions in plain words instead */}
+            {p.ai === false ? null : <button className="k-btn ed-wide" onClick={checkA11y}>
               {tr("无障碍检查")}
-            </button>
+            </button>}
             {p.modelName ? (
               <button className="k-btn" onClick={selfCheck} disabled={busy === "critique"}>
                 <Icon name="view" size={15} />
@@ -368,9 +369,9 @@ export function Editor(p: {
               </button>
             ) : null}
             <span className="ed-msg">{aiMsg}</span>
-            <span style={{ marginLeft: "auto" }} className={`ed-score ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
+            {p.ai === false ? null : <span style={{ marginLeft: "auto" }} className={`ed-score ed-wide ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
               {tr("{errors} 错误 · {warns} 提醒", { errors: issues.filter((i) => i.severity === "error").length, warns: issues.filter((i) => i.severity === "warn").length })}
-            </span>
+            </span>}
           </div>
           {!ch.suggestions.length && !(a11y && a11y.length) ? null : coachOpen ? (
             <div className="ed-coach">

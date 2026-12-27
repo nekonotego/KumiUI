@@ -357,9 +357,11 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
   // the person can overrule what kind of page was heard: a public website, or a page to work in (a back office)
   const [kind, setKind] = useState<"site" | "tool" | null>(kept?.kind ?? null);
 
+  // on a phone the panel stands alone once something was asked; "change the sentence" brings the front page back, answers kept
+  const [rewording, setRewording] = useState(false);
   const heardRef = useRef<HTMLHeadingElement>(null);
   // after "Start", reading continues at what was heard (keyboard and screen-reader users land there too)
-  useEffect(() => { if (!asked) return; heardRef.current?.focus({ preventScroll: true }); heardRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [asked]);
+  useEffect(() => { if (!asked || rewording) return; heardRef.current?.focus({ preventScroll: true }); heardRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [asked, rewording]);
   const request = useMemo(() => {
     if (!asked) return "";
     const site = kind ? kind === "site" : understand(asked, facts).site;
@@ -442,7 +444,9 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
     // an address in the sentence: the person already has a page, and the rest of the sentence is what is wrong with it
     const at = x.match(/https?:\/\/[^\s，。、]+/i);
     if (at && p.onCheck) { p.onCheck(at[0].replace(/[),.;!?」』]+$/, ""), x.replace(at[0], " ").replace(/\s+/g, " ").trim()); return; }
-    setText(x); setAsked(x); setFacts({}); setOfferText(""); setKind(null); };
+    setText(x); setRewording(false);
+    if (x === asked) return; // the same sentence again: what was already filled in stays
+    setAsked(x); setFacts({}); setOfferText(""); setPeopleText(""); setKind(null); };
   // A link can bring the request with it (?ask=…): an assistant that worked the request out with the person hands
   // them over this way (remote MCP tool make_page). It fills the box and starts the same intake as typing does. A
   // sentence with an address in it is only put in the box: sending that one runs a page check, which is the person's to start.
@@ -464,7 +468,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
   }, []);
 
   return (
-    <div className="start" ref={reveal}>
+    <div className="start" ref={reveal} data-asked={(asked && !rewording) || undefined}>
       <section className="start-top" aria-labelledby="start-h">
         <div className="start-top-in">
           <div className="start-top-text k-site">
@@ -495,6 +499,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">
           <div className="start-left k-site">
+            <div className="start-back"><button type="button" className="k-btn" onClick={() => { setRewording(true); requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById("start-in")?.focus({ preventScroll: true }); }); }}>{tr("改这句话")}</button><span>{asked}</span></div>
             <h2 id="start-w" ref={heardRef} tabIndex={-1}>{tr("我听到的是")}</h2>
             <dl className="start-heard">
               {u.heard.map((h, i) => <div key={h.label}><dt>{h.label}</dt><dd>{i === 0 ? (<>
@@ -582,9 +587,9 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
               {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join(LIST) }) : tr("访客会找的内容都有了")}</li> : null}
             </ul>
             {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
-              <p className="start-thin" role="status">{tr("现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
+              <p className="start-thin" role="status">{tr("这一页现在几乎是空的。至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
             ) : null}
-            <button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined, undefined, kind === "tool")}>{tr("打开这个页面，继续改")}</button>
+            <div className="start-go"><button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined, undefined, kind === "tool")}>{tr("打开这个页面，继续改")}</button></div>
           </div>
         </section>
       ) : null}
@@ -623,7 +628,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
         <form className="start-ask start-again-ask" onSubmit={(e) => { e.preventDefault(); const t = again.trim(); setAgainEmpty(!t); if (!t) { document.getElementById("start-again-in")?.focus(); return; } setAgain(""); window.scrollTo({ top: 0 }); begin(t); }}>
           <label htmlFor="start-again-in" className="k-sr">{tr("你要什么页面？")}</label>
           <div className="start-ask-row">
-            <input id="start-again-in" value={again} onChange={(e) => setAgain(e.target.value)} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间")} />
+            <input id="start-again-in" value={again} onChange={(e) => setAgain(e.target.value)} placeholder={tr("一家咖啡店的官网，有价目和营业时间")} />
             <button type="submit" className="k-btn primary lp-big">{tr("做这一页")}</button>
           </div>
           <p className="start-empty" role="status">{againEmpty ? tr("先写一句你要什么页面，或者点下面的一个例子。") : ""}</p>

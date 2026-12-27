@@ -75,7 +75,7 @@ const ask = async (typed: string) => {
 for (const typed of ["", "owner@"]) { const a = await ask(typed); ok(a.made === 0 && a.focused && !a.busy && a.said.includes("还没有下载"), `a form with ${typed ? "half an address" : "no address"}: nothing is downloaded, the box is ready to type in and says why`); }
 // …and on a phone the question and the steps for going online are inside the screen, whole
 await p.setViewportSize({ width: 390, height: 844 });
-await p.locator(".tb-online > summary").first().click(); await p.waitForTimeout(300);
+await p.getByRole("button", { name: "下载网页", exact: true }).click(); await p.locator(".tb-online > summary").first().click(); await p.waitForTimeout(300);
 const cut = await p.evaluate(() => [".tb-export-ask", ".tb-online[open] > ol"].filter((s) => { const r = document.querySelector(s)?.getBoundingClientRect(); return !r || r.width < 200 || r.left < 0 || r.right > innerWidth; }));
 ok(cut.length === 0 && (await p.evaluate(() => document.documentElement.scrollWidth - innerWidth)) <= 0, `on a phone nothing of the download step is cut off (${cut.join(", ") || "all inside"})`);
 await p.locator(".tb-online > summary").first().click(); await p.setViewportSize({ width: 1440, height: 900 });
@@ -248,7 +248,7 @@ ok(!live.includes("随便一句认不出来的") && (await p.locator(".start-pas
 writeFileSync(join(dir, "note.txt"), "not a picture");
 await p.locator(".start-photos input[type=file]").setInputFiles(join(dir, "note.txt")); await p.waitForTimeout(600);
 ok((await p.locator(".start-photos li").count()) === 1 && (await p.locator(".start-photos [role=status]").innerText()).length > 0, "a file that is not a picture is refused with a reason");
-await p.locator(".start-right > button.primary").click(); await p.waitForTimeout(1500);
+await p.locator(".start-go button.primary").click(); await p.waitForTimeout(1500);
 const own = readFileSync(await exportFrom(p, "own.html"), "utf8");
 ok(/<img[^>]+alt="手冲咖啡的吧台"[^>]+src="data:image\/jpeg|<img[^>]+src="data:image\/jpeg[^>]+alt="手冲咖啡的吧台"/.test(own), "the exported file carries the person's photo with the description they wrote");
 

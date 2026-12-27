@@ -538,6 +538,7 @@ export function App() {
   const mailBox = useRef<HTMLInputElement>(null);
   useEffect(() => { if (askMail) mailBox.current?.focus(); }, [askMail]); // the box may only be drawn now: an account whose inboxes are used up is asked too
   const [exporting, setExporting] = useState(false);
+  const [barPart, setBarPart] = useState<"look" | "get" | null>(null); // on a phone the page comes first: its look and its download open on request
   const [online, setOnline] = useState(false); // "how to put it online" opens by itself once a file has been downloaded
   const exportSite = async (withoutForm = false) => {
     const root = previewRef.current, site = siteOf(spec); if (!root || !site || exporting) return;
@@ -770,15 +771,17 @@ export function App() {
       <main id="main">
       {SHELL_H1[view] ? <h1 className={SHELL_H1[view] === "sr" ? "k-sr" : "pg-h1"}>{VIEW_LABEL[view]}</h1> : null}
       {view === "page" ? (
-        <div className="tb-sub">
+        <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
           <span>
             {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("页面上还没有：{list}。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
-            {siteOf(spec) ? (
-              <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} />
-            ) : null}
+            {siteOf(spec) ? (<>
+              <button type="button" className="k-btn sm tb-fold" aria-expanded={barPart === "look"} onClick={() => setBarPart(barPart === "look" ? null : "look")}>{tr("风格和颜色")}</button>
+              <button type="button" className="k-btn sm tb-fold" aria-expanded={barPart === "get"} onClick={() => setBarPart(barPart === "get" ? null : "get")}>{tr("下载网页")}</button>
+              <span className="tb-look"><LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} /></span>
+            </>) : null}
           </span>
           {siteOf(spec) ? (
             <span className="tb-export">
@@ -910,7 +913,7 @@ export function App() {
         <div className="pg-rendered" role="status" data-export-skip="">
           {rendered === null ? <span>{tr("正在这个浏览器里检查画出来的页面…")}</span>
             : rendered === "failed" ? <span>{tr("这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。")}</span>
-            : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。三种宽度和键盘走查的完整检查在“检查网页”。", { w: rendered.width })}</span>
+            : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。", { w: rendered.width })}<span className="pg-rendered-more">{tr("三种宽度和键盘走查的完整检查在“检查网页”。")}</span></span>
             : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题", { w: rendered.width, n: rendered.issues.length })}</summary>
                 <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}
         </div>

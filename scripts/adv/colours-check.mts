@@ -54,7 +54,7 @@ await Promise.all([0, 1].map(async () => {
   const bg = () => p.evaluate(`getComputedStyle(document.querySelector(".k-site")).getPropertyValue("--c-dom").trim()`);
   const pick = (id: string) => p.evaluate(`document.querySelector('.look-pick[data-colours="lib-${id}"]').click()`);
   try {
-    for (const w of [1280, 390]) { await p.setViewportSize({ width: w, height: 900 }); await p.click(".look-colours > summary"); await p.waitForTimeout(150);
+    for (const w of [1280, 390]) { await p.setViewportSize({ width: w, height: 900 }); if (w < 640) await p.getByRole("button", { name: "风格和颜色" }).click(); await p.click(".look-colours > summary"); await p.waitForTimeout(150);
       const r = (await p.evaluate(`(() => { const r = document.querySelector(".look-panel").getBoundingClientRect(); return [r.left, r.right, innerWidth]; })()`)) as number[]; ok(r[0] >= 0 && r[1] <= r[2], `the colour list stays inside a ${w}px window (${r.map(Math.round)})`);
       await p.keyboard.press("Escape"); ok(!(await p.evaluate(`document.querySelector(".look-colours").open`)), "Escape closes the colour list"); }
     await p.setViewportSize({ width: 1280, height: 900 });

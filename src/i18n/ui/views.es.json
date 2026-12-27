@@ -1,4 +1,5 @@
 {
+  "改这句话": "Cambiar la frase",
   "看不清、点不到": "Cuesta leer, cuesta pulsar",
   "对比度不够、按钮太小、键盘到不了、读屏念不出名字。用 axe 和真浏览器逐项查。": "Poco contraste, botones demasiado pequeños, controles a los que el teclado no llega, elementos que un lector de pantalla no sabe nombrar. Se comprueban uno a uno con axe en un navegador de verdad.",
   "点了没反应": "Al pulsar no pasa nada",
@@ -501,7 +502,7 @@
   "说出你要的页面。先确认听懂了，再做。": "Di qué página quieres. Confirma lo que ha entendido y después la hace.",
   "写一句你要什么。KumiUI 会先告诉你它听到了什么、还差什么，然后只用你给的内容和检查过的组件拼出页面。没给的内容不会替你编。": "Escribe una línea sobre lo que quieres. KumiUI primero te dice lo que ha entendido y lo que todavía falta, y después monta la página solo con lo que has dado y con componentes probados. No se inventa lo que no has dado.",
   "你要什么页面？": "¿Qué página quieres?",
-  "例如：一家咖啡店的官网，要能看到价目和营业时间": "Por ejemplo: un sitio web para una cafetería que muestre los precios y el horario",
+  "一家咖啡店的官网，有价目和营业时间": "Web de una cafetería con precios",
   "开始": "Empezar",
   "例子": "Ejemplos",
   "我听到的是": "Lo que he entendido",
@@ -769,7 +770,7 @@
   "下载成表格（CSV）": "Descargar como tabla (CSV)",
   "再点一次：收件箱和里面 {n} 条都会删除，页面上的表单也不再收得到": "Pulsa otra vez: se eliminan la bandeja y sus {n} envíos, y el formulario de la página dejará de recibirse",
   "页面定义的规则检查：通过。打开页面后，会在浏览器里对画出来的页面再查一遍。": "Revisión de reglas de la definición: superada. Al abrir la página se revisa de nuevo en el navegador, tal como se dibuja.",
-  "现在这页除了名字什么都没有。左边至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。": "Ahora mismo esta página solo tiene el nombre. Rellena al menos una cosa a la izquierda (qué vendes, horario, dirección, teléfono, o pega una descripción que ya tengas) y la página tendrá algo que decir; no vamos a inventarlo por ti.",
+  "这一页现在几乎是空的。至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。": "Ahora mismo esta página está casi vacía. Rellena al menos una cosa (qué vendes, horario, dirección, teléfono, o pega una descripción que ya tengas) y tendrá contenido; nunca inventamos nada por ti.",
   "页面上除了名字几乎没有内容：访客找不到营业时间、地址、电话或卖什么": "La página apenas dice nada aparte del nombre: quien la visite no encuentra horario, dirección, teléfono ni qué se ofrece",
   "有 {n} 行没认出来，没有放进去：{lines}": "{n} líneas no se han reconocido y se han dejado fuera: {lines}",
   "会写代码？把示例装进你自己的 React 项目": "¿Programas? Lleva un ejemplo a tu propio proyecto de React",

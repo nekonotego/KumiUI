@@ -18,7 +18,19 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   const said = (sel: string) => p.locator(sel).first().innerText().then((t) => t.replace(/\s+/g, " "));
   await p.goto("http://127.0.0.1:4173/?lang=zh");
   await p.locator(".start-eg button").first().click();
+  if (phone) {
+    // the questions stand alone on a phone, with the way on in reach from the first of them, and the way back keeps the answers
+    await p.locator("#q-name").waitFor(); await p.waitForTimeout(600);
+    const alone = await p.evaluate(() => { const go = document.querySelector(".start-go button")!.getBoundingClientRect(); return { others: [...document.querySelectorAll<HTMLElement>(".start > :not(.start-work)")].filter((e) => e.offsetHeight > 0).length, go: go.top >= 0 && go.bottom <= innerHeight, thin: document.querySelector(".start-thin")?.textContent ?? "" }; });
+    ok(alone.others === 0 && alone.go && alone.thin !== "" && !/左边|除了名字/.test(alone.thin), `phone: after “Start” only the questions are on the screen, with the button to go on (${JSON.stringify(alone).slice(0, 80)})`);
+    await p.locator("#q-phone").fill("03-0000-0000"); await p.getByRole("button", { name: "改这句话" }).click(); await p.waitForTimeout(400);
+    const front = await p.evaluate(() => document.activeElement?.id === "start-in" && document.querySelector<HTMLElement>(".start-top")!.offsetHeight > 0);
+    await p.locator(".start-top .start-ask button").first().click(); await p.waitForTimeout(400);
+    ok(front && await p.locator("#q-phone").inputValue() === "03-0000-0000", "phone: the sentence can be gone back to, and what was filled in is still there");
+    await p.locator("#q-phone").fill("");
+  }
   await p.locator(".start-work .k-btn.lp-big").click();
+  if (phone) { await p.waitForTimeout(900); const top = await p.evaluate(() => document.querySelector(".pg-preview")!.getBoundingClientRect().top + scrollY); ok(top <= 360, `phone: the page made begins on the first screen (${Math.round(top)}px down)`); }
   await p.getByRole("button", { name: "编辑这一页" }).click();
   const row = p.locator(".ed-right input");
   const fill = async (was: string, now: string) => { for (const i of await row.all()) if (await i.inputValue() === was) { await i.fill(now); await i.blur(); return; } throw new Error(`no box holds ${was}`); };
@@ -43,6 +55,8 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   await p.waitForTimeout(300);
   ok(/手冲咖啡.*600 円/.test(await said(".ed-canvas")) && await p.locator(".ed-canvas h2", { hasText: "喝的" }).evaluateAll((all) => all.some((h) => h.getBoundingClientRect().height > 20)), `${who}: what is typed in the settings is on the page, the heading included`);
   if (phone) {
+    const extra = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".ed-devices, .ed-score, .ed-wide")].filter((e) => e.offsetHeight > 0).length);
+    ok(extra === 0, "phone: the editor shows no width previews, readings or counts of errors");
     const low = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".ed-right .k-btn, .ed-toolbar button, .tb-sub button")].filter((e) => { const r = e.getBoundingClientRect(); return r.height > 0 && r.height < 43.5; }).map((e) => `${e.textContent?.trim()} ${Math.round(e.getBoundingClientRect().height)}`));
     ok(low.length === 0, `phone: every button of the editor is a finger high (${low.slice(0, 5).join(", ") || "all 44px"})`);
   }
@@ -51,6 +65,7 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   ok(!/名字|卖什么/.test(lacks) && /营业时间/.test(lacks), `${who}: the line of what is still missing counts what was added in the editor (${lacks.slice(0, 40)})`);
   const accent = () => p.evaluate(() => getComputedStyle(document.querySelector(".k-site")!).getPropertyValue("--c-acc").trim());
   const before = await accent();
+  if (phone) await p.getByRole("button", { name: "风格和颜色" }).click();
   await p.locator(".look-colours > summary").click();
   await p.locator('.look-pick[data-colours^="lib-film-"]').first().click();
   await p.keyboard.press("Escape"); await p.waitForTimeout(700);
@@ -62,7 +77,7 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   await ask.fill("改回去"); await ask.press("Enter"); await p.waitForTimeout(900);
   // what "改回去" can take back does not outlive a reload; the page must be whole either way
   ok((await said(".k-site")).includes("手冲咖啡"), `${who}: asking to go back never costs the person their words`);
-  const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /下载网页/ }).first().click()]);
+  const [file] = await Promise.all([p.waitForEvent("download"), (async () => { if (phone) await p.getByRole("button", { name: "下载网页", exact: true }).click(); await p.getByRole("button", { name: /下载网页文件/ }).click(); })()]);
   const path = await file.path(), html = readFileSync(path, "utf8");
   const off = await b.newContext({ viewport: { width, height }, offline: true, hasTouch: phone, isMobile: phone }), q = await off.newPage(), bad: string[] = [];
   q.on("pageerror", (e) => bad.push(e.message)); await q.setContent(html); await q.waitForTimeout(600);
@@ -95,8 +110,21 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await start("青叶咖啡的官网"); const take = p.getByRole("button", { name: "就叫「青叶咖啡」" }), box = await take.boundingBox(); if (phone) await p.screenshot({ path: "/tmp/name-phone.png" }); else await p.screenshot({ path: "/tmp/name-desk.png" });
   await take.click(); const kept = await p.locator("#q-name").inputValue(); const a3 = await made(); ok(kept === "青叶咖啡" && a3 === "青叶咖啡" && (!phone || (box?.height ?? 0) >= 43.5), `${who}: a name that is only likely is one press (${a3}, ${Math.round(box?.height ?? 0)}px high)`);
   await start("给青叶咖啡做个官网，三轩茶屋的自家烘焙咖啡店，每天现烤"); const own = p.getByRole("button", { name: "就用「三轩茶屋的自家烘焙咖啡店，每天现烤」" }), wide = await own.evaluate((e) => ({ h: Math.round(e.getBoundingClientRect().height), cut: e.scrollWidth > e.clientWidth + 1 || e.scrollHeight > e.clientHeight + 1 || (() => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().height + 8 > e.clientHeight; })() || document.documentElement.scrollWidth > innerWidth })); await own.scrollIntoViewIfNeeded(); await p.waitForTimeout(600); await p.screenshot({ path: `/tmp/about-${who}.png` });
-  const none = !(await p.locator(".start-work").innerText()).includes("每天现烤\n"); await own.click(); await made(); const page = await p.locator(".pg-preview").innerText(); ok(none && !wide.cut && page.includes("三轩茶屋的自家烘焙咖啡店，每天现烤"), `${who}: the line the shop says about itself is one press, and then under its name (${JSON.stringify(wide)})`);
+  const none = !(await p.locator(".start-work .start-stage").innerText()).includes("每天现烤\n"); await own.click(); await made(); const page = await p.locator(".pg-preview").innerText(); ok(none && !wide.cut && page.includes("三轩茶屋的自家烘焙咖啡店，每天现烤"), `${who}: the line the shop says about itself is one press, and then under its name (${JSON.stringify(wide)})`);
   await start("青叶咖啡的官网"); const a4 = await made(); ok(a4 === "店名写在这里", `${who}: and without that press the page keeps its gap (${a4})`);
+  await ctx.close();
+}
+// the example in an empty box is there to be read: none is cut off on a phone, in any language
+for (const [lang, locale] of [["zh", "zh-CN"], ["en", "en-US"], ["ja", "ja-JP"], ["es", "es-ES"]]) {
+  const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, hasTouch: true, isMobile: true, locale }), p = await ctx.newPage();
+  const cut = () => p.evaluate(() => [...document.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(".start input, .start textarea")].filter((e) => e.placeholder && !e.value && e.offsetHeight > 0).filter((e) => {
+    const was = e.scrollLeft; const c = getComputedStyle(e), room = e.clientWidth - parseFloat(c.paddingLeft) - parseFloat(c.paddingRight);
+    const t = document.createElement("div"); t.textContent = e.placeholder; Object.assign(t.style, { position: "absolute", visibility: "hidden", font: c.font, letterSpacing: c.letterSpacing, lineHeight: c.lineHeight, whiteSpace: e.tagName === "INPUT" ? "nowrap" : "pre-wrap", overflowWrap: "anywhere", width: e.tagName === "INPUT" ? "max-content" : room + "px" });
+    document.body.append(t); const over = e.tagName === "INPUT" ? t.offsetWidth > room + 1 : t.offsetHeight > e.clientHeight - parseFloat(c.paddingTop) - parseFloat(c.paddingBottom) + 1; t.remove(); e.scrollLeft = was; return over;
+  }).map((e) => e.placeholder));
+  await p.goto(`http://127.0.0.1:4173/?lang=${lang}`, { waitUntil: "networkidle" }); await p.evaluate(() => document.fonts.ready);
+  const front = await cut(); await p.locator(".start-eg button").first().click(); await p.locator("#q-name").waitFor(); const asked = await cut();
+  ok(front.length + asked.length === 0, `phone, ${lang}: every example in an empty box can be read whole (${[...front, ...asked].join(" | ") || "all"})`);
   await ctx.close();
 }
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
