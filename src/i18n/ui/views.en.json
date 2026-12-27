@@ -734,8 +734,6 @@
   "先看一份示例结果": "See a sample result first",
   "对一个故意留了问题的咖啡店页面跑出来的真实结果。": "A real result, from a coffee shop page with problems left in on purpose.",
   "这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。": "This is a sample result: the page checked is examples/business/cafe-bad.html from the repository, not yours.",
-  "付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。": "The paid plan is not on sale yet. It is free during the pilot; if you need more checks, apply for the pilot or host it yourself.",
-  "写邮件申请试点": "Email to apply for the pilot",
   "需要什么、要花多少": "What it needs and what it costs",
   "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Saved in your account, so you see them wherever you sign in. Every save is a version you can go back to.",
   "页面名称": "Page name",
@@ -1222,5 +1220,13 @@
   "现在读不出来，刷新后再试": "This cannot be read right now. Reload and try again",
   "还没有退出登录：{why}": "You are still signed in: {why}",
   "这个页面在别处已经删了。点“存起来”可以重新存一份。": "This page was deleted elsewhere. Press “Save” to save it again.",
-  "再读一次": "Read again"
+  "再读一次": "Read again",
+  "付费方案还没有开始卖。次数不够用，到 GitHub 上告诉我们（那里是公开的，不要写客人的资料），或者自己部署。": "The paid plan is not on sale yet. If you need more uses, tell us on GitHub (it is public, so leave out client details), or run KumiUI yourself.",
+  "到 GitHub 留言": "Tell us on GitHub",
+  "中文": "Chinese",
+  "英文": "English",
+  "日文": "Japanese",
+  "西班牙文": "Spanish",
+  "你写的是{said}，但页面上固定的字（“价目”“营业时间”“预约”这些）会是{now}。": "You wrote in {said}, but the page's fixed words (“Prices”, “Opening hours”, “Book”) will be in {now}.",
+  "页面用{said}": "Make the page in {said}"
 }

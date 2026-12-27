@@ -1,13 +1,18 @@
-# KumiUI — pre-launch checks for client websites
+# KumiUI — say it, get the page; not right, change it yourself
 
-[中文](README.zh.md)
+[中文](README.zh.md) · **[Open KumiUI](https://kumiui.ai1234.workers.dev)** (no account, no install)
 
-Check a client's site before launch. KumiUI opens each page in a real browser at phone, tablet and desktop widths and finds the problems clients and visitors notice. You get two things back:
+Write one sentence about the website you need. KumiUI makes the whole page from what you wrote and nothing else: no invented reviews, addresses or prices, and it tells you what is still missing. Change words, blocks, colours or the whole style by hand, then take it away as one HTML file or as React code. The file is yours; put it anywhere.
 
-- a report you can send to the client;
-- a fix list you can paste into the AI tool you build with (Claude, Cursor, Lovable, v0…).
+- **For shop owners and people without a designer**: one sentence, a few questions, a finished page.
+- **For web studios and freelancers**: a first draft in minutes that you can edit, export and check before handover.
+- **For AI assistants and coding agents**: the same through MCP, plus a check that runs before the agent says “done”.
 
-Same site, same result every time, so it fits into your handover checklist and your CI.
+**Questions, ideas, or need more than the free limits?** [Open an issue](https://github.com/nekonotego/KumiUI/issues). Issues are public, so leave out your clients' details. Nothing is on sale yet.
+
+# Check any page before launch
+
+KumiUI also opens pages made elsewhere in a real browser at phone, tablet and desktop widths and finds the problems clients and visitors notice. You get a report you can send to the client, and a fix list you can paste into the AI tool you build with (Claude, Cursor, Lovable, v0…). Same site, same result every time, so it fits into your handover checklist and your CI.
 
 > Automated checks find many common problems, not all of them. A clean report is not a legal compliance certificate.
 
@@ -23,7 +28,7 @@ Same site, same result every time, so it fits into your handover checklist and y
 | **Local businesses** | Opening hours missing or only in an image, address only inside a map, phone number you can't tap, menu without prices, no structured data for search and maps |
 | **Looks generic** | Patterns that make AI-built pages look alike: gradient heroes, glass cards, identical three-column feature rows, default fonts |
 
-Every finding says where it is, why it matters and how to fix it, with the WCAG success criterion where one applies. Reports and fix requests come in 17 languages: English, Spanish, Portuguese (Brazil), French, German, Italian, Dutch, Polish, Russian, Turkish, Vietnamese, Indonesian, Arabic (laid out right to left), Korean, Japanese, and Simplified and Traditional Chinese (`--lang en|es|pt-BR|fr|de|it|nl|pl|ru|tr|vi|id|ar|ko|ja|zh|zh-TW`). The bookmark follows your browser's language and loads only that one. The report language is yours; the page can be in any language. The KumiUI app and this site are in English, Chinese and Japanese only; the other languages are for reports, fix requests and the bookmark's panel.
+Every finding says where it is, why it matters and how to fix it, with the WCAG success criterion where one applies. Reports and fix requests come in 17 languages: English, Spanish, Portuguese (Brazil), French, German, Italian, Dutch, Polish, Russian, Turkish, Vietnamese, Indonesian, Arabic (laid out right to left), Korean, Japanese, and Simplified and Traditional Chinese (`--lang en|es|pt-BR|fr|de|it|nl|pl|ru|tr|vi|id|ar|ko|ja|zh|zh-TW`). The bookmark follows your browser's language and loads only that one. The report language is yours; the page can be in any language. The KumiUI app itself is in English, Chinese, Japanese and Spanish; the other languages are for reports, fix requests and the bookmark's panel.
 
 The checks also read the page's language: they flag a page whose declared language doesn't match its text (WCAG 3.1.1), right-to-left text laid out left to right, and button labels cut off (common after translation). Buttons that buy, pay, delete or send are recognised in all 17 languages and never pressed during the keyboard walk. Opening hours, addresses and prices are read in English, Spanish, Portuguese, French, German, Korean, Japanese and Chinese; on pages in other languages those checks stay quiet instead of guessing. Country rule packs (Japan's price-display and medical-advertising rules today) run only on pages in that language.
 
@@ -66,7 +71,7 @@ Needs Node.js 20+ and Google Chrome (or `npx playwright install chromium`).
 - **Rules first.** The result comes from fixed rules. An optional AI reviewer can only lower a score, never raise it, and its scoring is calibrated against recorded human verdicts.
 - **Safe on other people's pages.** Uploaded files run sandboxed. Every network request the page makes is checked so it never reaches private addresses. The fix request and the MCP answers never quote the page's text, ids or attribute values (only our own wording and a structural location such as `main > div.card`), so instructions hidden in a page can't reach your AI agent.
 - **Fixes never touch the original.** `--fix` writes a copy plus a diff, and never changes a page that has no findings.
-- **Tested on itself.** 18 test suites run on every push, with seeded bad pages and known-good pages, including no-false-alarm checks.
+- **Tested on itself.** Test suites run on every push, with seeded bad pages and known-good pages, including no-false-alarm checks.
 
 KumiUI also includes a component library and a page composer that build pages which pass these checks. See [`docs/给AI-agent用.md`](docs/给AI-agent用.md), [`docs/检查关卡.md`](docs/检查关卡.md) and [`AGENTS.md`](AGENTS.md) (docs are in Chinese for now).
 

@@ -232,7 +232,7 @@ const EN_WORDS: [RegExp, string][] = [
   [/\b(active users|dau|mau)\b/gi, "活跃"],
   [/\bgrowth\b/gi, "增长"],
   [/\b(kpis?|metrics)\b/gi, "指标"],
-  [/\b(kanban|task board|board)s?\b/gi, "看板"],
+  [/\b(kanban|task board|(?<!(?:for|to) (?:the|our) )board(?! (?:of|meeting|members?|report|deck|game)))s?\b/gi, "看板"],
   [/\bdashboards?\b/gi, "看板"],
   [/\b(projects?)\b/gi, "项目"],
   [/\b(tasks?)\b/gi, "任务"],

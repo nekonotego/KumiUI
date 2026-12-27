@@ -734,8 +734,6 @@
   "先看一份示例结果": "Ver primero un resultado de ejemplo",
   "对一个故意留了问题的咖啡店页面跑出来的真实结果。": "Un resultado real, de una página de cafetería con problemas dejados a propósito.",
   "这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。": "Este es un resultado de ejemplo: la página revisada es examples/business/cafe-bad.html del repositorio, no la tuya.",
-  "付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。": "El plan de pago todavía no está a la venta. Es gratis durante el piloto; si necesitas más revisiones, solicita el piloto o alójalo tú.",
-  "写邮件申请试点": "Escribir para solicitar el piloto",
   "需要什么、要花多少": "Qué necesita y cuánto cuesta",
   "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Se guardan en tu cuenta, así que las ves desde donde inicies sesión. Cada guardado es una versión a la que puedes volver.",
   "页面名称": "Nombre de la página",
@@ -1222,5 +1220,13 @@
   "现在读不出来，刷新后再试": "Ahora no se puede leer. Recarga e inténtalo de nuevo",
   "还没有退出登录：{why}": "Tu sesión sigue abierta: {why}",
   "这个页面在别处已经删了。点“存起来”可以重新存一份。": "Esta página se borró en otro sitio. Pulsa “Guardar” para guardarla de nuevo.",
-  "再读一次": "Leer de nuevo"
+  "再读一次": "Leer de nuevo",
+  "付费方案还没有开始卖。次数不够用，到 GitHub 上告诉我们（那里是公开的，不要写客人的资料），或者自己部署。": "El plan de pago todavía no está a la venta. Si necesitas más usos, dínoslo en GitHub (es público: no pongas datos de clientes) o instala KumiUI por tu cuenta.",
+  "到 GitHub 留言": "Escribir en GitHub",
+  "中文": "chino",
+  "英文": "inglés",
+  "日文": "japonés",
+  "西班牙文": "español",
+  "你写的是{said}，但页面上固定的字（“价目”“营业时间”“预约”这些）会是{now}。": "Has escrito en {said}, pero las palabras fijas de la página («Precios», «Horario», «Reservar») estarán en {now}.",
+  "页面用{said}": "Hacer la página en {said}"
 }

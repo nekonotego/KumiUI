@@ -12,10 +12,12 @@ type Props = { title: string; source: string; stage: string; stages?: string[] |
 export function Kanban({ props }: { props: Props }) {
   const { rows } = useRows(props.source);
   const cols = useMemo(() => {
+    // compared as the data holds it, translated only where it is shown: compared as shown, every column was empty in English, Japanese and Spanish
+    const stageOf = (r: Record<string, unknown>) => { const v = r[props.stage]; return txt(v, "") ? String(v) : UNSORTED; };
     // rows without a stage go to their own column at the end instead of a column called "null"
-    const order = props.stages ?? [...new Set(rows.map((r) => txt(r[props.stage], UNSORTED)))];
+    const order = props.stages ?? [...new Set(rows.map(stageOf))];
     return order.map((s) => {
-      const items = rows.filter((r) => txt(r[props.stage], UNSORTED) === s);
+      const items = rows.filter((r) => stageOf(r) === s);
       return { s, items, total: props.value ? aggregate(items, props.value, "sum") : NaN };
     });
   }, [rows, props]);

@@ -43,6 +43,8 @@ export interface Facts {
 export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone" | "link";
 
 const clean = (s: unknown, max: number): string | undefined => { const v = typeof s === "string" ? s.replace(/\s+/g, " ").trim().slice(0, max) : ""; return v || undefined; };
+/** the longest list a page takes: a full menu, not a catalogue */
+export const MAX_OFFERS = 80;
 /** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
 /** "Tanaka Ichiro, dentist, sees children on Saturdays" — one person a line: name, what they do, anything else */
 export function parsePeople(text: string): NonNullable<Facts["people"]> {
@@ -52,11 +54,13 @@ export function parsePeople(text: string): NonNullable<Facts["people"]> {
   }).filter((p) => p.name);
 }
 
+/** a picture the person said nothing about: "照片 3" describes it to nobody and is not printed under it */
+const unnamedPic = (alt: string): boolean => alt.replace(/\s*\d+$/, "") === tr("照片");
 /** a picture address a page may carry: a web or site-relative address, or the picture itself (a person's own photo, made small in the browser) */
 export const okPic = (s: string): boolean => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s.length <= 420_000 : s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/)/i.test(s.trim());
 export function tidyFacts(f: Facts | null | undefined): Facts {
   if (!f || typeof f !== "object") return {};
-  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, 24);
+  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, MAX_OFFERS);
   return {
     name: ((n) => n && n.length > 60 && / /.test(n.slice(0, 60)) ? n.slice(0, 60).replace(/\s+\S*$/, "") : n?.slice(0, 60))(clean(f.name, 120)), // a long name is cut between words, never inside one
     about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
@@ -72,24 +76,41 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
 export function parseOffers(text: string): Offer[] {
   // a line with no price that ends in a colon, or stands in brackets, is a heading for the lines under it
   let group: string | undefined; const out: Offer[] = [];
-  for (const l of text.split(/\n|；|;/).map((x) => x.trim()).filter(Boolean).slice(0, 40)) {
-    const head = /^(?:[【\[［](.{1,24})[】\]］]|(.{1,24})[:：])$/.exec(l);
-    if (head) { group = (head[1] ?? head[2]).trim(); continue; }
-    const m = /^(.*?)[\s:：,，]*((?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*\s?(?:元|円|日元|块|刀|€|£|euros?|yen|dollars?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i.exec(l);
-    const o: Offer = m && m[1].trim() ? { name: m[1].trim().slice(0, 60), price: m[2].trim().slice(0, 24) } : { name: l.slice(0, 60) };
-    if (group) o.group = group;
-    if (out.push(o) >= 24) break;
+  const lines = text.split(/\n|；|;/).map((x) => x.trim()).filter(Boolean).slice(0, 120).flatMap(eachPriced).map((l) => {
+    const m = AMOUNT.exec(l), price = m ? undefined : NO_AMOUNT.exec(l); // "6寸 198-258元", "味玉 +150円"; "钢琴 单独报价"
+    return m && m[1].trim() ? { l, name: m[1].trim(), price: m[2].trim() } : price ? { l, name: price[1].trim(), price: price[2] } : { l, name: l };
+  });
+  // a menu written with bare headings ("Bread / Sourdough $8 / Rye $7.50 / Pastries / …"): every line without a price
+  // stands over two or more with one. One such line anywhere else, and they are all things sold without a price.
+  const bare = lines.map((x, i) => (x.price ? -1 : i)).filter((i) => i >= 0);
+  const heads = bare.length > 0 && bare[0] === 0 && bare.every((i) => lines[i + 1]?.price && lines[i + 2]?.price && lines[i].l.length <= 24);
+  for (const x of lines) {
+    const head = /^(?:[【\[［](.{1,24})[】\]］]|(.{1,24})[:：])$/.exec(x.l);
+    if (head || (heads && !x.price)) { group = (head ? head[1] ?? head[2] : x.l).trim(); continue; }
+    if (out.push({ name: x.name.slice(0, 60), ...(x.price ? { price: x.price.slice(0, 24) } : {}), ...(group ? { group } : {}) }) >= MAX_OFFERS) break;
   }
   return out;
 }
 
 // i18n-skip-start
+const AMOUNT = /^(.*?)[\s:：,，]*([+＋]?\s?(?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*(?:\s?[-–—~〜至到]\s?[¥￥$€£]?\d[\d,.]*)?\s?(?:元|円|日元|块|刀|€|£|euros?|yen|dollars?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i;
+const NO_AMOUNT = /^(.*?\S)[\s:：]+(面议|面議|单独报价|另议|询价|時価|时价|免费|免費|無料|応相談|要相談|要見積(?:もり)?|free|ask us|on request|consultar|gratis)$/i;
+const MONEY = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:起|〜|~)?/gi;
+/** several things with their prices on one line ("珍珠奶茶18元 杨枝甘露25元 柠檬茶15元") are a line each; words after the last price stay with it */
+function eachPriced(l: string): string[] {
+  if ((l.match(MONEY) ?? []).length < 2) return [l];
+  const parts = l.replace(MONEY, (m, at: number, all: string) => (/^\s+[^\s\d\-–—~〜至到（(+/]/.test(all.slice(at + m.length)) ? m + "\n" : m)).split("\n").map((x) => x.trim());
+  if (parts.length > 1 && !(parts.at(-1)!.match(MONEY) ?? []).length) parts.splice(-2, 2, parts.slice(-2).join(" "));
+  return parts;
+}
 const PRICE_END = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|eur(?:os?)?|usd|yen))\s*(?:起|~|〜|\+)?(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?\s*$/i;
 const CLOCK = "(?:\\d{1,2}\\s?[:：.]\\s?\\d{2}|\\d{1,2}\\s?(?:am|pm|h)\\b|[上下]午\\s?\\d{1,2}|\\d{1,2}\\s?[点時时])";
 const HOURS = new RegExp(CLOCK, "i");
 const RANGE = new RegExp(CLOCK + "\\s?(?:[-–—~〜至到]|to|a)\\s?" + CLOCK, "i");
-const DAYS = /周[一二三四五六日末]|星期|礼拜|每天|全年|[月火水木金土日]曜|定休|毎日|平日|\b(?:mon|tue|wed|thu|fri|sat|sun|daily|weekdays?|weekends?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?|todos los d[ií]as|cerrado|closed)\w*|营业|営業|休息|horario|\bopen\b|\bhours\b/i;
+const ALL_DAY = /^(?:全年无休|全年無休|年中無休|每天|每日|毎日)?\s*(?:24\s?(?:小时|小時|時間|h(?:ours?|oras)?)|全天)\s*(?:营业|營業|営業|开放|開放|abierto|open)$|^open 24(?: hours|\/7)$|^abierto (?:las )?24 horas$/i;
+const DAYS = /[周週][一二三四五六日末]|星期|礼拜|每天|全年|[月火水木金土日]曜|定休|毎日|平日|\b(?:mon|tue|wed|thu|fri|sat|sun|daily|weekdays?|weekends?|lunes|martes|mi[eé]rcoles|jueves|viernes|s[aá]bados?|domingos?|todos los d[ií]as|cerrado|closed)\w*|营业|営業|休息|horario|\bopen\b|\bhours\b/i;
 const PLACE = /[路街道巷弄]\s?\d|\d+\s?[号號](?!码)|丁目|番地|〒|[都道府県].{1,6}[市区郡].{1,14}\d|\b\d{1,5}\s+[A-Z][\w.' -]{2,30}\s(?:street|st|avenue|ave|road|rd|lane|ln|drive|dr|boulevard|blvd|way|square|sq)\b\.?|\b\d{1,5},?\s+(?:bis\s+)?(?:rue|avenue|boulevard|bd|place|chemin|via|viale|piazza|corso)\s+\S|\b(?:calle|avenida|av(?:da)?\.?|paseo|plaza|carrer|c\/)\s+\S.*\d/i;
+const DISTRICT = /^[\u4e00-\u9fff]{2,4}[市縣县都府][\u4e00-\u9fff]{1,5}[区區]$/;
 const PHONE = /(?:\+|\()?\d[\d\s().-]{7,18}\d/;
 const MAIL = /[^\s@，,:：<>()]+@[^\s@，,<>()]+\.[a-z]{2,}/i;
 // a label in front of a value: which field it names (fax, post codes and order numbers name none)
@@ -101,6 +122,16 @@ const LABELS: ["address" | "hours" | "phone" | "email" | "none", RegExp][] = [
   ["email", /^(?:邮箱|邮件|电子邮件|メール|e-?mail|correo)(?![a-z])/i],
 ];
 // i18n-skip-end
+/** a line of running text that holds a price list and more ("红富士 5斤 39.9元，10斤 69.9元，包邮。电话 0535…") is read piece by piece */
+const sentences = (l: string): string[] => {
+  const parts = l.split(/[，；。]|,(?!\d)|;/).map((x) => x.trim()).filter((x) => x.length > 1);
+  return parts.filter((x) => PRICE_END.test(x)).length >= 2 ? parts : [l];
+};
+/** the first line of a pasted listing is its name when it ends as a place does ("💅小满美甲💅", "さくら整体院") and says nothing else */
+const nameOnTop = (l: string | undefined): string | undefined => {
+  const n = l?.replace(/^[^\p{L}\p{N}]+|[^\p{L}\p{N}）)]+$/gu, "") ?? "";
+  return n.length >= 2 && n.length <= 24 && !/[\d,，、。:：]/.test(n) && (tradesAtEnd(n).some(isLocal) || ENDS_AS_PLACE.test(n)) && !!withoutTrade(n).replace(PLAIN, "").trim() ? n : undefined;
+};
 /**
  * Sort a description the person already has (a listing, a bio, a menu pasted from anywhere) into the intake's fields.
  * Every value is a line of their own text, moved, never reworded; what fits no field is returned as `rest` and stays
@@ -109,9 +140,10 @@ const LABELS: ["address" | "hours" | "phone" | "email" | "none", RegExp][] = [
  * digits is nobody's description. A wrong guess here ends up on a public page, so an unsure line is left out.
  */
 export function factsFromText(text: string): { facts: Facts; rest: string[] } {
-  const lines = String(text ?? "").slice(0, 20_000).split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter((l) => l.length > 1).slice(0, 80);
+  const lines = String(text ?? "").slice(0, 20_000).split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter((l) => l.length > 1).slice(0, 160).flatMap(sentences).flatMap(eachPriced);
   const out: Facts = {}; const offers: string[] = [], hours: string[] = [], rest: string[] = [];
   const cjk = /[\u3040-\u30ff\u4e00-\u9fff]/.test(text);
+  const top = nameOnTop(lines[0]); if (top) { out.name = top; lines.shift(); }
   for (const l of lines) {
     if (l.length > 300) { rest.push(l); continue; }
     const label = LABELS.find(([, re]) => re.test(l))?.[0];
@@ -126,8 +158,8 @@ export function factsFromText(text: string): { facts: Facts; rest: string[] } {
     else if (label === "phone") { if (phoneOk && !out.phone) out.phone = phone; else rest.push(l); }
     else if (/^open\b/i.test(val) && val.length <= 80 && (HOURS.test(val) || /\b(?:\d\s?days|daily|every\s?day|mon|tue|wed|thu|fri|sat|sun)/i.test(val))) hours.push(val); // "Open 7 days": the word is part of what it says
     else if (PRICE_END.test(val)) offers.push(val);
-    else if (RANGE.test(val) || (HOURS.test(val) && DAYS.test(val))) hours.push(val);
-    else if (PLACE.test(val) && val.length <= 120) { if (!out.address) out.address = val; else rest.push(l); }
+    else if (ALL_DAY.test(val) || RANGE.test(val) || (HOURS.test(val) && DAYS.test(val))) hours.push(val);
+    else if ((PLACE.test(val) || DISTRICT.test(val)) && val.length <= 120) { if (!out.address) out.address = val; else rest.push(l); }
     else if (phoneOk && val.replace(PHONE, "").trim().length <= 4) { if (!out.phone) out.phone = phone; else rest.push(l); }
     else if (!out.about && val.length <= 160 && words >= (cjk ? 8 : 16) && words / val.replace(/\s/g, "").length >= 0.7) out.about = val;
     else rest.push(l);
@@ -140,14 +172,18 @@ export function factsFromText(text: string): { facts: Facts; rest: string[] } {
 // i18n-skip-start
 const GOAL_WORDS: [Goal, RegExp][] = [
   ["get", /下载|试用|免费试|注册|ダウンロード|無料体験|無料トライアル|\b(?:download|free trial|try it|sign ?up|install|descargar|prueba gratis|registrarse)\b/i],
-  ["book", /预约|预定|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment|cita)s?\b/i],
+  ["book", /预约|預約|预定|订房|订位|挂号|予約|\b(?:book(?:ing)?|reserv\w+|appointment|cita)s?\b/i],
   ["buy", /购买|下单|网店|购物车|買う|購入|\b(?:buy|shop online|order online|checkout|cart|comprar|carrito|venta online)\b/i],
-  ["contact", /联系|咨询|询价|留言|问い合わせ|相談|\b(?:contact|contacto|contactar|presupuesto|enquir\w+|inquir\w+|quote|get in touch)\b/i],
+  ["contact", /联系|打电话|来电|電話して|电话预约|聯絡|\bcalls?\b|\bring us\b|ll[aá]ma(?:r|nos|me)\b|咨询|询价|留言|问い合わせ|相談|\b(?:contact|contacto|contactar|presupuesto|enquir\w+|inquir\w+|quote|get in touch)\b/i],
   ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in|visitar|horario)\b|c[oó]mo llegar/i],
 ];
-const WORK_WORDS = /后台|管理|看板|工单|库存|报表|ダッシュボード|管理画面|\b(?:admin|back ?office|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
-const SITE_WORDS = /官网|网站|主页|首页|网页|店铺页|落地页|产品页|宣传页|介绍页|介紹頁|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
+const WORK_WORDS = /审批|審批|考勤|排班|台账|录入|统计|进销存|内部|勤怠|承認|申請|社内|集計|后台|後台|管理|看板|工单|工單|库存|庫存|报表|報表|ダッシュボード|管理画面|\b(?:admin|back ?office|approvals?|timesheets?|payroll|tracker|internal|aprobaci[oó]n|n[oó]minas?|interno|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
+const SITE_WORDS = /官网|官網|网站|網站|主页|主頁|首页|首頁|网页|網頁|作品集|店铺页|落地页|产品页|宣传页|介绍页|介紹頁|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
 // i18n-skip-end
+/** a page people work in, said by its own words, whatever the trade */
+export const forWork = (text: string): boolean => WORK_WORDS.test(text) && !wantsSite(text);
+/** words about the page on screen ("加一个地图", "把电话改成…", "add a map"), not a request for another one */
+export const asksChange = (text: string): boolean => /^\s*(?:请|麻烦|帮我|能不能|可以|想)*(?:把|加|添加|增加|再加|删|去掉|去除|移除|改|换|调|隐藏|不要|拿掉|刪|換)|^\s*(?:please |can you |could you )?(?:add|remove|delete|change|move|hide|replace|rename|put|make (?:it|the|this))\b|(?:追加|削除|変更|直)して|^\s*(?:añad|agreg|quita|cambia|elimina|pon )/i.test(text) && !(wantsSite(text) && tradesOf(text).length); // i18n-skip
 /** a page for the public about a business, as opposed to a tool someone works in */
 export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
 
@@ -165,10 +201,10 @@ function labelledName(t: string): string | undefined {
 // i18n-skip-start
 const SITE_NOUN = "(?:官方|公式)?(?:官网|网站|主页|首页|网页|落地页|ホームページ|ウェブサイト|サイト|HP|LP)";
 // who is asking, or who the page is for: never the name of the place
-const NOT_A_NAME = /^(?:[一两几][家个间款所座位名套]|某|这|那|我|你|您|他|她|咱|自己|本店|个|家人|私|僕|うち|当店|弊社)|(?:人|者|孩子|学生|家长|用户|会员|们|顾客|客户|老板|朋友|妈妈|爸爸|宝宝|老师|员工|读者|粉丝|同学|お客様|さん)$|[的の]|做|想|需要|可以/;
+const NOT_A_NAME = /^(?:是|不|[一两几][家个间款所座位名套]|某|这|那|我|你|您|他|她|咱|自己|本店|个|家人|私|僕|うち|当店|弊社)|(?:人|者|孩子|学生|家长|用户|会员|们|顾客|客户|老板|朋友|妈妈|爸爸|宝宝|老师|员工|读者|粉丝|同学|お客様|さん)$|[的の]|做|想|需要|可以/;
 // words that describe a kind of place without naming one
 const PLAIN = /素食|海鲜|有机|无人|亲子|二手|汽车|维修|纹身|全日制|24小时|作品|毕业|和食|ペット|事务所|事務所|[湖海河江山路街水乡村城][边辺头里中上]|市中心|郊区|家庭|家常|高端|精品|小型|大型|中型|连锁|独立|社区|本地|当地|街角|日式|中式|韩式|法式|意式|美式|西式|泰式|传统|现代|简约|个人|企业|公司|集团|工厂|机构|学校|培训|教育|课程|产品|新品|服务|活动|展会|展览|平台|系统|软件|应用|工具|项目|团队|自家|手冲|手工|体育|图书|博物|美术|儿童|宠物|猫咖|线上|实体|个体|个性|文艺|网红|特色|専門|自家焙煎|個人|会社|老人|社团|协会|东京|大阪|京都|上海|北京|广州|深圳|杭州|成都|香港|台北|東京|[店馆屋院所室厅堂铺]/g;
-const ENDS_AS_PLACE = /[店馆館屋房坊铺舗堂阁閣轩軒亭庵記记院]$|工作室$|事务所$|事務所$/;
+const ENDS_AS_PLACE = /整体$|食堂$|酒場$|美甲$|果园$|农场$|[店馆館屋房坊铺舗堂阁閣轩軒亭庵記记院]$|工作室$|事务所$|事務所$/;
 /**
  * The name in "给青叶咖啡做个官网", "青叶咖啡的官网", "青葉珈琲のホームページ", "a website for Aoba Coffee": what is left
  * of the phrase once the words for the kind of place are taken out. Made *for* something that ends like a place it is `sure`: used as the name,
@@ -229,9 +265,12 @@ export function readFacts(text: string): Facts {
   const clauses = clausesOf(t);
   const said = factsFromText(clauses.join("\n")).facts;
   // things sold with a price, written into the request ("手冲 38 元，拿铁 32 元"); a label before a colon is not part of the name
-  const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "") })).filter((o) => o.name);
+  const offers = (said.offers ?? []).filter((o) => o.price).map((o) => ({ ...o, name: o.name.replace(/^[^:：]{1,12}[:：]\s*/, "").replace(new RegExp(`^.*${SITE_NOUN}\\s+`), "") })).filter((o) => o.name);
   // one thing with its price is enough ("可颂 18 元"); a budget or a threshold is not something sold ("人均 50 元", "满 3000 円")
   const sold = offers.filter((o) => !/^(?:人均|预算|大约|约|满|起|budget|about|around|over|from|desde|presupuesto|予算|約|平均)/i.test(o.name));
+  // "换机油200 补胎50 洗车30": two or more in a row, each a name with its number, are a list even without the currency
+  const bare = clauses.map((c) => c.split(/\s+/).filter((w) => /^[\u4e00-\u9fff]{2,8}\d{1,5}$/.test(w))).find((x) => x.length >= 2);
+  if (!sold.length && bare) sold.push(...bare.map((w) => ({ name: w.replace(/\d+$/, ""), price: /\d+$/.exec(w)![0] })));
   // the closed day is often its own clause right after the hours ("11:00〜22:00、水曜定休")
   const closed = clauses.find((c) => /定休|休み|休息|休业|休業|閉店|closed|cerrado/i.test(c) && !/\d{1,2}[:：]\d{2}/.test(c) && c.length <= 24);
   const hours = said.hours && closed && !said.hours.includes(closed) ? `${said.hours}${/[\u3040-\u9fff]/.test(closed) ? "、" : ", "}${closed}` : said.hours;
@@ -301,7 +340,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (local && !f.hours) q.push({ key: "hours", kind: "text", ask: tr("营业时间？"), why: tr("照你写的原样显示"), placeholder: tr("周三至周一 8:00–20:00") });
   if (local && !f.address) q.push({ key: "address", kind: "text", ask: tr("地址？"), why: tr("会带一个打开地图的链接"), placeholder: tr("东京都世田谷区三轩茶屋 2-14-3") });
   if (f.goal === "get" && !f.link) q.push({ key: "link", kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" });
-  if (!f.phone && (local || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
+  if (!f.phone && (local || !f.trade || f.goal === "contact" || f.goal === "book")) q.push({ key: "phone", kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" });
   return { site, heard, questions: q, missing: q.map((x) => x.key).filter((k) => k !== "name" || !guess) };
 }
 
@@ -376,13 +415,14 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const kids: string[] = [];
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first
 
-  const primary = goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const primary = goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
   if (goal === "get") target = null; // the button leaves the page: it goes to the link given, or is not there
   // the button says where it goes: with no hours, address or phone, "how to get here" would land on the prices
-  const lead = target === "offers" && goal !== "buy" ? tr("看看有什么") : primary;
+  const services = trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x));
+  const lead = target === "offers" && goal !== "buy" ? (services ? tr("看服务和价格") : tr("看看有什么")) : primary;
   const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = goal === "get" ? (f.link ? [{ label: primary, primary: true, href: f.link }] : []) : target ? [{ label: lead, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   // a picture the person tied to something they sell is shown with it (two or more make a row of picture cards); the rest
@@ -408,7 +448,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const works = trades.some((x) => x === "studio" || x === "agency" || x === "wedding" || x === "workshop"); // their pictures are the work: each keeps its caption
   // pictures the first screen has no room for are shown, not dropped: the person sent them to be seen
   at.photos = kids.length;
-  if (pics.length > inHero) kids.push(b.el("Section", { id: "photos", tone: "wide" }, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.slice(inHero).map((x) => ({ src: x.src, alt: x.alt, ...(works ? { caption: x.alt } : {}) })) })])]));
+  if (pics.length > inHero) kids.push(b.el("Section", { id: "photos", tone: "wide" }, [b.row([12, b.el("Gallery", { title: tr("照片"), images: pics.slice(inHero).map((x) => ({ src: x.src, alt: x.alt, ...(works && !unnamedPic(x.alt) ? { caption: x.alt } : {}) })) })])]));
   at.offers = kids.length;
   // a product (not a place) lists what it does, not a price list: lines with no price become features; cards asked for
   // by number ("三张特性卡片") with nothing to put in them are left as gaps marked to be filled, never written for the person
@@ -424,10 +464,10 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name));
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
       ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), look: plan?.look?.offers ?? (plain.length <= 4 && new Set(plain.map((o) => o.group ?? "")).size === 1 ? "large" : undefined), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
-    kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x)) ? tr("服务和价格") : tr("价目") }, offerKids));
+    kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : services ? tr("服务和价格") : tr("价目") }, offerKids));
   }
   at.team = kids.length;
-  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.some((x) => x === "clinic" || x === "wellness") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
+  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.includes("clinic") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
   at.visit = kids.length;
   if (facts.length && layout !== "place") {
     // the link names what is really there: no "opening hours" in the menu when no hours were given

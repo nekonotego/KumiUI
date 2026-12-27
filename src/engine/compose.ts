@@ -114,6 +114,9 @@ function dressHero(elements: Spec["elements"], intent: string, opts: ComposeOpti
     el.props = next; break; }
 }
 
+/** nothing in the request named a kind of page: what was built is a guess from the data's shape, not what was heard */
+export const isGuess = (r: ComposeResult): boolean => r.used.length > 0 && r.used.every((u) => u.why === tr("未识别到意图，按数据形状推断")); // i18n-skip
+
 export function compose(intent: string, datasets: Record<string, Row[]>, opts: ComposeOptions = {}): ComposeResult {
   const profiles = profileAll(datasets);
   // English / Japanese requests are read with the same Chinese keywords (unchanged for a Chinese request)
@@ -155,7 +158,7 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   // components the request names ("带分页和搜索", "with a bottom sheet") that the scene did not bring: add them, so
   // asking for a thing by name is enough to get it. At most four, each at its ideal width.
   const have = new Set(Object.values(b.elements).map((e) => (e as { type: string }).type));
-  const named = opts.only ? [] : componentsFor(`${intent} ${words}`).filter((t) => defs[t] && !["Page", "Row", "Shell", "Site"].includes(t) && !have.has(t) && defs[t].meta.tier !== "showcase")
+  const named = opts.only ? [] : componentsFor(`${intent} ${words}`).filter((t) => defs[t] && !["Page", "Row", "Shell", "Site", ...(business ? ["Alert"] : [])].includes(t) && !have.has(t) && defs[t].meta.tier !== "showcase")
     // a plan picker shows prices: only the pricing scene, with prices the request wrote, brings one (its demo prices never come along)
     .filter((t) => t !== "PlanPicker").slice(0, 4);
   const namedRows = (): string[] => {

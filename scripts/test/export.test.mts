@@ -303,7 +303,7 @@ await b.close();
   const two = factsFromText("Tel: +81 3-1234-5678\n13800138000\n3 rue de la Paix, Paris\nAv. Diagonal 211, Barcelona");
   ok(two.facts.phone === "+81 3-1234-5678" && two.facts.address === "3 rue de la Paix, Paris" && two.rest.length === 2, "the first phone and the first address win; later ones are left out, not merged");
   const big = factsFromText(("菜 ¥1\n").repeat(5000) + "x".repeat(100_000));
-  ok((big.facts.offers?.length ?? 0) <= 24, "a very long paste is bounded");
+  ok((big.facts.offers?.length ?? 0) <= 80, "a very long paste is bounded");
   // what a request already says, and the lists a person writes
   const { readFacts, parseOffers, parsePeople, businessSite } = await import("../../src/engine/intake");
   const { SpecBuilder } = await import("../../src/engine/spec");

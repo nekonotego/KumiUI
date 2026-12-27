@@ -106,6 +106,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Signing in for an assistant | `server/auth.ts`, `server/app.ts`, `/v1/mcp`, `server/worker.ts`; `npm run test:accounts`, `npm run test:public`, `npm run test:mcp-client` | [areas §41](docs/areas.md) |
 | The account's own safety page | `server/app.ts`, `/api/me/security`, `/me/sessions/end`, `/me/assistants/revoke`; `npm run test:accounts`, `npm run test:public` | [areas §42](docs/areas.md) |
 | Cloudflare's own model as the designer | `src/engine/providers.ts`, `server/app.ts`, `/me/design`, `server/store.ts`; `npm run test:accounts` | [areas §43](docs/areas.md) |
+| Fifty made-up people, from the first sentence to the file | `scripts/test/people.data.ts`, `scripts/test/people.test.mts`; `npm run test:people` | [areas §44](docs/areas.md) |
 | Public split | `scripts/split-public.mjs` | private docs |
 | Paid pack (not in public repo) | `packs/pro/` | `packs/pro/LICENSE.md` |
 
@@ -131,7 +132,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 - "Not a public address" is decided in one place, `src/check/page/addr.ts` (no node imports, so the Worker bundles it too): the gate, the Node request filter and the Worker URL check all call it. Never write a second address test; add the case there, with a row in the table at the top of `scripts/test/attack.test.mts`.
 - The check waits for the page to stop changing (`SETTLE` in `assets.ts`: no pending requests, then a quiet window), never for a fixed number of milliseconds — a fixed pause makes the same page pass one run and fail the next. When the page is still moving at the cap, the report says so (`skip.unsettled`). Do not replace it with `waitForTimeout`.
 - The example businesses on the home page are made up and say so; their photos are only for our own pages. A customer's page never gets a picture the customer did not give.
-- No contact address in the source: the pricing page reads `VITE_PILOT_EMAIL` at build time and hides the button without it.
+- No mail address in the source: the pricing page sends people to the public repository's issues.
 - There are no migrations. A new column or table goes into `server/schema.sql`; on Node, `sqliteStore` refuses a database file that lacks a column the schema names and prints the `ALTER TABLE` statement to run on it (never make it add the column itself, and never catch that error); on the live D1 the same statement is run by hand before the push that needs it (`docs/运营.md`), because code that writes a column the database does not have loses those writes for as long as nobody looks. The deploy stops when that was forgotten (`scripts/schema-check.ts`; test `npm run test:accounts` 13).
 - Do not edit `harness/baseline.json` by hand.
 - Writes are opt-in twice (declared form + `KUMI_ALLOW_WRITES=1`). Never add a write path that skips either.

@@ -5,7 +5,7 @@
 import "../../src/packs";
 import { addressOf } from "../../src/editor/words";
 import { ANSWER_PACKS, answerSite } from "../../src/engine/siteRestyle";
-import { compose } from "../../src/engine/compose";
+import { compose, isGuess } from "../../src/engine/compose";
 import { findComplaints } from "../../src/engine/vocab";
 import { isUndo, restyle } from "../../src/engine/restyle";
 import { schemaHours, schemaType } from "../../src/theme/trades";
@@ -15,7 +15,7 @@ import { choosePalette, palettes } from "../../src/theme/palettes";
 import { LIBRARY, tradesOf } from "../../src/theme/library";
 import { defs } from "../../src/catalog/defs";
 import { briefFor, listPalettes } from "../../src/engine/brief";
-import { askedCards, parseOffers, readFacts, understand } from "../../src/engine/intake";
+import { asksChange, askedCards, factsFromText, forWork, parseOffers, readFacts, understand } from "../../src/engine/intake";
 
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
@@ -501,6 +501,26 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   } };
   for (const [t, d] of Object.entries<any>(defs)) walk(d.props?.shape, t);
   ok(read > 500 && !raw.size, `every block, setting and choice in the editor has a plain name (${[...raw].slice(0, 12).join(", ") || `${read} read`})`);
+}
+
+// what fifty made-up people wrote (scripts/test/people.data.ts), held here where it is quick
+{
+  const list = (t: string) => parseOffers(t).map((o) => `${o.group ? o.group + ">" : ""}${o.name}=${o.price ?? ""}`).join("|");
+  ok(list("珍珠奶茶18元 杨枝甘露25元 柠檬茶15元") === "珍珠奶茶=18元|杨枝甘露=25元|柠檬茶=15元", "several things on one line are a line each, not one long name");
+  ok(list("6寸 198-258元\n甜品台 面议\n味玉 +150円") === "6寸=198-258元|甜品台=面议|味玉=+150円", "a range, a price on request and an extra are prices, not part of the name");
+  ok(list("Bread\nSourdough $8\nRye $7.50\nPastries\nCroissant $4\nRoll $5") === "Bread>Sourdough=$8|Bread>Rye=$7.50|Pastries>Croissant=$4|Pastries>Roll=$5", "bare headings over priced lines are headings");
+  ok(list("劳动纠纷\n合同审查 2000元/份\n离婚与继承") === "劳动纠纷=|合同审查=2000元/份|离婚与继承=", "… and a service without a price among others is a service");
+  ok(parseOffers(Array.from({ length: 60 }, (_, i) => `菜${i} ${i + 10}元`).join("\n")).length === 60, "a menu of sixty dishes loses none");
+  ok(readFacts("奶茶店官网 珍珠奶茶18元 柠檬茶15元").offers?.[0].name === "珍珠奶茶" && readFacts("修车的 换机油200 补胎50 洗车30").offers?.length === 3, "a list inside the sentence is read, without the words about the site");
+  ok(readFacts("健身房官网，24小时营业").hours === "24小时营业" && readFacts("花店網站，台北市大安區").address === "台北市大安區", "round the clock is hours, a district is a place");
+  ok(factsFromText("💅小满美甲💅\n电话：0571-0000-0000").facts.name === "小满美甲" && factsFromText("さくら整体院\n9:00〜19:00").facts.name === "さくら整体院", "the name on top of a pasted listing is read as the name");
+  ok(understand("搬家公司网站", {}).questions.some((q) => q.key === "phone") && !understand("a SaaS landing page", {}).questions.some((q) => q.key === "phone"), "everybody but a product is asked for a phone");
+  ok(understand("Landing page for an app", { goal: "get" }).questions.some((q) => q.key === "link"), "“download or try” brings the question where to");
+  ok(isGuess(compose("农场", samples)) && !forWork("农场") && forWork("员工请假审批的页面") && !isGuess(compose("库存管理", samples)), "words that name no page are told from a page to work in");
+  ok(["加一个地图", "把电话改成 123", "add a map", "地図を追加して", "quita el menú"].every(asksChange) && !["咖啡店的网站", "a website for a bakery", "改做一个牙科诊所的网站"].some(asksChange), "words about the page on screen are told from a request for another page");
+  ok(["颜色太艳了", "too bright colours", "换个颜色"].every((t) => findComplaints(t).some((c) => c.id === "clashing")) && ["好丑", "muy feo", "I don't like it"].every((t) => findComplaints(t).some((c) => c.id === "ugly")) && findComplaints("字体太丑了").map((c) => c.id).join() === "cheap-type" && ["too plain", "太素了", "地味"].every((t) => findComplaints(t)[0]?.id === "plain"), "plain dislike is heard, and what is disliked is told apart");
+  const { autoPack } = await import("../../src/theme/styles");
+  ok(["农场网站", "tutor website", "搬家公司网站"].every((t) => ["swiss", "editorial", "washi", "nature", "bento", "material"].includes(autoPack(t).id)), "a trade nobody knows gets a look that suits anybody");
 }
 
 if (fails) { console.log(`\n✗ compose: ${fails} failed`); process.exit(1); }

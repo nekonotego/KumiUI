@@ -11,7 +11,7 @@ import { findComplaints } from "./engine/vocab";
 import { isUndo, restyle, type Look } from "./engine/restyle";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
-import { blankProps, compose } from "./engine/compose";
+import { blankProps, compose, isGuess } from "./engine/compose";
 import { lint } from "./engine/lint";
 import { score } from "./engine/score";
 import { applyTaste } from "./engine/pipeline";
@@ -42,7 +42,7 @@ import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
 import { forAccount, isOperator, MOVED, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
-import { missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
+import { asksChange, missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { UsageView } from "./views/UsageView";
 import { OperatorView } from "./views/OperatorView";
@@ -315,6 +315,8 @@ export function App() {
     });
   }, []);
 
+  // on a phone the bar is wider than the screen: where the person is stays in sight
+  useEffect(() => { const n = document.querySelector<HTMLElement>(".tb-nav"), c = n?.querySelector<HTMLElement>("[aria-current]"); if (n && c) n.scrollLeft = c.offsetLeft - (n.clientWidth - c.offsetWidth) / 2; }, [view]);
   useEffect(() => { if (acct.unread && view === "projects") void acct.reload(); }, [view]); // eslint-disable-line react-hooks/exhaustive-deps -- going there is asking
   useEffect(() => { const f = (e: Event) => toast((e as CustomEvent<string>).detail); window.addEventListener(MOVED, f); return () => window.removeEventListener(MOVED, f); }, []); // eslint-disable-line react-hooks/exhaustive-deps
   // asked when the app opens, and again once a server that could not be reached then has answered
@@ -367,7 +369,7 @@ export function App() {
     if (look) { setPaletteId(look.palette); setVoice(look.type ?? null); fromExample.current = true;
       const pack = styleById(look.style); appliedStyle.current = look.style; if (pack) texture(pack); }
     else if (fromExample.current) { setPaletteId(null); setVoice(null); fromExample.current = false; }
-    setIntent(text);
+    setIntent(text.replace(/\s*\n\s*/g, " "));
     setNonce((n) => n + 1);
     if (aiDemo) {
       h.reset(withData(aiIsh as Spec, samples));
@@ -395,7 +397,7 @@ export function App() {
     setMade(true);
     setGaps((r.missing ?? []).filter((k) => k !== "trade" && k !== "goal")); // the kind of place and the main action are choices, not gaps on the page
     // nothing in the request named a kind of page: say the page on screen is a guess from the sample data, not what was heard
-    if (!facts && r.used.length && r.used.every((u) => u.why === trIn("engine")("未识别到意图，按数据形状推断")) && samples === sampleData) // i18n-skip
+    if (!facts && isGuess(r) && samples === sampleData)
       setTimeout(() => toast(tr("没听出要哪一种页面，先按示例数据放了一页。说清楚是什么页面（比如“咖啡店的网站”“客户管理”“库存”）会更准。")), 300);
     const log: string[] = [];
     const s = applyTaste(r.spec, taste, log);
@@ -728,7 +730,13 @@ export function App() {
           onSubmit={(e) => {
             e.preventDefault();
             // with a page on screen, "太土" or "改回去" is about that page: change its look, keep its content
-            if (view === "page" && Object.keys(spec.elements).length && answerComplaint(intent)) return;
+            if ((view === "page" || view === "edit") && Object.keys(spec.elements).length && answerComplaint(intent)) return;
+            // a page is only replaced by a request for a page: words about this one, or words not understood, leave it as it is
+            if (made && siteOf(spec) && asksChange(intent)) { toast(tr("加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。")); setIntent(asked.current); return; }
+            if (made && intent.trim() && (samples === sampleData && isGuess(compose(intent, samples)))) {
+              toast(tr("没听懂这句，页面没有动。想换样子，可以说“太土了”“颜色不协调”“太挤了”；想加东西或改内容，点“编辑这一页”；想做另一页，说清楚是什么，比如“咖啡店的网站”。"));
+              setIntent(asked.current); return;
+            }
             run(intent);
             if (view === "home" || view === "make") setView("page");
           }}
@@ -850,6 +858,7 @@ export function App() {
           ai={!!siteModel && !demoModel}
           themeStyle={themeStyle}
           density={density}
+          ownData={samples !== sampleData}
           onGo={(v) => { setView(v); window.scrollTo({ top: 0 }); }}
           onRun={(x, f, look, tool) => { run(x, false, f, look, tool); setView("page"); window.scrollTo({ top: 0 }); }}
           onCheck={(url, said) => { setGateInit({ url, said, n: Date.now() }); setView("gate"); window.scrollTo({ top: 0 }); }}

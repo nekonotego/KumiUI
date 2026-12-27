@@ -40,10 +40,11 @@ export function restyle(said: readonly Complaint[], cur: Look, faces: readonly s
   for (const c of said) {
     // already flat and solid: the next thing that changes how plain or loud a page reads is its type face; past that,
     // a whole different direction, which the person picks
-    if (c.id === "tacky") { calm(); if (!done.size) { quietFace(); if (!done.size) otherFace(); left.add("directions"); } }
+    if (c.id === "tacky" || c.id === "ugly") { calm(); if (!done.size) { quietFace(); if (!done.size) otherFace(); left.add("directions"); } }
     else if (c.id === "classier") { calm(); quiet(); air(); quietFace(); if (!done.size) left.add("directions"); }
     else if (c.id === "cramped" || c.id === "hard-to-read") { air(); if (!done.size) left.add("messy"); } // already roomy: what is left is fewer things on the page
     else if (c.id === "ai-look") { calm(); tradeFace(); left.add("directions"); }
+    else if (c.id === "plain") { otherFace(); left.add("directions"); }
     else if (c.id === "cheap-type") otherFace();
     // a palette the person picked goes back to the one chosen for the trade; the trade's own one is theirs to change
     else if (c.id === "clashing") { if (next.palette) { next.palette = null; done.add("palette"); } else left.add("palette"); }

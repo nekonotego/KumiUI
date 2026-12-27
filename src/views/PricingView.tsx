@@ -17,8 +17,8 @@ type Go = (v: "home" | "projects" | "gate" | "usage") => void;
 type Pair = { free: number; pro: number };
 type S = { plans: Pair | null; pages: Pair | null; designs: Pair | null; inbox: boolean; accounts: boolean; checkout: boolean };
 
-// where pilot requests go; set at build time (VITE_PILOT_EMAIL), so no address lives in the source
-const PILOT = (import.meta.env.VITE_PILOT_EMAIL as string | undefined)?.trim() || "";
+// the one place to reach us: the public repository
+const REPO = "https://github.com/nekonotego/KumiUI";
 
 export function PricingView({ onGo }: { onGo: Go }) {
   const [s, setS] = useState<S>({ plans: null, pages: null, designs: null, inbox: false, accounts: false, checkout: false });
@@ -71,8 +71,8 @@ export function PricingView({ onGo }: { onGo: Go }) {
             <button className="k-btn" onClick={() => onGo(s.accounts ? "projects" : "gate")}>{tr("登录后在账号里升级")}</button>
           ) : (
             <>
-              <p className="lp-small">{tr("付费方案还没有开始卖。试点期间免费；需要更多次数，可以申请试点，或者自己部署。")}</p>
-              {PILOT ? <a className="k-btn" href={`mailto:${PILOT}?subject=${encodeURIComponent("KumiUI pilot")}`}>{tr("写邮件申请试点")}</a> : null}
+              <p className="lp-small">{tr("付费方案还没有开始卖。次数不够用，到 GitHub 上告诉我们（那里是公开的，不要写客人的资料），或者自己部署。")}</p>
+              <a className="k-btn" href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">{tr("到 GitHub 留言")}</a>
             </>
           )}
         </li>
@@ -88,7 +88,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
               <li>{tr("Cloudflare：Workers 付费版每月 $5，含 10 小时浏览器")}</li>
             </ul>
           </details>
-          <a className="k-btn" href="https://github.com/nekonotego/KumiUI" target="_blank" rel="noopener noreferrer">{tr("看源码")}</a>
+          <a className="k-btn" href={REPO} target="_blank" rel="noopener noreferrer">{tr("看源码")}</a>
         </li>
       </ul>
 

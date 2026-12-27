@@ -14,6 +14,8 @@ import type { SiteLook } from "../theme/styles";
 export const ANSWER_PACKS: Record<string, readonly string[]> = {
   tacky: ["washi", "swiss", "editorial", "nature"],
   classier: ["editorial", "washi", "luxe", "swiss"],
+  ugly: ["editorial", "nature", "swiss", "washi"],
+  plain: ["riso", "bauhaus", "luxe", "editorial"],
   "ai-look": ["riso", "editorial", "washi", "bauhaus"],
 };
 export interface SiteNow extends SiteLook { style?: string }

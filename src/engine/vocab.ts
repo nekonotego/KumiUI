@@ -282,6 +282,13 @@ export const COMPLAINTS: readonly Complaint[] = [
   { id: "tacky", zh: "太土", en: "tacky", said: /太土|好土|很土|有点土|土土的|土气|俗气|廉价感|看起来(很|有点|太)?(廉价|便宜)|looks? cheap|cheap-looking|安っぽい|tacky|cheesy|dated|ダサい|野暮った|anticuad|hortera/i,
     changes: ["Remove gradients, heavy shadows, decorative icons and extra borders", "Keep one accent colour, used only for the main action"],
     settings: ["material: solid", "surface: flat"], checks: ["gradient-hero", "gradient-text", "glow", "nested-cards", "purple"] },
+  // said of the whole page with no reason given: another look of the restrained kind, never more effects
+  { id: "ugly", zh: "不好看", en: "not nice to look at", said: /(?<!字|字体|颜色|顏色|配色)(?:不好看|难看|難看|[好太很真]丑|丑死)|不喜欢|不喜歡|换(?:一)?[个種种](?:风格|样子|设计)|\bugly\b(?! font)|(?:don'?t|do not) like (?:it|this|the look)|(?:another|different) (?:style|look|design)|ブサイク|かっこ悪い|気に入らない|別の(?:デザイン|雰囲気)|\bfe[oa]s?\b|no me gusta|otro (?:estilo|dise[nñ]o)/i,
+    changes: ["Another whole look, drawn for this trade, with the words left alone", "One accent colour, used only for the main action"],
+    settings: ["style pack"], checks: ["gradient-hero", "nested-cards", "too-many-sizes"] },
+  { id: "plain", zh: "太平淡", en: "too plain", said: /太平淡|太素|太普通|单调|單調|太简单|没(?:有)?(?:特色|个性|亮点)|too (?:plain|simple|basic)|\bboring\b|\bbland\b|地味|シンプルすぎ|つまらない|aburrid|(?:muy|demasiado) (?:simple|soso|sencill)/i,
+    changes: ["One thing done with a hand of its own (print, geometry, big type), not effects spread over the page", "A bigger step between the name and everything else"],
+    settings: ["style pack"], checks: ["default-font", "icon-card-row", "all-centered"] },
   // "高级一点" is the complaint a model misreads most: it hears gradients, glow and glass; people mean restraint
   { id: "classier", zh: "高级一点", en: "more refined", said: /高级一点|高级感|不够高级|更高级|有质感|精致一点|premium|more polished|more refined|classier|elegant|上品|高級感|洗練|más elegante|más fino/i,
     changes: ["Restraint, not effects: fewer colours and more white space; no gradients, glow or glass on content", "A bigger step between the name and everything else, quieter body text", "Everything on one grid with one set of spacings"],
@@ -295,7 +302,7 @@ export const COMPLAINTS: readonly Complaint[] = [
   { id: "cheap-type", zh: "字体很廉价", en: "cheap-looking type", said: /字体(很|太|好)?(廉价|丑|土|low)|字(很|太)丑|cheap (font|type)|ugly font|fonts? look cheap|フォントが(安っぽい|ダサい)|tipograf[ií]a (barata|fea)/i,
     changes: ["At most two typefaces", "One set of sizes and weights used everywhere", "A display face with its own weight, case and spacing for the name"],
     settings: ["type pairing with a voice"], checks: ["too-many-sizes", "many-sizes", "default-font"] },
-  { id: "clashing", zh: "颜色不协调", en: "colours clash", said: /(颜色|配色)(?:也|还|都|有点|真|好像)?(不协调|不搭|太花|太杂|好乱|很怪|怪怪的)|配色(不对|奇怪|难看)|colou?rs? (clash|don'?t match)|too colou?rful|色がバラバラ|配色が(変|ダサい)|colores (no combinan|chillones)/i,
+  { id: "clashing", zh: "颜色不协调", en: "colours clash", said: /(颜色|顏色|配色)(?:也|还|都|有点|真|好像)?(不协调|不协調|不搭|太花|太杂|好乱|很怪|怪怪的|太艳|太鲜艳|太豔|太亮|太暗|太深|太刺眼|刺眼|不好|不对|丑|难看)|换(?:个|一个|一种)?(?:颜色|配色)|配色(不对|奇怪|难看)|colou?rs? (clash|don'?t match)|colou?rs? (?:are|is|look)?\s?(?:too |so |very )?(?:bright|loud|dark|garish|ugly|wrong)|too (?:bright|loud|dark) colou?rs?|(?:another|different|change the) colou?rs?|too colou?rful|色が(?:派手|暗い|明るすぎ)|(?:otros|cambia los) colores|色がバラバラ|配色が(変|ダサい)|colores (no combinan|chillones)/i,
     changes: ["Keep one main colour and one accent", "Fewer saturated colours on screen at the same time", "Text colours from three levels only"],
     settings: ["palette (60/30/10)"], checks: ["many-text-colors", "purple", "color-contrast"] },
   { id: "wordy", zh: "字太多", en: "too much text", said: /字太多|废话|太啰嗦|文案太长|wordy|too much text|too long|文字が多い|説明が多い|demasiado texto/i,

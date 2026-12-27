@@ -40,7 +40,7 @@ function PriceMenu({ props }: { props: PMProps }) {
                       {it.tag ? <em>{it.tag}</em> : null}
                       {it.note ? <small>{it.note}</small> : null}
                     </span>
-                    <span className="num st-price">{txt(it.price)}</span>
+                    {it.price ? <span className="num st-price">{txt(it.price)}</span> : null}
                   </li>
                 ))}
               </ul>

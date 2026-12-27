@@ -297,11 +297,13 @@ export function restyle(spec: Spec, pack: StylePack): Spec {
  * and the three loud ones with hard offset shadows (neo-brutalism, Memphis, Pop Art): the owner's decision of 2026-12-25,
  * after an outside detector took that shadow for a sign of a generated page.
  */
+const FOR_ANYBODY = ["swiss", "editorial", "washi", "nature", "bento", "material"];
 const NOT_BY_DEFAULT = ["clay", "glass", "aurora", "y2k", "aero", "neu", "skeuo", "terminal", "blueprint", "barely", "brutal", "memphis", "pop"];
 export function autoPack(text: string, trade?: string): StylePack {
   const ok = STYLES.filter((x) => !NOT_BY_DEFAULT.includes(x.id));
   const fit = ok.filter((x) => trade && x.fits.includes(trade));
-  const pool = fit.length ? fit : ok;
+  // a trade nobody named (a tutor, a farm, a moving firm) gets a look that suits anybody, never gold on black
+  const pool = fit.length ? fit : STYLES.filter((x) => FOR_ANYBODY.includes(x.id));
   let h = 0; for (const ch of text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
   return pool[h % pool.length];
 }

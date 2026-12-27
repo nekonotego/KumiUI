@@ -205,5 +205,9 @@
   "做好了新的一页。你改过的上一页还在：点“编辑这一页”，再点“撤销”就能拿回来。": "A new page is made. The one you changed is still there: press \"Edit this page\", then \"Undo\" to get it back.",
   "“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。": "\"{name}\" was too large to keep through the reload. Import it once more and the figures come back.",
   "页面里的数字来自你导入的“{name}”，只留在这个标签页里。": "The figures on this page come from the file you imported, \"{name}\". They stay in this tab.",
-  "已打开“{name}”。刚才那一页还没存：点“撤销”就能拿回来。": "Opened “{name}”. The page you had was not saved: press “Undo” to get it back."
+  "已打开“{name}”。刚才那一页还没存：点“撤销”就能拿回来。": "Opened “{name}”. The page you had was not saved: press “Undo” to get it back.",
+  "不好看": "not nice to look at",
+  "太平淡": "too plain",
+  "没听懂这句，页面没有动。想换样子，可以说“太土了”“颜色不协调”“太挤了”；想加东西或改内容，点“编辑这一页”；想做另一页，说清楚是什么，比如“咖啡店的网站”。": "I didn't understand that, so the page is unchanged. For another look, say “tacky”, “the colours clash” or “too cramped”; to add or change content, press “Edit this page”; for a new page, say what it is, such as “a website for a coffee shop”.",
+  "加一块、删一块、改文字和价格，都在编辑里做：点“编辑这一页”。页面现在没有动。": "Adding or removing a block and changing words or prices are done in the editor: press “Edit this page”. The page is unchanged for now."
 }

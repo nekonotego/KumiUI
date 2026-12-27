@@ -2005,6 +2005,9 @@
 .k-site[data-kstyle=bento] .st-menu[data-look=tiles] > [role=group] { border: 0; border-radius: 24px; padding: 32px 32px 16px; }
 .k-site[data-kstyle=bento] .st-menu[data-look=tiles] > [role=group]:nth-child(2) { background: color-mix(in srgb, var(--c-acc) 14%, var(--c-surface)); }
 .k-site[data-kstyle=bento] > main > #visit .k-section-title { writing-mode: horizontal-tb; }
+/* a tile two columns wide has no room for a heading beside its text: "Before" was broken in the middle */
+.k-site[data-kstyle=bento] > main > .k-hero + #visit { display: block; }
+.k-site[data-kstyle=bento] > main > .k-hero + #visit > .k-section-head { position: static; }
 .k-site[data-kstyle=washi] .k-hero[data-short] .k-hero-text > :not(h1) { grid-column: 2; }
 .k-site[data-kstyle=washi] .k-hero[data-short] .k-hero-text > h1 { grid-row: 1 / span 9; }
 

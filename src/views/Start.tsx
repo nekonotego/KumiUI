@@ -4,9 +4,9 @@
  * with the catalog's own components: the page explains the product by being it.
  */
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
-import { compose } from "../engine/compose";
+import { compose, isGuess } from "../engine/compose";
 import { lint } from "../engine/lint";
-import { factsFromText, missingLabel, parseOffers, parsePeople, tidyFacts, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
+import { factsFromText, forWork, missingLabel, parseOffers, parsePeople, tidyFacts, understand, wantsSite, type Facts, type Goal, type Question } from "../engine/intake";
 import type { Trade } from "../theme/trades";
 import { choosePalette, palettes, paletteVars, type Palette } from "../theme/palettes";
 import { LIBRARY, type LibraryPalette } from "../theme/library";
@@ -32,7 +32,7 @@ import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
 import { defaultProps } from "../editor/defaults";
 import type { Spec } from "../engine/spec";
-import { isLatin, UI_LANG, trIn } from "../i18n/ui";
+import { isLatin, UI_LANG, trIn, type UiLang } from "../i18n/ui";
 const tr = trIn("views");
 const trApp = trIn("app"); // the words the page view uses when it changes a page on a complaint
 
@@ -330,7 +330,15 @@ const FEEL_MOTION: Record<Feel, "quiet" | "standard" | "expressive"> = { quiet: 
 const FEEL_TILES: [string, number][] = [["ProductCard", 4], ["SizePicker", 4], ["CouponCode", 4], ["BookingSlots", 5], ["DeliveryCutoff", 3], ["Cart", 4]];
 
 const INTAKE = "kumi.intake";
-export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
+const LANG_NAME: Record<UiLang, string> = { zh: tr("中文"), en: tr("英文"), ja: tr("日文"), es: tr("西班牙文") };
+/** the language a request is written in, when that is plain: a brand name in another script does not count */
+function langOf(t: string): UiLang | null { // i18n-skip-start
+  if (/[\u3040-\u30ff]/.test(t)) return "ja";
+  if (/[\u4e00-\u9fff]/.test(t)) return UI_LANG === "ja" ? null : "zh"; // a short Japanese request can be all kanji
+  if ((t.match(/[A-Za-zÀ-ÿ]{2,}/g) ?? []).length < 3) return null;
+  return /[ñ¿¡]|\b(?:una?|para|mi|con|de|del|los|las|quiero|p[aá]gina)\b/i.test(t) ? "es" : "en";
+} // i18n-skip-end
+export function Start(p: { datasets: Record<string, Row[]>; /** the person brought their own table: a request may be about that */ ownData: boolean; ai: boolean; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
   const home = useMemo(() => homeSpec("faq"), []);
   const foot = useMemo(() => homeSpec("foot"), []);
   const [again, setAgain] = useState("");
@@ -361,13 +369,20 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
     const word = site && !wantsSite(asked) ? "\n" + SITE : "";
     return asked + trade + word;
   }, [asked, facts, kind]);
+  // the fixed words of a page follow the app's language: somebody who writes in another one is told, and offered that one
+  const other = useMemo(() => { const l = langOf(asked); return l && l !== UI_LANG ? l : null; }, [asked]);
   const u = useMemo(() => {
     if (!asked) return null;
     const x = understand(request, facts);
     return kind === "tool" ? { ...x, site: false, questions: [], missing: [] } : x;
   }, [asked, request, facts, kind]);
   // the questions as first asked: answering one must not make its field disappear while the person is typing in it
-  const questions = useMemo(() => (!asked || kind === "tool" ? [] : understand(kind === "site" && !wantsSite(asked) ? asked + "\n" + SITE : asked, {}).questions), [asked, kind]);
+  const questions = useMemo(() => {
+    if (!asked || kind === "tool") return [];
+    const said = kind === "site" && !wantsSite(asked) ? asked + "\n" + SITE : asked, first = understand(said, {}).questions;
+    // an answer can bring a question of its own (a page to download from needs the link): it comes right under that answer
+    return first.flatMap((q) => (q.key === "goal" && facts.goal ? [q, ...understand(said, { goal: facts.goal }).questions.filter((x) => !first.some((y) => y.key === x.key))] : [q]));
+  }, [asked, kind, facts.goal]);
   const built = useMemo(() => {
     if (!asked) return null;
     const r = compose(request, p.datasets, u?.site ? { facts } : kind === "tool" ? { kind: "tool" } : {});
@@ -401,7 +416,7 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
   const [paste, setPaste] = useState(""), [pasteNote, setPasteNote] = useState("");
   const sortPaste = () => {
     const { facts: got, rest } = factsFromText(paste); const filled: string[] = []; const next: Facts = { ...facts };
-    for (const k of ["about", "hours", "address", "phone"] as const) if (got[k] && !facts[k]?.trim()) { next[k] = got[k]; filled.push(missingLabel(k)); }
+    for (const k of ["name", "about", "hours", "address", "phone"] as const) if (got[k] && !facts[k]?.trim()) { next[k] = got[k]; filled.push(missingLabel(k)); }
     if (got.email && !facts.email?.trim()) { next.email = got.email; filled.push(tr("邮箱")); }
     if (got.offers?.length && !facts.offers?.length) { next.offers = got.offers; setOfferText(got.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join("\n")); filled.push(missingLabel("offers")); }
     setFacts(next);
@@ -424,7 +439,9 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
           src = cv.toDataURL("image/jpeg", q); if (src.length <= 300_000) break;
         }
         if (src.length > 420_000) throw new Error("too large");
-        got.push({ src, alt: f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim() || tr("照片") });
+        const named = f.name.replace(/\.[a-z0-9]+$/i, "").replace(/[_-]+/g, " ").trim();
+        // a camera's or a phone's own file name says nothing: "照片 2" until the person writes what is in it
+        got.push({ src, alt: /^(?:img|dsc|pxl|dji|mvi|screenshot|image|photo|picture|mmexport|whatsapp|wechat|signal|微信|截屏|截图|屏幕|图片|照片|画像|写真)|^[\d\s]*$|^[0-9a-f\s]{16,}$/i.test(named) ? `${tr("照片")} ${(facts.images ?? []).length + got.length + 1}` : named }); // i18n-skip
       } catch { bad++; }
     }
     if (got.length) setFacts((x) => ({ ...x, images: [...(x.images ?? []), ...got].slice(0, MAX_PHOTOS) }));
@@ -437,7 +454,9 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
     if (at && p.onCheck) { p.onCheck(at[0].replace(/[),.;!?」』]+$/, ""), x.replace(at[0], " ").replace(/\s+/g, " ").trim()); return; }
     setText(x); setRewording(false);
     if (x === asked) return; // the same sentence again: what was already filled in stays
-    setAsked(x); setFacts({}); setOfferText(""); setPeopleText(""); setKind(null); };
+    setAsked(x); setFacts({}); setOfferText(""); setPeopleText("");
+    // words that name no kind of page ("农场", "taco truck") come from somebody who wants to be found, not from a back office
+    setKind(!p.ownData && !understand(x).site && !forWork(x) && isGuess(compose(x, p.datasets)) ? "site" : null); };
   // A link can bring the request with it (?ask=…): an assistant that worked the request out with the person hands
   // them over this way (remote MCP tool make_page). It fills the box and starts the same intake as typing does. A
   // sentence with an address in it is only put in the box: sending that one runs a page check, which is the person's to start.
@@ -498,6 +517,10 @@ export function Start(p: { datasets: Record<string, Row[]>; ai: boolean; density
                 <button type="button" className="k-btn sm start-kind" onClick={() => setKind(u.site ? "tool" : "site")}>{u.site ? tr("不对，是后台") : tr("不对，是对外的网站")}</button>
               </>) : h.value}</dd></div>)}
             </dl>
+            {other ? (
+              <p className="start-other" role="status"><span>{tr("你写的是{said}，但页面上固定的字（“价目”“营业时间”“预约”这些）会是{now}。", { said: LANG_NAME[other], now: LANG_NAME[UI_LANG] })}</span>{" "}
+                <button type="button" className="k-btn" onClick={() => { const to = new URL(location.href); to.searchParams.set("lang", other); location.assign(to); }}>{tr("页面用{said}", { said: LANG_NAME[other] })}</button></p>
+            ) : null}
             {questions.length ? (
               <>
                 <h2>{tr("再告诉我这几件事（都可以先不填）")}</h2>
