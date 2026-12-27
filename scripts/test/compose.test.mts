@@ -537,6 +537,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const site = all.find((e) => e.type === "Site")!, acts = all.find((e) => e.type === "Hero")!.props.actions as { href: string }[];
   ok(text.includes("我改过的标题") && all.filter((e) => e.type === "PriceMenu").length === 1 && all.filter((e) => e.type === "StoreLocation").length === 1 && !text.includes("店名写在这里"), "what was changed by hand stays, and three facts about the place share one block");
   ok(acts.filter((a) => a.href.startsWith("tel:")).length === 1 && (site.props.nav as { href: string }[]).some((n) => n.href === "#visit") && site.children.every((k) => done.elements[k]) && check(done).filter((x) => x.severity === "error").length === 0, "the phone is one button, the new part is in the menu, and the page has no errors");
+  const { stillMissing } = await import("../../src/engine/intake"), app = "记账 App 的落地页", bare = compose(app, samples, { facts: { name: "小账本", goal: "get" } }).spec, linked = fillGap(bare, app, "link", "https://example.org/get")!, listed = fillGap(linked, app, "offers", "记一笔\n看月报\n导出表格")!;
+  const heads = (s: typeof start) => Object.values(s.elements).filter((e) => e.type === "Hero" || e.type === "Site").map((e) => (e.type === "Site" ? e.props.ctaHref : (e.props.actions as { href: string; primary?: boolean }[]).filter((a) => a.primary).map((a) => a.href).join()));
+  ok(heads(linked).every((x) => x === "https://example.org/get") && heads(listed).every((x) => x === "https://example.org/get") && stillMissing(["link", "offers"], listed.elements).length === 0, "a link given on the page is where both main buttons go, and a list of what an app does counts as given");
+  ok(stillMissing(["offers"], compose("App 的落地页，三个特性卡片", samples, { facts: { name: "X" } }).spec.elements).length === 1, "… while feature cards left as gaps do not");
   ok(fillGap(start, ask, "phone", "没有") === null && fillGap(start, ask, "offers", "  ") === null && JSON.stringify(start) === JSON.stringify(compose(ask, samples, { facts: { offers: [{ name: "手冲", price: "38元" }] } }).spec), "what cannot be used is refused, and the page handed in is not touched");
 }
 

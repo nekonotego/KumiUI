@@ -371,7 +371,7 @@ export function stillMissing(keys: FactKey[], elements: Record<string, { type: s
   const here: Partial<Record<FactKey, () => boolean>> = {
     name: () => of("Site").some((p) => real(p.product)),
     about: () => of("Hero").some((p) => real(p.lead)),
-    offers: () => [...of("PriceMenu").flatMap((p) => (p.groups ?? []).flatMap((g: any) => g?.items ?? [])), ...of("PictureList").flatMap((p) => p.items ?? [])].some((x: any) => real(x?.name)),
+    offers: () => [...of("PriceMenu").flatMap((p) => (p.groups ?? []).flatMap((g: any) => g?.items ?? [])), ...of("PictureList").flatMap((p) => p.items ?? [])].some((x: any) => real(x?.name)) || of("FeatureList").some((p) => [p.lead, ...(p.items ?? [])].some((x: any) => real(x?.title) && !gap.has(x?.body))),
     hours: () => of("StoreLocation").some((p) => real(p.hours)) || of("OpeningHours").some((p) => p.days?.length && !JSON.stringify(p.days).includes(tr("营业时间写在这里"))),
     address: () => of("StoreLocation").some((p) => real(p.address)),
     phone: () => of("StoreLocation").some((p) => real(p.phone)) || links.some((h) => h.startsWith("tel:")),

@@ -27,7 +27,7 @@ export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, 
 
   // the page as it would be with this one more fact: the new part, its place in the menu and the button come from there
   const loc = find("StoreLocation"), had = loc ? els[loc].props : {};
-  const facts: Facts = { name: real(els[site].props.product), hours: real(had.hours), address: real(had.address), phone: real(had.phone), ...given };
+  const facts: Facts = { name: real(els[site].props.product), hours: real(had.hours), address: real(had.address), phone: real(had.phone), ...(key === "link" ? { goal: "get" as const } : {}), [key]: given[key] };
   const fresh = compose(asked, {}, { facts, plan }).spec.elements;
   const freshOf = (type: string) => Object.values(fresh).find((e) => e.type === type)?.props;
   const kids = [...els[site].children], idOf = (k: string) => (els[k].type === "Section" ? String(els[k].props.id ?? "") : els[k].type);
@@ -47,6 +47,13 @@ export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, 
     if (foot && key !== "hours" && !els[foot].props.note) set(foot, { note: freshOf("Footer")?.note });
   }
   els[site] = { ...els[site], children: kids };
+
+  if (key === "link") {
+    // the one thing this page is for: it takes the main button's place, here and in the bar
+    const go = ((freshOf("Hero")?.actions ?? []) as { href?: string }[])[0], top = freshOf("Site"); if (!hero || !go || !top) return null;
+    set(hero, { actions: [go, ...((els[hero].props.actions ?? []) as object[]).map((a) => ({ ...a, primary: false }))] }); set(site, { cta: top.cta, ctaHref: top.ctaHref });
+    return { ...spec, elements: els };
+  }
 
   // a button or a menu entry only when it leads somewhere on this page
   const ids = new Set(kids.map((k) => els[k].props.id).filter(Boolean)), leads = (h: unknown) => typeof h === "string" && (h.startsWith("#") ? ids.has(h.slice(1)) : true);
