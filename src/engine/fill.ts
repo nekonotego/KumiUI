@@ -7,7 +7,9 @@ import { compose } from "./compose";
 import { parseOffers, placeholderTexts, tidyFacts, type FactKey, type Facts, type SitePlan } from "./intake";
 import type { Spec, UIElement } from "./spec";
 
-const LATER: Record<string, string[]> = { offers: ["visit", "contact"], visit: ["contact"] };
+/** the parts that come after this one: in the style's own order when it has one (bento puts when-and-where first) */
+const USUAL = ["photos", "team", "offers", "visit", "contact"];
+const after = (id: string, plan?: SitePlan): string[] => { const own: string[] = plan?.order ?? [], order = [...own, ...USUAL.filter((x) => !own.includes(x))]; return order.slice(order.indexOf(id) + 1); };
 
 export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, plan?: SitePlan): Spec | null {
   const given = tidyFacts({ [key]: key === "offers" ? parseOffers(typed) : typed.trim() } as Facts);
@@ -35,13 +37,13 @@ export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, 
     const from = Object.keys(fresh).find((k) => fresh[k].type === "Section" && fresh[k].props.id === id); if (!from) return;
     let n = 1; while (Object.keys(els).some((k) => k.startsWith(`given${n}-`))) n++;
     const copy = (k: string): string => { const to = `given${n}-${k}`; els[to] = { ...fresh[k], children: (fresh[k].children ?? []).map(copy) }; return to; };
-    const at = kids.findIndex((k) => [...LATER[id], "Band", "Footer"].includes(idOf(k)));
+    const at = kids.findIndex((k) => [...after(id, plan), "Band", "Footer"].includes(idOf(k)));
     kids.splice(at < 0 ? kids.length : at, 0, copy(from));
   };
   if (key === "offers") {
     // a price list added by hand and still empty is filled, not doubled
     const empty = Object.keys(els).find((k) => els[k].type === "PriceMenu" && !((els[k].props.groups ?? []) as { items?: { name?: string }[] }[]).some((g) => (g.items ?? []).some((i) => real(i.name))));
-    if (empty) set(empty, { groups: freshOf("PriceMenu")?.groups }); else graft("offers");
+    if (empty) { const list = given.offers!, heads = [...new Set(list.map((o) => o.group ?? ""))]; set(empty, { groups: heads.map((g) => ({ name: g, items: list.filter((o) => (o.group ?? "") === g).map(({ name, price, note }) => ({ name, ...(price ? { price } : {}), ...(note ? { note } : {}) })) })) }); } else graft("offers");
   } else if (key === "hours" || key === "address" || key === "phone") {
     if (loc) set(loc, { [key]: given[key] }); else graft("visit");
     if (foot && key !== "hours" && !els[foot].props.note) set(foot, { note: freshOf("Footer")?.note });

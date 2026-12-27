@@ -1458,7 +1458,7 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .gap form { display: grid; gap: 8px; align-content: start; }
 .gap label { font-size: var(--fs-md); font-weight: 600; }
 .gap small { font-size: var(--fs-sm); color: var(--text-2); }
-.gap :is(input, textarea) { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; font-size: 16px; }
+.gap :is(input, textarea) { width: 100%; min-height: 44px; padding: 8px 12px; border: 1px solid var(--input); border-radius: var(--radius); background: var(--c-surface); color: var(--text-1); font: inherit; font-size: var(--fs-md); }
 .gap textarea { resize: vertical; }
 .gap-do { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
 .gap-no { min-height: 44px; padding: 8px; border: 0; background: none; color: var(--text-2); font: inherit; font-size: var(--fs-sm); text-decoration: underline; cursor: pointer; }

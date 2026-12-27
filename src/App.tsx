@@ -677,7 +677,7 @@ export function App() {
   const nextGap = (k: FactKey) => { const i = lacking.indexOf(k); return lacking[i + 1] ?? lacking[i - 1] ?? null; };
   const giveFact = (k: FactKey) => {
     const next = fillGap(h.spec, asked.current, k, drafts[k] ?? "", styleById(styleOf(h.spec))?.plan);
-    if (!next) { toast(tr("这样写用不了：{what}", { what: k === "phone" ? tr("电话里要有数字") : k === "link" ? tr("链接要以 https:// 开头") : missingLabel(k) })); return; }
+    if (!next || stillMissing([k], next.elements).length) { toast(tr("这样写用不了：{what}", { what: k === "phone" ? tr("电话里要有数字") : k === "link" ? tr("链接要以 https:// 开头") : missingLabel(k) })); return; }
     setDrafts((d) => ({ ...d, [k]: undefined })); setGapAt(nextGap(k)); h.push(next, true);
     toast(tr("“{what}”放上去了。不对的话，到编辑里改或撤销。", { what: missingLabel(k) }));
   };

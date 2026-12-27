@@ -5,7 +5,7 @@
 import "../../src/packs";
 import { addressOf } from "../../src/editor/words";
 import { ANSWER_PACKS, answerSite } from "../../src/engine/siteRestyle";
-import { compose, isGuess } from "../../src/engine/compose";
+import { blankProps, compose, isGuess } from "../../src/engine/compose";
 import { findComplaints } from "../../src/engine/vocab";
 import { isUndo, restyle } from "../../src/engine/restyle";
 import { schemaHours, schemaType } from "../../src/theme/trades";
@@ -213,7 +213,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
 // Every block a person can add starts as a valid one, on a website and on a page to work in: the price list, the
 // pictures with prices, the opening hours and the address (a shop's own parts) started empty and showed a raw message.
 {
-  const { blankProps } = await import("../../src/engine/compose"); const { defaultProps } = await import("../../src/editor/defaults"); const { fillNullable } = await import("../../src/engine/spec");
+  const { defaultProps } = await import("../../src/editor/defaults"); const { fillNullable } = await import("../../src/engine/spec");
   const { FRAMES: frames } = await import("../../src/editor/ops"); // the same list the editor and the gallery leave out
   const bad = Object.keys(defs).filter((t) => !frames.has(t)).flatMap((t) => [blankProps, defaultProps].filter((f) => !(defs as any)[t].props.safeParse(fillNullable(t, f(t, samples as never))).success).map(() => t));
   const { choosePalette: choose } = await import("../../src/theme/palettes");
@@ -540,6 +540,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const { stillMissing } = await import("../../src/engine/intake"), app = "记账 App 的落地页", bare = compose(app, samples, { facts: { name: "小账本", goal: "get" } }).spec, linked = fillGap(bare, app, "link", "https://example.org/get")!, listed = fillGap(linked, app, "offers", "记一笔\n看月报\n导出表格")!;
   const heads = (s: typeof start) => Object.values(s.elements).filter((e) => e.type === "Hero" || e.type === "Site").map((e) => (e.type === "Site" ? e.props.ctaHref : (e.props.actions as { href: string; primary?: boolean }[]).filter((a) => a.primary).map((a) => a.href).join()));
   ok(heads(linked).every((x) => x === "https://example.org/get") && heads(listed).every((x) => x === "https://example.org/get") && stillMissing(["link", "offers"], listed.elements).length === 0, "a link given on the page is where both main buttons go, and a list of what an app does counts as given");
+  const empty = { ...linked, elements: { ...linked.elements, m: { type: "Section", props: {}, children: ["mr"] }, mr: { type: "Row", props: { spans: [12] }, children: ["mm"] }, mm: { type: "PriceMenu", props: blankProps("PriceMenu", samples), children: [] } } }, met = fillGap(empty, app, "offers", "记一笔\n看月报\n导出表格")!;
+  ok(JSON.stringify(met.elements.mm.props).includes("导出表格") && stillMissing(["offers"], met.elements).length === 0, "an empty price list added by hand takes the list, prices or none");
+  const { styleById: pack } = await import("../../src/theme/styles"), plan = pack("bento")!.plan, order = (first: "hours" | "offers") => { const one = compose(ask, samples, { facts: {}, plan }).spec, v = { hours: "8:00–18:00", offers: "手冲 38元" }, s = [first, first === "hours" ? "offers" : "hours"].reduce((x, k) => fillGap(x, ask, k as "hours", v[k as "hours"], plan)!, one); return s.elements[s.root].children.map((k) => s.elements[k].props.id).filter(Boolean).join(); };
+  ok(order("hours") === "visit,offers" && order("offers") === "visit,offers", `a part goes where the style puts it, whichever is given first (${order("hours")} / ${order("offers")})`);
   ok(stillMissing(["offers"], compose("App 的落地页，三个特性卡片", samples, { facts: { name: "X" } }).spec.elements).length === 1, "… while feature cards left as gaps do not");
   ok(fillGap(start, ask, "phone", "没有") === null && fillGap(start, ask, "offers", "  ") === null && JSON.stringify(start) === JSON.stringify(compose(ask, samples, { facts: { offers: [{ name: "手冲", price: "38元" }] } }).spec), "what cannot be used is refused, and the page handed in is not touched");
 }
