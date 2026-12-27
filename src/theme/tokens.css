@@ -181,6 +181,8 @@
 @media (max-width: 720px) {
   .k-site { --fs-lg: 20px; --fs-xl: 24px; --fs-2xl: 32px; --fs-3xl: var(--display-size-sm, 44px); }
 }
+/* larger words, asked for by the page's owner: one step up for everything that is read, and the pale inks darker */
+.k-site[data-larger] { --fs-xs: 16px; --fs-sm: 18px; --fs-md: 20px; --text-3: var(--text-2); }
 /* a shop name in Chinese or Japanese gets back room a Latin name has (typeVars): four characters or fewer most of it,
    five or six a little less */
 .k-site:has(.k-hero[data-short="s"]) { --fs-3xl: var(--display-size-short, var(--display-size, 88px)); }

@@ -36,7 +36,7 @@ export const FIELD: Record<string, string> = {
 };
 
 /** settings that wire a block to data or state: kept, but folded away under "more" */
-export const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "colours", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
+export const TECH = new Set(["statePath", "source", "agg", "where", "metric", "format", "id", "key", "action", "validateOn", "live", "bucket", "cumulative", "x", "y", "spans", "kstyle", "colours", "face", "roomy", "larger", "sort", "limit", "mode", "trigger", "args", "target", "field", "stage", "stages", "cardTitle", "cardMeta", "actor", "category", "absolute", "periods", "search", "labels", "bins", "range", "input", "expect", "page", "pageSize", "selected", "defaultValue", "ratio", "symbol", "shortcut", "danger", "tools", "sources", "models", "tool", "seconds", "result", "points", "screens", "unread", "user", "compact", "ctaHref", "covers", "org"]);
 
 /** the layouts and tones a block offers, in words */
 const CHOICE: Record<string, string> = {

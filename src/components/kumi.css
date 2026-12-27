@@ -2353,3 +2353,13 @@
 
 /* many choices on a narrow screen: the row scrolls inside itself (room kept for the focus ring) */
 .k-ax-seg { max-width: 100%; min-width: 0; overflow-x: auto; padding: 4px; margin: -4px; }
+
+/* asked for by the page's owner ("太挤了", "看不清"), on top of any style pack: more room, larger and darker words */
+.k-site[data-roomy] > main > .k-section:not([data-tone=wide]) { padding-block: 152px; }
+.k-site[data-roomy][data-kstyle=bento] > main > .k-section:not([data-tone=wide]) { padding-block: 72px; }
+.k-site[data-roomy] .st-menu li { padding-block: 24px; }
+.k-site[data-roomy] .k-form { row-gap: 32px; }
+@media (max-width: 720px) {
+  .k-site[data-roomy] > main > .k-section:not([data-tone=wide]) { padding-block: 96px; }
+  .k-site[data-roomy][data-kstyle=bento] > main > .k-section:not([data-tone=wide]) { padding-block: 56px; }
+}

@@ -220,17 +220,23 @@ export const styleVars = (s: StylePack): Record<string, string> => ({ ...palette
 /** the same page with the pack's id on its Site element (the CSS keys on it, and it survives export and sharing) */
 export function withStyle(spec: Spec, id: string | null): Spec {
   const els = { ...spec.elements };
-  for (const [k, e] of Object.entries(els)) if (e.type === "Site") { const props = { ...e.props } as Record<string, unknown>; if (id) props.kstyle = id; else delete props.kstyle; delete props.colours; els[k] = { ...e, props }; }
+  for (const [k, e] of Object.entries(els)) if (e.type === "Site") { const props = { ...e.props } as Record<string, unknown>; if (id) props.kstyle = id; else delete props.kstyle; delete props.colours; delete props.face; els[k] = { ...e, props }; }
   return { ...spec, elements: els };
 }
-/** The palette a person chose for this page in place of the pack's own, kept on the page itself (`Site colours`), so that
- *  undo, saved versions, a backup file and a share link all carry it. A style brings its own colours: switching one
- *  drops the choice (`withStyle`). */
-export const coloursOf = (spec: Spec): string | undefined => { const v = Object.values(spec.elements).find((x) => x.type === "Site")?.props.colours; return typeof v === "string" ? v : undefined; };
-export function withColours(spec: Spec, id?: string): Spec {
-  return { ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => { if (e.type !== "Site") return [k, e];
-    const props = { ...e.props } as Record<string, unknown>; if (id) props.colours = id; else delete props.colours; return [k, { ...e, props }]; })) };
+/** What a person changed about this page on top of its pack, kept on the page itself (`Site colours / face / roomy /
+ *  larger`), so that undo, saved versions, a backup file, a share link and the download all carry it. A style brings its
+ *  own colours and face: switching one drops those two (`withStyle`); more room and larger words are the reader's and stay. */
+export interface SiteLook { colours?: string; face?: string; roomy?: boolean; larger?: boolean }
+export function siteLook(spec: Spec): SiteLook {
+  const p = (Object.values(spec.elements).find((x) => x.type === "Site")?.props ?? {}) as Record<string, unknown>;
+  return { colours: typeof p.colours === "string" ? p.colours : undefined, face: typeof p.face === "string" ? p.face : undefined, roomy: p.roomy === true || undefined, larger: p.larger === true || undefined };
 }
+export function withSiteLook(spec: Spec, patch: SiteLook): Spec {
+  return { ...spec, elements: Object.fromEntries(Object.entries(spec.elements).map(([k, e]) => { if (e.type !== "Site") return [k, e];
+    const props = { ...e.props } as Record<string, unknown>; for (const [n, v] of Object.entries(patch)) if (v) props[n] = v; else delete props[n]; return [k, { ...e, props }]; })) };
+}
+export const coloursOf = (spec: Spec): string | undefined => siteLook(spec).colours;
+export const withColours = (spec: Spec, id?: string): Spec => withSiteLook(spec, { colours: id });
 export const styleOf = (spec: Spec): string | undefined => { const e = Object.values(spec.elements).find((x) => x.type === "Site"); const v = e?.props.kstyle; return typeof v === "string" ? v : undefined; };
 
 /** a page already made, moved into another pack: the pack's id, and the section order, tones and layouts it would have

@@ -19,12 +19,12 @@ type Action = { label: string; primary?: boolean | null; icon?: string | null; h
 /** a link a page may carry: a place on the same page, a phone number, a mail address or a web address; anything else is dropped */
 const safeHref = (h?: string | null): string | undefined => (typeof h === "string" && /^(#[^\s]{1,80}|tel:[+\d][\d\s().-]{3,24}|mailto:[^\s@]+@[^\s@]+|https?:\/\/[^\s]{3,300})$/i.test(h.trim()) ? h.trim() : undefined);
 
-export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; kstyle?: string | null }>) {
+export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; kstyle?: string | null; roomy?: boolean | null; larger?: boolean | null }>) {
   // kstyle: the page's style pack (src/theme/styles.ts); its ground (grain, grid, glow, halftone) is drawn on the layer
   // below, which holds no content and no text
   const kstyle = typeof props.kstyle === "string" && /^[a-z0-9-]{2,24}$/.test(props.kstyle) ? props.kstyle : undefined;
   return (
-    <div className="k-site" data-kstyle={kstyle}>
+    <div className="k-site" data-kstyle={kstyle} data-roomy={props.roomy ? "" : undefined} data-larger={props.larger ? "" : undefined}>
       {kstyle ? <div className="k-site-ground" aria-hidden="true" /> : null}
       <header className="k-site-nav">
         <span className="k-product">{props.product}</span>

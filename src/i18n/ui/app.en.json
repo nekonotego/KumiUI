@@ -1,4 +1,12 @@
 {
+  "整个换成了“{name}”风格": "the whole page is now in the “{name}” style",
+  "配色换成了“{name}”": "the colours are now “{name}”",
+  "名字和标题换了字体（{name}）": "the name and headings are set in another face ({name})",
+  "每一块之间留宽了": "more room between the sections",
+  "字放大了一号，浅色的字加深了": "the words are one size larger and the pale ones darker",
+  "这一页的字已经放大过了。": "The words on this page have been made larger already.",
+  "还不对就再说一次，会换另一种。": "Still not right? Say it again for a different one. ",
+  "按钮按下去有回应了": "the buttons now answer a press",
   "下载网页": "Download the website",
   "风格和颜色": "Style and colours",
   "AI 助手应用": "AI assistant app",

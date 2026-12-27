@@ -127,6 +127,29 @@ for (const [lang, locale] of [["zh", "zh-CN"], ["en", "en-US"], ["ja", "ja-JP"],
   ok(front.length + asked.length === 0, `phone, ${lang}: every example in an empty box can be read whole (${[...front, ...asked].join(" | ") || "all"})`);
   await ctx.close();
 }
+// "not right": what the page is said to have changed is on the page, survives a reload and the download, and goes back
+for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN", acceptDownloads: true, reducedMotion: "reduce" }), p = await ctx.newPage();
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator(".start-ask textarea").first().fill("咖啡店的官网，手冲 38 元，拿铁 32 元，每天 8:00-18:00"); await p.locator(".start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".pg-preview h1").first().waitFor();
+  const look = () => p.evaluate(() => { const site = document.querySelector(".pg-preview .k-site")!, sec = site.querySelector(".k-section")!, c = getComputedStyle(site), v = document.querySelector<HTMLElement>(".pg-preview")!;
+    return { style: site.getAttribute("data-kstyle"), pad: parseFloat(getComputedStyle(sec).paddingTop), text: parseFloat(c.fontSize), bg: c.getPropertyValue("--c-dom").trim(), face: getComputedStyle(site.querySelector("h1")!).fontFamily, page: JSON.stringify(JSON.parse(sessionStorage.getItem("kumi.session")!).spec.elements), vars: [...v.style].map((k) => `${k}:${v.style.getPropertyValue(k)}`).sort().join(";"), wide: document.documentElement.scrollWidth - innerWidth }; });
+  const say = async (t: string) => { const c = p.locator(".tb-cmd input"); await c.fill(t); await c.press("Enter"); await p.waitForTimeout(800); return { ...(await look()), note: (await p.locator("#pg-toast").textContent()) ?? "" }; };
+  const first = await look();
+  const plain = await say("太土了"), again = await say("还是太土"), room = await say("太挤了"), big = await say("看不清"), hue = await say("颜色不协调"), face = await say("字体很廉价");
+  ok(plain.style !== first.style && again.style !== plain.style && again.style !== first.style, `${who}: “太土了” puts another style on, and said again a third one (${first.style} → ${plain.style} → ${again.style})`);
+  ok(room.pad > again.pad && big.text > room.text && hue.bg !== big.bg && face.face !== hue.face, `${who}: “太挤了” gives room (${again.pad} → ${room.pad}px), “看不清” larger words (${room.text} → ${big.text}px), the colours and the face change when they are what is wrong`);
+  ok([plain, again, room, big, hue, face].every((x) => x.note.includes("改了") && x.note.includes("改回去") && x.wide <= 0), `${who}: each time the person is told what changed and how to take it back, and nothing runs off the side`);
+  await p.reload(); await p.waitForTimeout(1200); const kept = await look(); ok(kept.pad === face.pad && kept.text === face.text && kept.bg === face.bg && kept.face === face.face && kept.style === face.style, `${who}: all of it is still there after a reload`);
+  if (phone) await p.getByRole("button", { name: "下载网页", exact: true }).click();
+  const [file] = await Promise.all([p.waitForEvent("download"), p.getByRole("button", { name: /下载网页文件/ }).click()]);
+  const q = await ctx.newPage(); await q.setContent(readFileSync(await file.path(), "utf8")); const out = await q.evaluate(() => ({ pad: parseFloat(getComputedStyle(document.querySelector(".k-section")!).paddingTop), text: parseFloat(getComputedStyle(document.querySelector(".k-site")!).fontSize) })); await q.close();
+  ok(out.pad === face.pad && out.text === face.text, `${who}: and in the downloaded file (${out.pad}px, ${out.text}px)`);
+  // a fresh page in the same tab, so that every step can be taken back
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator(".start-wall-cap button").first().click(); await p.locator(".pg-preview h1").first().waitFor(); await p.waitForTimeout(700);
+  const start = await look(); for (const t of ["高级一点", "太挤了，按了没感觉", "太像AI做的", "看不清，颜色不协调"]) await say(t); let back = await look(); for (let i = 0; i < 4; i++) back = await say("改回去");
+  ok(back.page === start.page && back.vars === start.vars, `${who}: “改回去” four times is the example exactly as it was opened`);
+  await ctx.close();
+}
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
 // rest went nowhere), undo took back one letter, a page of typing pushed the page before out of what undo can reach, and
 // a list written a line each took no new line and no space.

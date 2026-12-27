@@ -3,6 +3,7 @@
  * built on them, a trade palette when the request names a trade, and a hero layout for the trade.
  */
 import "../../src/packs";
+import { ANSWER_PACKS, answerSite } from "../../src/engine/siteRestyle";
 import { compose } from "../../src/engine/compose";
 import { findComplaints } from "../../src/engine/vocab";
 import { isUndo, restyle } from "../../src/engine/restyle";
@@ -157,6 +158,18 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     ok(r.next.type === "playfair" && r.left.includes("directions"), "already flat: a quieter face, and a whole different direction offered"); }
   ok(restyle(findComplaints("もっと上品に"), { ...base, type: "anton" }, ["anton", "playfair"], ["anton"]).next.type === "playfair", "classier never picks a loud face");
   ok(restyle(findComplaints("太挤了"), { ...base, density: "comfortable" }, []).left.includes("messy"), "already roomy: fewer things is left to the person");
+  // the same complaints about a website: there every one has an answer that can be seen, and said again it goes one further
+  { const { STYLES, styleById } = await import("../../src/theme/styles");
+    const offers = { colours: () => ["lib-a", "lib-b"], faces: ["marcellus", "zilla"] }, fits = (id: string) => id === "nature";
+    const say = (t: string, now: Parameters<typeof answerSite>[1], worn: Parameters<typeof answerSite>[2] = []) => answerSite(findComplaints(t), now, worn, fits, offers);
+    const seen = STYLES.flatMap((s) => ["太土了", "高级一点", "太像AI做的", "太挤了", "看不清", "字体很廉价", "颜色不协调", "太乱了"].filter((t) => { const r = say(t, { style: s.id, type: s.type }); return !r.done.length || r.pack === s.id; }).map((t) => `${s.id} ${t}`));
+    ok(seen.length === 0, `on a website every complaint changes something in every style (${seen.join(", ") || "all"})`);
+    const never = STYLES.map((s) => s.id).filter((id) => ["clay", "glass", "aurora", "y2k", "aero", "neu", "skeuo", "terminal", "blueprint", "barely", "brutal", "memphis", "pop"].includes(id));
+    ok(Object.values(ANSWER_PACKS).flat().every((id) => !!styleById(id) && !never.includes(id)), "and none answers with a style only a person or the model may choose");
+    ok(say("太土了", { style: "swiss" }).pack === "nature" && say("太土了", { style: "nature" }, [{ style: "swiss" }]).pack === "washi", "the style drawn for the trade first; said again, one that has not been on the page yet");
+    const all = ANSWER_PACKS.tacky.map((style) => ({ style })); ok(!!say("太土了", { style: "washi" }, all).pack && say("太土了", { style: "washi" }, all).pack !== "washi", "every one tried: round again, never the one on the page");
+    const both = say("太挤了，颜色也不搭", { style: "swiss" }); ok(!both.pack && both.look.roomy === true && both.look.colours === "lib-a", "two complaints in one sentence are both answered, without another style");
+    ok(say("太挤了", { style: "swiss", roomy: true }).left.join() === "messy" && say("按了没感觉", { style: "swiss" }).rest.length === 1, "roomy already: what to cut is the person's; the feel of a press is left to the page's settings"); }
   // things heard in one sentence of a request (the fifty-person run)
   { const f = readFacts("我开了一家咖啡店叫“小满咖啡”，手冲 38 元，拿铁 32 元");
     ok(f.offers?.length === 2 && f.offers[0].name === "手冲" && f.offers[0].price === "38 元", "prices written into the request become the menu"); }

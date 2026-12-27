@@ -9,6 +9,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, useReducer } from "r
 import { schemaHours, schemaType, tradesOf } from "./theme/trades";
 import { findComplaints } from "./engine/vocab";
 import { isUndo, restyle, type Look } from "./engine/restyle";
+import { answerSite } from "./engine/siteRestyle";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
 import { blankProps, compose } from "./engine/compose";
@@ -24,9 +25,9 @@ import { ImportView } from "./views/ImportView";
 import type { Row } from "./engine/infer";
 import { checkPalette, choosePalette, paletteById, palettes, paletteVars, type Palette } from "./theme/palettes";
 import { LIBRARY } from "./theme/library";
-import { STYLES, autoPack, coloursOf, restyle as restyleTo, styleById, styleOf, withColours, withStyle } from "./theme/styles";
+import { STYLES, autoPack, coloursOf, restyle as restyleTo, siteLook, styleById, styleOf, withColours, withSiteLook, withStyle, type SiteLook } from "./theme/styles";
 import { paletteName } from "./theme/paletteNames";
-import { LookSwitch, darkGround } from "./views/LookSwitch";
+import { LookSwitch, coloursFor, darkGround } from "./views/LookSwitch";
 import { TYPE_PAIRS, ensureFonts, facesFor, typeById } from "./theme/type";
 import "./theme/fonts";
 import { surfaceVars, type Material, type MotionLevel, type Surface } from "./theme/surface";
@@ -337,7 +338,7 @@ export function App() {
   // the next request the person writes goes back to the automatic choice
   // the request behind the page on screen (the ask box also takes complaints about it, which are not requests)
   const asked = useRef(saved?.asked ?? "");
-  type Before = Look & { style?: string; colours?: string };
+  type Before = Look & { style?: string; site: SiteLook; /** the page before and after that change: still as it was left, it goes back whole */ from?: Spec; to?: Spec };
   const prevLook = useRef<Before[]>([]); // each change made on the person's word, newest last: "改回去" steps back one at a time
   // the pack whose settings (palette, type, material, motion) are on screen: when the page's style changes by any other
   // way (undo, redo, an edit in the workshop), those settings follow it
@@ -349,11 +350,12 @@ export function App() {
   }, [h.spec]);
   useEffect(() => { const w = h.version.worn; if (!w) return; if (w.look) applyLook(w.look); setPaletteId(w.palette); if (w.brand !== taste.brand) setTaste({ ...taste, brand: w.brand }); }, [h.version]); // eslint-disable-line react-hooks/exhaustive-deps
   // another style for the page on screen: the page morphs into it (View Transitions) unless the person asked for less motion
-  const switchStyle = (id: string, byHand?: boolean) => {
+  const switchStyle = (id: string, byHand?: boolean, look: SiteLook = {}) => {
     const pack = styleById(id); if (!pack) return;
-    prevLook.current.push(lookNow()); // "改回去" steps back to the look before the switch
+    const next = withSiteLook(restyleTo(h.spec, pack), look);
+    prevLook.current.push({ ...lookNow(), from: h.spec, to: next }); // "改回去" steps back to the look before the switch
     const go = () => flushSync(() => { appliedStyle.current = pack.id; setPaletteId(pack.palette.id); setVoice(pack.type); setMaterial(pack.material); setSurface(pack.surface); setMotionLevel(pack.motion); setDensity(pack.density);
-      const next = restyleTo(h.spec, pack); if (packOnPage) h.push(next, byHand); else h.pushPalette(next, { palette: paletteId, brand: taste.brand, look: lookNow() }, { palette: pack.palette.id, brand: taste.brand }, byHand); });
+      if (packOnPage) h.push(next, byHand); else h.pushPalette(next, { palette: paletteId, brand: taste.brand, look: lookNow() }, { palette: pack.palette.id, brand: taste.brand }, byHand); });
     const vt = (document as Document & { startViewTransition?: (cb: () => void) => unknown }).startViewTransition;
     if (vt && motionLevel !== "quiet" && !matchMedia("(prefers-reduced-motion: reduce)").matches) vt.call(document, go); else go();
   };
@@ -498,8 +500,9 @@ export function App() {
   const picked = coloursOf(spec); // chosen by hand for this page: it stands before every other choice
   const wanted = (picked && LIBRARY.find((p) => p.id === picked)) || basePalette;
   const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
-  const palette = useMemo(() => (voice && TYPE_PAIRS.some((t) => t.id === voice) ? { ...keptPalette, type: voice, fonts: typeById(voice).fonts } : keptPalette), [keptPalette, voice]);
-  const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), colours: picked });
+  const face = siteLook(spec).face ?? voice; // chosen for this page on the person's word, or the pack's
+  const palette = useMemo(() => (face && TYPE_PAIRS.some((t) => t.id === face) ? { ...keptPalette, type: face, fonts: typeById(face).fonts } : keptPalette), [keptPalette, face]);
+  const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), site: siteLook(spec) });
   const pickColours = (id: string | undefined, byHand?: boolean) => { if (id === picked && (id || !packOnPage || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); const next = withColours(h.spec, id); if (!id && packOnPage) h.pushPalette(next, { palette: paletteId, brand: taste.brand }, { palette: packOnPage.palette.id, brand: taste.brand }, byHand); else h.push(next, byHand); };
   const applyLook = (l: Look) => { setMaterial(l.material); setSurface(l.surface); setMotionLevel(l.motion); setDensity(l.density); setVoice(l.type || null); setPaletteId(l.palette); };
   /** a complaint about the page on screen, or "改回去": true when it was handled here (the ask box then keeps the request) */
@@ -509,19 +512,35 @@ export function App() {
       if (!last) { toast(tr("没有可以改回去的：还没按你的意见改过这一页。")); setIntent(asked.current); return true; }
       // the style and the colours are on the page itself: put back there, with every word changed since left alone
       const pack = styleById(last.style);
-      const back = last.style !== styleOf(h.spec) && pack ? restyleTo(h.spec, pack) : h.spec;
-      if (back !== h.spec || last.colours !== coloursOf(back)) { appliedStyle.current = last.style; h.push(withColours(back, last.colours)); }
+      const back = last.from && last.to === h.spec ? last.from : withSiteLook(last.style === styleOf(h.spec) ? h.spec : pack ? restyleTo(h.spec, pack) : withStyle(h.spec, null), { colours: undefined, face: undefined, roomy: undefined, larger: undefined, ...last.site });
+      if (JSON.stringify(back) !== JSON.stringify(h.spec)) { appliedStyle.current = last.style; h.push(back); }
       applyLook(last); setIntent(asked.current);
       toast(tr("改回去了。")); return true;
     }
-    const said = findComplaints(text);
+    let said = findComplaints(text);
     if (!said.length) return false;
+    const heard = said.map((c) => tr(c.zh)).join(SEP), PRESS = tr("按钮按下去有回应了");
+    if (siteOf(h.spec)) {
+      const trade = tradesOf(asked.current)[0], now = { ...siteLook(h.spec), style: styleOf(h.spec), type: lookNow().type };
+      const a = answerSite(said, now, prevLook.current.map((b) => ({ ...b.site, style: b.style, type: b.type })), (id) => !!trade && !!styleById(id)?.fits.includes(trade), { colours: (id) => coloursFor(id).at(-1)?.list.map((x) => x.id) ?? [], faces: facesFor(trade).map((t) => t.id) });
+      if (a.done.length || a.left.length || !a.rest.length) {
+        const press = motionLevel === "quiet" && a.rest.some((c) => c.id === "dead-press");
+        if (a.pack) switchStyle(a.pack, undefined, a.look);
+        else if (a.done.length || press) { const next = withSiteLook(h.spec, a.look); prevLook.current.push({ ...lookNow(), from: h.spec, to: next }); h.push(next); }
+        if (press) setMotionLevel("standard");
+        const DID = { pack: tr("整个换成了“{name}”风格", { name: styleById(a.pack)?.name ?? "" }), colours: tr("配色换成了“{name}”", { name: a.look.colours ? paletteName(paletteById(a.look.colours)) : "" }), face: tr("名字和标题换了字体（{name}）", { name: a.look.face ? typeById(a.look.face).name : "" }), roomy: tr("每一块之间留宽了"), larger: tr("字放大了一号，浅色的字加深了") };
+        const again = a.done.some((k) => k === "pack" || k === "colours" || k === "face"); // these have a next one; more room and larger words do not
+        const YOURS = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。") };
+        toast((a.done.length || press ? tr("按“{heard}”改了：{list}。", { heard, list: [...a.done.map((k) => DID[k]), ...(press ? [PRESS] : [])].join(SEP) }) : a.left.length ? "" : tr("这一页的字已经放大过了。")) + a.left.map((k) => YOURS[k]).join("") + (again ? tr("还不对就再说一次，会换另一种。") : "") + (a.done.length || press ? tr("说“改回去”可以撤销。") : ""));
+        setIntent(asked.current); return true;
+      }
+      said = a.rest;
+    }
     const before = { ...lookNow(), palette: picked ?? paletteId };
     const fs = facesFor(tradesOf(asked.current)[0]);
     const r = restyle(said, before, fs.map((t) => t.id), fs.filter((t) => t.kind === "wide" || t.kind === "slab").map((t) => t.id));
-    const DONE = { material: tr("去掉了玻璃和透明效果"), surface: tr("卡片改成平的，不加阴影和描边"), motion: tr("动效调到最安静"), density: tr("放宽了间距"), type: tr("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }), palette: tr("配色换回这个行业的默认配色") };
+    const DONE = { material: tr("去掉了玻璃和透明效果"), surface: tr("卡片改成平的，不加阴影和描边"), motion: r.next.motion === "quiet" ? tr("动效调到最安静") : PRESS, density: tr("放宽了间距"), type: tr("换了一套适合这个行业的字体（{name}）", { name: typeById(r.next.type).name }), palette: tr("配色换回这个行业的默认配色") };
     const LEFT = { messy: tr("哪些内容可以删，得由你来定：在“编辑”里删掉不需要的区块。"), wordy: tr("哪些字可以删，得由你来定：先删重复的和解释一眼就能看懂的话。"), directions: tr("想整个换个样子，可以到“工作台 → 定制”的“方向”里看三种差别很大的方案。"), palette: tr("想换配色，在右上角的配色菜单里挑一套。") };
-    const heard = said.map((c) => tr(c.zh)).join(SEP);
     if (r.done.length) { prevLook.current.push(lookNow()); applyLook(r.next);
       if (picked && r.done.includes("palette")) { setPaletteId(paletteId); h.push(withColours(h.spec)); } } // colours that clash and were chosen by hand go back to the page's own
     const what = r.done.length ? tr("按“{heard}”改了：{list}。", { heard, list: r.done.map((k) => DONE[k]).join(SEP) }) : tr("“{heard}”对应的设置已经是这样了。", { heard });
