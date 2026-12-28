@@ -28,7 +28,7 @@ h1,h2,h3{font-size:inherit;font-weight:inherit;margin:0;color:red;font-family:"C
 const lib = (await build({ entryPoints: ["src/lib/exportReact.ts"], bundle: true, format: "iife", globalName: "KumiReact", write: false, target: "es2022" })).outputFiles[0].text;
 const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox", "--allow-file-access-from-files"] });
 try {
-  const names: string[] = []; const walls: number[] = [];
+  const names: string[] = []; const walls: number[] = [], photos: [boolean, boolean][] = [];
   const first = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" })).newPage();
   await first.goto("http://localhost:4173/?lang=en"); await first.waitForTimeout(2200);
   const count = await first.locator(".start-wall-cap button").count();
@@ -39,16 +39,16 @@ try {
     await first.addScriptTag({ content: lib });
     const r = await first.evaluate(async (n) => { const x = await (window as never as { KumiReact: { exportReact: (r: HTMLElement, o: object) => Promise<{ tsx: string; css: string; single: string; slug: string; item: { name: string; type: string; files: { path: string; type: string; content: string }[] } }> } }).KumiReact.exportReact(document.querySelector<HTMLElement>(".pg-preview")!, { name: "t" + n, title: "Example " + n, photos: "placeholder" }); return x; }, i);
     writeFileSync(join(dir, "kumi", r.slug + ".tsx"), r.tsx); writeFileSync(join(dir, "kumi", r.slug + ".css"), r.css); writeFileSync(join(dir, "kumi", r.slug + "-single.tsx"), r.single);
-    names.push(r.slug); walls.push(i);
+    names.push(r.slug); walls.push(i); photos.push([/\/demo\/|data:image\/(?:webp|jpeg|png)/.test(r.tsx), /data:image\/svg\+xml/.test(r.tsx)]);
     if (names.length === 1) {
       ok(!/from ["'](?!@fontsource|\.\/)/.test(r.tsx) && !/kumiui["']/.test(r.tsx), "the component imports only its stylesheet and open font packages, nothing from KumiUI");
       ok(!/\son[A-Z]\w+=/.test(r.tsx) && !/use client|useState|useEffect/.test(r.tsx), "no handlers and no hooks: it renders on a server as it is");
-      ok(!/\/demo\/|data:image\/(?:webp|jpeg|png)/.test(r.tsx) && /data:image\/svg\+xml/.test(r.tsx), "the example photos are not in it: each is a labelled grey placeholder");
       ok(r.css.includes(`.${r.slug} {`) && !/^\s*(?:html|body|:root)\b/m.test(r.css.replace(/\/\*[\s\S]*?\*\//g, "")), "the stylesheet lives inside one class and has no rule on html, body or :root");
       ok(r.item.name === r.slug && r.item.type === "registry:block" && r.item.files.length === 2 && r.item.files.every((f) => f.content.length > 500), "it also comes as a registry item carrying both files");
     }
   }
   await first.close();
+  ok(photos.every(([real]) => !real) && photos.filter(([, grey]) => grey).length >= 4, `no example photo is in any of them: each is a labelled grey placeholder (${photos.filter(([, grey]) => grey).length} with pictures)`);
   ok(names.length >= 4, `${names.length} website examples exported`);
 
   // type-check what a developer would get
