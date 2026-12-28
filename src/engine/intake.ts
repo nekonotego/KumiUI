@@ -260,6 +260,16 @@ function guessAbout(t: string): string | undefined {
 
 /** a budget, a threshold or a count is not something sold ("人均 50 元", "满 3000 円", "座位20") */
 const NOT_SOLD = /^(?:人均|每人|面积|座位|电话|房间|楼层|员工|成立|开业|至少|最多|不到|超过|共|第|预算|大约|约|满|起|budget|about|around|over|from|desde|presupuesto|予算|約|平均)/i; // i18n-skip
+// i18n-skip-start
+/** what it does, listed after its own label ("功能：拍小票记账，按月对账", "Features: scan receipts, monthly summaries"): word for
+ *  word, never from a sentence without the label. What a place's page should do ("网站功能：在线预约") is a wish about the page. */
+const LISTED = /(?:^|[^\p{L}]|[，。；])((?:主要|核心)?(?:功能|特点|特色|卖点|亮点|機能|特徴)|服务(?:项目)?|サービス(?:内容)?|features|services|funciones|caracter[ií]sticas|servicios)(?:有|包括|は)?\s*[:：]\s*([^。！!？?\n]+?)(?=[。！!？?\n]|\.(?:\s|$)|$)/iu;
+function listed(t: string, place: boolean): { name: string }[] {
+  const m = LISTED.exec(t); if (!m || (place && !/服务|サービス|servic/i.test(m[1]))) return [];
+  const items = m[2].split(/[，,、；;]|\s+(?:and|y)\s+(?=[^，,]*$)/).map((x) => x.replace(/^(?:以及|还有|和|and|y)\s*/i, "").trim()).filter((x) => x.length >= 2 && x.length <= 48);
+  return items.length >= 2 && items.length <= 12 ? items.filter((x) => !/\d\s*(?:元|円|日元|€|\$|块)|[$¥€]\s*\d/.test(x) && !HOURS.test(x)).map((name) => ({ name })) : [];
+}
+// i18n-skip-end
 /** what the request itself already says. Only things that can be read without guessing. */
 export function readFacts(text: string): Facts {
   const t = text ?? "";
@@ -274,6 +284,7 @@ export function readFacts(text: string): Facts {
   // "换机油200 补胎50 洗车30": two or more in a row, each a name with its number, are a list even without the currency
   const bare = clauses.map((c) => c.split(/\s+/).filter((w) => /^[\u4e00-\u9fff]{2,8}\d{1,5}$/.test(w) && !NOT_SOLD.test(w))).find((x) => x.length >= 2);
   if (!sold.length && bare) sold.push(...bare.map((w) => ({ name: w.replace(/\d+$/, ""), price: /\d+$/.exec(w)![0] })));
+  sold.unshift(...listed(t, tradesOf(t).some(isLocal)).filter((x) => !sold.some((o) => o.name === x.name)));
   // the closed day is often its own clause right after the hours ("11:00〜22:00、水曜定休")
   const closed = clauses.find((c) => /定休|休み|休息|休业|休業|閉店|closed|cerrado/i.test(c) && !/\d{1,2}[:：]\d{2}/.test(c) && c.length <= 24);
   const hours = said.hours && closed && !said.hours.includes(closed) ? `${said.hours}${/[\u3040-\u9fff]/.test(closed) ? "、" : ", "}${closed}` : said.hours;
@@ -468,7 +479,10 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   // a product (not a place) lists what it does, not a price list: lines with no price become features; cards asked for
   // by number ("三张特性卡片") with nothing to put in them are left as gaps marked to be filled, never written for the person
   const asFeatures = !local && (f.offers?.length ?? 0) >= 3 && f.offers!.every((o) => !o.price); // FeatureList shows one lead and two or more beside it
-  const feats = asFeatures ? f.offers!.slice(0, 7).map((o) => ({ title: o.name, body: o.note ?? "" })) : (askedCards(text) ?? 0) >= 3 ? Array.from({ length: askedCards(text)! }, (_, i) => ({ title: tr("第 {n} 个特点：写在这里", { n: i + 1 }), body: tr("用一句话写它替用户做了什么。") })) : [];
+  // a product told with both: what it does (three or more lines with no price) is not part of its price list
+  const does = !local && !services && goal !== "buy" && !asFeatures ? (f.offers ?? []).filter((o) => !o.price && !cards.some((c) => c.of === o.name)) : [];
+  const both = does.length >= 3 && does.length <= 7;
+  const feats = both ? does.map((o) => ({ title: o.name, body: o.note ?? "" })) : asFeatures ? f.offers!.slice(0, 7).map((o) => ({ title: o.name, body: o.note ?? "" })) : (askedCards(text) ?? 0) >= 3 ? Array.from({ length: askedCards(text)! }, (_, i) => ({ title: tr("第 {n} 个特点：写在这里", { n: i + 1 }), body: tr("用一句话写它替用户做了什么。") })) : [];
   if (feats.length >= 3) {
     const id = asFeatures ? "offers" : "features"; // cards still to be written can stand beside a price list: never two parts with one id
     nav.push({ label: tr("能做什么"), href: "#" + id });
@@ -477,7 +491,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   if (f.offers?.length && !asFeatures) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
-    const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name));
+    const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)));
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
       ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), look: plan?.look?.offers ?? (plain.length <= 4 && new Set(plain.map((o) => o.group ?? "")).size === 1 ? "large" : undefined), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
     kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : services ? tr("服务和价格") : tr("价目") }, offerKids));

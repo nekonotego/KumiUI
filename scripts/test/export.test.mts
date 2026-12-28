@@ -41,7 +41,7 @@ const check = (file: string): string => { try { return execFileSync("npx", ["tsx
 
 // 1. a shop's site with pictures, straight from the home page
 await p.goto(APP); await p.waitForTimeout(2500);
-await p.locator(".start-wall-cap button").first().click(); await p.waitForTimeout(1500);
+await p.locator('.start-wall-cap button[data-demo="0"]').click(); await p.waitForTimeout(1500);
 ok((await p.locator(".tb-export button.primary").count()) === 1 && (await p.locator(".tb-export button").count()) === 2, "a website shows the download button, and the React code one beside it");
 ok((await p.locator(".tb-export-mail").count()) === 0, "no address is asked for when the page has no form");
 const cafe = await exportFrom(p, "cafe.html");
@@ -64,7 +64,7 @@ ok(/^0 条必须改/m.test(c1), `the exported page passes KumiUI's own browser c
 
 // 2. a page with a booking form: left out without an address, mailed with one
 await p.goto(APP); await p.waitForTimeout(2000);
-await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(1500);
+await p.locator('.start-wall-cap button[data-demo="4"]').click(); await p.waitForTimeout(1500);
 ok((await p.locator(".tb-export-mail").count()) === 1, "a page with a form asks where the form should be sent");
 // a form with nowhere to go is asked about before the file is made: nobody finds out afterwards that their booking page books nothing
 const ask = async (typed: string) => {
@@ -99,7 +99,7 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
   await p.route("**/api/status", (r) => r.fulfill(json({ accounts: true, inbox: true })));
   await p.route("**/api/me", (r) => r.fulfill(json({ user: { email: "owner@example.com", name: "o" }, plan: "free", usedToday: 0, daily: 5, keys: [] })));
   await p.goto(APP); await p.waitForTimeout(2000);
-  await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(1500);
+  await p.locator('.start-wall-cap button[data-demo="4"]').click(); await p.waitForTimeout(1500);
   ok((await p.locator(".tb-export-mail").count()) === 1 && (await p.locator(".tb-export-note").count()) === 0, "on a local address the inbox is not offered: a downloaded page must not post to localhost");
   const html = readFileSync(await exportFrom(p, "stay-local.html", "owner@example.com"), "utf8");
   ok(!html.includes("/api/inbox/") && html.includes("mailto:owner@example.com"), "and the form is mailed as before");

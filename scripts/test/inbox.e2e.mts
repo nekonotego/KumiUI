@@ -29,7 +29,7 @@ try {
   await p.goto(APP + "/?lang=zh"); await p.waitForTimeout(1500);
   ok((await signUp(p, "owner@e2e.test")) === 200, "an account signs up on the real server");
   await p.goto(APP + "/?lang=zh"); await p.waitForTimeout(2500);
-  await p.locator(".start-wall-cap button").nth(1).click(); await p.waitForTimeout(2000);
+  await p.locator('.start-wall-cap button[data-demo="4"]').click(); await p.waitForTimeout(2000);
   ok((await p.locator(".tb-export-note").count()) === 1 && (await p.locator(".tb-export-mail").count()) === 0, "the page view says the form's entries go to the account");
   // no connection at that moment: no file, rather than a file whose form goes nowhere after the page said it goes to the account
   let files0 = 0; p.on("download", () => { files0++; });
@@ -85,7 +85,7 @@ try {
   ok(/再点一次/.test(await p.locator(".fi").innerText()) && (await p.locator(".fi .pj-list > li").count()) === 1, "deleting an inbox asks a second time");
   // every inbox of that account is in use, for real: the page says so and asks for an address instead
   const full = await o.evaluate(async () => { let last = 0; for (let i = 0; i < 12; i++) last = (await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: "filler " + i }) })).status; return last; });
-  await o.goto(APP + "/?lang=zh"); await o.waitForTimeout(2500); await o.locator(".start-wall-cap button").nth(1).click(); await o.waitForTimeout(2000);
+  await o.goto(APP + "/?lang=zh"); await o.waitForTimeout(2500); await o.locator('.start-wall-cap button[data-demo="4"]').click(); await o.waitForTimeout(2000);
   let files1 = 0; o.on("download", () => { files1++; });
   await o.click(".tb-export button.primary"); await o.waitForTimeout(1500);
   const why = (await o.locator("#pg-toast").textContent()) ?? "";

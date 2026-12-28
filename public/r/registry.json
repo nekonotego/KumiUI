@@ -4,41 +4,39 @@
   "homepage": "https://github.com/nekonotego/KumiUI",
   "items": [
     {
-      "name": "kumi-coffee-shop",
+      "name": "kumi-product-site",
       "type": "registry:block",
-      "title": "Coffee shop website (example)",
-      "description": "Coffee shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "title": "Product site website (example)",
+      "description": "Product site website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
-        "@fontsource/figtree",
-        "@fontsource-variable/playfair-display"
+        "@fontsource-variable/onest"
       ],
       "files": [
         {
-          "path": "kumi/kumi-coffee-shop.tsx",
+          "path": "kumi/kumi-product-site.tsx",
           "type": "registry:component"
         },
         {
-          "path": "kumi/kumi-coffee-shop.css",
+          "path": "kumi/kumi-product-site.css",
           "type": "registry:component"
         }
       ]
     },
     {
-      "name": "kumi-guesthouse",
+      "name": "kumi-design-studio",
       "type": "registry:block",
-      "title": "Guesthouse website (example)",
-      "description": "Guesthouse website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "title": "Design studio website (example)",
+      "description": "Design studio website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
       "dependencies": [
-        "@fontsource-variable/hanken-grotesk",
-        "@fontsource/marcellus"
+        "@fontsource-variable/host-grotesk"
       ],
       "files": [
         {
-          "path": "kumi/kumi-guesthouse.tsx",
+          "path": "kumi/kumi-design-studio.tsx",
           "type": "registry:component"
         },
         {
-          "path": "kumi/kumi-guesthouse.css",
+          "path": "kumi/kumi-design-studio.css",
           "type": "registry:component"
         }
       ]
@@ -63,6 +61,48 @@
       ]
     },
     {
+      "name": "kumi-coffee-shop",
+      "type": "registry:block",
+      "title": "Coffee shop website (example)",
+      "description": "Coffee shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource-variable/besley",
+        "@fontsource/figtree",
+        "@fontsource/shippori-mincho"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-coffee-shop.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-coffee-shop.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
+      "name": "kumi-guesthouse",
+      "type": "registry:block",
+      "title": "Guesthouse website (example)",
+      "description": "Guesthouse website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
+      "dependencies": [
+        "@fontsource-variable/hanken-grotesk",
+        "@fontsource/marcellus",
+        "@fontsource/shippori-mincho"
+      ],
+      "files": [
+        {
+          "path": "kumi/kumi-guesthouse.tsx",
+          "type": "registry:component"
+        },
+        {
+          "path": "kumi/kumi-guesthouse.css",
+          "type": "registry:component"
+        }
+      ]
+    },
+    {
       "name": "kumi-florist",
       "type": "registry:block",
       "title": "Florist website (example)",
@@ -78,45 +118,6 @@
         },
         {
           "path": "kumi/kumi-florist.css",
-          "type": "registry:component"
-        }
-      ]
-    },
-    {
-      "name": "kumi-burger-shop",
-      "type": "registry:block",
-      "title": "Burger shop website (example)",
-      "description": "Burger shop website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
-      "dependencies": [
-        "@fontsource/anton",
-        "@fontsource/public-sans"
-      ],
-      "files": [
-        {
-          "path": "kumi/kumi-burger-shop.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "kumi/kumi-burger-shop.css",
-          "type": "registry:component"
-        }
-      ]
-    },
-    {
-      "name": "kumi-dental-clinic",
-      "type": "registry:block",
-      "title": "Dental clinic website (example)",
-      "description": "Dental clinic website (example): a whole page as one React component and one stylesheet, made with KumiUI. No runtime dependency on KumiUI.",
-      "dependencies": [
-        "@fontsource-variable/hanken-grotesk"
-      ],
-      "files": [
-        {
-          "path": "kumi/kumi-dental-clinic.tsx",
-          "type": "registry:component"
-        },
-        {
-          "path": "kumi/kumi-dental-clinic.css",
           "type": "registry:component"
         }
       ]

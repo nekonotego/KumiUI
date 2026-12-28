@@ -145,7 +145,7 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   const q = await ctx.newPage(); await q.setContent(readFileSync(await file.path(), "utf8")); const out = await q.evaluate(() => ({ pad: parseFloat(getComputedStyle(document.querySelector(".k-section")!).paddingTop), text: parseFloat(getComputedStyle(document.querySelector(".k-site")!).fontSize) })); await q.close();
   ok(out.pad === face.pad && out.text === face.text, `${who}: and in the downloaded file (${out.pad}px, ${out.text}px)`);
   // a fresh page in the same tab, so that every step can be taken back
-  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator(".start-wall-cap button").first().click(); await p.locator(".pg-preview h1").first().waitFor(); await p.waitForTimeout(700);
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator('.start-wall-cap button[data-demo="0"]').click(); await p.locator(".pg-preview h1").first().waitFor(); await p.waitForTimeout(700);
   const start = await look(); for (const t of ["高级一点", "太挤了，按了没感觉", "太像AI做的", "看不清，颜色不协调"]) await say(t); let back = await look(); for (let i = 0; i < 4; i++) back = await say("改回去");
   ok(back.page === start.page && back.vars === start.vars, `${who}: “改回去” four times is the example exactly as it was opened`);
   // where the button goes is chosen by name, never by an address the person has to know
@@ -173,6 +173,9 @@ for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]
     const gap = await p.evaluate(() => document.querySelector(".shop-page")!.getBoundingClientRect().height - document.querySelector(".shop-now .thumb")!.getBoundingClientRect().height); if (Math.abs(gap) > 4) fill.push(`${vw}: ${Math.round(gap)}`); } ok(!fill.length, `${who}: the page fills its frame at every width (${fill.join(", ")})`); await p.setViewportSize({ width, height }); }
   await p.locator(".shop-pick", { hasText: "包豪斯" }).click(); await p.locator(".shop-open").click(); await p.locator(".ed-canvas .k-site").first().waitFor();
   ok(await p.locator(".ed-canvas .k-site").first().getAttribute("data-kstyle") === "bauhaus", `${who}: the look chosen is the one that opens in the editor`);
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator(".start-code").scrollIntoViewIfNeeded(); await p.locator(".start-code-src[data-ready]").waitFor(); const code = await p.locator(".start-code-src").innerText();
+  ok(/export default function \w+\(\)/.test(code) && code.includes(await p.locator(".start-code h1").first().innerText().then((t) => t.replace(/\s/g, ""))) && !/kumiui["']/.test(code), `${who}: beside a page stands its own React code, made on the spot (${code.length} characters)`);
+  await p.locator(".start-code > .k-btn").click(); await p.locator(".pg-preview .k-site").first().waitFor(); ok(await p.locator(".pg-preview .k-site").first().getAttribute("data-kstyle") === "swiss", `${who}: and the page opens as it was shown, ready to export`);
   await ctx.close();
 }
 // an empty place on the page says what goes in it and takes it there: nothing on the page is left looking unfinished

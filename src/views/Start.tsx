@@ -37,7 +37,7 @@ const tr = trIn("views");
 const trApp = trIn("app"); // the words the page view uses when it changes a page on a complaint
 
 type Go = (v: "gate" | "pricing" | "gallery" | "projects" | "edit") => void;
-const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("牙科诊所的网站，可以在线预约"), tr("摄影工作室的作品集网站"), tr("电商订单后台"), tr("客服工单，要搜索和分页"), tr("SaaS 订阅指标")];
+const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("记账软件的产品官网，介绍功能"), tr("摄影工作室的作品集网站"), tr("电商订单后台"), tr("客服工单，要搜索和分页"), tr("SaaS 订阅指标")];
 // a chosen trade is added to the request as a word the trade table reads, so the palette and layout follow it
 // i18n-skip-start
 const TRADE_WORD: Partial<Record<Trade, string>> = { "consumer-product": "brand", devtool: "developer", ai: "AI", fintech: "fintech" };
@@ -60,26 +60,29 @@ const DEMOS: { label: string; intent: string; facts: Facts }[] = [
     images: [pic("stay-lake", tr("湖边的木屋和倒影")), pic("stay-canoe", tr("码头上的红色独木舟")), pic("stay-pier", tr("伸向湖面的木栈桥")), pic("stay-cabin", tr("雪夜里亮着灯的小屋"))] } },
   { label: tr("汉堡店"), intent: tr("一家汉堡店的官网"), facts: { name: tr("炭火汉堡"), about: tr("现点现煎，薯条是自己切的。"), goal: "visit", offers: [{ group: tr("汉堡"), name: tr("招牌牛肉堡"), price: "¥1,280", note: tr("150 克牛肉饼，炭火煎。") }, { group: tr("汉堡"), name: tr("双层芝士堡"), price: "¥1,580" }, { group: tr("配菜和喝的"), name: tr("手切薯条"), price: "¥480" }, { group: tr("配菜和喝的"), name: tr("洋葱圈"), price: "¥420" }, { group: tr("配菜和喝的"), name: tr("自制柠檬苏打"), price: "¥380" }, { group: tr("配菜和喝的"), name: tr("奶昔"), price: "¥620" }], hours: tr("每天 11:30–22:00"), address: tr("大阪市北区中崎町 3-2"), phone: "06-1234-5678",
     images: [pic("food-burger", tr("木板上的汉堡和薯条"))] } }, // only pictures of this shop: limes and apricots said nothing about a burger shop
+  { label: tr("产品官网"), intent: tr("一个读书笔记软件的产品官网，介绍功能"), facts: { name: tr("页边"), about: tr("读书时划的线，以后都搜得到。"), goal: "contact", offers: [{ name: tr("拍一页，留一句"), note: tr("拍下书页，只存你划的那一句，连页码一起。") }, { name: tr("按意思找"), note: tr("记不清原话也行，写个大概就能找到。") }, { name: tr("带得走"), note: tr("随时导出成 Markdown，换软件不用重来。") }, { name: tr("个人版"), price: tr("免费") }, { name: tr("一年"), price: "¥2,400", note: tr("多设备同步。") }] } },
+  { label: tr("设计工作室"), intent: tr("一家设计工作室的网站，介绍服务和报价，可以联系"), facts: { name: tr("南坡设计"), about: tr("给独立品牌做标志、包装和网站。"), goal: "contact", offers: [{ name: tr("标志和字体"), price: "¥180,000", note: tr("三个方向，选一个做完整。") }, { name: tr("包装"), price: "¥240,000", note: tr("一个系列，交印刷文件。") }, { name: tr("网站"), price: "¥320,000", note: tr("五页以内，交代码和说明。") }], people: [{ name: tr("川端 遥"), role: tr("标志、字体") }, { name: tr("李 南"), role: tr("网站") }] } },
 ];
 // each example wears a different palette, typeface and first screen from the library, to show the range a person can pick from
-const LOOKS: Record<number, { palette: string; hero: string; type?: string }> = {
+const LOOKS: Record<number, { palette?: string; hero?: string; type?: string; /** a style pack, instead of a palette and a first screen */ style?: string }> = {
   0: { palette: "lib-moss-sand", hero: "place", type: "playfair" }, 1: { palette: "lib-teal-on-paper", hero: "photo" }, 2: { palette: "lib-warm-black-gold", hero: "triptych", type: "archivo" },
-  3: { palette: "lib-blush-aubergine", hero: "collage", type: "maru" }, 4: { palette: "lib-bottle-green-gold", hero: "film", type: "marcellus" }, 5: { palette: "lib-mustard-field", hero: "product", type: "poster" },
+  3: { palette: "lib-blush-aubergine", hero: "collage", type: "maru" }, 4: { palette: "lib-bottle-green-gold", hero: "film", type: "marcellus" }, 5: { palette: "lib-mustard-field", hero: "product", type: "poster" }, 6: { style: "bento" }, 7: { style: "swiss" },
 };
 const ALL_PALETTES: Palette[] = [...palettes, ...LIBRARY];
 /** the page and its look for one example: a made-up business in its chosen look, or a back-office request in a dark working palette */
 function example(i: number | undefined, intent: string, datasets: Record<string, Row[]>) {
   const d = i != null ? DEMOS[i] : null; const look = i != null ? LOOKS[i] : null;
+  if (d && look?.style) { const pack = STYLES.find((x) => x.id === look.style)!, made = styledShop(pack, datasets, d); return { spec: made.spec, style: made.style, palette: pack.name, look: { palette: pack.palette.id, type: pack.type, hero: made.hero, style: pack.id } }; }
   const base = ALL_PALETTES.find((x) => x.id === (look?.palette ?? "nightdesk")) ?? choosePalette(d ? "marketing" : "tool", intent);
   // an example may wear another type voice than its palette came with, to show the range
   const pal = look?.type ? { ...base, type: look.type, fonts: typeById(look.type).fonts } : base;
   const type = (pal as Partial<LibraryPalette>).type; if (type) ensureFonts(type);
-  return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: paletteName(pal) };
+  return { spec: compose(d?.intent ?? intent, datasets, d ? { facts: d.facts, hero: look?.hero } : {}).spec, style: paletteVars(pal) as CSSProperties, palette: paletteName(pal), look: look as { palette: string; hero?: string; type?: string; style?: string } | undefined };
 }
 const FREE_HEROES = ["collage", "triptych", "photo", "editorial"] as const;
 const HERO_NAME: Record<(typeof FREE_HEROES)[number], string> = { collage: tr("拼贴"), triptych: tr("三联"), photo: tr("一张大图"), editorial: tr("文字主导") };
-// what the wall of examples shows: five sites with pictures and two back-office pages
-const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 0 }, { demo: 4 }, { demo: 2 }, { demo: 3 }, { demo: 5 }, { demo: 1 }]; // tests and the registry build open these by position
+// what the wall of examples shows: the work people who make pages with AI take on, first the kinds with no shop behind them
+const WALL: { demo?: number; label?: string; intent?: string }[] = [{ demo: 6 }, { demo: 7 }, { demo: 2 }, { demo: 0 }, { demo: 4 }, { demo: 3 }]; // the registry build takes each of these
 // catalog components shown live on this page: [type, columns of 12]
 const BENTO: [string, number][] = [["Cart", 5], ["BookingSlots", 4], ["Rating", 3], ["DataTable", 7], ["LineChart", 5], ["Kanban", 6], ["ChatThread", 3], ["GoalRing", 3], ["WeekCalendar", 7], ["PlanPicker", 5], ["Inbox", 4], ["Checklist", 4], ["Timeline", 4]];
 
@@ -105,8 +108,8 @@ function Live({ spec, style, density, ratio = 0.9, min = 420 }: { spec: Paramete
 const SAYS: { demo: number; said: string; pack: string }[] = [
   { demo: 0, said: tr("一家咖啡店的官网，要看得到价目和营业时间"), pack: "bauhaus" },
   { demo: 4, said: tr("湖边民宿的网站，四间房，可以预约"), pack: "luxe" },
-  { demo: 3, said: tr("花店的网站，放上花束的照片和价格"), pack: "dream" },
-  { demo: 1, said: tr("牙科诊所的网站，介绍医生，可以在线预约"), pack: "material" },
+  { demo: 6, said: tr("读书笔记软件的产品官网，讲清楚三个功能和价格"), pack: "aurora" },
+  { demo: 7, said: tr("设计工作室的网站，写上服务和报价"), pack: "barely" },
 ];
 // the blocks the right panel can add, each with words for the example café (made up, like the café itself)
 const ADDS: { type: string; label: string; title: string; props: () => Record<string, unknown> }[] = [
@@ -207,17 +210,17 @@ function useReveal() {
 /** What is not made up, shown: one request, and two pages for it. The left one is drawn by us from what public reviews and
  *  shop owners report about AI site builders (docs: the December 2026 survey); it says so, names no product and is no
  *  screenshot. The right one is the composer's real page for the same words, and its list is what the intake found missing. */
-const SAME_SAY = tr("一家面包店的官网。可颂 380 日元，吐司 620 日元。周二至周日 8:00–18:00。");
+const SAME_SAY = tr("一个记账软件的官网，名字叫小账本。功能：拍小票记账，按月对账，导出表格。");
 const MADE_UP: { text: string; why: string }[] = [
-  { text: tr("超过 5,000 位顾客的选择"), why: tr("没人数过") },
-  { text: tr("1998 年开业的家族老店"), why: tr("没人说过") },
-  { text: tr("“全城最好吃的可颂！” 李女士，五星"), why: tr("没有这位顾客") },
-  { text: tr("中央大街 128 号"), why: tr("不是你的地址") },
-  { text: tr("招牌芝士蛋糕 980 日元"), why: tr("你没有卖这个") },
+  { text: tr("超过 10,000 支团队在用"), why: tr("没人数过") },
+  { text: tr("“彻底改变了我们的工作方式。” 某公司 CEO"), why: tr("没有这个人") },
+  { text: tr("年度最佳效率工具"), why: tr("没得过奖") },
+  { text: tr("99.9% 稳定运行"), why: tr("没量过") },
+  { text: tr("专业版每月 29 美元"), why: tr("你没定过价") },
 ];
 function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
   const real = useMemo(() => { const pack = STYLES.find((x) => x.id === "nature")!; ensureFonts(pack.type);
-    return { spec: withStyle(compose(SAME_SAY, datasets, { plan: pack.plan }).spec, pack.id), style: styleVars(pack) as CSSProperties, missing: understand(SAME_SAY).missing.filter((k) => k !== "goal").map(missingLabel).join(LIST) }; }, [datasets]);
+    return { spec: withStyle(compose(SAME_SAY, datasets, { plan: pack.plan }).spec, pack.id), style: styleVars(pack) as CSSProperties, missing: understand(SAME_SAY).missing.filter((k) => k !== "goal" && k !== "trade").map(missingLabel).join(LIST) }; }, [datasets]);
   return (
     <section className="start-true" aria-labelledby="start-true-h" data-reveal>
       <div className="start-head k-site"><h2 id="start-true-h">{tr("同一句话，两种做法")}</h2><p>{SAME_SAY}</p></div>
@@ -225,7 +228,7 @@ function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
         <article aria-labelledby="start-true-a">
           <h3 id="start-true-a">{tr("常见的 AI 建站：替你编满")}</h3>
           <ul className="start-true-page">{MADE_UP.map((x) => <li key={x.text}><s><span className="k-sr">{tr("编的：")}</span>{x.text}</s> <em>{x.why}</em></li>)}</ul>
-          <p>{tr("示意图，按公开评测和店主的讲述画的，不是哪一家产品的截图。这些话发布出去，担责的是店主。")}</p>
+          <p>{tr("示意图，按公开评测画的，不是哪一家产品的截图。这些话发布出去，担责的是你和你的客户。")}</p>
         </article>
         <article aria-labelledby="start-true-b">
           <h3 id="start-true-b">{tr("KumiUI：没写的就空着")}</h3>
@@ -237,18 +240,42 @@ function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
   );
 }
 
+/** What a person takes away: a page and its own React code side by side. The code is made on the spot from the page drawn
+ *  here, by the same function as the download on the page view (src/lib/exportReact.ts), so it can never go stale. */
+function TakeAway({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
+  const d = DEMOS[7], made = useMemo(() => example(7, d.intent, datasets), [datasets, d]);
+  const box = useRef<HTMLDivElement>(null); const [code, setCode] = useState("");
+  useEffect(() => {
+    const el = box.current; if (!el) return; let live = true;
+    const write = async () => { try { await document.fonts.ready; const { exportReact } = await import("../lib/exportReact"), site = el.querySelector<HTMLElement>(".k-site"); if (!site || !live) return;
+      const x = await exportReact(site, { name: "studio", title: d.facts.name! }); if (live) setCode(x.tsx); } catch { /* the page beside it still stands; the panel stays away */ } };
+    if (typeof IntersectionObserver === "undefined") { void write(); return () => { live = false; }; }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { io.disconnect(); void write(); } }, { rootMargin: "400px" }); io.observe(el); return () => { live = false; io.disconnect(); };
+  }, [made, d]);
+  return (
+    <section className="start-code" aria-labelledby="start-code-h" data-reveal>
+      <div className="start-head k-site"><h2 id="start-code-h">{tr("拿走的是代码")}</h2><p>{tr("一个 React 组件，一份样式。不装 KumiUI 也能跑，放进自己的项目接着写。也可以拿一个 HTML 文件。")}</p></div>
+      <div className="start-code-two">
+        <div className="start-true-shot" aria-hidden="true" ref={(el) => { box.current = el; el?.setAttribute("inert", ""); }}><FitThumb spec={made.spec} style={made.style} /></div>
+        <pre className="start-code-src" tabIndex={0} role="region" aria-label={tr("左边这一页的代码")} data-ready={code ? true : undefined}><code>{code}</code></pre>
+      </div>
+      <button type="button" className="k-btn" onClick={() => onOpen(d.intent, d.facts, made.look)}>{tr("打开这一页，导出试试")}</button>
+    </section>
+  );
+}
+
 /** a wall of example pages, each the composer's real output; opening one continues in the editor */
-function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string }) => void }) {
+function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
   const cards = useMemo(() => WALL.map((x) => { const d = x.demo != null ? DEMOS[x.demo] : null; const intent = d?.intent ?? x.intent!;
-    return { label: d?.label ?? x.label!, intent, facts: d?.facts, look: x.demo != null ? LOOKS[x.demo] : undefined, ...example(x.demo, intent, datasets) }; }), [datasets]);
+    return { demo: x.demo, label: d?.label ?? x.label!, intent, facts: d?.facts, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
-      <div className="start-head k-site"><h2 id="start-wl">{tr("把店里的事说清楚，就是这样的页面")}</h2><p className="start-wall-note">{tr("这些店是编出来的示例，菜单、地址和照片都是为了展示写进去的。你的页面只用你给的内容：说得越全，页面越满。")}</p></div>
+      <div className="start-head k-site"><h2 id="start-wl">{tr("说得越全，页面越满")}</h2><p className="start-wall-note">{tr("都是编出来的示例。你的页面只用你给的内容。")}</p></div>
       <ul className="start-strip" aria-label={tr("示例页面")}>{cards.map((c) => (
         <li key={c.label}>
           <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<FitThumb spec={c.spec} style={c.style} /></div>
           <div className="start-wall-cap"><div><b>{c.label}</b></div>
-            <button type="button" className="k-btn" onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
+            <button type="button" className="k-btn" data-demo={c.demo} onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
         </li>))}</ul>
     </section>
   );
@@ -656,6 +683,7 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
         </section>
       ) : null}
 
+      <TakeAway datasets={p.datasets} onOpen={p.onRun} />
       <NotMadeUp datasets={p.datasets} />
       <Wall datasets={p.datasets} onOpen={p.onRun} />
       <div className="start-change">

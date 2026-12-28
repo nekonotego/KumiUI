@@ -33,21 +33,23 @@ export function fillGap(spec: Spec, asked: string, key: FactKey, typed: string, 
   const fresh = compose(asked, {}, { facts, plan }).spec.elements;
   const freshOf = (type: string) => Object.values(fresh).find((e) => e.type === type)?.props;
   const kids = [...els[site].children], idOf = (k: string) => (els[k].type === "Section" ? String(els[k].props.id ?? "") : els[k].type);
-  const graft = (id: "offers" | "visit") => {
+  const graft = (id: "features" | "offers" | "visit") => {
     const from = Object.keys(fresh).find((k) => fresh[k].type === "Section" && fresh[k].props.id === id); if (!from) return;
     let n = 1; while (Object.keys(els).some((k) => k.startsWith(`given${n}-`))) n++;
     const copy = (k: string): string => { const to = `given${n}-${k}`; els[to] = { ...fresh[k], children: (fresh[k].children ?? []).map(copy) }; return to; };
-    const at = kids.findIndex((k) => [...after(id, plan), "Band", "Footer"].includes(idOf(k)));
+    const at = kids.findIndex((k) => [...after(id === "features" ? "offers" : id, plan), "Band", "Footer"].includes(idOf(k)));
     kids.splice(at < 0 ? kids.length : at, 0, copy(from));
   };
   if (key === "offers") {
     // cards asked for by number and still unwritten ("三个特性卡片") give way to what was given
     const cards = Object.keys(els).find((k) => els[k].type === "FeatureList" && [els[k].props.lead, ...((els[k].props.items ?? []) as unknown[])].some((x) => gap.has(String((x as { body?: string })?.body))));
-    const list = freshOf("FeatureList"), written = list && !freshOf("PriceMenu") ? { lead: list.lead, items: list.items } : null;
+    const list = freshOf("FeatureList"), written = list && !gap.has(String((list.lead as { body?: string })?.body)) ? { lead: list.lead, items: list.items } : null, prices = !!freshOf("PriceMenu");
+    if (written && cards) set(cards, written); // in their own place: whatever stands beside them stays
+    else if (written && prices) graft("features"); // told with both: what it does, then what it costs
     // a price list added by hand and still empty is filled, not doubled
     const empty = Object.keys(els).find((k) => els[k].type === "PriceMenu" && !((els[k].props.groups ?? []) as { items?: { name?: string }[] }[]).some((g) => (g.items ?? []).some((i) => real(i.name))));
-    if (cards && written) set(cards, written); // in their own place: whatever stands beside them stays
-    else if (empty) { const list = given.offers!, heads = [...new Set(list.map((o) => o.group ?? ""))]; set(empty, { groups: heads.map((g) => ({ name: g, items: list.filter((o) => (o.group ?? "") === g).map(({ name, price, note }) => ({ name, ...(price ? { price } : {}), ...(note ? { note } : {}) })) })) }); } else graft("offers");
+    if (written && cards && !prices) { /* all of it is in the cards */ }
+    else if (empty) { const list = written && prices ? given.offers!.filter((o) => o.price) : given.offers!, heads = [...new Set(list.map((o) => o.group ?? ""))]; set(empty, { groups: heads.map((g) => ({ name: g, items: list.filter((o) => (o.group ?? "") === g).map(({ name, price, note }) => ({ name, ...(price ? { price } : {}), ...(note ? { note } : {}) })) })) }); } else graft("offers");
   } else if (key === "hours" || key === "address" || key === "phone") {
     if (loc) set(loc, { [key]: given[key] }); else graft("visit");
     if (foot && key !== "hours" && !els[foot].props.note) set(foot, { note: freshOf("Footer")?.note });

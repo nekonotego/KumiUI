@@ -1313,9 +1313,9 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .twoup :is(.twoup-chip, .twoup-swatch, .k-btn):focus-visible { outline: 2px solid var(--inv-1); outline-offset: 2px; }
 .twoup-foot { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
 .twoup-foot p { margin: 0; font-size: var(--fs-sm); color: var(--inv-2); }
-.twoup .k-btn.primary { background: var(--inv-1); border-color: var(--inv-1); color: var(--text-1); }
-.twoup .k-btn.primary:hover { background: color-mix(in oklab, var(--inv-1) 90%, black); }
-.twoup .k-btn.primary:active { background: color-mix(in oklab, var(--inv-1) 80%, black); }
+.twoup-foot .k-btn.primary { background: var(--inv-1); border-color: var(--inv-1); color: var(--text-1); }
+.twoup-foot .k-btn.primary:hover { background: color-mix(in oklab, var(--inv-1) 90%, black); }
+.twoup-foot .k-btn.primary:active { background: color-mix(in oklab, var(--inv-1) 80%, black); }
 .start > section.twoup + section { padding-top: 80px; }
 @media (max-width: 900px) { .twoup-in { grid-template-columns: minmax(0, 1fr); gap: 56px; } .start > section.twoup { padding-block: 48px 56px; } }
 @media (max-width: 640px) { .twoup-chip, .twoup-swatch { min-height: 44px; } .twoup-swatch { width: 44px; height: 44px; } .twoup-foot { flex-direction: column; align-items: stretch; } }
@@ -1493,3 +1493,12 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .shop-page[data-phone] { aspect-ratio: 480 / 560; } /* the same measure that picks the drawing picks the frame */
 @media (max-width: 640px) { .shop-page { order: -1; } .shop-pick, .shop > .shop-open { min-height: 44px; } .shop > .shop-open { justify-self: stretch; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .shop-now[data-wipe] { animation: none; } .shop-pick { transition: none; } }
+
+/* a page and its own code (Start.tsx TakeAway) */
+.start > .start-code { padding-block: 96px 0; }
+.start-code-two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 24px; margin-bottom: 24px; }
+.start-code-src { margin: 0; aspect-ratio: 1 / 0.78; overflow: auto; padding: 20px 24px; border-radius: 8px; background: var(--n-900); color: var(--inv-1); font-family: var(--font-num); font-size: var(--fs-xs); line-height: 1.6; tab-size: 2; }
+.start-code-src code { background: none; color: inherit; font: inherit; padding: 0; }
+.start-code-src:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+@media (max-width: 900px) { .start-code-two { grid-template-columns: minmax(0, 1fr); } }
+@media (max-width: 640px) { .start > .start-code { padding-block: 56px 0; } }
