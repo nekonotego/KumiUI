@@ -266,7 +266,7 @@ const NOT_SOLD = /^(?:人均|每人|面积|座位|电话|房间|楼层|员工|�
 const LISTED = /(?:^|[^\p{L}]|[，。；])((?:主要|核心)?(?:功能|特点|特色|卖点|亮点|機能|特徴)|服务(?:项目)?|サービス(?:内容)?|features|services|funciones|caracter[ií]sticas|servicios)(?:有|包括|は)?\s*[:：]\s*([^。！!？?\n]+?)(?=[。！!？?\n]|\.(?:\s|$)|$)/iu;
 function listed(t: string, place: boolean): { name: string }[] {
   const m = LISTED.exec(t); if (!m || (place && !/服务|サービス|servic/i.test(m[1]))) return [];
-  const items = m[2].split(/[，,、；;]|\s+(?:and|y)\s+(?=[^，,]*$)/).map((x) => x.replace(/^(?:以及|还有|和|and|y)\s*/i, "").trim()).filter((x) => x.length >= 2 && x.length <= 48);
+  const items = m[2].split(/(?<!\d)[，,]|[，,](?!\d{3})|[、；;]|\s+(?:and|y)\s+(?=[^，,]*$)/).map((x) => x.trim().replace(/^(?:以及|还有|(?:和|and|y)\s)\s*/i, "").trim()).filter((x) => x.length >= 2 && x.length <= 48);
   return items.length >= 2 && items.length <= 12 ? items.filter((x) => !parseOffers(x).some((o) => o.price) && !HOURS.test(x)).map((name) => ({ name })) : [];
 }
 // i18n-skip-end
