@@ -19,6 +19,9 @@ try {
   await none("20-checkbox-filters", ["key-trap"], "look-alike checkboxes are not a keyboard trap");
   await none("42-add-to-basket-says-so", ["no-expanded"], "a button that does something and says so in a status message is not a menu button");
   ok((await ids("43-menu-never-says-open")).ids.includes("no-expanded"), "43-menu-never-says-open: a button that opens a list of links without aria-expanded is still reported");
+  { const biz = ["biz-hours-unreadable", "biz-no-address", "biz-phone-not-link", "biz-menu-no-price"];
+    await none("44-drawing-of-a-shop", biz, "a picture of a shop's page on somebody else's site does not make that site the shop");
+    ok((await ids("45-shop-says-too-little")).ids.some((x: string) => biz.includes(x)), "45-shop-says-too-little: the same words as the page's own are still reported"); }
   await none("40-styled-radios", ["focus-hidden", "focus-invisible"], "an invisible radio inside a label that shows the focus is not a hidden focus stop");
   ok((await ids("41-styled-radios-no-focus")).ids.some((x) => x === "focus-hidden" || x === "focus-invisible"), "41-styled-radios-no-focus: the same radios with nothing shown on focus are still reported");
   await none("27-placeholder-examples", ["key-trap"], "a card form without classes is not a keyboard trap");

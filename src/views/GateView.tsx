@@ -146,7 +146,7 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
  * What the check gives, seen before anything is typed: examples/business/cafe-bad.html drawn section by section, each
  * with what the real run found there (public/samples/gate-<lang>.json holds that run in full, one press away).
  */
-function Marked({ onOpen }: { onOpen: () => void }) {
+function Marked({ onOpen, busy }: { onOpen: () => void; busy: boolean }) {
   const rows = [
     { draw: <><b>{trv("菜单")}</b><span>{trv("手冲 今日豆子")}</span><span>{trv("拿铁")}</span><span>{trv("肉桂卷")}</span></>, found: trv("没写价格") },
     { draw: <><b>{trv("营业时间")}</b><i className="gc-img"><svg viewBox="0 0 20 20"><path d="M12 2H3v16h14V7M12 2l5 5M12 2v5h5M3 14l4-4 3 3M12 11l5 5" /></svg></i></>, found: trv("图片坏了，营业时间读不到") },
@@ -156,9 +156,9 @@ function Marked({ onOpen }: { onOpen: () => void }) {
   return (
     <div className="gc-marked">
       <ol aria-label={trv("示例：一家咖啡店的网页查出来的问题")}>
-        {rows.map((r, i) => <li key={i}><div className="gc-draw" aria-hidden="true">{i ? null : <strong>{trv("青叶咖啡")}</strong>}{r.draw}</div><p>{r.found}</p></li>)}
+        {rows.map((r, i) => <li key={i}><div className="gc-draw" aria-hidden="true" inert>{i ? null : <strong>{trv("青叶咖啡")}</strong>}{r.draw}</div><p>{r.found}</p></li>)}
       </ol>
-      <button type="button" className="k-btn" onClick={onOpen}>{trv("看这一页的完整结果")}</button>
+      <button type="button" className="k-btn" disabled={busy} onClick={onOpen}>{trv("看这一页的完整结果")}</button>
     </div>
   );
 }
@@ -173,7 +173,8 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
   useEffect(() => { if (init) { setWay("url"); setUrl(init.url); setSaid(init.said); } }, [init?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   // a real result to look at before checking anything: the check run on examples/business/cafe-bad.html, saved by hand
   const [sample, setSample] = useState(false);
-  const showSample = async () => { try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); setErr(""); setShowAfter(false); setRes(await r.json()); setSample(true); setSettled((n) => n + 1); } catch { setErr(trv("示例结果没有读到。")); } };
+  const turn = useRef(0); // the last thing asked for is the one shown: a sample still loading never lands on a check begun after it
+  const showSample = async () => { const mine = ++turn.current; try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); const j = await r.json(); if (mine !== turn.current) return; setErr(""); setShowAfter(false); setRes(j); setSample(true); setSettled((n) => n + 1); } catch { if (mine === turn.current) setErr(trv("示例结果没有读到。")); } };
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
@@ -203,7 +204,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
 
   const run = async () => {
     if (busy || (!content.trim() && !url.trim())) return;
-    setBusy(true); setErr(""); setRes(null); setSample(false); setShowAfter(false); setCopied(false);
+    turn.current++; setBusy(true); setErr(""); setRes(null); setSample(false); setShowAfter(false); setCopied(false);
     try {
       const body = JSON.stringify(url.trim() ? { url: url.trim(), lang } : { content, name, lang, fix });
       const send = () => fetch(`/api/gate/check?lang=${ui}`, { method: "POST", headers: { ...authHeaders(), "Accept-Language": ui }, body });
@@ -286,7 +287,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
       </p>
       {err ? <p className="gt-err" role="alert" tabIndex={-1} ref={errRef}>{err}</p> : null}
       </div>
-      <Marked onOpen={() => void showSample()} />
+      <Marked busy={busy} onOpen={() => void showSample()} />
       </section>
 
       {res && s ? (
