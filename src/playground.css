@@ -1465,3 +1465,10 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .gap-no:active { color: var(--text-1); background: var(--n-200); }
 @media (max-width: 1360px) { .gap { margin-inline: 48px; } }
 @media (max-width: 640px) { .gap { margin: 24px 16px; padding: 20px 16px; } }
+/* the name, written in place (views/NameIn.tsx): the gap under it stays for the download and for screen readers, out of sight */
+.k-hero-name:has(+ .name-in) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.name-in { display: inline-block; min-width: 1em; min-height: 1em; max-width: 100%; outline: 2px dashed var(--text-3); outline-offset: 8px; cursor: text; }
+.name-in:empty::before { content: attr(data-gap) / ""; opacity: .55; }
+.name-in:hover { outline-color: var(--text-1); }
+.name-in:focus { outline: 3px solid var(--ring); }
+.name-in:focus:empty::before { opacity: .3; }

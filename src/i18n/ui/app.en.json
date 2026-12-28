@@ -213,5 +213,6 @@
   "电话里要有数字": "a phone number needs digits",
   "链接要以 https:// 开头": "a link starts with https://",
   "“{what}”放上去了。不对的话，到编辑里改或撤销。": "“{what}” is on the page. If it isn't right, change or undo it in the editor.",
-  "还差：{list}。在页面的虚线框里直接填。": "Still missing: {list}. Fill them in inside the dashed box on the page."
+  "还差：{list}。在页面的虚线框里直接填。": "Still missing: {list}. Fill them in inside the dashed box on the page.",
+  "还差：{list}。大标题点一下就能写，其余在虚线框里填。": "Still missing: {list}. Click the big title to write the name; the rest goes in the dashed box."
 }

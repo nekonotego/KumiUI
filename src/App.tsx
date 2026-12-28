@@ -13,7 +13,8 @@ import { JSONUIProvider, Renderer } from "@json-render/react";
 import { getRegistries } from "./registry";
 import { fillGap } from "./engine/fill";
 import { GapSlots } from "./views/GapSlots";
-import { SiteSlot } from "./components/marketing";
+import { NameSlot, SiteSlot } from "./components/marketing";
+import { NameIn } from "./views/NameIn";
 import { blankProps, compose, isGuess } from "./engine/compose";
 import { lint } from "./engine/lint";
 import { score } from "./engine/score";
@@ -675,14 +676,19 @@ export function App() {
   // the places on the page that wait for its owner: filled on the spot, or crossed off
   const [drafts, setDrafts] = useState<Partial<Record<FactKey, string>>>({}), [gapAt, setGapAt] = useState<FactKey | null>(null);
   const nextGap = (k: FactKey) => { const i = lacking.indexOf(k); return lacking[i + 1] ?? lacking[i - 1] ?? null; };
-  const giveFact = (k: FactKey) => {
+  const giveFact = (k: FactKey, stay = false) => {
     const next = fillGap(h.spec, asked.current, k, drafts[k] ?? "", styleById(styleOf(h.spec))?.plan);
     if (!next || stillMissing([k], next.elements).length) { toast(tr("这样写用不了：{what}", { what: k === "phone" ? tr("电话里要有数字") : k === "link" ? tr("链接要以 https:// 开头") : missingLabel(k) })); return; }
-    setDrafts((d) => ({ ...d, [k]: undefined })); setGapAt(nextGap(k)); h.push(next, true);
+    setDrafts((d) => ({ ...d, [k]: undefined })); setGapAt(stay ? null : nextGap(k)); h.push(next, true);
     toast(tr("“{what}”放上去了。不对的话，到编辑里改或撤销。", { what: missingLabel(k) }));
   };
-  const slots = view === "page" && made && siteOf(spec) && !showingExample && lacking.length ? (
-    <GapSlots gaps={lacking} drafts={drafts} focus={gapAt} onDraft={(k, v) => setDrafts((d) => ({ ...d, [k]: v }))} onFill={giveFact} onDrop={(k) => { setGapAt(nextGap(k)); setGaps((g) => g.filter((x) => x !== k)); }} />
+  const filling = view === "page" && made && !!siteOf(spec) && !showingExample;
+  // the name is written in the big line itself when that line is still a gap; everything else in the box below
+  const nameGap = filling && lacking.includes("name") ? Object.values(spec.elements).find((e) => e.type === "Hero" && placeholderTexts().includes(String(e.props.title)))?.props.title as string | undefined : undefined;
+  const nameIn = nameGap ? { typed: drafts.name ?? "", field: <NameIn gap={nameGap} value={drafts.name ?? ""} onChange={(v) => setDrafts((d) => ({ ...d, name: v }))} onDone={() => giveFact("name", true)} /> } : null;
+  const boxed = nameGap ? lacking.filter((k) => k !== "name") : lacking;
+  const slots = filling && boxed.length ? (
+    <GapSlots gaps={boxed} drafts={drafts} focus={gapAt} onDraft={(k, v) => setDrafts((d) => ({ ...d, [k]: v }))} onFill={giveFact} onDrop={(k) => { setGapAt(nextGap(k)); setGaps((g) => g.filter((x) => x !== k)); }} />
   ) : null;
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);
@@ -814,7 +820,7 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
           <span>
-            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? tr("还差：{list}。在页面的虚线框里直接填。", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
+            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? (nameGap ? (v: { list: string }) => tr("还差：{list}。大标题点一下就能写，其余在虚线框里填。", v) : (v: { list: string }) => tr("还差：{list}。在页面的虚线框里直接填。", v))({ list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -959,12 +965,12 @@ export function App() {
             : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题", { w: rendered.width, n: rendered.issues.length })}</summary>
                 <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}
         </div>
-        <div ref={previewRef} className="k-theme pg-preview" style={themeStyle} data-astryx-theme="stone" data-density={density}>
-          <SiteSlot.Provider value={slots}><MotionRoot>
+        <div ref={previewRef} className="k-theme pg-preview" onClick={(e) => { const t = e.target as HTMLElement; if (nameGap && !t.closest(".name-in") && t.childElementCount === 0 && t.textContent === nameGap) previewRef.current?.querySelector<HTMLElement>(".name-in")?.focus(); }} style={themeStyle} data-astryx-theme="stone" data-density={density}>
+          <NameSlot.Provider value={nameIn}><SiteSlot.Provider value={slots}><MotionRoot>
             <JSONUIProvider key={nonce + spec.root + Object.keys(spec.elements).length} registry={registry} initialState={spec.state}>
               <Renderer spec={keyed as any} registry={registry} />
             </JSONUIProvider>
-          </MotionRoot></SiteSlot.Provider>
+          </MotionRoot></SiteSlot.Provider></NameSlot.Provider>
         </div>
       </>)}
       {view === "gallery" && (

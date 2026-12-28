@@ -1233,5 +1233,6 @@
   "填一样，这一页就多一样。用不上的划掉；这个框不会出现在下载的网页里。": "Each one you fill in goes straight onto the page. Cross off what you don't need; this box is never in the page you download.",
   "放到页面上": "Put it on the page",
   "不需要": "Not needed",
-  "不需要：{what}": "Not needed: {what}"
+  "不需要：{what}": "Not needed: {what}",
+  "叫什么名字？直接写在这里": "What is it called? Write it right here"
 }

@@ -21,6 +21,8 @@ const safeHref = (h?: string | null): string | undefined => (typeof h === "strin
 
 /** what the page view puts at the end of a site's own content while it is being made (views/GapSlots.tsx); nothing anywhere else */
 export const SiteSlot = createContext<ReactNode>(null);
+/** … and what it puts over the first screen's name while there is none (views/NameIn.tsx), with what is typed so far: the line is set for that */
+export const NameSlot = createContext<{ field: ReactNode; typed: string } | null>(null);
 
 export function Site({ props, children }: Ctx<{ product: string; nav?: { label: string; href?: string | null }[] | null; cta?: string | null; ctaHref?: string | null; kstyle?: string | null; roomy?: boolean | null; larger?: boolean | null }>) {
   // kstyle: the page's style pack (src/theme/styles.ts); its ground (grain, grid, glow, halftone) is drawn on the layer
@@ -62,6 +64,7 @@ export function Hero({
   props,
 }: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null;
   layout?: HeroLayout | null; images?: { src?: string | null; alt: string }[] | null; facts?: { label: string; value: string }[] | null }>) {
+  const nameIn = useContext(NameSlot), name = String(nameIn?.typed || (props.title ?? ""));
   const layout: HeroLayout = HERO_LAYOUTS.includes(props.layout as HeroLayout) ? (props.layout as HeroLayout) : "split";
   const media = layout === "split" && props.covers?.length;
   const want = HERO_PICS[layout];
@@ -74,12 +77,12 @@ export function Hero({
     return <div className="k-hero-pic" key={i}>{src ? <img src={src} alt={im!.alt} /> : <span>{im?.alt ?? tr("这里放一张图片")}</span>}</div>;
   };
   return (
-    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={String(props.title ?? "").length > 22 || undefined} data-short={shortName(String(props.title ?? ""))}>
+    <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={name.length > 22 || undefined} data-short={shortName(name)}>
       {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
-        <h1><span className="k-hero-name">{props.title}</span></h1>
+        <h1><span className="k-hero-name">{props.title}</span>{nameIn?.field}</h1>
         {/* a style pack may show the name's first character as a seal (washi) or draw a shape behind the name; hidden otherwise */}
-        <span className="k-hero-seal" aria-hidden="true">{[...(props.title ?? "").trim()][0] ?? ""}</span>
+        <span className="k-hero-seal" aria-hidden="true">{[...name.trim()][0] ?? ""}</span>
         {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}
         {props.actions?.length ? (
           <div className="k-actions">

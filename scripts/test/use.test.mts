@@ -167,11 +167,17 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator("#start-in").fill("咖啡店的官网"); await p.locator(".start-top .start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".gap").waitFor();
   const slots = () => p.locator(".gap li").count(), site = () => p.evaluate(() => { const c = document.querySelector(".pg-preview .k-site")!.cloneNode(true) as HTMLElement; c.querySelector(".gap")?.remove(); return c.textContent ?? ""; });
   const all = await slots(), why = await p.locator(".gap small").allInnerTexts(); await p.screenshot({ path: `/tmp/gap-${who}.png`, fullPage: true });
-  ok(all === 6 && why.every((t) => t.length > 6), `${who}: a page with nothing given shows what it waits for and what each is for (${all})`);
+  ok(all === 5 && why.every((t) => t.length > 6), `${who}: a page with nothing given shows what it waits for and what each is for (${all})`);
   const give = async (k: string, v: string) => { await p.locator(`#gap-${k}`).fill(v); await p.locator(`.gap li:has(#gap-${k}) button[type=submit]`).click(); await p.waitForTimeout(500); };
   await p.locator("#gap-address").fill("三轩茶屋 2-14-3"); // half done in one place while another is filled
   await give("offers", "手冲 38元\n拿铁 32元"); const kept = await p.locator("#gap-address").inputValue();
-  await give("name", "青叶咖啡"); await give("hours", "8:00–18:00"); await give("address", "三轩茶屋 2-14-3");
+  const big = p.locator(".name-in"), shown = () => p.locator(".pg-preview .k-hero h1").evaluate((h) => { const e = h.querySelector<HTMLElement>(".name-in") ?? h.querySelector<HTMLElement>(".k-hero-name")!, s = getComputedStyle(e); return [s.fontFamily, s.fontSize, s.writingMode, s.color].join(); });
+  await p.locator(".pg-preview .k-product").first().click(); ok(await big.evaluate((e) => e === document.activeElement), `${who}: pressing the name in the bar leads to the big line, ready to type`);
+  await p.keyboard.type("青叶"); await p.keyboard.press("Escape"); ok((await site()).includes("店名写在这里") && await big.textContent() === "", `${who}: Escape takes back what was typed`);
+  await big.click(); await p.keyboard.type("青叶咖啡"); const typed = await shown();
+  if (phone) await p.keyboard.press("Enter"); else await p.locator(".tb-export > button.primary").click(); // leaving by any press puts it in, before that press does its work
+  await p.waitForTimeout(700); ok(await big.count() === 0 && await shown() === typed && await p.evaluate(() => document.querySelectorAll(".pg-preview .k-site").length === 1 && (document.querySelector(".pg-preview .k-site")!.textContent!.match(/青叶咖啡/g) ?? []).length >= 3), `${who}: the name typed in the big line looks as it does when it is there, and is in the bar and the foot too`);
+  await give("hours", "8:00–18:00"); await give("address", "三轩茶屋 2-14-3");
   const text = await site(); ok(["手冲", "38元", "拿铁", "青叶咖啡", "8:00–18:00", "三轩茶屋 2-14-3"].every((t) => text.includes(t)) && !text.includes("店名写在这里") && kept === "三轩茶屋 2-14-3" && await slots() === 2, `${who}: what is filled in is on the page at once, and what was half typed elsewhere is still there (${await slots()} left)`);
   const order = await p.evaluate(() => [...document.querySelectorAll(".pg-preview .k-site main > *")].map((e) => e.id || e.className.toString().split(" ")[0])); const go = await p.locator(".pg-preview .k-hero a.k-btn").first().getAttribute("href");
   ok(order.indexOf("offers") > 0 && order.indexOf("offers") < order.indexOf("visit") && order.indexOf("visit") < order.indexOf("gap") && go === "#visit" || go === "#offers", `${who}: in the order the page would have had, with a button that leads there (${order.join(" ")} ${go})`);
