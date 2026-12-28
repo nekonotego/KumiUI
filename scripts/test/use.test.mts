@@ -174,7 +174,9 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   const big = p.locator(".name-in"), shown = () => p.locator(".pg-preview .k-hero h1").evaluate((h) => { const e = h.querySelector<HTMLElement>(".name-in") ?? h.querySelector<HTMLElement>(".k-hero-name")!, s = getComputedStyle(e); return [s.fontFamily, s.fontSize, s.writingMode, s.color].join(); });
   await p.locator(".pg-preview .k-product").first().click(); ok(await big.evaluate((e) => e === document.activeElement), `${who}: pressing the name in the bar leads to the big line, ready to type`);
   await p.keyboard.type("青叶"); await p.keyboard.press("Escape"); ok((await site()).includes("店名写在这里") && await big.textContent() === "", `${who}: Escape takes back what was typed`);
-  await big.click(); await p.keyboard.type("青叶咖啡"); await p.waitForTimeout(400); const typed = await shown();
+  await big.click(); await p.keyboard.type("青叶"); await p.keyboard.press("Tab"); await p.waitForTimeout(100); await p.keyboard.press("Shift+Tab"); await p.waitForTimeout(700);
+  ok(await big.count() === 1 && await big.evaluate((e) => document.activeElement === e && e.textContent === "青叶"), `${who}: going back into the big line at once goes on writing, the half name is not put in`);
+  await p.keyboard.press("End"); await p.keyboard.type("咖啡"); await p.waitForTimeout(400); const typed = await shown();
   if (phone) await p.keyboard.press("Enter"); else await p.locator(".tb-export > button.primary").click(); // leaving by any press puts it in, before that press does its work
   await p.waitForTimeout(700); ok(await big.count() === 0 && await shown() === typed && await p.evaluate(() => document.querySelectorAll(".pg-preview .k-site").length === 1 && (document.querySelector(".pg-preview .k-site")!.textContent!.match(/青叶咖啡/g) ?? []).length >= 3), `${who}: the name typed in the big line looks as it does when it is there, and is in the bar and the foot too (${typed} / ${await shown()} / ${await big.count()} / ${((await site()).match(/青叶咖啡/g) ?? []).length})`);
   await give("hours", "8:00–18:00"); await give("address", "三轩茶屋 2-14-3");
