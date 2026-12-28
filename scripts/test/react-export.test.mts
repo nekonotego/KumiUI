@@ -31,10 +31,10 @@ try {
   const names: string[] = []; const walls: number[] = [], photos: [boolean, boolean][] = [];
   const first = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" })).newPage();
   await first.goto("http://localhost:4173/?lang=en"); await first.waitForTimeout(2200);
-  const count = await first.locator(".start-wall-cap button").count();
+  const count = await first.locator(".start-wall .start-wall-cap button").count();
   for (let i = 0; i < count; i++) {
     await first.goto("http://localhost:4173/?lang=en"); await first.waitForTimeout(1500);
-    await first.locator(".start-wall-cap button").nth(i).click(); await first.waitForTimeout(2500);
+    await first.locator(".start-wall .start-wall-cap button").nth(i).click(); await first.waitForTimeout(2500);
     if (!(await first.locator(".pg-preview .k-site").count())) continue;
     await first.addScriptTag({ content: lib });
     const r = await first.evaluate(async (n) => { const x = await (window as never as { KumiReact: { exportReact: (r: HTMLElement, o: object) => Promise<{ tsx: string; css: string; single: string; slug: string; item: { name: string; type: string; files: { path: string; type: string; content: string }[] } }> } }).KumiReact.exportReact(document.querySelector<HTMLElement>(".pg-preview")!, { name: "t" + n, title: "Example " + n, photos: "placeholder" }); return x; }, i);
@@ -65,7 +65,7 @@ try {
     let diffs = 0, mismatched = 0; const ex: string[] = []; const errs: string[] = []; let hostOk = true, sideways = false, singleDiffs = 0;
     for (let k = 0; k < names.length; k++) {
       const ctx = await b.newContext({ viewport: { width: w, height: 900 }, locale: "en-US" });
-      const a = await ctx.newPage(); await a.goto("http://localhost:4173/?lang=en"); await a.waitForTimeout(1800); await a.locator(".start-wall-cap button").nth(walls[k]).click(); await a.waitForTimeout(2500);
+      const a = await ctx.newPage(); await a.goto("http://localhost:4173/?lang=en"); await a.waitForTimeout(1800); await a.locator(".start-wall .start-wall-cap button").nth(walls[k]).click(); await a.waitForTimeout(2500);
       await a.mouse.move(0, 0); await a.waitForTimeout(300); // the pointer rests where the opening click was: a link under it would show its hover look
       const A = (await a.evaluate(grab(".pg-preview"))) as [string, string[]][];
       for (const variant of [0, 1]) { // 0: component + stylesheet, 1: the single file with its styles inside

@@ -20,10 +20,10 @@ try {
   for (let i = 0; i < 12; i++) {
     const p = await (await b.newContext({ viewport: { width: 1280, height: 900 }, locale: "en-US" })).newPage();
     await p.goto("http://localhost:4173/?lang=en"); await p.waitForTimeout(2200);
-    if (i >= (await p.locator(".start-wall-cap b").count())) { await p.close(); break; }
-    const label = await p.locator(".start-wall-cap b").nth(i).innerText();
+    if (i >= (await p.locator(".start-wall .start-wall-cap button").count())) { await p.close(); break; }
+    const label = await p.locator(".start-wall .start-wall-cap button").nth(i).innerText();
     const name = label.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
-    await p.locator(".start-wall-cap button").nth(i).click(); await p.waitForTimeout(3000);
+    await p.locator(".start-wall .start-wall-cap button").nth(i).click(); await p.waitForTimeout(3000);
     // a website is something to take away as markup; a working tool (tables, filters) is not, and is left out
     if (!(await p.locator(".pg-preview .k-site").count())) { console.log(`${name.padEnd(22)} left out: not a website`); await p.close(); continue; }
     await p.addScriptTag({ content: lib });

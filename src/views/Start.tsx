@@ -37,7 +37,7 @@ const tr = trIn("views");
 const trApp = trIn("app"); // the words the page view uses when it changes a page on a complaint
 
 type Go = (v: "gate" | "pricing" | "gallery" | "projects" | "edit") => void;
-const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("记账软件的产品官网，介绍功能"), tr("摄影工作室的作品集网站"), tr("电商订单后台"), tr("客服工单，要搜索和分页"), tr("SaaS 订阅指标")];
+const EXAMPLES: string[] = [tr("一家咖啡店的官网"), tr("记账软件的产品官网，介绍功能"), tr("摄影工作室的作品集网站"), tr("电商订单后台")];
 // a chosen trade is added to the request as a word the trade table reads, so the palette and layout follow it
 // i18n-skip-start
 const TRADE_WORD: Partial<Record<Trade, string>> = { "consumer-product": "brand", devtool: "developer", ai: "AI", fintech: "fintech" };
@@ -106,7 +106,7 @@ function Live({ spec, style, density, ratio = 0.9, min = 420 }: { spec: Paramete
  */
 // each example in a whole look of its own, the way the model's plan would dress it
 const SAYS: { demo: number; said: string; pack: string }[] = [
-  { demo: 0, said: tr("一家咖啡店的官网，要看得到价目和营业时间"), pack: "bauhaus" },
+  { demo: 0, said: tr("一家咖啡店的官网，要看得到价目和营业时间"), pack: "pop" },
   { demo: 4, said: tr("湖边民宿的网站，四间房，可以预约"), pack: "luxe" },
   { demo: 6, said: tr("读书笔记软件的产品官网，讲清楚三个功能和价格"), pack: "aurora" },
   { demo: 7, said: tr("设计工作室的网站，写上服务和报价"), pack: "barely" },
@@ -136,7 +136,7 @@ function editedShop(packId: string, added: number[], datasets: Record<string, Ro
   });
   return { spec, style: base.style, pack };
 }
-function TwoUp({ datasets, ai, onEdit }: { datasets: Record<string, Row[]>; /** a model is connected and designs the page; without one the look comes from the trade (`autoPack`), and the page says so */ ai: boolean; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
+function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   // (1) say it: the request is typed out, then the page for it appears
   const [at, setAt] = useState(0);
   const [typed, setTyped] = useState(0);
@@ -163,7 +163,7 @@ function TwoUp({ datasets, ai, onEdit }: { datasets: Record<string, Row[]>; /** 
     <section className="twoup" aria-label={tr("KumiUI 做的两件事")}>
       <div className="twoup-in">
         <article className="twoup-card" aria-labelledby="twoup-1">
-          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2><p>{ai ? tr("写一句你要什么。AI 来定颜色、字体和排法，只用你给的内容。") : tr("写一句你要什么。颜色、字体和排法按你的行业配成一整套，只用你给的内容。")}</p></div></header>
+          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2></div></header>
           <div className="twoup-tools"><div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div></div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-ready={done || undefined}>{done ? <FitThumb key={at} spec={made[at].spec} style={made[at].style} /> : <div className="twoup-wait" />}</div>
           <div className="twoup-ctl" role="group" aria-label={tr("换一句话")}>
@@ -171,7 +171,7 @@ function TwoUp({ datasets, ai, onEdit }: { datasets: Record<string, Row[]>; /** 
           </div>
         </article>
         <article className="twoup-card" aria-labelledby="twoup-2">
-          <header><span className="twoup-n" aria-hidden="true">2</span><div><h2 id="twoup-2">{tr("做好了，你自己改")}</h2><p>{tr("加组件、换位置、改文字、换整套风格。每一步都能撤销。")}</p></div></header>
+          <header><span className="twoup-n" aria-hidden="true">2</span><div><h2 id="twoup-2">{tr("做好了，你自己改")}</h2></div></header>
           <div className="twoup-tools">
           <div className="twoup-ctl" role="group" aria-label={tr("加一块")}>
             {ADDS.map((a, i) => <button key={a.type} type="button" className="twoup-chip twoup-add" onClick={() => go({ ...edit, added: [...edit.added, i] }, tr("加上了“{name}”，在首屏下面。", { name: a.label }))}>{a.label}</button>)}
@@ -184,7 +184,7 @@ function TwoUp({ datasets, ai, onEdit }: { datasets: Record<string, Row[]>; /** 
           </div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-added={edit.added.length || undefined}><FitThumb key={`${edit.pack}-${edit.added.length}`} spec={page.spec} style={page.style} /></div>
           <div className="twoup-foot">
-            <p role="status">{note || tr("这是示例页面。点上面的块或颜色试试。")}</p>
+            <p role="status">{note}</p>
             <button type="button" className="k-btn primary" onClick={() => onEdit({ palette: page.pack.palette.id, type: page.pack.type, style: page.pack.id }, page.spec)}>{tr("在编辑器里打开")}</button>
           </div>
         </article>
@@ -220,20 +220,19 @@ const MADE_UP: { text: string; why: string }[] = [
 ];
 function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
   const real = useMemo(() => { const pack = STYLES.find((x) => x.id === "nature")!; ensureFonts(pack.type);
-    return { spec: withStyle(compose(SAME_SAY, datasets, { plan: pack.plan }).spec, pack.id), style: styleVars(pack) as CSSProperties, missing: understand(SAME_SAY).missing.filter((k) => k !== "goal" && k !== "trade").map(missingLabel).join(LIST) }; }, [datasets]);
+    return { spec: withStyle(compose(SAME_SAY, datasets, { plan: pack.plan }).spec, pack.id), style: styleVars(pack) as CSSProperties }; }, [datasets]);
   return (
     <section className="start-true" aria-labelledby="start-true-h" data-reveal>
-      <div className="start-head k-site"><h2 id="start-true-h">{tr("同一句话，两种做法")}</h2><p>{SAME_SAY}</p></div>
+      <div className="start-head k-site"><h2 id="start-true-h">{tr("同一句话，两种做法")}</h2><p className="start-quote">{SAME_SAY}</p></div>
       <div className="start-true-two">
         <article aria-labelledby="start-true-a">
-          <h3 id="start-true-a">{tr("常见的 AI 建站：替你编满")}</h3>
+          <h3 id="start-true-a">{tr("常见的 AI：替你编满")}</h3>
           <ul className="start-true-page">{MADE_UP.map((x) => <li key={x.text}><s><span className="k-sr">{tr("编的：")}</span>{x.text}</s> <em>{x.why}</em></li>)}</ul>
-          <p>{tr("示意图，按公开评测画的，不是哪一家产品的截图。这些话发布出去，担责的是你和你的客户。")}</p>
+          <p>{tr("示意图")}</p>
         </article>
         <article aria-labelledby="start-true-b">
           <h3 id="start-true-b">{tr("KumiUI：没写的就空着")}</h3>
           <div className="start-true-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={real.spec} style={real.style} /></div>
-          <p>{tr("真的用这句话做出来的页面。它会告诉你还缺：{list}。", { list: real.missing })}</p>
         </article>
       </div>
     </section>
@@ -254,7 +253,7 @@ function TakeAway({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpe
   }, [made, d]);
   return (
     <section className="start-code" aria-labelledby="start-code-h" data-reveal>
-      <div className="start-head k-site"><h2 id="start-code-h">{tr("拿走的是代码")}</h2><p>{tr("一个 React 组件，一份样式。不装 KumiUI 也能跑，放进自己的项目接着写。也可以拿一个 HTML 文件。")}</p></div>
+      <div className="start-head k-site"><h2 id="start-code-h">{tr("拿走的是代码")}</h2></div>
       <div className="start-code-two">
         <div className="start-true-shot" aria-hidden="true" ref={(el) => { box.current = el; el?.setAttribute("inert", ""); }}><FitThumb spec={made.spec} style={made.style} /></div>
         <pre className="start-code-src" tabIndex={0} role="region" aria-label={tr("左边这一页的代码")} data-ready={code ? true : undefined}><code>{code}</code></pre>
@@ -270,19 +269,16 @@ function Wall({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (
     return { demo: x.demo, label: d?.label ?? x.label!, intent, facts: d?.facts, ...example(x.demo, intent, datasets) }; }), [datasets]);
   return (
     <section className="start-wall" aria-labelledby="start-wl" data-reveal>
-      <div className="start-head k-site"><h2 id="start-wl">{tr("说得越全，页面越满")}</h2><p className="start-wall-note">{tr("都是编出来的示例。你的页面只用你给的内容。")}</p></div>
+      <div className="start-head k-site"><h2 id="start-wl">{tr("店是编的，页面是真的")}</h2></div>
       <ul className="start-strip" aria-label={tr("示例页面")}>{cards.map((c) => (
         <li key={c.label}>
-          <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the button below is the way in */}<FitThumb spec={c.spec} style={c.style} /></div>
-          <div className="start-wall-cap"><div><b>{c.label}</b></div>
-            <button type="button" className="k-btn" data-demo={c.demo} onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{tr("打开")}</button></div>
+          <div className="start-wall-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}>{/* a picture of the page: the name under it is the button, and covers the picture */}<FitThumb spec={c.spec} style={c.style} /></div>
+          <div className="start-wall-cap"><button type="button" data-demo={c.demo} onClick={() => onOpen(c.intent, c.facts, c.look)} aria-label={tr("打开示例：{name}", { name: c.label })}>{c.label}</button></div>
         </li>))}</ul>
     </section>
   );
 }
 
-const FAMILIES: StyleFamily[] = ["minimal", "depth", "retro-digital", "hand-made", "historical"];
-const familyName = (f: StyleFamily) => ({ minimal: tr("极简与结构"), depth: tr("深度与质感"), "retro-digital": tr("复古数字"), "hand-made": tr("手作与表现"), historical: tr("历史流派") })[f];
 /** one shop in every style pack: the same words and photos, a whole different look each time (src/theme/styles.ts) */
 function styledShop(pack: StylePack, datasets: Record<string, Row[]>, d = DEMOS[0]) {
   const pics = d.facts.images?.length ?? 0;
@@ -293,25 +289,17 @@ function styledShop(pack: StylePack, datasets: Record<string, Row[]>, d = DEMOS[
 }
 function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }) => void }) {
   const d = DEMOS[0];
-  const [fam, setFam] = useState<StyleFamily | "all">("all");
   const [all, setAll] = useState(false);
-  const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ref: refForPack(s.id), ...styledShop(s, datasets) })), [datasets]);
-  const fams = FAMILIES.filter((f) => shots.some((x) => x.ref?.family === f));
+  const shots = useMemo(() => STYLES.map((s) => ({ pack: s, ...styledShop(s, datasets) })), [datasets]);
   return (
     <section className="start-styles" aria-labelledby="start-st" data-reveal>
       <div className="start-head k-site"><h2 id="start-st">{tr("一家店，{n} 种样子", { n: STYLES.length })}</h2></div>
-      <div className="start-style-fams" role="group" aria-label={tr("按流派看")}>
-        {(["all", ...fams] as const).map((f) => <button key={f} type="button" className="k-btn" aria-pressed={fam === f} onClick={() => setFam(f)}>{f === "all" ? tr("全部") : familyName(f)}</button>)}
-      </div>
-      <ul className="start-styles-grid" id="start-styles-grid">{shots.filter((x) => fam === "all" || x.ref?.family === fam).filter((_, i) => all || fam !== "all" || i < 8).map((x) => (
+      <ul className="start-styles-grid" id="start-styles-grid" data-all={all || undefined}>{shots.map((x) => (
         <li key={x.pack.id}>
           <div className="start-wall-shot start-style-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }}><FitThumb spec={x.spec} style={x.style} /></div>
-          <div className="start-style-cap">
-            <b>{x.pack.name}</b><span>{x.pack.signature.join(" · ")}</span>
-            <button type="button" className="k-btn" onClick={() => onOpen(d.intent, d.facts, { palette: x.pack.palette.id, type: x.pack.type, hero: x.hero, style: x.pack.id })} aria-label={tr("用“{name}”打开这家店", { name: x.pack.name })}>{tr("打开")}</button>
-          </div>
+          <div className="start-wall-cap"><button type="button" onClick={() => onOpen(d.intent, d.facts, { palette: x.pack.palette.id, type: x.pack.type, hero: x.hero, style: x.pack.id })} aria-label={tr("用“{name}”打开这家店", { name: x.pack.name })}>{x.pack.name}</button></div>
         </li>))}</ul>
-      {fam === "all" ? <div className="start-styles-more"><button type="button" className="k-btn" aria-expanded={all} aria-controls="start-styles-grid" onClick={() => setAll(!all)}>{all ? tr("收起") : tr("看全部 {n} 种", { n: STYLES.length })}</button></div> : null}
+      {all ? null : <button type="button" className="k-btn start-styles-more" aria-controls="start-styles-grid" onClick={() => setAll(true)}>{tr("看全部 {n} 种", { n: STYLES.length })}</button>}
     </section>
   );
 }
@@ -320,32 +308,39 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
 /**
  * The first screen's answer to "why this one": one shop, the same words, first the way many AI tools set it (a picture,
  * public/shots/plain.*, scripts/plain-shot.mts), then in real style packs. It plays through once, in under five
- * seconds and once it is in view, and stops for good at the first press; with less motion asked for it simply shows the last one.
+ * seconds, and stops for good at the first press; with less motion asked for it simply shows the last one.
  */
-const SHOP_LOOKS = ["luxe", "bauhaus", "washi", "nature"];
-const SHOP_REST = SHOP_LOOKS.indexOf("washi"); // the whole first screen, the name included, fits the frame
+// each look with the ground the whole first screen takes from it: one of the pack's own colours, far from the page's own ground, and an ink that reads on it
+const SHOP_LOOKS: { id: string; bg: string; ink: string }[] = [
+  { id: "luxe", bg: "#c9a45a", ink: "#0e0d0b" }, { id: "riso", bg: "#0070b3", ink: "#ffffff" }, { id: "bauhaus", bg: "#c62a1a", ink: "#ffffff" },
+  { id: "memphis", bg: "#c2185b", ink: "#ffffff" }, { id: "nature", bg: "#2f4a2b", ink: "#ffffff" }, { id: "pop", bg: "#ffd84a", ink: "#111111" },
+];
+const SHOP_REST = SHOP_LOOKS.findIndex((x) => x.id === "bauhaus");
 function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   const [calm] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [show, setShow] = useState<{ at: number; from: number | null }>({ at: calm ? SHOP_REST : -1, from: null }); // -1: the AI-looking picture
   const [touched, setTouched] = useState(calm);
-  const looks = useMemo(() => SHOP_LOOKS.map((id) => { const pack = STYLES.find((x) => x.id === id)!; return { pack, ...styledShop(pack, datasets) }; }), [datasets]);
+  const looks = useMemo(() => SHOP_LOOKS.map((l) => { const pack = STYLES.find((x) => x.id === l.id)!; return { ...l, pack, ...styledShop(pack, datasets) }; }), [datasets]);
   const box = useRef<HTMLDivElement>(null); const [w, setW] = useState(700);
-  const [seen, setSeen] = useState(false); // on a phone the picture is under the ask box: nothing plays before it is in view
-  useEffect(() => {
-    const el = box.current; if (!el || typeof IntersectionObserver === "undefined") { setSeen(true); return; }
-    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setSeen(true); io.disconnect(); } }, { threshold: 0.4 }); io.observe(el); return () => io.disconnect();
-  }, []);
   const to = (at: number) => setShow((s) => (s.at === at ? s : { at, from: s.at }));
   useEffect(() => {
-    if (touched || !seen || show.at >= SHOP_REST) return;
+    if (touched || show.at >= SHOP_REST) return;
     const t = setTimeout(() => to(show.at + 1), show.at < 0 ? 1600 : 1200); return () => clearTimeout(t);
-  }, [touched, seen, show.at]);
+  }, [touched, show.at]);
   useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setW(Math.round(el.clientWidth))); ro.observe(el); return () => ro.disconnect(); }, []);
   const phone = w < 480, draw = (i: number) => i < 0
     ? <img src={`./shots/plain${phone ? "-phone" : ""}.${UI_LANG}.webp`} alt="" width={phone ? 480 : 1180} height={phone ? 560 : 920} />
     : <FitThumb spec={looks[i].spec} style={looks[i].style} pageWidth={phone ? 480 : 1180} height={Math.round(w * (phone ? 560 / 480 : 920 / 1180))} />;
   const pick = (i: number) => { setTouched(true); to(i); };
-  const now = looks[show.at];
+  const now = looks[show.at], bg = now?.bg, ink = now?.ink;
+  // the first screen and the bar above it are one ground; further down the bar goes back to paper
+  const [top, setTop] = useState(true);
+  useEffect(() => {
+    const el = box.current?.closest(".start-top"); if (!el || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(([e]) => setTop(e.isIntersecting), { rootMargin: "0px 0px -80% 0px" }); io.observe(el); return () => io.disconnect();
+  }, []);
+  useEffect(() => { const h = document.documentElement; if (!bg || !ink) { h.style.removeProperty("--shop-bg"); h.style.removeProperty("--shop-ink"); return; } h.style.setProperty("--shop-bg", bg); h.style.setProperty("--shop-ink", ink); return () => { h.style.removeProperty("--shop-bg"); h.style.removeProperty("--shop-ink"); }; }, [bg, ink]);
+  useEffect(() => { const h = document.documentElement; if (top && bg) h.dataset.shopBar = ""; else delete h.dataset.shopBar; return () => { delete h.dataset.shopBar; }; }, [top, bg]);
   return (
     <div className="shop">
       <div className="shop-ctl" role="group" aria-label={tr("同一家店，换一套设计")}>
@@ -381,7 +376,8 @@ function SayIt({ datasets }: { datasets: Record<string, Row[]> }) {
     setNote(tellAnswer(a, said));
   };
   return (
-    <section className="start-say k-site" aria-labelledby="start-say-h" data-reveal>
+    <section className="start-say k-theme" style={look.style} data-astryx-theme="stone" aria-labelledby="start-say-h" data-reveal>
+      <div className="start-say-in k-site">
       <div className="start-say-ctl">
         <h2 id="start-say-h">{tr("哪里不好看，就说哪里")}</h2>
         <ul className="start-say-chips" aria-label={tr("例子")}>
@@ -390,8 +386,9 @@ function SayIt({ datasets }: { datasets: Record<string, Row[]> }) {
         </ul>
         <p className="start-say-note" role="status">{note}</p>
       </div>
-      <div className="start-stage start-say-stage"><div className="start-stage-bar"><span>{tr("示例 · 由 KumiUI 生成")}</span></div>
+      <div className="start-say-stage">
         <div className="start-say-page" key={hist.length + (styleOf(spec) ?? "")}><Live spec={spec} style={look.style} density={look.density} ratio={0.8} /></div></div>
+      </div>
     </section>
   );
 }
@@ -564,22 +561,22 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
             <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
               <label htmlFor="start-in" className="k-sr">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
               <div className="start-ask-row">
-                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("例如：一家咖啡店的官网，要能看到价目和营业时间。或者：https://你的网站 看起来很廉价，按钮按了没感觉")}
+                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("一家咖啡店的官网，有价目和营业时间")}
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
                 <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
               </div>
-              <p className="start-promise">{tr("只用你写的内容，不替你编评价、地址和价格。")}</p>
               <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
             </form>
             <ul className="start-eg" aria-label={tr("例子")}>
               {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}
             </ul>
-            <SameShop datasets={p.datasets} onEdit={editShop} />
             </div>
           </div>
+          <SameShop datasets={p.datasets} onEdit={editShop} />
         </div>
       </section>
-      <TwoUp datasets={p.datasets} ai={p.ai} onEdit={editShop} />
+      <TwoUp datasets={p.datasets} onEdit={editShop} />
+      <Styles datasets={p.datasets} onOpen={p.onRun} />
 
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">
@@ -686,24 +683,7 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
       <TakeAway datasets={p.datasets} onOpen={p.onRun} />
       <NotMadeUp datasets={p.datasets} />
       <Wall datasets={p.datasets} onOpen={p.onRun} />
-      <div className="start-change">
-        <section className="start-editor" aria-labelledby="start-ed-h" data-reveal>
-          <div className="start-head k-site"><h2 id="start-ed-h">{tr("做好以后，整页都归你改")}</h2></div>
-          <figure>
-            <img src={`./shots/editor.${UI_LANG}.webp`} width={1440} height={804} loading="lazy" decoding="async" alt={tr("编辑器：左边是可以加的组件，中间是页面，右边是选中那一块的文字和按钮，上面可以换整套风格。")} />
-            <figcaption>
-              <ul>
-                <li><b>{tr("左边")}</b>{tr("点一下就加一块：价目、常见问题、预约、优惠码……")}</li>
-                <li><b>{tr("中间")}</b>{tr("点哪一块改哪一块，拖动换位置。")}</li>
-                <li><b>{tr("右边")}</b>{tr("文字、按钮、价格一条一条改，不用碰代码。")}</li>
-                <li><b>{tr("上面")}</b>{tr("一次换整套风格；每一步都能撤销。")}</li>
-              </ul>
-            </figcaption>
-          </figure>
-        </section>
-        <SayIt datasets={p.datasets} />
-        <Styles datasets={p.datasets} onOpen={p.onRun} />
-      </div>
+      <SayIt datasets={p.datasets} />
 
       <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
         <MotionRoot>
@@ -721,11 +701,8 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
             <input id="start-again-in" value={again} onChange={(e) => setAgain(e.target.value)} placeholder={tr("一家咖啡店的官网，有价目和营业时间")} />
             <button type="submit" className="k-btn primary lp-big">{tr("做这一页")}</button>
           </div>
-          <p className="start-empty" role="status">{againEmpty ? tr("先写一句你要什么页面，或者点下面的一个例子。") : ""}</p>
+          <p className="start-empty" role="status">{againEmpty ? tr("先写一句你要什么页面。") : ""}</p>
         </form>
-        <ul className="start-eg" aria-label={tr("例子")}>
-          {EXAMPLES.slice(0, 3).map((x) => <li key={x}><button type="button" onClick={() => { window.scrollTo({ top: 0 }); begin(x); }}>{x}</button></li>)}
-        </ul>
       </section>
       <div className="start-page k-theme" style={pageStyle} data-astryx-theme="stone" data-density="comfortable">
         <JSONUIProvider registry={registry} initialState={{}}>

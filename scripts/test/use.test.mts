@@ -164,10 +164,12 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
 for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]] as const) {
   const ctx = await b.newContext({ viewport: { width, height }, locale: "zh-CN" }), p = await ctx.newPage();
   await p.goto("http://127.0.0.1:4173/?lang=zh"); const on = () => p.locator('.shop-pick[aria-pressed="true"]').innerText(), pic = p.locator(".shop-now img");
-  await pic.waitFor(); if (who === "phone") { await p.waitForTimeout(2500); ok(await on() === "AI 常见的样子", `${who}: nothing changes before the picture is in view (${await on()})`); await p.locator(".shop-page").scrollIntoViewIfNeeded(); }
-  else ok(await pic.evaluate((e) => (e as HTMLImageElement).naturalWidth > 400), `${who}: it starts from the usual AI look`);
+  await pic.waitFor(); ok(await pic.evaluate((e) => (e as HTMLImageElement).naturalWidth > 400), `${who}: it starts from the usual AI look`);
+  const ground = () => p.evaluate(() => [".start-top", ".tb"].map((q) => getComputedStyle(document.querySelector(q)!).backgroundColor).join());
   await p.waitForTimeout(6500); const rest = await on(); await p.waitForTimeout(2500);
   ok(rest !== "AI 常见的样子" && await on() === rest, `${who}: it plays through once and stops (${rest})`);
+  { const [a, bar] = (await ground()).split(/,(?=rgb)/), was = a; await p.locator(".shop-pick").last().click(); await p.waitForTimeout(700); const [c, bar2] = (await ground()).split(/,(?=rgb)/);
+    ok(a === bar && c === bar2 && c !== was, `${who}: the first screen and the bar above it take the ground of the look on show (${was} → ${c})`); }
   await p.getByRole("button", { name: "AI 常见的样子" }).click(); await p.waitForTimeout(2500); ok(await on() === "AI 常见的样子" && await p.locator(".shop-open").isDisabled(), `${who}: after a press it never moves by itself, and the AI look is not offered to edit`);
   if (who === "phone") { const fill: string[] = []; for (const vw of [360, 520, 600, 760]) { await p.setViewportSize({ width: vw, height: 800 }); await p.locator(".shop-pick", { hasText: "包豪斯" }).click(); await p.waitForTimeout(700);
     const gap = await p.evaluate(() => document.querySelector(".shop-page")!.getBoundingClientRect().height - document.querySelector(".shop-now .thumb")!.getBoundingClientRect().height); if (Math.abs(gap) > 4) fill.push(`${vw}: ${Math.round(gap)}`); } ok(!fill.length, `${who}: the page fills its frame at every width (${fill.join(", ")})`); await p.setViewportSize({ width, height }); }
