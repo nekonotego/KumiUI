@@ -160,6 +160,19 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
     ok(back === page?.replace(/^tel:/, "") && back !== "03 1234 5678", `${who}: undo puts the link back in the page and in its box alike (${back} / ${page})`); }
   await ctx.close();
 }
+// the first screen says why: the same shop goes from the usual AI look to real packs, by itself once and then on a press
+for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height }, locale: "zh-CN" }), p = await ctx.newPage();
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); const on = () => p.locator('.shop-pick[aria-pressed="true"]').innerText(), pic = p.locator(".shop-now img");
+  await pic.waitFor(); if (who === "phone") { await p.waitForTimeout(2500); ok(await on() === "AI 常见的样子", `${who}: nothing changes before the picture is in view (${await on()})`); await p.locator(".shop-page").scrollIntoViewIfNeeded(); }
+  else ok(await pic.evaluate((e) => (e as HTMLImageElement).naturalWidth > 400), `${who}: it starts from the usual AI look`);
+  await p.waitForTimeout(6500); const rest = await on(); await p.waitForTimeout(2500);
+  ok(rest !== "AI 常见的样子" && await on() === rest, `${who}: it plays through once and stops (${rest})`);
+  await p.getByRole("button", { name: "AI 常见的样子" }).click(); await p.waitForTimeout(2500); ok(await on() === "AI 常见的样子" && await p.locator(".shop-open").isDisabled(), `${who}: after a press it never moves by itself, and the AI look is not offered to edit`);
+  await p.locator(".shop-pick", { hasText: "包豪斯" }).click(); await p.locator(".shop-open").click(); await p.locator(".ed-canvas .k-site").first().waitFor();
+  ok(await p.locator(".ed-canvas .k-site").first().getAttribute("data-kstyle") === "bauhaus", `${who}: the look chosen is the one that opens in the editor`);
+  await ctx.close();
+}
 // an empty place on the page says what goes in it and takes it there: nothing on the page is left looking unfinished
 for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
   const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN", acceptDownloads: true, reducedMotion: "reduce" }), p = await ctx.newPage(), errors: string[] = [];

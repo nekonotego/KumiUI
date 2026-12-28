@@ -290,6 +290,51 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
 }
 
 
+/**
+ * The first screen's answer to "why this one": one shop, the same words, first the way many AI tools set it (a picture,
+ * public/shots/plain.*, scripts/plain-shot.mts), then in real style packs. It plays through once, in under five
+ * seconds and once it is in view, and stops for good at the first press; with less motion asked for it simply shows the last one.
+ */
+const SHOP_LOOKS = ["luxe", "bauhaus", "washi", "nature"];
+const SHOP_REST = SHOP_LOOKS.indexOf("washi"); // the whole first screen, the name included, fits the frame
+function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
+  const [calm] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const [show, setShow] = useState<{ at: number; from: number | null }>({ at: calm ? SHOP_REST : -1, from: null }); // -1: the AI-looking picture
+  const [touched, setTouched] = useState(calm);
+  const looks = useMemo(() => SHOP_LOOKS.map((id) => { const pack = STYLES.find((x) => x.id === id)!; return { pack, ...styledShop(pack, datasets) }; }), [datasets]);
+  const box = useRef<HTMLDivElement>(null); const [w, setW] = useState(700);
+  const [seen, setSeen] = useState(false); // on a phone the picture is under the ask box: nothing plays before it is in view
+  useEffect(() => {
+    const el = box.current; if (!el || typeof IntersectionObserver === "undefined") { setSeen(true); return; }
+    const io = new IntersectionObserver((e) => { if (e.some((x) => x.isIntersecting)) { setSeen(true); io.disconnect(); } }, { threshold: 0.4 }); io.observe(el); return () => io.disconnect();
+  }, []);
+  const to = (at: number) => setShow((s) => (s.at === at ? s : { at, from: s.at }));
+  useEffect(() => {
+    if (touched || !seen || show.at >= SHOP_REST) return;
+    const t = setTimeout(() => to(show.at + 1), show.at < 0 ? 1600 : 1200); return () => clearTimeout(t);
+  }, [touched, seen, show.at]);
+  useEffect(() => { const el = box.current; if (!el || typeof ResizeObserver === "undefined") return; const ro = new ResizeObserver(() => setW(Math.round(el.clientWidth))); ro.observe(el); return () => ro.disconnect(); }, []);
+  const phone = w < 480, draw = (i: number) => i < 0
+    ? <img src={`./shots/plain${phone ? "-phone" : ""}.${UI_LANG}.webp`} alt="" width={phone ? 480 : 1180} height={phone ? 560 : 920} />
+    : <FitThumb spec={looks[i].spec} style={looks[i].style} pageWidth={phone ? 480 : 1180} height={Math.round(w * (phone ? 560 / 480 : 920 / 1180))} />;
+  const pick = (i: number) => { setTouched(true); to(i); };
+  const now = looks[show.at];
+  return (
+    <div className="shop">
+      <div className="shop-ctl" role="group" aria-label={tr("同一家店，换一套设计")}>
+        <button type="button" className="shop-pick" aria-pressed={show.at < 0} onClick={() => pick(-1)}>{tr("AI 常见的样子")}</button>
+        {looks.map((x, i) => <button key={x.pack.id} type="button" className="shop-pick" aria-pressed={show.at === i} onClick={() => pick(i)}
+          style={{ "--sw-a": x.pack.palette.dominant.bg, "--sw-b": x.pack.palette.accent.bg, "--sw-c": x.pack.palette.secondary.bg } as CSSProperties}><span className="look-dots" aria-hidden="true"><i /><i /><i /></span>{x.pack.name}</button>)}
+      </div>
+      <div className="shop-page" ref={(el) => { box.current = el; el?.setAttribute("inert", ""); }} aria-hidden="true">
+        {show.from !== null ? <div className="shop-was" key={`was-${show.from}`}>{draw(show.from)}</div> : null}
+        <div className="shop-now" key={`now-${show.at}`} data-wipe={show.from !== null || undefined}>{draw(show.at)}</div>
+      </div>
+      <button type="button" className="k-btn shop-open" disabled={!now} onClick={() => { if (now) onEdit({ palette: now.pack.palette.id, type: now.pack.type, style: now.pack.id, hero: now.hero }, now.spec); }}>{tr("打开这一套，自己改")}</button>
+    </div>
+  );
+}
+
 /** "say what is wrong": a real example page in a dark, glowing look many generated pages have, and the complaints a
  *  person would type; each is answered by the same code as on the page view (siteComplaint.ts) */
 // shown in the person's language; heard by the Chinese words the complaint table already knows
@@ -477,13 +522,15 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
     begin(a); setFacts(told); setOfferText(lines);
   }, []);
 
+  /** the example shop, opened in the editor in the look it is shown in */
+  const editShop = (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } };
   return (
     <div className="start" ref={reveal} data-asked={(asked && !rewording) || undefined}>
       <section className="start-top" aria-labelledby="start-h">
         <div className="start-top-in">
           <div className="start-top-text k-site">
             <div className="start-top-l">
-              <h1 id="start-h"><span>{tr("说一句，出页面。")}</span> <span>{tr("不满意，自己改。")}</span></h1>
+              <h1 id="start-h"><span>{tr("你的网页，")}</span> <span>{tr("不该一眼就像 AI 做的。")}</span></h1>
             </div>
             <div className="start-top-r">
 
@@ -494,17 +541,18 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
                   onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
                 <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
               </div>
-              <p className="start-promise">{tr("页面上只有你写的内容。没写的不会替你编：没有假评价、假地址、假价格，还缺什么会告诉你。")}</p>
+              <p className="start-promise">{tr("只用你写的内容，不替你编评价、地址和价格。")}</p>
               <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
             </form>
             <ul className="start-eg" aria-label={tr("例子")}>
               {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}
             </ul>
+            <SameShop datasets={p.datasets} onEdit={editShop} />
             </div>
           </div>
         </div>
       </section>
-      <TwoUp datasets={p.datasets} ai={p.ai} onEdit={(look, made) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } }} />
+      <TwoUp datasets={p.datasets} ai={p.ai} onEdit={editShop} />
 
       {u && built ? (
         <section className="start-work" aria-labelledby="start-w">
