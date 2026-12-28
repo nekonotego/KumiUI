@@ -326,7 +326,7 @@ function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdi
         {looks.map((x, i) => <button key={x.pack.id} type="button" className="shop-pick" aria-pressed={show.at === i} onClick={() => pick(i)}
           style={{ "--sw-a": x.pack.palette.dominant.bg, "--sw-b": x.pack.palette.accent.bg, "--sw-c": x.pack.palette.secondary.bg } as CSSProperties}><span className="look-dots" aria-hidden="true"><i /><i /><i /></span>{x.pack.name}</button>)}
       </div>
-      <div className="shop-page" ref={(el) => { box.current = el; el?.setAttribute("inert", ""); }} aria-hidden="true">
+      <div className="shop-page" data-phone={phone || undefined} ref={(el) => { box.current = el; el?.setAttribute("inert", ""); }} aria-hidden="true">
         {show.from !== null ? <div className="shop-was" key={`was-${show.from}`}>{draw(show.from)}</div> : null}
         <div className="shop-now" key={`now-${show.at}`} data-wipe={show.from !== null || undefined}>{draw(show.at)}</div>
       </div>

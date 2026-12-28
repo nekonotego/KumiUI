@@ -169,6 +169,8 @@ for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]
   await p.waitForTimeout(6500); const rest = await on(); await p.waitForTimeout(2500);
   ok(rest !== "AI 常见的样子" && await on() === rest, `${who}: it plays through once and stops (${rest})`);
   await p.getByRole("button", { name: "AI 常见的样子" }).click(); await p.waitForTimeout(2500); ok(await on() === "AI 常见的样子" && await p.locator(".shop-open").isDisabled(), `${who}: after a press it never moves by itself, and the AI look is not offered to edit`);
+  if (who === "phone") { const fill: string[] = []; for (const vw of [360, 520, 600, 760]) { await p.setViewportSize({ width: vw, height: 800 }); await p.locator(".shop-pick", { hasText: "包豪斯" }).click(); await p.waitForTimeout(700);
+    const gap = await p.evaluate(() => document.querySelector(".shop-page")!.getBoundingClientRect().height - document.querySelector(".shop-now .thumb")!.getBoundingClientRect().height); if (Math.abs(gap) > 4) fill.push(`${vw}: ${Math.round(gap)}`); } ok(!fill.length, `${who}: the page fills its frame at every width (${fill.join(", ")})`); await p.setViewportSize({ width, height }); }
   await p.locator(".shop-pick", { hasText: "包豪斯" }).click(); await p.locator(".shop-open").click(); await p.locator(".ed-canvas .k-site").first().waitFor();
   ok(await p.locator(".ed-canvas .k-site").first().getAttribute("data-kstyle") === "bauhaus", `${who}: the look chosen is the one that opens in the editor`);
   await ctx.close();

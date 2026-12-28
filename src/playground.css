@@ -1490,5 +1490,6 @@ html:not(:lang(zh)):not(:lang(ja)) .start-steps > ol > li > b { font-size: var(-
 .shop-pick:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 .shop > .shop-open { min-height: 40px; justify-self: end; }
 .shop-pick .look-dots { width: 28px; }
-@media (max-width: 640px) { .shop-page { aspect-ratio: 480 / 560; order: -1; } .shop-pick, .shop > .shop-open { min-height: 44px; } .shop > .shop-open { justify-self: stretch; justify-content: center; } }
+.shop-page[data-phone] { aspect-ratio: 480 / 560; } /* the same measure that picks the drawing picks the frame */
+@media (max-width: 640px) { .shop-page { order: -1; } .shop-pick, .shop > .shop-open { min-height: 44px; } .shop > .shop-open { justify-self: stretch; justify-content: center; } }
 @media (prefers-reduced-motion: reduce) { .shop-now[data-wipe] { animation: none; } .shop-pick { transition: none; } }
