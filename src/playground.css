@@ -1419,6 +1419,8 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 [data-shop-bar] .tb { --on-sec-1: var(--shop-ink); background: var(--shop-bg); color: var(--on-sec-1); border-color: transparent; }
 [data-shop-bar] .tb :is(a, button, summary, span):not(.tb-menu *, details[open] > :not(summary) *) { color: inherit; }
 [data-shop-bar] .tb :focus-visible { outline-color: var(--shop-ink); }
+[data-shop-bar] :is(.tb-nav > button, .tb-more > summary):hover { background: color-mix(in oklab, currentColor 8%, transparent); }
+[data-shop-bar] :is(.tb-nav > button, .tb-more > summary):active { background: color-mix(in oklab, currentColor 28%, transparent); }
 .start > .start-top { --on-sec-1: var(--shop-ink, var(--text-1)); background: var(--shop-bg, var(--n-50)); color: var(--on-sec-1); /* the ground here is a look's second colour, and this its ink */ transition: background-color var(--dur-3) var(--ease), color var(--dur-2) var(--ease); }
 .start-top-in { max-width: none; padding: 40px 0 56px max(24px, calc((100% - 1240px) / 2 + 24px)); display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 8fr); gap: 56px; align-items: center; }
 .start-top-text { --display-size: clamp(48px, 5vw, 72px); --display-size-sm: 44px; display: flex; flex-direction: column; align-items: stretch; gap: 32px; }
@@ -1436,7 +1438,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start > .start-page { min-height: 0; }
 .shop-page { border: 0; border-radius: 12px 0 0 12px; box-shadow: none; }
 .shop-pick { border: 1px solid currentColor; border-radius: 999px; background: transparent; color: inherit; }
-.shop-pick:hover { background: color-mix(in oklab, currentColor 14%, transparent); }
+.shop-pick:hover { background: color-mix(in oklab, currentColor 8%, transparent); }
 .shop-pick:active { background: color-mix(in oklab, currentColor 28%, transparent); }
 .shop-pick[aria-pressed=true] { background: var(--shop-ink, var(--n-900)); border-color: var(--shop-ink, var(--n-900)); --on-sec-1: var(--shop-bg, var(--n-0)); color: var(--on-sec-1); box-shadow: none; }
 .shop-pick .look-dots { box-shadow: 0 0 0 1px rgb(255 255 255 / .5); }
@@ -1459,7 +1461,10 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .start-wall-cap button:active::after { background: rgb(18 26 46 / .24); }
 .start-wall-cap button:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
 .start-wall-cap button:focus-visible::after { outline: 3px solid var(--c-acc); outline-offset: -3px; }
-.start-styles-grid .start-wall-cap { position: absolute; inset: auto auto 0 0; }
+/* the name lies on the picture without being positioned: the button's ::after has to reach the whole tile */
+.start-styles-grid > li { display: grid; }
+.start-styles-grid > li > * { grid-area: 1 / 1; }
+.start-styles-grid .start-wall-cap { z-index: 1; align-self: end; justify-self: start; }
 .start-styles-grid .start-wall-cap button { min-height: 32px; padding: 0 12px; background: var(--n-900); color: var(--inv-1); font-size: var(--fs-sm); }
 .start-styles > .start-styles-more { display: none; }
 .start > .start-code { background: #ffd23f; color: var(--text-1); }

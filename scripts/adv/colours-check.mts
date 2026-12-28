@@ -17,9 +17,8 @@ const fails: string[] = []; let pairs = 0;
 const open = async (i: number): Promise<Page> => {
   const p = await b.newPage({ viewport: { width: 1280, height: 900 }, locale: "zh-CN" });
   await p.goto("http://localhost:4173/?lang=zh", { waitUntil: "networkidle" });
-  await p.evaluate(`(() => { const m = document.querySelector('.start-styles-more button[aria-expanded="false"]'); if (m) m.click(); })()`);
-  await p.waitForFunction(`document.querySelectorAll('.start-styles-grid button.k-btn').length > ${i}`);
-  await p.evaluate(`[...document.querySelectorAll('.start-styles-grid button.k-btn')][${i}].click()`);
+  await p.waitForFunction(`document.querySelectorAll('.start-styles-grid .start-wall-cap button').length > ${i}`);
+  await p.evaluate(`[...document.querySelectorAll('.start-styles-grid .start-wall-cap button')][${i}].click()`);
   await p.waitForFunction(`!!document.querySelector('.k-site[data-kstyle="${STYLES[i].id}"]')`, null, { timeout: 15000 });
   return p;
 };

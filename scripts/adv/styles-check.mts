@@ -93,10 +93,8 @@ for (const [i, s] of STYLES.entries()) {
     try {
       await p.goto(`http://localhost:4173/?lang=${run.lang}`, { waitUntil: "networkidle" });
       const from = run.switched ? (i + STYLES.length - 1) % STYLES.length : i; // open the pack before it, then switch
-      // the home page shows eight packs until "see all" is pressed
-      await p.evaluate(`(() => { const m = document.querySelector('.start-styles-more button[aria-expanded="false"]'); if (m) m.click(); })()`);
       await p.waitForTimeout(300);
-      const opened = await p.evaluate(`(() => { const b = [...document.querySelectorAll('.start-styles-grid button.k-btn')][${from}]; if (!b) return false; b.click(); return true; })()`);
+      const opened = await p.evaluate(`(() => { const b = [...document.querySelectorAll('.start-styles-grid .start-wall-cap button')][${from}]; if (!b) return false; b.click(); return true; })()`);
       if (!opened) { fails.push(`${where}: no button for this pack on the home page`); continue; }
       if (run.switched) {
         if (!(await settled(p, where, STYLES[from].id))) continue;
@@ -120,9 +118,8 @@ if (!only.length || only.includes("dream")) {
   try {
     const from = STYLES.findIndex((x) => x.id === "material");
     await p.goto("http://localhost:4173/?lang=zh", { waitUntil: "networkidle" });
-    await p.evaluate(`(() => { const m = document.querySelector('.start-styles-more button[aria-expanded="false"]'); if (m) m.click(); })()`);
     await p.waitForTimeout(300);
-    await p.evaluate(`[...document.querySelectorAll('.start-styles-grid button.k-btn')][${from}].click()`);
+    await p.evaluate(`[...document.querySelectorAll('.start-styles-grid .start-wall-cap button')][${from}].click()`);
     if (await settled(p, where, "material")) {
       await p.addStyleTag({ content: ".k-site .k-btn { transition: background-color 2.5s linear !important; }" });
       await p.selectOption(".tb-style select", "dream");

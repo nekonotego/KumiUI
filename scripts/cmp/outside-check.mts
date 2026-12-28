@@ -82,9 +82,8 @@ for (const lang of ["zh", "en"]) {
     const p = await ctx.newPage();
     try {
       await p.goto(`http://localhost:4173/?lang=${lang}`, { waitUntil: "networkidle" });
-      await p.evaluate(`(() => { const m = document.querySelector('.start-styles-more button[aria-expanded="false"]'); if (m) m.click(); })()`);
-      await p.waitForFunction(`document.querySelectorAll('.start-styles-grid button.k-btn').length > ${i}`, null, { timeout: 5000 });
-      await p.evaluate(`[...document.querySelectorAll('.start-styles-grid button.k-btn')][${i}].click()`);
+      await p.waitForFunction(`document.querySelectorAll('.start-styles-grid .start-wall-cap button').length > ${i}`, null, { timeout: 5000 });
+      await p.evaluate(`[...document.querySelectorAll('.start-styles-grid .start-wall-cap button')][${i}].click()`);
       await p.waitForFunction(`!!document.querySelector('.k-site[data-kstyle="${s.id}"]')`, null, { timeout: 15000 });
       await p.waitForFunction(`document.fonts.status === "loaded" && !!document.querySelector('.pg-rendered .ok, .pg-rendered details')`, null, { timeout: 30000 });
       const [dl] = await Promise.all([p.waitForEvent("download"), (async () => { if (await p.locator(".tb-export-mail input").count()) await p.fill(".tb-export-mail input", "owner@example.com"); await p.click(".tb-export button.primary"); })()]);
