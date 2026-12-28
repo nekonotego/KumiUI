@@ -718,8 +718,6 @@
   "下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片。六张用了配色库里六套不同的配色、字体和首屏排法，都可以换。": "Each one below is a real page KumiUI built from one sentence and a few facts, not a mock-up. The names and prices are examples and the photos are public-domain pictures. The six use six different palettes, typefaces and first screens from the library, and all of them can be swapped.",
   "现在是：": "Now showing: ",
   "示例结果没有读到。": "The sample result could not be loaded.",
-  "先看一份示例结果": "See a sample result first",
-  "对一个故意留了问题的咖啡店页面跑出来的真实结果。": "A real result, from a coffee shop page with problems left in on purpose.",
   "这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。": "This is a sample result: the page checked is examples/business/cafe-bad.html from the repository, not yours.",
   "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Saved in your account, so you see them wherever you sign in. Every save is a version you can go back to.",
   "页面名称": "Page name",
@@ -1236,5 +1234,15 @@
   "次数不够用？在 GitHub 上告诉我们。那里是公开的，不要写客人的资料": "Running out? Tell us on GitHub. It is public, so leave client details out",
   "它在你的浏览器里运行，不占我们的服务器。要服务器替你做的事才有次数。": "It runs in your browser, not on our server. Only what the server does for you is counted.",
   "开一个真浏览器把页面跑一遍，大约一分钟。网页、MCP 和 HTTP 接口共用次数。": "A real browser opens and runs the page, about a minute. The site, MCP and the HTTP API share one count.",
-  "等到第二天（UTC）自动恢复，不会扣费。": "It comes back the next day (UTC). You are never charged."
+  "等到第二天（UTC）自动恢复，不会扣费。": "It comes back the next day (UTC). You are never charged.",
+  "联系我们": "Contact",
+  "没写价格": "No prices",
+  "图片坏了，营业时间读不到": "Broken picture: nobody can read the hours",
+  "地址只在地图里，没有写成文字": "The address is only on the map, not in words",
+  "手机上点电话，打不出去": "Tapping the number does not call",
+  "示例：一家咖啡店的网页查出来的问题": "Example: what was found on a café's page",
+  "看这一页的完整结果": "See the full result for this page",
+  "菜单": "Menu",
+  "营业时间": "Opening hours",
+  "怎么来": "How to get here"
 }

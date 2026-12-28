@@ -12,6 +12,7 @@ import { askToken, authHeaders, hasServer, noAnswer } from "../lib/api";
 import { AccountBar, Asking, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
 import { findComplaints } from "../engine/vocab";
+import { useBarGround } from "../lib/barGround";
 
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
 type Report = { summary: { errors: number; warns: number; notes: number }; top: Finding[]; findings: Finding[]; skipped: string[]; good: string[] };
@@ -24,7 +25,7 @@ type Result = {
 const UI = {
   en: {
     level: { error: "Must fix", warn: "Should fix", note: "Note" }, shape: { error: "●", warn: "▲", note: "○" },
-    h1: "Check a page before launch", intro: "Enter a site's address or upload a page file (.html, or json-render / A2UI .json). The check looks at phone, tablet and desktop widths and really presses Tab and opens menus and dialogs. You get a list of problems and a fix request to paste into Lovable, v0, Claude or Cursor. For an uploaded file you also get a fixed copy; your file is never changed.",
+    h1: "Check a page before launch",
     bmH: "No install: the bookmark check", bm1: "In Chrome, Edge or Safari on a computer, drag the button below to your bookmarks bar (no bookmarks bar? Ctrl+Shift+B, or ⌘+Shift+B on a Mac).", bm2: "Open the page you want to check (your own site, Wix, a Lovable page, anything).", bm3: "Click “KumiUI check” in the bookmarks bar. The result appears on the right; click “Copy the fix request for your AI” and paste it into the AI you use.",
     bmBtn: "KumiUI check", bmDrag: "Drag to the bookmarks bar", bmCopy: "Can't drag? Copy the bookmark", bmCopied: "Copied. Create a bookmark named “KumiUI check” and paste this as its address.", bmNote: "The check runs in your browser; the page is not uploaded. A few sites' security settings block it; check those by entering the address above. Bookmarks are awkward on phones, so use a computer.",
     url: "Address", or: "or", file: "Page file", paste: "Or paste it here", lang: "Report language", fixLabel: "Also fix what can be fixed automatically (uploaded files only)", run: "Check", running: "Checking…",
@@ -39,7 +40,7 @@ const UI = {
   },
   zh: {
     level: { error: "错误", warn: "警告", note: "提示" }, shape: { error: "●", warn: "▲", note: "○" },
-    h1: "上线前检查页面", intro: "输入网站的网址，或者上传页面文件（.html，或 json-render / A2UI 的 .json）。检查会在手机、平板和电脑三种宽度下看，并真的按 Tab、打开菜单和弹窗。会得到问题清单和一段可以直接贴给 Lovable、v0、Claude、Cursor 的修改要求。上传的文件还会得到一份改好的文件，原文件不会被改动。",
+    h1: "上线前检查页面",
     bmH: "不用安装：书签检查", bm1: "用电脑上的 Chrome、Edge 或 Safari，把下面的按钮拖到书签栏（看不到书签栏：Chrome 和 Edge 按 Ctrl+Shift+B，Mac 按 ⌘+Shift+B）。", bm2: "打开你想检查的网页（自己的店铺网站、Wix、Lovable 做的页面都可以）。", bm3: "点一下书签栏里的“KumiUI 检查”。右边会出现检查结果，点“复制给 AI 的修改要求”，贴给你用的 AI 就行。",
     bmBtn: "KumiUI 检查", bmDrag: "拖到书签栏", bmCopy: "拖不动：复制书签内容", bmCopied: "已复制。新建一个书签，名称写“KumiUI 检查”，网址栏粘贴进去。", bmNote: "检查在你的浏览器里完成，页面内容不会上传。少数网站的安全设置不允许加载检查工具，这时把网址填到上面的网址栏里检查。手机浏览器不方便用书签，请在电脑上用。",
     url: "网址", or: "或者", file: "页面文件", paste: "或者粘贴进来", lang: "报告语言", fixLabel: "顺便修好能自动修的（只对上传的文件）", run: "开始检查", running: "检查中…",
@@ -54,7 +55,7 @@ const UI = {
   },
   ja: {
     level: { error: "エラー", warn: "警告", note: "ヒント" }, shape: { error: "●", warn: "▲", note: "○" },
-    h1: "公開前にページをチェック", intro: "サイトの URL を入力するか、ページのファイル（.html、または json-render / A2UI の .json）をアップロードしてください。スマホ・タブレット・PC の 3 つの幅で確認し、実際に Tab キーを押してメニューやダイアログを開きます。問題の一覧と、Lovable・v0・Claude・Cursor にそのまま貼れる修正依頼が出ます。アップロードしたファイルは修正版も作成します。元のファイルは変更しません。",
+    h1: "公開前にページをチェック",
     bmH: "インストール不要：ブックマークでチェック", bm1: "パソコンの Chrome・Edge・Safari で、下のボタンをブックマークバーへドラッグします（バーが見えない場合：Ctrl+Shift+B、Mac は ⌘+Shift+B）。", bm2: "チェックしたいページを開きます（自分のお店のサイト、Wix、Lovable のページなど）。", bm3: "ブックマークバーの「KumiUI チェック」をクリック。右側に結果が出るので「AI への修正依頼をコピー」を押し、お使いの AI に貼り付けます。",
     bmBtn: "KumiUI チェック", bmDrag: "ブックマークバーへドラッグ", bmCopy: "ドラッグできない場合：内容をコピー", bmCopied: "コピーしました。ブックマークを新規作成し、名前を「KumiUI チェック」、URL 欄にこれを貼り付けてください。", bmNote: "チェックはブラウザ内で行われ、ページの内容は送信されません。一部のサイトはセキュリティ設定で読み込めないため、その場合は上の URL 欄に入れてチェックしてください。スマホではブックマークが使いにくいので、パソコンでお使いください。",
     url: "URL", or: "または", file: "ページのファイル", paste: "または貼り付け", lang: "レポートの言語", fixLabel: "自動で直せる箇所も直す（アップロードしたファイルのみ）", run: "チェック開始", running: "チェック中…",
@@ -68,7 +69,7 @@ const UI = {
     full: "レポート全体", orig: "元のファイルのレポート", afterTab: "修正後のレポート",
   },  es: {
     level: { error: "Hay que corregir", warn: "Conviene corregir", note: "Nota" }, shape: { error: "●", warn: "▲", note: "○" },
-    h1: "Revisar una página antes de publicarla", intro: "Escribe la dirección de un sitio o sube el archivo de una página (.html, o .json de json-render / A2UI). La revisión mira la página en ancho de móvil, tableta y escritorio, y de verdad pulsa Tab y abre menús y diálogos. Recibes la lista de problemas y una petición de cambios que puedes pegar tal cual en Lovable, v0, Claude o Cursor. Si subes un archivo, recibes además una copia corregida; el original no se modifica.",
+    h1: "Revisar una página antes de publicarla",
     bmH: "Sin instalar nada: revisión con un marcador", bm1: "En Chrome, Edge o Safari en una computadora u ordenador, arrastra el botón de abajo a la barra de marcadores (¿no la ves? Ctrl+Mayús+B, o ⌘+Mayús+B en Mac).", bm2: "Abre la página que quieres revisar (la web de tu negocio, una página de Wix o de Lovable, la que sea).", bm3: "Pulsa «Revisión KumiUI» en la barra de marcadores. El resultado aparece a la derecha; pulsa «Copiar la petición para la IA» y pégala en la IA que uses.",
     bmBtn: "Revisión KumiUI", bmDrag: "Arrastra a la barra de marcadores", bmCopy: "¿No se deja arrastrar? Copia el marcador", bmCopied: "Copiado. Crea un marcador llamado «Revisión KumiUI» y pega esto como dirección.", bmNote: "La revisión se hace en tu navegador y el contenido de la página no se envía a ningún sitio. Algunos sitios no permiten cargar la herramienta por su configuración de seguridad; en ese caso escribe la dirección en el campo de arriba. En el móvil los marcadores son incómodos: usa una computadora u ordenador.",
     url: "Dirección", or: "o", file: "Archivo de la página", paste: "O pégalo aquí", lang: "Idioma del informe", fixLabel: "Corregir también lo que se pueda corregir automáticamente (solo archivos subidos)", run: "Revisar", running: "Revisando…",
@@ -141,6 +142,27 @@ function BookmarkletCard({ t }: { t: (typeof UI)[UiLang] }) {
   );
 }
 
+/**
+ * What the check gives, seen before anything is typed: examples/business/cafe-bad.html drawn section by section, each
+ * with what the real run found there (public/samples/gate-<lang>.json holds that run in full, one press away).
+ */
+function Marked({ onOpen }: { onOpen: () => void }) {
+  const rows = [
+    { draw: <><b>{trv("菜单")}</b><span>{trv("手冲 今日豆子")}</span><span>{trv("拿铁")}</span><span>{trv("肉桂卷")}</span></>, found: trv("没写价格") },
+    { draw: <><b>{trv("营业时间")}</b><i className="gc-img"><svg viewBox="0 0 20 20"><path d="M12 2H3v16h14V7M12 2l5 5M12 2v5h5M3 14l4-4 3 3M12 11l5 5" /></svg></i></>, found: trv("图片坏了，营业时间读不到") },
+    { draw: <><b>{trv("怎么来")}</b><i className="gc-map" /></>, found: trv("地址只在地图里，没有写成文字") },
+    { draw: <><b>{trv("联系我们")}</b><span>03-1234-5678</span></>, found: trv("手机上点电话，打不出去") },
+  ];
+  return (
+    <div className="gc-marked">
+      <ol aria-label={trv("示例：一家咖啡店的网页查出来的问题")}>
+        {rows.map((r, i) => <li key={i}><div className="gc-draw" aria-hidden="true">{i ? null : <strong>{trv("青叶咖啡")}</strong>}{r.draw}</div><p>{r.found}</p></li>)}
+      </ol>
+      <button type="button" className="k-btn" onClick={onOpen}>{trv("看这一页的完整结果")}</button>
+    </div>
+  );
+}
+
 export function GateView({ init }: { init?: { url: string; said: string; n: number } | null } = {}) {
   const acct = useAccount();
   const [url, setUrl] = useState(init?.url ?? "");
@@ -151,7 +173,7 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
   useEffect(() => { if (init) { setWay("url"); setUrl(init.url); setSaid(init.said); } }, [init?.n]); // eslint-disable-line react-hooks/exhaustive-deps
   // a real result to look at before checking anything: the check run on examples/business/cafe-bad.html, saved by hand
   const [sample, setSample] = useState(false);
-  const showSample = async () => { try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); setErr(""); setShowAfter(false); setRes(await r.json()); setSample(true); } catch { setErr(trv("示例结果没有读到。")); } };
+  const showSample = async () => { try { const r = await fetch(`./samples/gate-${ui}.json`); if (!r.ok) throw new Error(String(r.status)); setErr(""); setShowAfter(false); setRes(await r.json()); setSample(true); setSettled((n) => n + 1); } catch { setErr(trv("示例结果没有读到。")); } };
   const [copied, setCopied] = useState(false);
   const [content, setContent] = useState("");
   const [name, setName] = useState("page.html");
@@ -207,10 +229,13 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
   const real = res ? res.report.findings.filter((x) => !STYLE.has(x.category as never)) : [];
   const s = res ? { errors: real.filter((x) => x.level === "error").length, warns: real.filter((x) => x.level === "warn").length, notes: real.filter((x) => x.level === "note").length } : undefined;
   const f = res?.fixed;
+  const room = useRef<HTMLElement>(null); useBarGround(room, "var(--room-clay)", "var(--n-0)");
   return (
-    <div className="gt">
+    <div className="gt gc">
+      <section className="gc-room k-site" ref={room}>
       <h1 className="gt-h1" tabIndex={-1}>{t.h1}</h1>
       {/* no paragraph restating the form below it: the fields say what goes in */}
+      <div className="gc-panel">
 
       {acct.on && acct.me ? <AccountBar me={acct.me} onChange={acct.reload} /> : null}
       {/* until it is known, neither: a form that turns into a sign-in, or a sign-in shown to someone signed in */}
@@ -255,16 +280,18 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
 
       )}
 
-      {!res && !busy ? <p className="gt-sample"><button type="button" className="k-btn" onClick={showSample}>{trv("先看一份示例结果")}</button><span>{trv("对一个故意留了问题的咖啡店页面跑出来的真实结果。")}</span></p> : null}
-      {res && sample ? <p className="gt-sample-note" role="note">{trv("这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。")}</p> : null}
 
       <p className="gt-status" role="status" aria-live="polite">
         {busy ? t.busy(fix && !url.trim()) : ""}
       </p>
       {err ? <p className="gt-err" role="alert" tabIndex={-1} ref={errRef}>{err}</p> : null}
+      </div>
+      <Marked onOpen={() => void showSample()} />
+      </section>
 
       {res && s ? (
         <section className="gt-result" aria-label={t.result}>
+          {sample ? <p className="gt-sample-note" role="note">{trv("这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。")}</p> : null}
           <p className={`gt-verdict ${s.errors ? "no" : s.warns ? "warn" : "ok"}`} role="status" tabIndex={-1} ref={verdictRef}>
             <b><span aria-hidden="true">{s.errors ? "●" : s.warns ? "▲" : "✓"}</span> {V[s.errors ? "no" : s.warns ? "warn" : "ok"]}</b>
             <span>{t.counts(s.errors, s.warns, s.notes)}{f ? ` · ${t.after(f.after.errors, f.after.warns)}` : ""}</span>

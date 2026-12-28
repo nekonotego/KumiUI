@@ -718,8 +718,6 @@
   "下面每一张都是 KumiUI 按一句话和几条事实拼出来的真实页面，不是效果图。店名、价目是示例，照片是公共领域的图片。六张用了配色库里六套不同的配色、字体和首屏排法，都可以换。": "Cada una de las de abajo es una página real que KumiUI ha montado a partir de una frase y unos pocos datos, no una maqueta. Los nombres y los precios son ejemplos y las fotos son de dominio público. Las seis usan seis paletas, tipografías y primeras pantallas distintas de la biblioteca, y todas se pueden cambiar.",
   "现在是：": "Ahora se muestra: ",
   "示例结果没有读到。": "No se ha podido cargar el resultado de ejemplo.",
-  "先看一份示例结果": "Ver primero un resultado de ejemplo",
-  "对一个故意留了问题的咖啡店页面跑出来的真实结果。": "Un resultado real, de una página de cafetería con problemas dejados a propósito.",
   "这是示例结果：检查的是仓库里的 examples/business/cafe-bad.html，不是你的页面。": "Este es un resultado de ejemplo: la página revisada es examples/business/cafe-bad.html del repositorio, no la tuya.",
   "保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本。": "Se guardan en tu cuenta, así que las ves desde donde inicies sesión. Cada guardado es una versión a la que puedes volver.",
   "页面名称": "Nombre de la página",
@@ -1236,5 +1234,15 @@
   "次数不够用？在 GitHub 上告诉我们。那里是公开的，不要写客人的资料": "¿Te quedas sin usos? Dínoslo en GitHub. Es público: no pongas datos de clientes",
   "它在你的浏览器里运行，不占我们的服务器。要服务器替你做的事才有次数。": "Funciona en tu navegador, no en nuestro servidor. Solo se cuenta lo que el servidor hace por ti.",
   "开一个真浏览器把页面跑一遍，大约一分钟。网页、MCP 和 HTTP 接口共用次数。": "Un navegador real abre y recorre la página, cerca de un minuto. La web, MCP y la API HTTP comparten los usos.",
-  "等到第二天（UTC）自动恢复，不会扣费。": "Se renueva al día siguiente (UTC). Nunca se te cobra."
+  "等到第二天（UTC）自动恢复，不会扣费。": "Se renueva al día siguiente (UTC). Nunca se te cobra.",
+  "联系我们": "Contacto",
+  "没写价格": "Sin precios",
+  "图片坏了，营业时间读不到": "Imagen rota: no se lee el horario",
+  "地址只在地图里，没有写成文字": "La dirección solo está en el mapa, no escrita",
+  "手机上点电话，打不出去": "Tocar el número no llama",
+  "示例：一家咖啡店的网页查出来的问题": "Ejemplo: lo que se encontró en la página de una cafetería",
+  "看这一页的完整结果": "Ver el resultado completo de esta página",
+  "菜单": "Carta",
+  "营业时间": "Horario",
+  "怎么来": "Cómo llegar"
 }
