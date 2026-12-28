@@ -267,7 +267,7 @@ const LISTED = /(?:^|[^\p{L}]|[，。；])((?:主要|核心)?(?:功能|特点|�
 function listed(t: string, place: boolean): { name: string }[] {
   const m = LISTED.exec(t); if (!m || (place && !/服务|サービス|servic/i.test(m[1]))) return [];
   const items = m[2].split(/[，,、；;]|\s+(?:and|y)\s+(?=[^，,]*$)/).map((x) => x.replace(/^(?:以及|还有|和|and|y)\s*/i, "").trim()).filter((x) => x.length >= 2 && x.length <= 48);
-  return items.length >= 2 && items.length <= 12 ? items.filter((x) => !/\d\s*(?:元|円|日元|€|\$|块)|[$¥€]\s*\d/.test(x) && !HOURS.test(x)).map((name) => ({ name })) : [];
+  return items.length >= 2 && items.length <= 12 ? items.filter((x) => !parseOffers(x).some((o) => o.price) && !HOURS.test(x)).map((name) => ({ name })) : [];
 }
 // i18n-skip-end
 /** what the request itself already says. Only things that can be read without guessing. */
