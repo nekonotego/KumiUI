@@ -3,6 +3,7 @@
  * page, watch the page take shape, then open it. The preview on the right is the real output of the composer, drawn
  * with the catalog's own components: the page explains the product by being it.
  */
+import { LOOK_GROUNDS } from "../theme/grounds";
 import { useBarGround } from "../lib/barGround";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose, isGuess } from "../engine/compose";
@@ -311,17 +312,12 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
  * public/shots/plain.*, scripts/plain-shot.mts), then in real style packs. It plays through once, in under five
  * seconds, and stops for good at the first press; with less motion asked for it simply shows the last one.
  */
-// each look with the ground the whole first screen takes from it: one of the pack's own colours, far from the page's own ground, and an ink that reads on it
-const SHOP_LOOKS: { id: string; bg: string; ink: string }[] = [
-  { id: "luxe", bg: "#c9a45a", ink: "#0e0d0b" }, { id: "riso", bg: "#0070b3", ink: "#ffffff" }, { id: "bauhaus", bg: "#c62a1a", ink: "#ffffff" },
-  { id: "memphis", bg: "#c2185b", ink: "#ffffff" }, { id: "nature", bg: "#2f4a2b", ink: "#ffffff" }, { id: "pop", bg: "#ffd84a", ink: "#111111" },
-];
-const SHOP_REST = SHOP_LOOKS.findIndex((x) => x.id === "bauhaus");
+const SHOP_REST = LOOK_GROUNDS.findIndex((x) => x.id === "bauhaus");
 function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   const [calm] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [show, setShow] = useState<{ at: number; from: number | null }>({ at: calm ? SHOP_REST : -1, from: null }); // -1: the AI-looking picture
   const [touched, setTouched] = useState(calm);
-  const looks = useMemo(() => SHOP_LOOKS.map((l) => { const pack = STYLES.find((x) => x.id === l.id)!; return { ...l, pack, ...styledShop(pack, datasets) }; }), [datasets]);
+  const looks = useMemo(() => LOOK_GROUNDS.map((l) => { const pack = STYLES.find((x) => x.id === l.id)!; return { ...l, pack, ...styledShop(pack, datasets) }; }), [datasets]);
   const box = useRef<HTMLDivElement>(null); const [w, setW] = useState(700);
   const to = (at: number) => setShow((s) => (s.at === at ? s : { at, from: s.at }));
   useEffect(() => {

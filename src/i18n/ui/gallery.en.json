@@ -587,7 +587,6 @@
   "反馈": "Feedback",
   "布局": "Layout",
   "搜组件或用途": "Search components or uses",
-  "每个组件都是真的在跑：可以点、拖、输入。右上角「放进当前页面」会接上真实数据并打开编辑器。": "Every component here is live: click, drag and type. “Add to current page” in the top right connects real data and opens the editor.",
   "AI 生成页面时默认不选这个组件；需要时在编辑器里手动加": "AI page generation skips this component by default; add it by hand in the editor when you need it",
   "展示用": "Showcase",
   " · 模组 {pack}": " · pack {pack}",
@@ -723,7 +722,6 @@
   "设置页里改了几项再一起保存": "A settings page where several fields are changed, then saved together",
   "改一项存一项（用原地编辑）": "Saving one field at a time (use edit in place)",
   "改一个字段，底部会出现还没保存的提示；保存后可以撤销": "Change a field: a bar appears saying what is not saved yet; a save can be undone",
-  "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作。": "{n} components in all, {m} shown here. Each one is running and can be used directly.",
   "商品卡": "Product card",
   "商品页，或店铺官网上的几样商品": "A product page, or a few products on a shop's site",
   "整个商品目录（用筛选图集）；购物车本身": "A whole catalogue (use the filter gallery); the cart itself",
@@ -822,7 +820,6 @@
   "证据条": "Evidence strip",
   "用外部的事实支撑一句话": "Backing a claim with outside facts",
   "编出来的数字和评价": "Made-up figures and reviews",
-  "共 {n} 个组件，这里显示 {m} 个。每一个都在运行，可以直接操作；里面的名字、价格和数字都是示例。": "{n} components, {m} shown here. Every one is running and can be used; the names, prices and figures in them are examples.",
   "基础件": "Basics",
   "改变节奏的一两段（展示、引言），铺在页面的主色上": "One or two sections that change the pace (a showcase, a quote), set on the page's main colour",
   "整个工具": "The whole tool",
@@ -836,5 +833,10 @@
   "一排里放四个以上": "more than four blocks in one row",
   "整个网站": "The whole website",
   "网站的名字、顶部菜单和右上角的按钮": "the site's name, its top menu and the button at the top right",
-  "后台和内部工具": "back offices and internal tools"
+  "后台和内部工具": "back offices and internal tools",
+  "{n} 个组件，都能动手试": "{n} components, all live",
+  "没有叫这个的组件。换个词，或者说它是用来做什么的。": "No component by that name. Try another word, or say what it is for.",
+  "把“{name}”放进当前页面": "Put “{name}” in the current page",
+  "什么时候用": "When to use it",
+  "上面的名字、价格和数字都是示例。": "The names, prices and numbers above are examples."
 }

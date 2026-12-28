@@ -976,7 +976,6 @@ export function App() {
       {view === "gallery" && (
         <Gallery
           datasets={samples}
-          themeStyle={themeStyle}
           density={density}
           onUse={(type) => {
             const data = ["LineChart", "BarList", "MonthGrid", "DataTable", "Kanban", "Timeline", "StatGroup", "Funnel", "Heatmap", "ProgressList"].includes(type);
