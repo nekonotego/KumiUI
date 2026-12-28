@@ -250,7 +250,7 @@ Code: `index.html`, `public/favicon.svg`, `public/share.png`, `scripts/share-sho
 
 ## 38. What the page check leaves alone
 
-What the page check leaves alone, each with a page that must stay clean and one that must still be reported (`examples/audit/38`–`45`): a drawing of another page (`inert` and `aria-hidden` together) is not read as what this page says about itself (`FACTS`); a picture with no size attributes inside a frame whose CSS fixes both sides (`inFrame` in `img-dimensions`); a hidden radio / checkbox / file input whose visible wrapper shows the focus (`shownByWrapper` in `FOCUS_NOW`; the input's own outline does not count); a button whose press makes a status message speak ("Added to basket": `SAID`, read before `no-expanded` is judged)
+What the page check leaves alone, each with a page that must stay clean and one that must still be reported (`examples/audit/38`–`46`): a drawing of another page (`inert` and `aria-hidden` together) is not read as what this page says about itself (`FACTS`); a picture with no size attributes inside a frame whose CSS fixes both sides (`inFrame` in `img-dimensions`); a hidden radio / checkbox / file input whose visible wrapper shows the focus (`shownByWrapper` in `FOCUS_NOW`; the input's own outline does not count); a button whose press makes a status message speak ("Added to basket": `SAID`, read before `no-expanded` is judged)
 
 Code: `src/check/page/assets.ts`, `src/check/page/run.ts`, `scripts/test/audit.test.mts`
 

@@ -21,6 +21,7 @@ try {
   ok((await ids("43-menu-never-says-open")).ids.includes("no-expanded"), "43-menu-never-says-open: a button that opens a list of links without aria-expanded is still reported");
   { const biz = ["biz-hours-unreadable", "biz-no-address", "biz-phone-not-link", "biz-menu-no-price"];
     await none("44-drawing-of-a-shop", biz, "a picture of a shop's page on somebody else's site does not make that site the shop");
+    await none("46-shop-shows-its-own-page", ["biz-hours-unreadable", "biz-no-hours"], "hours the shop writes are still read when a drawing on the page repeats them");
     ok((await ids("45-shop-says-too-little")).ids.some((x: string) => biz.includes(x)), "45-shop-says-too-little: the same words as the page's own are still reported"); }
   await none("40-styled-radios", ["focus-hidden", "focus-invisible"], "an invisible radio inside a label that shows the focus is not a hidden focus stop");
   ok((await ids("41-styled-radios-no-focus")).ids.some((x) => x === "focus-hidden" || x === "focus-invisible"), "41-styled-radios-no-focus: the same radios with nothing shown on focus are still reported");
