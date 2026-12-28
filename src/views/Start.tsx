@@ -3,6 +3,7 @@
  * page, watch the page take shape, then open it. The preview on the right is the real output of the composer, drawn
  * with the catalog's own components: the page explains the product by being it.
  */
+import { useBarGround } from "../lib/barGround";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose, isGuess } from "../engine/compose";
 import { lint } from "../engine/lint";
@@ -333,14 +334,7 @@ function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdi
     : <FitThumb spec={looks[i].spec} style={looks[i].style} pageWidth={phone ? 480 : 1180} height={Math.round(w * (phone ? 560 / 480 : 920 / 1180))} />;
   const pick = (i: number) => { setTouched(true); to(i); };
   const now = looks[show.at], bg = now?.bg, ink = now?.ink;
-  // the first screen and the bar above it are one ground; further down the bar goes back to paper
-  const [top, setTop] = useState(true);
-  useEffect(() => {
-    const el = box.current?.closest(".start-top"); if (!el || typeof IntersectionObserver === "undefined") return;
-    const io = new IntersectionObserver(([e]) => setTop(e.isIntersecting), { rootMargin: "0px 0px -80% 0px" }); io.observe(el); return () => io.disconnect();
-  }, []);
-  useEffect(() => { const h = document.documentElement; if (!bg || !ink) { h.style.removeProperty("--shop-bg"); h.style.removeProperty("--shop-ink"); return; } h.style.setProperty("--shop-bg", bg); h.style.setProperty("--shop-ink", ink); return () => { h.style.removeProperty("--shop-bg"); h.style.removeProperty("--shop-ink"); }; }, [bg, ink]);
-  useEffect(() => { const h = document.documentElement; if (top && bg) h.dataset.shopBar = ""; else delete h.dataset.shopBar; return () => { delete h.dataset.shopBar; }; }, [top, bg]);
+  useBarGround(box, bg, ink); // the first screen and the bar above it are one ground
   return (
     <div className="shop">
       <div className="shop-ctl" role="group" aria-label={tr("同一家店，换一套设计")}>

@@ -8,9 +8,10 @@
  * not enforce. Paid plans are not on sale while pilots run: Pro shows no price and no button unless the server has a
  * checkout configured, so the page never offers something that can't be bought.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { trIn } from "../i18n/ui";
 import { askStatus } from "../lib/api";
+import { useBarGround } from "../lib/barGround";
 const tr = trIn("views");
 
 type Go = (v: "home" | "projects" | "gate" | "usage") => void;
@@ -25,92 +26,46 @@ export function PricingView({ onGo }: { onGo: Go }) {
   useEffect(() => {
     void askStatus().then((j) => { if (j && typeof j === "object") setS({ plans: j.plans ?? null, pages: j.limits?.pages ?? null, designs: j.limits?.designs ?? null, inbox: !!j.inbox, accounts: !!j.accounts, checkout: !!j.checkout }); });
   }, []);
+  const top = useRef<HTMLElement>(null); useBarGround(top, "var(--room-sun)", "var(--n-900)");
+  const plan = (kind: string, name: string, big: ReactNode, facts: (string | null)[], act: ReactNode) => (
+    <li className={kind}>
+      <h2>{name}</h2>
+      <p className="pc-amt">{big}</p>
+      <ul>{facts.map((x) => (x ? <li key={x}>{x}</li> : null))}</ul>
+      {act}
+    </li>
+  );
+  const account = () => onGo(s.accounts ? "projects" : "gate");
   return (
-    <div className="lp">
-      <section className="lp-hero lp-hero-s">
-        <h1 tabIndex={-1}>{tr("价格")}</h1>
-        <p className="lp-lead">{tr("说一句出页面、自己改、下载带走：这些在你的浏览器里完成，不用注册，不限次数，不收钱。")}</p>
-        <p className="lp-note">{tr("要我们的服务器每次替你做的事才有次数：存页面、AI 设计、检查别处做的网页。次数不够用的，多半是拿它给客户干活的人，付费方案是给他们的。价格还没有定，现在不卖。")}</p>
-      </section>
-
-      <ul className="lp-price">
-        <li className="lp-plan">
-          <h2>{tr("不用注册")}</h2>
-          <p className="lp-amt"><b>0</b>{" "}{tr("元")}</p>
-          <ul className="lp-list">
-            <li>{tr("说一句出页面，自己加块、改字、换风格，不限次数")}</li>
-            <li>{tr("下载成一个网页文件，放到哪里都能打开")}</li>
-            <li>{tr("给开发者：下载 React 代码")}</li>
-          </ul>
-          <button className="k-btn primary" onClick={() => onGo("home")}>{tr("开始做一个页面")}</button>
-        </li>
-        <li className="lp-plan">
-          <h2>{tr("免费账号")}</h2>
-          <p className="lp-amt"><b>0</b>{" "}{tr("元")}</p>
-          <ul className="lp-list">
-            {s.pages ? <li>{tr("存 {n} 个页面，换一台电脑也能接着改", { n: s.pages.free })}</li> : null}
-            {s.designs ? <li>{tr("AI 来设计你的网站，每天 {n} 次", { n: s.designs.free })}</li> : null}
-            {s.plans ? <li>{tr("检查别处做的网页，每天 {n} 次", { n: s.plans.free })}</li> : null}
-            <li>{tr("自动修复 HTML、修改要求")}</li>
-            {s.inbox ? <li>{tr("表单收件箱：访客在你的网页上填的内容存到账号里")}</li> : null}
-            <li>{tr("API key 和远程 MCP")}</li>
-          </ul>
-          <button className="k-btn" onClick={() => onGo(s.accounts ? "projects" : "gate")}>{s.accounts ? tr("注册或登录") : tr("去检查网页")}</button>
-        </li>
-        <li className="lp-plan">
-          <h2>Pro</h2>
-          {s.checkout ? <p className="lp-amt"><b>$12</b>{" "}{tr("每月")}</p> : <p className="lp-amt"><b className="lp-amt-word">{tr("还没开始卖")}</b></p>}
-          <ul className="lp-list">
-            {s.pages ? <li>{tr("存 {n} 个页面：给客户做的站都放得下", { n: s.pages.pro })}</li> : null}
-            {s.designs ? <li>{tr("AI 设计每天 {n} 次", { n: s.designs.pro })}</li> : null}
-            {s.plans ? <li>{tr("每天 {n} 次检查", { n: s.plans.pro })}</li> : null}
-            <li>{tr("适合每次预览部署都查一遍")}</li>
-            <li>{tr("其余和免费版相同")}</li>
-          </ul>
-          {s.checkout ? (
-            <button className="k-btn" onClick={() => onGo(s.accounts ? "projects" : "gate")}>{tr("登录后在账号里升级")}</button>
-          ) : (
-            <>
-              <p className="lp-small">{tr("付费方案还没有开始卖。次数不够用，到 GitHub 上告诉我们（那里是公开的，不要写客人的资料），或者自己部署。")}</p>
-              <a className="k-btn" href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">{tr("到 GitHub 留言")}</a>
-            </>
-          )}
-        </li>
-        <li className="lp-plan">
-          <h2>{tr("自己部署")}</h2>
-          <p className="lp-amt"><b>MIT</b>{" "}{tr("开源")}</p>
-          <ul className="lp-list">
-            <li>{tr("不限次数，数据留在自己那里")}</li>
-          </ul>
-          <details className="lp-more"><summary>{tr("需要什么、要花多少")}</summary>
-            <ul className="lp-list">
-              <li>{tr("本机：Node 加一个 Chrome")}</li>
-              <li>{tr("Cloudflare：Workers 付费版每月 $5，含 10 小时浏览器")}</li>
-            </ul>
-          </details>
-          <a className="k-btn" href={REPO} target="_blank" rel="noopener noreferrer">{tr("看源码")}</a>
-        </li>
+    <div className="pc">
+      <section className="pc-top k-site" ref={top}><h1 tabIndex={-1}>{tr("做页面，不要钱。")}</h1></section>
+      <ul className="pc-plans k-site">
+        {plan("pc-free", tr("不用注册"), <><b>0</b>{tr("元")}</>, [tr("做页面、改页面、换风格，不限次数"), tr("下载成一个网页文件，放到哪里都能打开"), tr("下载 React 代码")],
+          <button type="button" className="k-btn" onClick={() => onGo("home")}>{tr("开始做一个页面")}</button>)}
+        {plan("pc-rose", tr("免费账号"), <><b>0</b>{tr("元")}</>, [
+          s.pages && tr("存 {n} 个页面，换一台电脑也能接着改", { n: s.pages.free }),
+          s.designs && tr("AI 来设计你的网站，每天 {n} 次", { n: s.designs.free }),
+          s.plans && tr("检查别处做的网页，每天 {n} 次", { n: s.plans.free }),
+          s.inbox ? tr("表单收件箱：访客在你的网页上填的内容存到账号里") : null,
+          tr("API key 和远程 MCP")],
+          <button type="button" className="k-btn" onClick={account}>{s.accounts ? tr("注册或登录") : tr("去检查网页")}</button>)}
+        {plan("pc-dark", "Pro", s.checkout ? <><b>$12</b>{tr("每月")}</> : <b className="pc-word">{tr("还没开始卖")}</b>, [
+          s.pages && tr("存 {n} 个页面：给客户做的站都放得下", { n: s.pages.pro }),
+          s.designs && tr("AI 设计每天 {n} 次", { n: s.designs.pro }),
+          s.plans && tr("每天 {n} 次检查", { n: s.plans.pro }),
+          s.checkout ? null : tr("次数不够用？在 GitHub 上告诉我们。那里是公开的，不要写客人的资料")],
+          s.checkout ? <button type="button" className="k-btn" onClick={account}>{tr("登录后在账号里升级")}</button>
+            : <a className="k-btn" href={`${REPO}/issues`} target="_blank" rel="noopener noreferrer">{tr("到 GitHub 留言")}</a>)}
+        {plan("pc-leaf", tr("自己部署"), <><b>MIT</b>{tr("开源")}</>, [tr("不限次数，数据留在自己那里"), tr("本机：Node 加一个 Chrome"), tr("Cloudflare：Workers 付费版每月 $5，含 10 小时浏览器")],
+          <a className="k-btn" href={REPO} target="_blank" rel="noopener noreferrer">{tr("看源码")}</a>)}
       </ul>
-
-      <section className="lp-sec" aria-labelledby="pr-q">
-        <h2 id="pr-q">{tr("常见问题")}</h2>
-        <dl className="lp-faq">
-          <dt>{tr("为什么做页面不收钱？")}</dt>
-          <dd>{tr("它在你的浏览器里运行，不占我们的服务器。我们也不托管网站：下载的文件是你的，放在哪里由你定。")}</dd>
-          <dt>{tr("下载的网站放在哪里？")}</dt>
-          <dd>{tr("任何能放一个网页文件的地方。下载按钮旁边写着最省事的几种做法。")}</dd>
-          <dt>{tr("一次检查是什么？")}</dt>
-          <dd>{tr("一次检查就是开一个真浏览器跑一遍页面，大约一分钟。次数按自然日（UTC）重置，网页、MCP 和 HTTP 接口共用。")}</dd>
-          <dt>{tr("次数用完会怎样？")}</dt>
-          <dd>{tr("当天不能再检查，第二天自动恢复。不会自动扣费。")}</dd>
-          <dt>{tr("MCP 的握手算不算次数？")}</dt>
-          <dd>{tr("不算。只有真正跑一次检查或修复才算一次。")}</dd>
-          <dt>{tr("上传的页面会被保存吗？")}</dt>
-          <dd>{tr("不会。检查在隔离的浏览器里跑，结束就关掉，只记录次数。")}</dd>
-          <dt>{tr("自己部署要多少钱？")}</dt>
-          <dd>{tr("本机免费。放在 Cloudflare 上，一次检查的浏览器费用大约 0.15 美分。")}</dd>
+      <section className="pc-faq k-site" aria-label={tr("常见问题")}>
+        <dl>
+          <div><dt>{tr("为什么做页面不收钱？")}</dt><dd>{tr("它在你的浏览器里运行，不占我们的服务器。要服务器替你做的事才有次数。")}</dd></div>
+          <div><dt>{tr("一次检查是什么？")}</dt><dd>{tr("开一个真浏览器把页面跑一遍，大约一分钟。网页、MCP 和 HTTP 接口共用次数。")}</dd></div>
+          <div><dt>{tr("次数用完会怎样？")}</dt><dd>{tr("等到第二天（UTC）自动恢复，不会扣费。")}</dd></div>
+          <div><dt>{tr("上传的页面会被保存吗？")}</dt><dd>{tr("不会。检查在隔离的浏览器里跑，结束就关掉，只记录次数。")}</dd></div>
         </dl>
-        <button className="k-btn" onClick={() => onGo("usage")}>{tr("怎么接入")}</button>
       </section>
     </div>
   );

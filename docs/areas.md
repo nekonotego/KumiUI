@@ -150,9 +150,9 @@ Code: "tones and layouts" block in `kumi.css`, `businessSite(…, plan)` in `src
 
 ## 22. KumiUI's own look: one paper ground from the top bar down
 
-KumiUI's own look: the tool views on one paper ground from the top bar down (hairline only once scrolled); the front door in blocks of full colour (§1), its bar always the colour of what is under it at the top, Mona Sans set wide and large at a medium weight, no default faces (the type pairings swapped IBM Plex, Fraunces, Newsreader, Playfair for Mona Sans, Young Serif, Literata, Besley, ids kept), home page parts: complaint demo (`SayIt`, the real `restyle`), feel switch over live components, strip of example pages
+KumiUI's own look: the tool views on one paper ground from the top bar down (hairline only once scrolled); the front door (§1) and the price page in blocks of full colour: no line that explains what the heading or the picture already says, and the bar always wears the ground under it at the top (`useBarGround`; the shared grounds are `--room-*`), Mona Sans set wide and large at a medium weight, no default faces (the type pairings swapped IBM Plex, Fraunces, Newsreader, Playfair for Mona Sans, Young Serif, Literata, Besley, ids kept), home page parts: complaint demo (`SayIt`, the real `restyle`), feel switch over live components, strip of example pages
 
-Code: `src/theme/brand.ts`, brand blocks at the end of `src/playground.css`, `src/views/Start.tsx`, `src/theme/type.ts`, `src/theme/fonts.ts`
+Code: `src/theme/brand.ts`, `src/lib/barGround.ts`, brand blocks at the end of `src/playground.css`, `src/views/Start.tsx`, `src/theme/type.ts`, `src/theme/fonts.ts`
 
 ## 23. A website made with no model to design it
 
