@@ -1,15 +1,15 @@
 /**
- * 定制 (studio): the guided path from a generated page to a published one.
- *   0 方向   three whole directions far apart (arrangement + palette + surface + density), pick one or mix two
- *   1 模板   3–4 rule-made arrangements, each scored, with what changes vs the current one
- *   2 配色   4 palettes rendered on this page, with contrast/fit problems stated
- *   3 功能   components you can add or remove; each shows its consequence before and after you click
- *   4 质检   the design coach as a publish gate (like Lovable's scan-on-publish), then a share link
+ * 定制 (studio): the choices in a column, the page itself beside them, as large as the window allows. Pointing at a
+ * choice draws the page with it; pressing keeps it.
+ *   方向   the whole look: every style pack for a website; three directions (or a mix of two) for a page to work in
+ *   模板   3–4 rule-made arrangements, each scored
+ *   配色   palettes, or a logo's colours, with contrast/fit problems stated
+ *   功能   components to add or remove; each says its consequence before and after the press
+ *   质检   the design coach as a publish gate, then a share link
  * Feedback appears only when a choice changes something, and it states costs as well as gains.
  */
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { paletteName } from "../theme/paletteNames";
-import { motion, AnimatePresence } from "motion/react";
 import { variantsOf } from "../editor/variants";
 import { directionsFor, mix, type Direction } from "../engine/directions";
 import { designBrief } from "../engine/brief";
@@ -27,9 +27,12 @@ import { componentsFor } from "../engine/vocab";
 import { MATERIALS, MOTIONS, SURFACES, recommendStyles, surfaceVars, type Material, type MotionLevel, type Surface } from "../theme/surface";
 import { defs } from "../catalog/defs";
 import { ZH } from "./galleryCopy";
-import { FitThumb } from "./Thumb";
+import { useBarGround } from "../lib/barGround";
+import { getRegistries } from "../registry";
+import { MotionRoot } from "../components/motion";
+import { JSONUIProvider, Renderer } from "@json-render/react";
 import { coloursFor } from "./LookSwitch";
-import { farPacks, restyle, styleById, stylePalette, styleVars, type StylePack } from "../theme/styles";
+import { STYLES, farPacks, restyle, styleById, stylePalette, styleVars, type StylePack } from "../theme/styles";
 import { Icon } from "../components/icons";
 import { brandPalette, type Taste } from "../taste/taste";
 import { colorsFromImage, parseHexList, rolesFromColors } from "../theme/brandImport";
@@ -67,6 +70,38 @@ function Effects({ items, empty }: { items: Effect[]; empty?: string }) {
     </ul>
   );
 }
+
+/** what the large page shows: the page with one choice made */
+type Shown = { name: string; spec: Spec; style: CSSProperties; density: string; /** the block this is about: brought into sight */ at?: string };
+
+/** The page at the width of a computer's window, fitted to its box, and scrolled inside it. A picture of the page: nothing on it can be pressed. */
+const WIDE = 1280;
+function BigPage({ spec, style, density, at }: Shown) {
+  const box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(0.7), { registry } = getRegistries();
+  useEffect(() => { const el = box.current!; const ro = new ResizeObserver(() => setZoom(Math.max(0.25, el.clientWidth / WIDE))); ro.observe(el); return () => ro.disconnect(); }, []);
+  const el = at ? spec.elements[at] : undefined;
+  const marked = useMemo(() => (at && el ? { ...spec, elements: { ...spec.elements, [at]: { ...el, props: { ...el.props, __k: at, __at: true } } } } : spec), [spec, at, el]);
+  useEffect(() => { if (!at) return; const id = setTimeout(() => { const page = box.current, b = page?.querySelector(`[data-island="${CSS.escape(at)}"] > *`)?.getBoundingClientRect(); if (page && b) page.scrollTo({ top: page.scrollTop + b.top - page.getBoundingClientRect().top - 48, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 60); return () => clearTimeout(id); }, [at, marked]);
+  return (
+    <div className="st-page" ref={box} tabIndex={0} role="region" aria-label={tr("这一页现在的样子")}>
+      <div className="thumb k-theme" style={style} data-astryx-theme="stone" data-density={density} inert aria-hidden>
+        <div style={{ zoom }}><MotionRoot><JSONUIProvider registry={registry} initialState={spec.state}><Renderer spec={marked as any} registry={registry} /></JSONUIProvider></MotionRoot></div>
+      </div>
+    </div>
+  );
+}
+
+/** one choice that is a set of colours: the tile is made of them, in the weights they have on a page */
+function Tile({ pal, name, note, badge, on, onPick, see, colours }: { pal: Palette; name: string; note?: string; badge?: string; on: boolean; onPick: () => void; see: ReturnType<Point>; colours?: string }) {
+  return (
+    <button type="button" className="st-tile" aria-pressed={on} data-colours={colours} onClick={onPick} {...see} style={{ background: pal.dominant.bg, color: pal.dominant.ink }}>
+      <span className="st-tile-w"><b>{name}</b>{note ? <small>{note}</small> : null}</span>
+      <i style={{ background: pal.secondary.bg }} /><i style={{ background: pal.accent.bg }} />
+      {on ? <em style={{ background: pal.dominant.ink, color: pal.dominant.bg }}><Icon name="check" size={12} />{tr("当前使用")}</em> : badge ? <em style={{ background: pal.accent.bg, color: pal.accent.ink }}>{badge}</em> : null}
+    </button>
+  );
+}
+type Point = (s: () => Shown) => { onPointerEnter: (e: React.PointerEvent) => void; onPointerLeave: () => void; onFocus: (e: React.FocusEvent) => void; onBlur: () => void };
 
 export function Studio(p: {
   spec: Spec;
@@ -118,14 +153,24 @@ export function Studio(p: {
   // `made`: the page this change led to; while it is still the one on screen the notice can take the change back
   const [lastFx, setLastFx] = useState<{ title: string; items: Effect[]; made?: Spec } | null>(null);
   const [link, setLink] = useState<string | null>(null);
-  const style = (pal: Palette) => paletteVars(pal) as CSSProperties;
+  // the page as it is, and with the choice being pointed at (after a moment: passing over a list draws nothing)
+  const wear = (pal: Palette, s: { material: Material; motion: MotionLevel; surface: Surface } = { material: p.material, motion: p.motionLevel, surface: p.surface }) => ({ ...paletteVars(pal), ...surfaceVars(s.material, s.motion, s.surface) }) as CSSProperties;
+  const now: Shown = { name: tr("现在的样子"), spec: p.spec, style: wear(p.palette), density: p.density };
+  const [shown, setShown] = useState<Shown | null>(null), wait = useRef(0);
+  const [added, setAdded] = useState<string>();
+  const leave = () => { clearTimeout(wait.current); setShown(null); };
+  const point = (s: () => Shown) => { clearTimeout(wait.current); wait.current = window.setTimeout(() => setShown(s()), 90); };
+  const see: Point = (s) => ({ onPointerEnter: (e) => { if (e.pointerType === "mouse") point(s); }, onPointerLeave: leave, onFocus: (e) => { if (e.target.matches(":focus-visible")) point(s); }, onBlur: leave });
+  useEffect(() => () => clearTimeout(wait.current), []);
+  useEffect(() => { leave(); }, [p.spec, p.palette, p.material, p.surface, p.motionLevel, p.density, step]); // a choice was kept: the page itself is what there is to see
+  const room = useRef<HTMLDivElement>(null); useBarGround(room, "var(--room-night)", "var(--n-0)");
 
   // 0 方向
   const dirs = useMemo(() => directionsFor(p.spec, p.intent, p.kind, p.taste, p.palette), [p.spec, p.intent, p.kind, p.taste, p.palette]);
   const apart = useMemo(() => new Set(dirs.map((d) => JSON.stringify(d.layout.spec.elements))).size > 1, [dirs]); // with one arrangement for all three there is nothing to mix
   const [mixA, setMixA] = useState<Direction["id"]>("steady");
   const [mixB, setMixB] = useState<Direction["id"]>("distinct");
-  const dirLook = (d: Direction) => ({ ...paletteVars(d.palette), ...surfaceVars(d.preset.material, d.preset.motion, d.preset.surface) }) as CSSProperties;
+  const dirShown = (d: Direction): Shown => ({ name: d.name, spec: d.layout.spec, style: wear(d.palette, d.preset), density: d.density });
   const saveBrief = (text: string, name: string) => {
     const url = URL.createObjectURL(new Blob([text], { type: "text/markdown;charset=utf-8" }));
     const a = document.createElement("a");
@@ -146,17 +191,17 @@ export function Studio(p: {
     p.setMaterial(d.preset.material); p.setSurface(d.preset.surface); p.setMotionLevel(d.preset.motion);
     p.setDensity(d.density);
     setLastFx({ title: tr("用「{name}」", { name: d.name }), items: [{ tone: "note", text: d.pitch }, ...d.costs.map((t) => ({ tone: "bad" as const, text: t }))] });
-    setStep(1);
   };
 
-  // 0 方向 of a website: the look it wears and two packs far from it, each drawn as this very page
+  // 0 方向 of a website: the look it wears, two packs far from it, then every other one
   const packs = useMemo(() => {
     if (!p.site) return [];
     // a page that wears no named pack (an example, one kept from before the packs) starts from how it looks now
     const own = styleById(p.site.style) ?? { id: "", name: tr("现在的样子"), signature: [] as string[], palette: p.site.own, type: (p.palette as { type?: string }).type ?? "", material: p.material, surface: p.surface, motion: p.motionLevel, density: p.density } as unknown as StylePack;
-    return [own, ...farPacks(own, tradesOf(p.intent))].map((pack) => ({ pack, spec: pack === own ? p.spec : restyle(p.spec, pack) }));
-  }, [p.site?.style, p.site?.own.id, p.intent, p.spec, p.palette, p.material, p.surface, p.motionLevel, p.density]);
-  useEffect(() => { packs.forEach((x) => { if (x.pack.type) ensureFonts(x.pack.type); }); }, [packs]);
+    const far = farPacks(own, tradesOf(p.intent));
+    return [{ pack: own }, ...far.map((pack) => ({ pack, far: true })), ...STYLES.filter((x) => x.id !== own.id && !far.includes(x)).map((pack) => ({ pack }))] as { pack: StylePack; far?: boolean }[];
+  }, [p.site?.style, p.site?.own.id, p.intent, p.palette, p.material, p.surface, p.motionLevel, p.density]);
+  const packShown = (pack: StylePack): Shown => { if (pack.type) ensureFonts(pack.type); return { name: pack.name, spec: restyle(p.spec, pack), style: styleVars(pack) as CSSProperties, density: pack.density }; };
   const briefOfPack = (x: StylePack) => {
     const hero = Object.values(p.spec.elements).find((e) => e.type === "Hero")?.props as { layout?: string } | undefined;
     saveBrief(designBrief({ intent: p.intent, kind: "marketing", palette: stylePalette(x), preset: { id: x.id, name: x.name, material: x.material, surface: x.surface, motion: x.motion } as never, density: x.density, direction: x.name, hero: hero?.layout ?? (hero ? "split" : undefined) }), x.name);
@@ -198,16 +243,14 @@ export function Studio(p: {
   const starts = (type: string) => (p.site ? blankProps(type, p.datasets) : defaultProps(type, p.datasets));
   const toggle = (type: string) => {
     const k = present.get(type);
-    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, starts(type), null).spec, state: p.spec.state };
+    const next = withIt(type);
     const fx = consequences(p.spec, next, p.intent, p.taste);
+    setAdded(k ? undefined : [...walk(next)].find(([, e]) => e.type === type)?.[0]);
     setLastFx({ title: k ? tr("去掉「{name}」", { name: ZH[type]?.title ?? type }) : tr("加上「{name}」", { name: ZH[type]?.title ?? type }), items: fx, made: next });
     p.onChange(next);
   };
-  const preview = (type: string) => {
-    const k = present.get(type);
-    const next = k ? remove(p.spec, k) : { ...insert(p.spec, type, starts(type), null).spec, state: p.spec.state };
-    return consequences(p.spec, next, p.intent, p.taste);
-  };
+  const withIt = (type: string): Spec => { const k = present.get(type); return k ? remove(p.spec, k) : { ...insert(p.spec, type, starts(type), null).spec, state: p.spec.state }; };
+  const preview = (type: string) => consequences(p.spec, withIt(type), p.intent, p.taste);
   const [hover, setHover] = useState<string | null>(null);
   const hoverFx = useMemo(() => (hover ? preview(hover) : []), [hover, p.spec]);
 
@@ -234,11 +277,8 @@ export function Studio(p: {
   };
 
   const brandCard = (
-                <article className="st-card st-brand">
-                  <div className="st-brand-drop">
-                    <b>
-                      {tr("从 logo 导入品牌色")}{" "}<small className="st-pro">{tr("实验")}</small>
-                    </b>
+                <section className="st-brand" aria-label={tr("从 logo 导入品牌色")}>
+                    <b>{tr("从 logo 导入品牌色")}</b>
                     <p className="st-why">{tr("上传 logo（PNG/JPG/SVG），提取主色，生成一套 60/30/10 配色，并自动修正对比度。")}</p>
                     <label className="k-btn">
                       {tr("选择 logo")}
@@ -270,407 +310,170 @@ export function Studio(p: {
                         <span className="num">{brandColors.join(" ")}</span>
                       </div>
                     ) : null}
-                  </div>
-                </article>
+                </section>
   );
 
+  const palettesList = (list: (Palette & { type?: string })[]) => list.map((pal) => {
+    const pick = () => { if (pal.type) ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null); };
+    return <Tile key={pal.id} pal={pal} name={paletteName(pal)} colours={pal.id} on={pal.id === p.palette.id} onPick={pick} see={see(() => { if (pal.type) ensureFonts(pal.type); return pal.id === p.palette.id ? now : { ...now, name: paletteName(pal), style: wear(pal) }; })} />;
+  });
+  const options = <T extends string>(legend: string, name: string, list: { id: T; name: string; effects: string[] }[], value: T, set: (v: T) => void, look: (v: T) => CSSProperties, title: (n: string) => string) => (
+    <fieldset className="st-opts"><legend>{legend}</legend>
+      {list.map((m) => <label key={m.id} className="st-chip" data-on={value === m.id || undefined} title={m.effects[0]} {...see(() => ({ ...now, name: m.name, style: look(m.id) }))}>
+        <input type="radio" name={name} checked={value === m.id} onChange={() => { set(m.id); setLastFx({ title: title(m.name), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" as const : "note" as const, text })) }); }} />{m.name}</label>)}
+    </fieldset>
+  );
+  const view = shown ?? { ...now, at: added };
+
   return (
-    <div className="st">
-      <ol className="st-steps">
-        {steps.map((s, i) => (
-          <li key={s}>
-            <button aria-current={i === step || undefined} data-done={i < step || undefined} onClick={() => { setStep(i); setLastFx(null); }}>
-              <span className="num">{i + 1}</span>
-              {STEP_NAME[s]}
-            </button>
-          </li>
-        ))}
-      </ol>
+    <section className="st" aria-label={tr("定制")}>
+      <div className="st-panel" ref={room}>
+        <ol className="st-steps">
+          {steps.map((s, i) => (
+            <li key={s}><button aria-current={i === step ? "step" : undefined} onClick={() => { setStep(i); setLastFx(null); setAdded(undefined); }}>{STEP_NAME[s]}</button></li>
+          ))}
+        </ol>
 
-      <AnimatePresence mode="wait">
-        <motion.section key={at} className="st-body" initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: -6 }} transition={{ duration: 0.18 }}>
-          {at === "dirs" && !p.site ? (
-            <>
-              <header className="st-h">
-                <h2>{tr("先挑一个方向")}</h2>
-                <p>{apart ? tr("同一页、同一份数据，按三种思路整体排好。挑一个再细调；也可以把一个的排法和另一个的外观拼起来。在别的工具里做页面时，下载设计说明给它照着做。") : tr("同一页、同一份数据，三种外观。挑一个再细调。在别的工具里做页面时，下载设计说明给它照着做。")}</p>
-              </header>
-              <div className="st-grid st-dirs">
-                {dirs.map((d) => (
-                  <article key={d.id} className="st-card">
-                    <div className="st-thumb">
-                      <div inert aria-hidden>
-                        <FitThumb spec={d.layout.spec} style={dirLook(d)} density={d.density} height={200} pageWidth={1100} />
-                      </div>
-                      <button className="st-thumb-hit" aria-label={tr("用「{name}」这个方向", { name: d.name })} onClick={() => useDirection(d)} />
-                    </div>
-                    <div className="st-card-h"><b>{d.name}</b><span className="st-why">{tr("适合：{who}", { who: d.forWhom })}</span></div>
-                    <p className="st-why">{d.pitch}</p>
-                    <Effects items={d.costs.map((t) => ({ tone: "bad" as const, text: t }))} empty={tr("没有明显的代价。")} />
-                    <div className="st-dir-acts">
-                      <button className="k-btn" onClick={() => useDirection(d)}>{tr("用这个方向")}</button>
-                      <button className="k-btn" onClick={() => briefOf(d)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: d.name })}>{tr("下载设计说明")}</button>
-                    </div>
-                  </article>
-                ))}
-              </div>
-              {apart ? <div className="st-mix">
-                <label>{tr("排法取自")}
-                  <select value={mixA} onChange={(e) => setMixA(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-                </label>
-                <label>{tr("外观取自")}
-                  <select value={mixB} onChange={(e) => setMixB(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
-                </label>
-                <button className="k-btn" onClick={() => useDirection(mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!))}>{tr("拼起来用")}</button>
-              </div> : null}
-            </>
-          ) : null}
+        <div className="st-body" key={at} tabIndex={0} role="region" aria-label={STEP_NAME[at]}>
+          {at === "dirs" && !p.site ? (<>
+            <div className="st-tiles st-dirs">
+              {dirs.map((d) => <Tile key={d.id} pal={d.palette} name={d.name} note={d.pitch} on={false} onPick={() => useDirection(d)} see={see(() => dirShown(d))} />)}
+            </div>
+            {apart ? <div className="st-mix">
+              <label>{tr("排法取自")}
+                <select value={mixA} onChange={(e) => setMixA(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              </label>
+              <label>{tr("外观取自")}
+                <select value={mixB} onChange={(e) => setMixB(e.target.value as Direction["id"])}>{dirs.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</select>
+              </label>
+              {(() => { const both = () => mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!); return <button className="k-btn" onClick={() => useDirection(both())} {...see(() => dirShown(both()))}>{tr("拼起来用")}</button>; })()}
+            </div> : null}
+            <div className="st-brief"><b>{tr("下载设计说明")}</b><p>{tr("给别的工具照着做的 DESIGN.md。")}</p>
+              {dirs.map((d) => <button key={d.id} className="k-btn" onClick={() => briefOf(d)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: d.name })}>{d.name}</button>)}</div>
+          </>) : null}
 
-          {at === "dirs" && p.site ? (
-            <>
-              <header className="st-h">
-                <h2>{tr("先挑一个方向")}</h2>
-                <p>{tr("还是你这一页的内容，换三种差别很大的样子。字体、颜色和排法一起换；挑好再改颜色。")}</p>
-              </header>
-              <div className="st-grid st-dirs">
-                {packs.map(({ pack, spec }) => { const on = pack.id === (p.site!.style ?? ""); return (
-                  <article key={pack.id} className="st-card" data-on={on || undefined}>
-                    <div className="st-thumb">
-                      <div inert aria-hidden><FitThumb spec={spec} style={on ? { ...style(p.palette), ...surfaceVars(p.material, p.motionLevel, p.surface) } as CSSProperties : styleVars(pack) as CSSProperties} density={pack.density} height={200} pageWidth={1100} /></div>
-                      <button className="st-thumb-hit" aria-label={tr("用「{name}」这个方向", { name: pack.name })} onClick={() => { if (!on) p.site!.onStyle(pack.id); }} />
-                    </div>
-                    <div className="st-card-h"><b>{pack.name}</b>{on ? <span className="st-why">{tr("当前使用")}</span> : null}</div>
-                    <p className="st-why">{pack.signature.join(" · ")}</p>
-                    <div className="st-dir-acts">
-                      {on ? null : <button className="k-btn" onClick={() => p.site!.onStyle(pack.id)}>{tr("用这个方向")}</button>}
-                      <button className="k-btn" onClick={() => briefOfPack(pack)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: pack.name })}>{tr("下载设计说明")}</button>
-                    </div>
-                  </article>); })}
-              </div>
-            </>
-          ) : null}
+          {at === "dirs" && p.site ? (<>
+            <div className="st-tiles st-dirs">
+              {packs.map(({ pack, far }, i) => <Tile key={pack.id} pal={i ? pack.palette : p.palette} name={pack.name} note={pack.signature.join(" · ")} badge={far ? tr("差别很大") : undefined} on={!i} onPick={() => { if (i) p.site!.onStyle(pack.id); }} see={see(() => (i ? packShown(pack) : now))} />)}
+            </div>
+            <div className="st-brief"><b>{tr("下载设计说明")}</b><p>{tr("给别的工具照着做的 DESIGN.md。")}</p>
+              <button className="k-btn" onClick={() => briefOfPack(packs[0].pack)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: packs[0].pack.name })}>{packs[0].pack.name}</button></div>
+          </>) : null}
 
-          {at === "pal" && p.site ? (
-            <>
-              <header className="st-h">
-                <h2>{tr("选一套配色")}</h2>
-                <p>{tr("只换颜色，字体和排版不变。换风格会带回它自己的颜色。")}</p>
-              </header>
-              <div className="st-grid st-dirs">
-                <article className="st-card" data-on="">
-                  <div className="st-thumb"><div inert aria-hidden><FitThumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(p.material, p.motionLevel, p.surface) } as CSSProperties} density={p.density} height={200} pageWidth={1100} /></div></div>
-                  <div className="st-card-h"><b>{paletteName(p.palette)}</b><span className="st-why">{tr("当前使用")}</span></div>
-                </article>
-                {brandCard}
-              </div>
-              {[{ label: styleById(p.site.style) ? tr("风格自带") : tr("这一页原来的"), list: [{ id: "", name: styleById(p.site.style)?.name ?? paletteName(p.site.own), palette: p.site.own }] }, ...coloursFor(p.site.style)].map((g) => (
-                <section key={g.label} aria-label={g.label}>
-                  <h3 className="st-colours-h">{g.label}</h3>
-                  <ul className="st-lib">
-                    {g.list.map((x) => (
-                      <li key={x.id}>
-                        <button className="st-lib-b" data-colours={x.id || "own"} aria-pressed={x.id ? x.id === p.site!.colours : !p.site!.colours && p.palette.id === x.palette.id} onClick={() => p.site!.onColours(x.id || undefined)}>
-                          <span className="st-sw wide"><i style={{ background: x.palette.dominant.bg, flex: 6 }} /><i style={{ background: x.palette.secondary.bg, flex: 3 }} /><i style={{ background: x.palette.accent.bg, flex: 1 }} /></span>
-                          <b>{x.name}</b>
-                        </button>
-                      </li>
-                    ))}
-                  </ul>
-                </section>
-              ))}
-            </>
-          ) : null}
+          {at === "pal" && p.site ? (<>
+            {[{ label: styleById(p.site.style) ? tr("风格自带") : tr("这一页原来的"), list: [{ id: "", name: styleById(p.site.style)?.name ?? paletteName(p.site.own), palette: p.site.own }] }, ...coloursFor(p.site.style)].map((g) => (
+              <section key={g.label} aria-label={g.label}>
+                <h2 className="st-h">{g.label}</h2>
+                <div className="st-tiles st-two">
+                  {g.list.map((x) => <Tile key={x.id} pal={x.palette} name={x.name} colours={x.id || "own"} on={x.id ? x.id === p.site!.colours : !p.site!.colours && p.palette.id === x.palette.id} onPick={() => p.site!.onColours(x.id || undefined)} see={see(() => (x.palette.id === p.palette.id ? now : { ...now, name: x.name, style: wear(x.palette) }))} />)}
+                </div>
+              </section>
+            ))}
+            {brandCard}
+          </>) : null}
 
           {at === "tpl" ? (
-            <>
-              <header className="st-h">
-                <h2>{tr("选一个布局")}</h2>
-                <p>{tr("都是同一份数据按规则排出来的。分数是检查器打的，下面写的是换过去会发生什么。")}</p>
-              </header>
-              <div className="st-grid">
-                {templates.map((v) => (
-                  <article key={v.id} className="st-card" data-on={v.id === "current" || undefined}>
-                    <div className="st-thumb">
-                      <div inert aria-hidden>
-                        <FitThumb spec={v.spec} style={style(p.palette)} density={v.density ?? p.density} height={200} pageWidth={1100} />
-                      </div>
-                      <button className="st-thumb-hit"
-                      aria-label={tr("使用「{name}」", { name: v.name })}
-                      onClick={() => {
-                        if (v.id === "current") return;
-                        p.onChange(v.spec);
-                        if (v.density) p.setDensity(v.density);
-                        setLastFx({ title: tr("换成「{name}」", { name: v.name }), items: v.fx });
-                      }}
-                     />
-                    </div>
-                    <div className="st-card-h">
-                      <b>{v.name}</b>
-                      <span className="num st-score" data-low={v.score < p.taste.threshold || undefined}>
-                        {v.score}
-                      </span>
-                    </div>
-                    <p className="st-why">{v.why}</p>
-                    {v.id === "current" ? <p className="st-fx-empty">{tr("当前使用")}</p> : <Effects items={v.fx.slice(0, 3)} empty={v.density && JSON.stringify(v.spec.elements) === JSON.stringify(p.spec.elements) ? tr("内容和排法都不变，只是间距更紧。") : tr("和当前相比没有实质差别，只是排列不同。")} />}
-                  </article>
-                ))}
-              </div>
-            </>
+            <div className="st-rows">
+              {templates.map((v) => (
+                <button key={v.id} type="button" className="st-row" aria-pressed={v.id === "current"} {...see(() => (v.id === "current" ? now : { ...now, name: v.name, spec: v.spec, density: v.density ?? p.density }))}
+                  onClick={() => { if (v.id === "current") return; p.onChange(v.spec); if (v.density) p.setDensity(v.density); setLastFx({ title: tr("换成「{name}」", { name: v.name }), items: v.fx }); }}>
+                  <b>{v.name}</b><span className="num">{v.score}</span><small>{v.why}</small>
+                </button>
+              ))}
+            </div>
           ) : null}
 
-          {at === "pal" && !p.site ? (
-            <>
-              <header className="st-h">
-                <h2>{tr("选一套配色")}</h2>
-                <p>{tr("60% 主色、30% 结构色、10% 强调色。对比度不够或者和页面类型不搭，会直接写出来。")}</p>
-              </header>
-              <div className="st-grid">
-                {brandCard}
-                {pals.map(({ pal, fx }) => (
-                  <article key={pal.id} className="st-card" data-on={pal.id === p.palette.id || undefined}>
-                    <div className="st-thumb">
-                      <div inert aria-hidden>
-                        <FitThumb spec={p.spec} style={style(pal)} density={p.density} height={200} pageWidth={1100} />
-                      </div>
-                      <button className="st-thumb-hit"
-                      aria-label={tr("使用「{name}」", { name: paletteName(pal) })}
-                      onClick={() => {
-                        p.setPaletteId(pal.id);
-                        setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null);
-                      }}
-                     />
-                    </div>
-                    <div className="st-card-h">
-                      <b>{paletteName(pal)}</b>
-                      <span className="st-sw">
-                        <i style={{ background: pal.dominant.bg, flex: 6 }} />
-                        <i style={{ background: pal.secondary.bg, flex: 3 }} />
-                        <i style={{ background: pal.accent.bg, flex: 1 }} />
-                      </span>
-                    </div>
-                    <p className="st-why">{pal.note}</p>
-                    <Effects items={fx} empty={pal.id === p.palette.id ? tr("当前使用") : undefined} />
-                  </article>
-                ))}
-              </div>
-              <header className="st-h st-h2">
-                <h2>{tr("按行业的更多配色")}</h2>
-                <p>{tr("{n} 套配色，每套带一组字体，都过了和上面一样的对比度检查。饱和的整页底色只适合官网首屏，不适合天天用的后台。", { n: LIBRARY.length })}</p>
-              </header>
-              <label className="st-trade">
-                <span>{tr("行业")}</span>
-                <select value={trade} onChange={(e) => setTrade(e.target.value as Trade | "auto" | "all")}>
-                  <option value="auto">{guessed.length ? tr("按需求猜的：{list}", { list: guessed.map((t) => TRADE_NAME[t]).join(LIST_SEP) }) : tr("没猜出行业，先给通用的")}</option>
-                  <option value="all">{tr("全部行业")}</option>
-                  {TRADES.map((t) => <option key={t} value={t}>{TRADE_NAME[t]}</option>)}
-                </select>
-              </label>
-              <ul className="st-lib">
-                {more.map((pal) => (
-                  <li key={pal.id}>
-                    <button className="st-lib-b" aria-pressed={pal.id === p.palette.id}
-                      onClick={() => { ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null); }}>
-                      <span className="st-sw wide"><i style={{ background: pal.dominant.bg, flex: 6 }} /><i style={{ background: pal.secondary.bg, flex: 3 }} /><i style={{ background: pal.accent.bg, flex: 1 }} /></span>
-                      <b>{paletteName(pal)}</b>
-                      <span className="st-lib-t">{typeById(pal.type).name}</span>
-                    </button>
-                  </li>
-                ))}
-              </ul>
-              <header className="st-h st-h2">
-                <h2>{tr("质感和动效")}</h2>
-                <p>{tr("按页面类型和你以前的选择推荐三种组合，点一下整套换上。想细调可以展开“自己逐项选”。")}</p>
-              </header>
-              <div className="st-recs">
-                {recommendStyles(p.kind, p.intent, p.taste.feedback.filter((f) => f.reasons.includes("太像AI") /* i18n-skip */).length).slice(0, 3).map((r) => {
-                  const on = p.material === r.material && p.surface === r.surface && p.motionLevel === r.motion;
-                  return (
-                    <article key={r.id} className="st-card st-rec" data-on={on || undefined}>
-                      <div className="st-thumb">
-                        <div inert aria-hidden>
-                          <FitThumb spec={p.spec} style={{ ...style(p.palette), ...surfaceVars(r.material, "quiet", r.surface) } as CSSProperties} density={p.density} height={200} pageWidth={1100} />
-                        </div>
-                        <button className="st-thumb-hit"
-                        aria-label={tr("使用「{name}」", { name: r.name })}
-                        onClick={() => {
-                          p.setMaterial(r.material);
-                          p.setSurface(r.surface);
-                          p.setMotionLevel(r.motion);
-                          setLastFx({ title: tr("质感：{name}", { name: r.name }), items: [{ tone: "good", text: r.why }, ...SURFACES.find((x) => x.id === r.surface)!.effects.slice(1).map((text) => ({ tone: "note" as const, text }))] });
-                        }}
-                       />
-                      </div>
-                      <div className="st-card-h">
-                        <b>{r.name}</b>
-                        {r.recommended ? <small className="st-recbadge">{tr("推荐")}</small> : null}
-                      </div>
-                      <p className="st-why">{r.why}</p>
-                      <p className="st-why st-rec-parts">{MATERIALS.find((m) => m.id === r.material)!.name} · {SURFACES.find((m) => m.id === r.surface)!.name} · {MOTIONS.find((m) => m.id === r.motion)!.name}</p>
-                    </article>
-                  );
-                })}
-              </div>
-              <details className="st-more">
-                <summary>{tr("自己逐项选")}</summary>
-              <div className="st-surf st-surf3">
-                <fieldset>
-                  <legend>{tr("表面（内容卡片）")}</legend>
-                  {SURFACES.map((m) => (
-                    <label key={m.id} className="st-opt" data-on={p.surface === m.id || undefined}>
-                      <input type="radio" name="surface" checked={p.surface === m.id} onChange={() => { p.setSurface(m.id); setLastFx({ title: tr("表面：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
-                      <span className={`st-srf st-srf-${m.id}`} aria-hidden><i /><i /></span>
-                      <b>{m.name}</b>
-                      <small>{m.effects[0]}</small>
-                    </label>
-                  ))}
-                </fieldset>
-                <fieldset>
-                  <legend>{tr("材质（浮层）")}</legend>
-                  {MATERIALS.map((m) => (
-                    <label key={m.id} className="st-opt" data-on={p.material === m.id || undefined}>
-                      <input type="radio" name="material" checked={p.material === m.id} onChange={() => { p.setMaterial(m.id); setLastFx({ title: tr("材质：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
-                      <span className={`st-mat st-mat-${m.id}`} aria-hidden><i /><b /></span>
-                      <b>{m.name}</b>
-                      <small>{m.effects[0]}</small>
-                    </label>
-                  ))}
-                </fieldset>
-                <fieldset>
-                  <legend>{tr("动效")}</legend>
-                  {MOTIONS.map((m) => (
-                    <label key={m.id} className="st-opt" data-on={p.motionLevel === m.id || undefined}>
-                      <input type="radio" name="motion" checked={p.motionLevel === m.id} onChange={() => { p.setMotionLevel(m.id); setLastFx({ title: tr("动效：{name}", { name: m.name }), items: m.effects.map((text, i) => ({ tone: i === 0 ? "good" : "note", text })) }); }} />
-                      <span className={`st-mot st-mot-${m.id}`} aria-hidden><i /><i /><i /></span>
-                      <b>{m.name}</b>
-                      <small>{m.effects[0]}</small>
-                    </label>
-                  ))}
-                </fieldset>
-              </div>
-              </details>
-            </>
-          ) : null}
+          {at === "pal" && !p.site ? (<>
+            <div className="st-tiles st-two">{palettesList(pals.map((x) => x.pal))}</div>
+            <h2 className="st-h">{tr("按行业的更多配色")}</h2>
+            <label className="st-trade">
+              <span>{tr("行业")}</span>
+              <select value={trade} onChange={(e) => setTrade(e.target.value as Trade | "auto" | "all")}>
+                <option value="auto">{guessed.length ? tr("按需求猜的：{list}", { list: guessed.map((t) => TRADE_NAME[t]).join(LIST_SEP) }) : tr("没猜出行业，先给通用的")}</option>
+                <option value="all">{tr("全部行业")}</option>
+                {TRADES.map((t) => <option key={t} value={t}>{TRADE_NAME[t]}</option>)}
+              </select>
+            </label>
+            <div className="st-tiles st-two">{palettesList(more)}</div>
+            {brandCard}
+            <h2 className="st-h">{tr("质感和动效")}</h2>
+            <div className="st-rows">
+              {recommendStyles(p.kind, p.intent, p.taste.feedback.filter((f) => f.reasons.includes("太像AI") /* i18n-skip */).length).slice(0, 3).map((r) => (
+                <button key={r.id} type="button" className="st-row" aria-pressed={p.material === r.material && p.surface === r.surface && p.motionLevel === r.motion} {...see(() => ({ ...now, name: r.name, style: wear(p.palette, r) }))}
+                  onClick={() => {
+                    p.setMaterial(r.material); p.setSurface(r.surface); p.setMotionLevel(r.motion);
+                    setLastFx({ title: tr("质感：{name}", { name: r.name }), items: [{ tone: "good", text: r.why }, ...SURFACES.find((x) => x.id === r.surface)!.effects.slice(1).map((text) => ({ tone: "note" as const, text }))] });
+                  }}>
+                  <b>{r.name}</b>{r.recommended ? <span>{tr("推荐")}</span> : null}<small>{r.why}</small>
+                </button>
+              ))}
+            </div>
+            <details className="st-more"><summary>{tr("自己逐项选")}</summary>
+              {options(tr("表面（内容卡片）"), "surface", SURFACES, p.surface, p.setSurface, (surface) => wear(p.palette, { material: p.material, motion: p.motionLevel, surface }), (name) => tr("表面：{name}", { name }))}
+              {options(tr("材质（浮层）"), "material", MATERIALS, p.material, p.setMaterial, (material) => wear(p.palette, { material, motion: p.motionLevel, surface: p.surface }), (name) => tr("材质：{name}", { name }))}
+              {options(tr("动效"), "motion", MOTIONS, p.motionLevel, p.setMotionLevel, (motion) => wear(p.palette, { material: p.material, motion, surface: p.surface }), (name) => tr("动效：{name}", { name }))}
+            </details>
+          </>) : null}
 
           {at === "feat" ? (
-            <div className="st-feat">
-              <div>
-                <header className="st-h">
-                  <h2>{tr("加减功能")}</h2>
-                  <p>{tr("鼠标停在一项上，右边会先告诉你加上（或去掉）之后会怎样；点了才真的改。")}</p>
-                </header>
-                <div className="st-chips">
-                  {candidates.map((t) => {
-                    const on = present.has(t);
-                    return (
-                      <button key={t} className="st-chip" data-on={on || undefined} data-pro={defs[t]?.pack === "pro" || undefined} onMouseEnter={() => setHover(t)} onMouseLeave={() => setHover(null)} onFocus={() => setHover(t)} onClick={() => toggle(t)}>
-                        <Icon name={on ? "check" : "add"} size={13} />
-                        {ZH[t]?.title ?? t}
-                        {defs[t]?.pack === "pro" ? <small>Pro</small> : null}
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-              <aside className="st-side">
-                {hover ? (
-                  <>
-                    <b>
-                      {present.has(hover) ? tr("去掉「{name}」会怎样", { name: ZH[hover]?.title ?? hover }) : tr("加上「{name}」会怎样", { name: ZH[hover]?.title ?? hover })}
-                    </b>
-                    <p className="st-why">{ZH[hover]?.use}</p>
-                    <Effects items={hoverFx} empty={tr("对检查结果和版面没有明显影响。")} />
-                  </>
-                ) : (
-                  <p className="st-fx-empty">{tr("把鼠标移到左边任意一项上。")}</p>
-                )}
-              </aside>
+            <div className="st-chips">
+              {candidates.map((t) => {
+                const on = present.has(t), s = see(() => { const spec = withIt(t); return { ...now, name: on ? tr("去掉「{name}」", { name: ZH[t]?.title ?? t }) : tr("加上「{name}」", { name: ZH[t]?.title ?? t }), spec, at: on ? undefined : [...walk(spec)].find(([, e]) => e.type === t)?.[0] }; });
+                return (
+                  <button key={t} className="st-chip" data-on={on || undefined} aria-pressed={on} onClick={() => { toggle(t); setHover(null); /* what it did, and the way back, in place of what it would do */ }}
+                    onPointerEnter={(e) => { setHover(t); s.onPointerEnter(e); }} onPointerLeave={() => { setHover(null); s.onPointerLeave(); }} onFocus={(e) => { setHover(t); s.onFocus(e); }} onBlur={() => { setHover(null); s.onBlur(); }}>
+                    <Icon name={on ? "check" : "add"} size={13} />{ZH[t]?.title ?? t}{defs[t]?.pack === "pro" ? <small>Pro</small> : null}
+                  </button>
+                );
+              })}
             </div>
           ) : null}
 
-          {at === "gate" ? (
-            <div className="st-pub">
-              <div>
-                <header className="st-h">
-                  <h2>{tr("发布前质检")}</h2>
-                  <p>{tr("发布前扫一遍设计问题。可以直接发布，但没过的项会写在这里。")}</p>
-                </header>
-                <ul className="st-gate">
-                  {gate.map((g, i) => (
-                    <li key={i} data-ok={g.ok || undefined}>
-                      <Icon name={g.ok ? "done" : "warning"} size={16} />
-                      {g.text}
-                    </li>
-                  ))}
-                </ul>
-                <div className="st-actions">
-                  {ch.suggestions.some((s) => s.kind === "fix" && (s.delta ?? 0) > 0) ? (
-                    <button
-                      className="k-btn"
-                      onClick={() => {
-                        const r = fixAll(p.spec, p.intent, p.taste, p.datasets);
-                        p.onChange(r.spec);
-                        setLastFx({ title: tr("全部修复"), items: [{ tone: "good", text: tr("改了 {n} 处：{list}", { n: r.applied.length, list: r.applied.join(tr("、")) }) }] });
-                      }}
-                    >
-                      {tr("全部修复")}
-                    </button>
-                  ) : null}
-                  <button className="k-btn" onClick={p.onEdit}>
-                    {tr("在编辑器里逐块改")}
-                  </button>
-                  <button className="k-btn primary" onClick={publish}>
-                    {gate.every((g) => g.ok) ? tr("发布并复制链接") : tr("仍然发布")}
-                  </button>
-                </div>
-                {link ? (
-                  <div className="st-link">
-                    <input readOnly aria-label={tr("分享链接")} value={link} onFocus={(e) => e.currentTarget.select()} />
-                    <a className="k-btn" href={link} target="_blank" rel="noreferrer">
-                      {tr("打开")}
-                    </a>
-                    <p className="st-why">{p.ownData ? tr("链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。") : tr("链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。")}</p>
-                  </div>
-                ) : null}
+          {at === "gate" ? (<>
+            <ul className="st-gate">
+              {gate.map((g, i) => <li key={i} data-ok={g.ok || undefined}><Icon name={g.ok ? "done" : "warning"} size={16} />{g.text}</li>)}
+            </ul>
+            {ch.suggestions.length ? <Effects items={ch.suggestions.slice(0, 6).map((s) => ({ tone: s.kind === "ai" ? "note" : "bad", text: tr("{title}：{detail}", { title: s.title, detail: s.detail }) + (s.delta ? tr("（+{n}）", { n: s.delta }) : "") }))} /> : null}
+            <div className="st-actions">
+              <button className="k-btn primary" onClick={publish}>{gate.every((g) => g.ok) ? tr("发布并复制链接") : tr("仍然发布")}</button>
+              {ch.suggestions.some((s) => s.kind === "fix" && (s.delta ?? 0) > 0) ? (
+                <button className="k-btn" onClick={() => {
+                  const r = fixAll(p.spec, p.intent, p.taste, p.datasets);
+                  p.onChange(r.spec);
+                  setLastFx({ title: tr("全部修复"), items: [{ tone: "good", text: tr("改了 {n} 处：{list}", { n: r.applied.length, list: r.applied.join(tr("、")) }) }] });
+                }}>{tr("全部修复")}</button>
+              ) : null}
+              <button className="k-btn" onClick={p.onEdit}>{tr("在编辑器里逐块改")}</button>
+            </div>
+            {link ? (
+              <div className="st-link">
+                <input readOnly aria-label={tr("分享链接")} value={link} onFocus={(e) => e.currentTarget.select()} />
+                <a className="k-btn" href={link} target="_blank" rel="noreferrer">{tr("打开")}</a>
+                <p>{p.ownData ? tr("链接里只有页面结构，不含你导入的数据：对方打开看不到这些数字。") : tr("链接里存的是页面结构，不含数据；打开的人看到的是同一个页面，可以“复制一份”接着改。")}</p>
               </div>
-              <aside className="st-side">
-                <b>{tr("还能改的地方")}</b>
-                <Effects items={ch.suggestions.slice(0, 6).map((s) => ({ tone: s.kind === "ai" ? "note" : "bad", text: tr("{title}：{detail}", { title: s.title, detail: s.detail }) + (s.delta ? tr("（+{n}）", { n: s.delta }) : "") }))} empty={tr("没有发现问题。")} />
-              </aside>
-            </div>
-          ) : null}
-        </motion.section>
-      </AnimatePresence>
+            ) : null}
+          </>) : null}
+        </div>
 
-      <AnimatePresence>
-        {lastFx && (lastFx.items.length || lastFx.made) ? (
-          <motion.div className="st-toast" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, y: 10 }}>
-            <div className="st-toast-h">
-              <b>{lastFx.title}</b>
-              <button className="k-iconbtn" aria-label={tr("关闭")} onClick={() => setLastFx(null)}>
-                <Icon name="close" size={14} />
-              </button>
-            </div>
+        {at === "feat" && hover ? (
+          <div className="st-said"><b>{ZH[hover]?.title ?? hover}</b><p>{ZH[hover]?.use}</p><Effects items={hoverFx} /></div>
+        ) : lastFx && (lastFx.items.length || lastFx.made) ? (
+          <div className="st-said st-toast" role="status">
+            <b>{lastFx.title}</b>
+            <button className="k-iconbtn" aria-label={tr("关闭")} onClick={() => setLastFx(null)}><Icon name="close" size={14} /></button>
             <Effects items={lastFx.items} />
             {lastFx.made && lastFx.made === p.spec ? <button className="k-btn" onClick={() => { p.undo(); setLastFx(null); }}>{tr("撤销")}</button> : null}
-          </motion.div>
+          </div>
         ) : null}
-      </AnimatePresence>
-
-      <div className="st-nav">
-        <button className="k-btn" disabled={step === 0} onClick={() => { setStep(step - 1); setLastFx(null); }}>
-          {tr("上一步")}
-        </button>
-        <span className="st-nav-score">
-          {tr("当前")}{" "}<b className="num">{ch.score}</b>{" "}{tr("分")}
-        </span>
         {step < steps.length - 1 ? (
-          <button className="k-btn primary" onClick={() => { setStep(step + 1); setLastFx(null); }}>
-            {tr("下一步：{step}", { step: STEP_NAME[steps[step + 1]] })}
-          </button>
-        ) : (
-          <span />
-        )}
+          <div className="st-nav"><button className="k-btn primary" onClick={() => { setStep(step + 1); setLastFx(null); setAdded(undefined); }}>{tr("下一步：{step}", { step: STEP_NAME[steps[step + 1]] })}</button></div>
+        ) : null}
       </div>
-    </div>
+
+      <div className="st-view" data-trying={(shown && shown.name !== now.name) || undefined}>
+        <p className="st-cap"><b>{view.name}</b>{shown && shown.name !== now.name ? <span>{tr("点一下才会改")}</span> : null}</p>
+        <BigPage {...view} />
+      </div>
+    </section>
   );
 }

@@ -6,7 +6,7 @@ const tr = trIn("views");
  */
 type Go = (v: "gate" | "pricing") => void;
 
-function Code({ label, text }: { label: string; text: string }) {
+export function Code({ label, text }: { label: string; text: string }) {
   return (
     <figure className="lp-code">
       <figcaption>

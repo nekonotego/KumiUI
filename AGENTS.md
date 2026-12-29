@@ -89,7 +89,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Colours on their own | `src/views/LookSwitch.tsx`, `src/theme/styles.ts`, `src/theme/paletteNames.ts`, `src/theme/palettes.ts` | [areas §25](docs/areas.md) |
 | Changing a page by hand | `src/editor/ops.ts`, `src/editor/Editor.tsx`, `src/engine/intake.ts`, `src/App.tsx`; `npm run test:use`, `npm run test:blocks` | [areas §26](docs/areas.md) |
 | A person's own file | `src/lib/readTable.ts`, `src/views/ImportView.tsx`, `src/engine/recipes.ts`, `src/App.tsx`; `npm run test:import` | [areas §27](docs/areas.md) |
-| The customise page | `src/views/Studio.tsx`, `src/theme/styles.ts`, `src/views/Thumb.tsx`, `src/main.tsx`; `npm run test:studio` | [areas §28](docs/areas.md) |
+| The customise page | `src/views/Studio.tsx`, `src/theme/styles.ts`, `src/main.tsx`; `npm run test:studio` | [areas §28](docs/areas.md) |
 | Random use (the product-tester skill's explorer): the rules that must hold whatever anybody presses; `QA_START=page\|edit\|tool\|gallery` starts inside. Do not edit source while it runs on the dev server | `qa/adapter.mjs` | this file |
 | Style references: 42 named ways sites are built | `src/theme/styleRefs.ts`, `src/theme/styles.ts`, `src/App.tsx`, `npx tsx scripts/style-refs-doc.ts` | [areas §29](docs/areas.md) |
 | Compositions: on wide screens a pack lays sections out its own way |  | [areas §30](docs/areas.md) |

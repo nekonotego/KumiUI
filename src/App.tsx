@@ -48,7 +48,7 @@ import { forAccount, isOperator, MOVED, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
 import { asksChange, missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
-import { UsageView } from "./views/UsageView";
+import { Code, UsageView } from "./views/UsageView";
 import { OperatorView } from "./views/OperatorView";
 import { PacksView } from "./views/PacksView";
 import { Gallery } from "./views/Gallery";
@@ -71,9 +71,9 @@ const tr = trIn("app");
 // translated examples are still read by the recipes (their keywords cover English and Japanese words)
 const EXAMPLES = [tr("AI 助手应用"), tr("排班日程"), tr("团队工作台（交互动效）"), tr("我想看看自己的钱花到哪里去了"), tr("管客户和销售管道"), tr("量化策略回测面板"), tr("做一个产品官网，带价格和常见问题"), tr("导入数据的分步页面"), tr("记账 + 客户 + 量化，做成一个工作台"), tr("看销售转化漏斗"), tr("电商订单后台"), tr("SaaS 订阅指标"), tr("客服工单"), tr("项目任务看板"), tr("库存和补货")];
 const PRODUCT = tr("我的工作台");
-type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "palette" | "spec" | "lint" | "a2ui" | "prompt" | "ops" | "forge";
+type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" | "studio" | "gallery" | "edit" | "projects" | "review" | "taste" | "packs" | "spec" | "lint" | "a2ui" | "prompt" | "ops" | "forge";
 // every view follows the reader's language (src/i18n/ui.ts: ?lang=, then the browser)
-const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), palette: tr("配色"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台"), forge: tr("组件工坊") };
+const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台"), forge: tr("组件工坊") };
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
 const HOME_TITLE = tr("说需求，出页面");
@@ -81,10 +81,12 @@ const HOME_ABOUT = tr("写一句你要的页面，KumiUI 只用你给的内容�
 const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("工作台"), brand: BRAND };
 /** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the
  *  view is a full-bleed canvas) */
-const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", palette: "visible", lint: "visible", spec: "visible", a2ui: "visible", prompt: "visible", ops: "visible" };
+const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", spec: "sr", a2ui: "sr", prompt: "sr", studio: "sr", edit: "sr", import: "sr", projects: "sr", taste: "visible", packs: "visible", lint: "visible", ops: "visible" };
+/** what a developer takes away: one room with four tabs */
+const DEV: View[] = ["usage", "spec", "a2ui", "prompt"];
 /** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
 // (the catalog and the saved pages are for browsing: no generator box or score above them either)
-const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects"];
+const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects", "studio", ...DEV];
 /**
  * Who each view is for.
  * Front (前台): the person making a site or a page — ask, see the page, keep it, check it, see what it costs.
@@ -95,9 +97,9 @@ const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "p
 const NAV: View[] = ["home", "page", "edit", "projects", "gate", "gallery", "pricing"];
 const FRONT: View[] = NAV;
 const BACK: { label: string; views: View[] }[] = [
-  { label: tr("细调这一页"), views: ["studio", "palette", "import"] },
+  { label: tr("细调这一页"), views: ["studio", "import"] },
   { label: tr("规则和评审"), views: ["review", "taste", "forge", "packs", "lint"] },
-  { label: tr("给开发者"), views: ["usage", "spec", "a2ui", "prompt"] },
+  { label: tr("给开发者"), views: ["usage"] },
   { label: tr("运营（只给运行这个服务的人）"), views: ["ops"] },
 ];
 const MORE: View[] = BACK.flatMap((g) => g.views);
@@ -722,7 +724,6 @@ export function App() {
           <details className="tb-more" ref={more} onKeyDown={onPopKey}>
             <summary aria-current={!NAV.includes(view) || undefined}>{NAV.includes(view) ? SHELL.more : tr("工作台 · {view}", { view: VIEW_LABEL[view] })}</summary>
             <div className="tb-pop tb-pop-back">
-              <p className="tb-pop-note">{isOperator() ? tr("工作台：配色和数据的细调、规则和评审、给开发者的输出。改页面用“编辑”。") : tr("工作台：配色和数据的细调、给开发者的输出。改页面用“编辑”。")}</p>
               {/* an account marked as the operator gets the back office (and only that room) with its own sign-in */}
               {BACK.filter((g) => isOperator() || !OPERATOR_GROUPS.includes(g) || (g === BACK[3] && !!acct.me?.operator)).map((g) => (
                 <div key={g.label} role="group" aria-label={g.label} className="tb-pop-group">
@@ -816,6 +817,7 @@ export function App() {
         </>) : null}
       </header>
       <main id="main">
+      {DEV.includes(view) ? <nav className="dv-nav" aria-label={tr("给开发者")}>{DEV.map((v) => <button key={v} aria-current={v === view ? "page" : undefined} onClick={() => setView(v)}>{VIEW_LABEL[v]}</button>)}</nav> : null}
       {SHELL_H1[view] ? <h1 className={SHELL_H1[view] === "sr" ? "k-sr" : "pg-h1"}>{VIEW_LABEL[view]}</h1> : null}
       {view === "page" ? (
         <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
@@ -1072,13 +1074,12 @@ export function App() {
       {view === "packs" && <PacksView />}
       {view === "ops" && <OperatorView onToken={seeAgain} />}
       {view === "gate" && <GateView init={gateInit} />}
-      {view === "palette" && <PaletteBoard current={palette.id} onPick={(id) => setPaletteId(id)} extra={brand ? [brand] : []} />}
-      {view === "spec" && <pre className="pg-pre">{specText}</pre>}
-      {view === "prompt" && <pre className="pg-pre">{prompt}</pre>}
+      {view === "spec" && <div className="lp"><Code label={tr("这一页的结构（JSON）")} text={specText} /></div>}
+      {view === "prompt" && <div className="lp"><Code label={tr("让别的模型按同一套组件做页面的提示词")} text={prompt} /></div>}
       {view === "a2ui" && (
-        <div className="pg-lint">
+        <div className="lp">
           <p className="pg-note">{tr("当前页面导出为 Google A2UI v1.0 消息（每行一条）。别的 Agent 可以直接发这些消息让任何 A2UI 客户端渲染；也可以把别人发来的消息贴到下面导入。")}</p>
-          <pre className="pg-pre pg-box" tabIndex={0} role="region" aria-label={tr("A2UI 消息")}>{a2ui}</pre>
+          <Code label={tr("A2UI 消息")} text={a2ui} />
           <textarea className="ed-json num" rows={6} aria-label={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} placeholder={tr("粘贴 A2UI 消息（JSONL 或 JSON 数组）")} value={a2uiText} onChange={(e) => setA2uiText(e.target.value)} />
           <button
             className="k-btn pg-after"
@@ -1148,41 +1149,3 @@ function toast(msg: string, hold = false) {
   if (!hold) toastTimer = setTimeout(() => { delete el.dataset.on; toastTimer = setTimeout(() => { el.textContent = ""; }, 400); }, Math.min(12000, Math.max(4200, msg.length * 160)));
 }
 
-const FITS: Record<Palette["fits"][number], string> = { tool: tr("工具"), marketing: tr("官网"), content: tr("内容"), commerce: tr("电商") };
-
-function PaletteBoard({ current, onPick, extra }: { current: string; onPick: (id: string) => void; extra: Palette[] }) {
-  return (
-    <div className="pg-palettes">
-      <p className="pg-note">{tr("每套配色只有三种角色色：60% 主色（底和面板）、30% 结构色（侧栏、顶栏、表头、色带）、10% 强调色（主按钮、选中、第一条数据线）。正文颜色算在 60% 里。下面的比例条按这个分量画。")}</p>
-      <div className="pg-pal-grid">
-        {[...extra, ...palettes].map((p) => {
-          const warn = checkPalette(p);
-          return (
-            <button key={p.id} className="pg-pal-card" data-on={p.id === current || undefined} onClick={() => onPick(p.id)}>
-              <div className="pg-ratio">
-                <span style={{ flex: 60, background: p.dominant.bg }} />
-                <span style={{ flex: 30, background: p.secondary.bg }} />
-                <span style={{ flex: 10, background: p.accent.bg }} />
-              </div>
-              <div className="pg-mini" style={{ background: p.dominant.bg, color: p.dominant.ink, fontFamily: p.fonts.ui }}>
-                <div style={{ background: p.secondary.bg, color: p.secondary.ink }} className="pg-mini-side">{tr("导航")}</div>
-                <div className="pg-mini-main">
-                  <div style={{ background: p.dominant.surface }} className="pg-mini-panel">
-                    <span style={{ fontFamily: p.fonts.display, fontWeight: 600 }}>{tr("标题 Aa")}</span>
-                    <span style={{ background: p.accent.bg, color: p.accent.ink }} className="pg-mini-btn">{tr("主操作")}</span>
-                  </div>
-                </div>
-              </div>
-              <b>{p.name}</b>
-              <span className="pg-pal-meta">
-                {p.mode === "mixed" ? tr("混合") : p.mode === "dark" ? tr("深色") : tr("浅色")} · {tr("适合 {list}", { list: p.fits.map((f) => FITS[f]).join(LIST) })}
-              </span>
-              <span className="pg-pal-note">{p.note}</span>
-              <span className={warn.length ? "k-neg pg-pal-meta" : "pg-pal-meta"}>{warn.length ? warn.join(SEP) : tr("对比度检查通过（WCAG AA）")}</span>
-            </button>
-          );
-        })}
-      </div>
-    </div>
-  );
-}

@@ -282,6 +282,7 @@ body {
   min-height: 100vh;
 }
 .k-theme h1, .k-theme h2, .k-theme h3 { font-family: var(--font-display); }
+.k-theme { font-synthesis-weight: none; } /* a poster face has one weight: thickened by the browser its characters run together */
 
 /* motion: honour reduced-motion everywhere */
 @media (prefers-reduced-motion: reduce) {

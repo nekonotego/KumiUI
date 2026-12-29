@@ -71,7 +71,8 @@ function guarded(map: Record<string, ComponentType<any>>) {
     );
     // a part a downloaded page draws again with script (src/live/) is marked with its element's key, where the
     // page was rendered with keys (tagKeys); the wrapper makes no box of its own (.k-island)
-    return isLive(type) && ctx.props?.__k ? <div className="k-island" data-island={ctx.props.__k}>{body}</div> : body;
+    // `__at`: the one block the customise page is showing, so that it can be scrolled to
+    return (isLive(type) || ctx.props?.__at) && ctx.props?.__k ? <div className="k-island" data-island={ctx.props.__k}>{body}</div> : body;
   }]));
 }
 

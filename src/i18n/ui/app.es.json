@@ -214,5 +214,7 @@
   "链接要以 https:// 开头": "un enlace empieza por https://",
   "“{what}”放上去了。不对的话，到编辑里改或撤销。": "«{what}» ya está en la página. Si no es correcto, cámbialo o deshazlo en el editor.",
   "还差：{list}。在页面的虚线框里直接填。": "Falta: {list}. Rellénalo en el cuadro de línea discontinua de la página.",
-  "还差：{list}。大标题点一下就能写，其余在虚线框里填。": "Falta: {list}. Pulsa el título grande para escribir el nombre; lo demás, en el cuadro de línea discontinua."
+  "还差：{list}。大标题点一下就能写，其余在虚线框里填。": "Falta: {list}. Pulsa el título grande para escribir el nombre; lo demás, en el cuadro de línea discontinua.",
+  "这一页的结构（JSON）": "La estructura de esta página (JSON)",
+  "让别的模型按同一套组件做页面的提示词": "El prompt para que otro modelo construya con los mismos componentes"
 }
