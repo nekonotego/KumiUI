@@ -100,13 +100,19 @@ function siteChildOf(spec: Spec, key: string): { site: UIElement; child: string 
   }
   return null;
 }
+/** the row this stands in when it gets one of its own: a whole row is that already */
+function inRow(spec: Spec, key: string): string {
+  if (spec.elements[key].type === "Row") return key;
+  const rowKey = newKey("Row");
+  spec.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
+  rebalance(spec, rowKey);
+  return rowKey;
+}
 /** put a block that has no place yet between a website's parts: a part as it is, anything else in a section of its own */
 function putOnSite(spec: Spec, site: UIElement, key: string, at: number) {
   let put = key;
   if (!SITE_PARTS.includes(spec.elements[key].type)) {
-    const rowKey = newKey("Row"), secKey = newKey("Section");
-    spec.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
-    rebalance(spec, rowKey);
+    const rowKey = inRow(spec, key), secKey = newKey("Section");
     spec.elements[secKey] = { type: "Section", props: fillNullable("Section", HEADED_BY_SECTION.has(spec.elements[key].type) ? { title: spec.elements[key].props.title } : {}), children: [rowKey] };
     put = secKey;
   }
@@ -135,7 +141,7 @@ export type Place = { by: string; side: "above" | "below" | "left" | "right" };
 
 /** the section when all it holds is this one block: then the two move together, heading, link target and all */
 const soleSection = (spec: Spec, key: string): string | null => {
-  const row = parentOf(spec, key), sec = row && spec.elements[row].type === "Row" && spec.elements[row].children.length === 1 ? parentOf(spec, row) : null;
+  const p = parentOf(spec, key), sec = spec.elements[key].type === "Row" ? p : p && spec.elements[p].type === "Row" && spec.elements[p].children.length === 1 ? parentOf(spec, p) : null;
   return sec && spec.elements[sec].type === "Section" && spec.elements[sec].children.length === 1 ? sec : null;
 };
 
@@ -160,7 +166,7 @@ export function place(spec: Spec, key: string, at: Place): Spec {
       row.children.splice(i, 0, key); spans.splice(i, 0, w);
       return s;
     }
-    if (row && !part && row.children.length < 4) {
+    if (row && !part && s.elements[key].type !== "Row" && row.children.length < 4) {
       detach(s, key);
       const i = row.children.indexOf(at.by) + after;
       row.children.splice(i, 0, key); (row.props.spans as number[]).splice(i, 0, metaOf(s.elements[key].type)?.span?.ideal ?? 4);
@@ -180,10 +186,8 @@ export function place(spec: Spec, key: string, at: Place): Spec {
   const loc = rowHostOf(s, at.by);
   if (!loc?.row || alone(spec, key, loc.row)) return spec;
   detach(s, key);
-  const rowKey = newKey("Row"), host = s.elements[loc.host];
-  s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
-  rebalance(s, rowKey);
-  host.children.splice(host.children.indexOf(loc.row) + after, 0, rowKey);
+  const host = s.elements[loc.host];
+  host.children.splice(host.children.indexOf(loc.row) + after, 0, inRow(s, key));
   return s;
 }
 

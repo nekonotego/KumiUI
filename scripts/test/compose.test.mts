@@ -363,6 +363,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
       const e = s.elements[k]; if (!e) { bad ??= `missing ${k}`; return; }
       if (seen.has(k)) { bad ??= `${e.type} twice`; return; } seen.add(k);
       if (up === "Site" && !PARTS.has(e.type)) bad ??= `${e.type} loose on the site`;
+      if (up === "Row" && e.type === "Row") bad ??= "a row inside a row";
       if (up === "Row" && PARTS.has(e.type)) bad ??= `${e.type} inside a row`;
       if (up === "Site" && e.type === "Section" && !e.children.length && !e.props.title) bad ??= "an empty section";
       if (e.type === "Row") { const sp = e.props.spans as number[]; if (sp.length !== e.children.length || !e.children.length) bad ??= `row of ${e.children.length} with ${sp.length} widths`; }
@@ -383,10 +384,10 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
       const r = ops.insert(sp, type, type === "Section" ? { title: "x" } : {}, at); see(`add ${type} with ${at ? sp.elements[at].type : "nothing"} selected`, r.spec);
       if (at && movable.includes(at)) for (const side of ["above", "below", "left", "right"] as const) { const n = ops.insertAt(sp, type, type === "Section" ? { title: "x" } : {}, { by: at, side }); see(`drop a new ${type} ${side} ${sp.elements[at].type}`, n.spec); if (!ops.parentOf(n.spec, n.key)) found.set(`a new ${type} dropped ${side} ${sp.elements[at].type} is lost`, 1); }
     }
-    for (const k of movable) {
+    for (const k of keys.filter((x) => movable.includes(x) || sp.elements[x].type === "Row")) {
       see(`copy ${sp.elements[k].type}`, ops.duplicate(sp, k)); see(`delete ${sp.elements[k].type}`, ops.remove(sp, k));
       for (const d of [-1, 1] as const) { see(`step ${sp.elements[k].type}`, ops.moveStep(sp, k, d)); see(`step ${sp.elements[k].type} along`, ops.moveAlong(sp, k, d)); }
-      for (const to of keys.filter((x) => movable.includes(x) || ["Row", "Section"].includes(sp.elements[x].type))) for (const side of ["above", "below", "left", "right"] as const) see(`drag ${sp.elements[k].type} ${side} ${sp.elements[to].type}`, ops.place(sp, k, { by: to, side }));
+      for (const to of keys.filter((x) => movable.includes(x) || ["Row", "Section"].includes(sp.elements[x].type))) for (const side of ["above", "below", "left", "right"] as const) { const to2 = ops.place(sp, k, { by: to, side }), hollow = (x: any) => Object.values(x.elements).filter((e: any) => e.type === "Section" && !e.children.length).length; see(`drag ${sp.elements[k].type} ${side} ${sp.elements[to].type}`, to2); if (hollow(to2) > hollow(sp)) found.set(`dragging ${sp.elements[k].type} ${side} ${sp.elements[to].type} leaves a heading with nothing under it`, 1); }
     }
   }
   // a block can be stepped from the top of a website to its bottom and back, each press moving it one place, its section with it
