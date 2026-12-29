@@ -157,7 +157,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .pj-now .start-fit { border-radius: 16px; overflow: hidden; }
 .pj-now figcaption { font-size: var(--fs-sm); color: var(--text-2); }
 .pj-acct { grid-column: 1 / -1; }
-@media (max-width: 900px) { .pj { grid-template-columns: minmax(0, 1fr); } .pj > .pj-now { position: static; grid-column: 1; grid-row: auto; } }
+@media (max-width: 900px) { .pj { grid-template-columns: minmax(0, 1fr); } .pj > .pj-now { position: static; grid-column: 1; grid-row: auto; order: 1; } }
 .pj-in { grid-template-columns: minmax(0, 480px); }
 .pj-new { display: flex; gap: 8px; margin: 12px 0; }
 .pj-new .k-search { flex: 1; width: auto; }
@@ -1121,7 +1121,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
   .tb-nav::-webkit-scrollbar { display: none; }
   .tb-nav > .tb-more { display: none; }
   .tb-nav > button { min-height: 44px; }
-  header.tb { background: var(--n-0); backdrop-filter: none; }
+  header.tb { background: var(--n-50); backdrop-filter: none; }
 }
 /* the real editor, as the opening of "change it yourself" */
 
@@ -1442,7 +1442,7 @@ html:has(.gl) { scroll-padding-top: 128px; } /* a control reached with Tab never
 .gl-hand::before { content: "" / ""; position: absolute; left: -18px; top: -18px; width: 36px; height: 36px; border-radius: 50%; background: rgb(120 120 120 / .4); opacity: 0; transition: opacity var(--dur-1) var(--ease); }
 .gl-hand[data-down]::before { opacity: 1; }
 .gl-hand[data-down] svg { transform: scale(.96); }
-.gl-try { position: absolute; left: 12px; bottom: 12px; z-index: 4; padding: 8px 16px; border-radius: 999px; background: var(--n-900); color: var(--text-1); font-size: var(--fs-sm); }
+.gl-try { position: absolute; left: 12px; bottom: 12px; z-index: 4; padding: 8px 16px; border-radius: 999px; background: var(--n-900); color: var(--inv-1); font-size: var(--fs-sm); }
 .gl-try:not(:focus-visible) { opacity: 0; pointer-events: none; }
 .gl-note { position: absolute; inset: 0; z-index: 4; overflow: auto; margin: 0; padding: 28px; background: var(--room-night); border: 1px solid var(--line); border-radius: inherit; }
 .gl-note dt { color: var(--text-2); font-size: var(--fs-sm); }

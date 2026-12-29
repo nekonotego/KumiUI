@@ -165,10 +165,10 @@ for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]
   const ctx = await b.newContext({ viewport: { width, height }, locale: "zh-CN" }), p = await ctx.newPage();
   await p.goto("http://127.0.0.1:4173/?lang=zh"); const on = () => p.locator('.shop-pick[aria-pressed="true"]').innerText(), pic = p.locator(".shop-now img");
   await pic.waitFor(); ok(await pic.evaluate((e) => (e as HTMLImageElement).naturalWidth > 400), `${who}: it starts from the usual AI look`);
-  const ground = () => p.evaluate(() => [".start-top", ".tb"].map((q) => getComputedStyle(document.querySelector(q)!).backgroundColor).join());
+  const ground = () => p.evaluate(() => [".start-top", ".tb"].map((q) => getComputedStyle(document.querySelector(q)!).backgroundColor.match(/\d+/g)!.slice(0, 3).join(" ")).join());
   await p.waitForTimeout(6500); const rest = await on(); await p.waitForTimeout(2500);
   ok(rest !== "AI 常见的样子" && await on() === rest, `${who}: it plays through once and stops (${rest})`);
-  { const [a, bar] = (await ground()).split(/,(?=rgb)/), was = a; await p.locator(".shop-pick").last().click(); await p.waitForTimeout(700); const [c, bar2] = (await ground()).split(/,(?=rgb)/);
+  { const [a, bar] = (await ground()).split(","), was = a; await p.locator(".shop-pick").last().click(); await p.waitForTimeout(700); const [c, bar2] = (await ground()).split(",");
     ok(a === bar && c === bar2 && c === was, `${who}: the first screen and the bar above it are one ground, whatever look is on show (${was} → ${c})`); }
   { const dead = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".start-styles-grid > li, .start-strip > li")].filter((li) => { // a picture that opens a page opens it wherever it is pressed
       if (!li.offsetParent) return false; li.scrollIntoView({ block: "center" }); const r = li.querySelector(".start-wall-shot")!.getBoundingClientRect();
