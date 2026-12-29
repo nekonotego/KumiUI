@@ -111,6 +111,8 @@ export function Studio(p: {
   datasets: Record<string, Row[]>;
   palette: Palette;
   setPaletteId: (id: string) => void;
+  /** colours in the typeface the page keeps when only its colours change */
+  faced: (p: Palette) => Palette;
   kind: string;
   density: string;
   material: Material;
@@ -315,7 +317,7 @@ export function Studio(p: {
 
   const palettesList = (list: (Palette & { type?: string })[]) => list.map((pal) => {
     const pick = () => { if (pal.type) ensureFonts(pal.type); p.setPaletteId(pal.id); const fx = paletteEffects(pal, p.kind, p.palette); setLastFx(fx.length ? { title: tr("换成「{name}」", { name: paletteName(pal) }), items: fx } : null); };
-    return <Tile key={pal.id} pal={pal} name={paletteName(pal)} colours={pal.id} on={pal.id === p.palette.id} onPick={pick} see={see(() => { if (pal.type) ensureFonts(pal.type); return pal.id === p.palette.id ? now : { ...now, name: paletteName(pal), style: wear(pal) }; })} />;
+    return <Tile key={pal.id} pal={pal} name={paletteName(pal)} colours={pal.id} on={pal.id === p.palette.id} onPick={pick} see={see(() => { if (pal.type) ensureFonts(pal.type); return pal.id === p.palette.id ? now : { ...now, name: paletteName(pal), style: wear(p.faced(pal)) }; })} />;
   });
   const options = <T extends string>(legend: string, name: string, list: { id: T; name: string; effects: string[] }[], value: T, set: (v: T) => void, look: (v: T) => CSSProperties, title: (n: string) => string) => (
     <fieldset className="st-opts"><legend>{legend}</legend>
@@ -365,7 +367,7 @@ export function Studio(p: {
               <section key={g.label} aria-label={g.label}>
                 <h2 className="st-h">{g.label}</h2>
                 <div className="st-tiles st-two">
-                  {g.list.map((x) => <Tile key={x.id} pal={x.palette} name={x.name} colours={x.id || "own"} on={x.id ? x.id === p.site!.colours : !p.site!.colours && p.palette.id === x.palette.id} onPick={() => p.site!.onColours(x.id || undefined)} see={see(() => (x.palette.id === p.palette.id ? now : { ...now, name: x.name, style: wear(x.palette) }))} />)}
+                  {g.list.map((x) => <Tile key={x.id} pal={x.palette} name={x.name} colours={x.id || "own"} on={x.id ? x.id === p.site!.colours : !p.site!.colours && p.palette.id === x.palette.id} onPick={() => p.site!.onColours(x.id || undefined)} see={see(() => (x.palette.id === p.palette.id ? now : { ...now, name: x.name, style: wear(p.faced(x.palette)) }))} />)}
                 </div>
               </section>
             ))}

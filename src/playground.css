@@ -1486,21 +1486,20 @@ main:has(> .st) { flex: 1; min-height: 0; }
 .st-body > section:first-child .st-h { margin-top: 4px; }
 .st-tiles { display: grid; gap: 8px; }
 .st-two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.st-tile { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 2fr) minmax(0, 1fr); min-height: 104px; border-radius: 12px; overflow: hidden; text-align: start; transition: transform var(--dur-1) var(--ease); }
+.st-tile { position: relative; display: grid; grid-template-columns: minmax(0, 6fr) minmax(0, 2fr) minmax(0, 1fr); min-height: 104px; border-radius: 12px; overflow: hidden; text-align: start; }
 .st-tile-w { display: flex; flex-direction: column; justify-content: flex-end; gap: 4px; padding: 16px; min-width: 0; }
 .st-tile b { font-size: var(--fs-lg); font-weight: 650; line-height: 1.25; }
 .st-tile small { font-size: var(--fs-xs); line-height: 1.5; }
 .st-tile em { position: absolute; inset-block-start: 12px; inset-inline-start: 16px; display: inline-flex; align-items: center; gap: 4px; padding: 0 8px; border-radius: 999px; font-size: var(--fs-xs); font-style: normal; line-height: 20px; }
 .st-tile:has(em) { min-height: 124px; }
 .st-tile[aria-pressed=true] { outline: 2px solid var(--n-900); outline-offset: 2px; }
-.st-tile:hover { transform: translateX(var(--dist-1)); }
 .st-two .st-tile { min-height: 88px; }
-.st-two .st-tile:hover { transform: none; }
 .st-two .st-tile-w { padding: 12px; }
 .st-two .st-tile b { font-size: var(--fs-sm); }
 .st-two .st-tile em { inset-inline-start: 12px; }
 .st-tile::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; transition: opacity var(--dur-1); pointer-events: none; }
-.st-tile:active::after { opacity: .18; }
+.st-tile:hover::after { opacity: .08; }
+.st-tile:active::after { opacity: .2; }
 .st :is(button, a, input, select, summary, .st-page, .st-body):focus-visible, .st-chip:has(input:focus-visible) { outline: 2px solid var(--n-900); outline-offset: 2px; }
 .st :is(.st-page, .st-body):focus-visible { outline-offset: -2px; }
 .st-rows { display: grid; gap: 8px; }

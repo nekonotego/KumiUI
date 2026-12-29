@@ -512,7 +512,8 @@ export function App() {
   const wanted = (picked && LIBRARY.find((p) => p.id === picked)) || basePalette;
   const keptPalette = packOnPage && darkGround(wanted) !== darkGround(packOnPage.palette) ? packOnPage.palette : wanted;
   const face = siteLook(spec).face ?? voice; // chosen for this page on the person's word, or the pack's
-  const palette = useMemo(() => (face && TYPE_PAIRS.some((t) => t.id === face) ? { ...keptPalette, type: face, fonts: typeById(face).fonts } : keptPalette), [keptPalette, face]);
+  const faced = (p: Palette): Palette => (face && TYPE_PAIRS.some((t) => t.id === face) ? { ...p, type: face, fonts: typeById(face).fonts } as Palette : p);
+  const palette = useMemo(() => faced(keptPalette), [keptPalette, face]); // eslint-disable-line react-hooks/exhaustive-deps
   const lookNow = (): Before => ({ material, surface, motion: motionLevel, density, type: (palette as { type?: string }).type ?? "", palette: paletteId, style: styleOf(spec), site: siteLook(spec) });
   const pickColours = (id: string | undefined, byHand?: boolean) => { if (id === picked && (id || !packOnPage || palette.id === packOnPage?.palette.id)) return; prevLook.current.push(lookNow()); const next = withColours(h.spec, id); if (!id && packOnPage) h.pushPalette(next, { palette: paletteId, brand: taste.brand }, { palette: packOnPage.palette.id, brand: taste.brand }, byHand); else h.push(next, byHand); };
   const applyLook = (l: Look) => { texture(l); setVoice(l.type || null); setPaletteId(l.palette); };
@@ -936,6 +937,7 @@ export function App() {
       {view === "studio" && (
         <Studio
           spec={spec}
+          faced={faced}
           onChange={(x) => h.push(x, true)}
           site={siteOf(spec) ? { style: styleOf(spec), own: packOnPage?.palette ?? basePalette, colours: picked, onStyle: (id) => switchStyle(id, true), onColours: (id) => pickColours(id, true), onBrand: (id, brand) => h.pushPalette(withColours(h.spec), { palette: paletteId, brand: taste.brand }, { palette: id, brand }, true) } : undefined}
           ownData={ownData}
