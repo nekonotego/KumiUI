@@ -53,37 +53,66 @@ function factsFor(t: string, text: string): Record<string, unknown> {
 /** The same for facts and pictures: a product, a price, a code, a cut-off time or a photo named in a request is the
  *  person's to give. Their gallery demos (our own photos, made-up prices) never reach a person's page: each starts
  *  as a marked gap (placeholderTexts() warns about these on download) or as its empty state. */
+const two = <T,>(one: () => T): T[] => [one(), one()];
+const card = () => ({ title: tr("标题写在这里"), caption: null, image: null, meta: null });
 const NO_INVENTED_FACTS = (): Record<string, Record<string, unknown>> => ({
   ProductCard: { name: tr("商品名写在这里"), price: null, currency: null, detail: null, image: null, imageAlt: null, details: [] },
   FilterGallery: { title: tr("按类别看"), items: [] },
   CookieNotice: { text: tr("这里写网站用 Cookie 做什么。"), more: null, href: null },
   CouponCode: { code: tr("优惠码写在这里"), title: null, detail: null, until: null },
-  SeatPrice: { title: tr("按人数算价格"), unitPrice: null, currency: null, min: null, max: null, value: null },
+  SeatPrice: { title: tr("按人数算价格"), unitPrice: null, currency: null, unit: null, min: null, max: null, value: null },
   BlurPhoto: { src: null, alt: null, caption: null },
   ProductHotspots: { image: null, alt: null, title: null, spots: [] },
   SizePicker: { title: tr("选尺寸"), sizes: [] },
   DeliveryCutoff: { cutoff: "", note: null },
   ProductZoom: { src: null, alt: null },
-  Gallery: { images: [] },
   // people, times, reviews and plans are as much the person's own as prices are
   PeopleList: { title: tr("店里的人"), people: [] },
-  BookingSlots: { days: [{ label: tr("哪一天写在这里"), date: null, slots: [], taken: [] }] },
+  BookingSlots: { note: null, duration: null, days: [{ label: tr("哪一天写在这里"), date: null, slots: [], taken: [] }] },
   Masonry: { items: [] },
   PostList: { posts: [] },
   Cart: { items: [], codes: [], shipping: null, freeShippingAt: null },
   CompareTable: { title: tr("对比"), options: [{ name: tr("选项一写在这里") }, { name: tr("选项二写在这里") }], rows: [{ feature: tr("比较的项目写在这里"), values: ["", ""] }, { feature: tr("比较的项目写在这里"), values: ["", ""] }] },
+  PlanPicker: { plans: ["a", "b"].map((id) => ({ id, name: tr("方案名写在这里"), monthly: null, yearly: null, features: [], note: null, recommended: null })) },
+  FeatureTabs: { title: null, items: two(() => ({ label: tr("选项写在这里"), title: tr("标题写在这里"), body: tr("内容写在这里"), points: null, image: null })) },
+  StickyStory: { title: null, steps: two(() => ({ title: tr("标题写在这里"), body: tr("内容写在这里"), image: null })) },
+  ExpandGrid: { title: null, items: two(() => ({ title: tr("标题写在这里"), caption: null, meta: null, image: null, body: tr("内容写在这里") })) },
+  SwipeDeck: { title: tr("标题写在这里"), items: two(() => ({ title: tr("选项写在这里"), body: tr("内容写在这里"), meta: null, image: null })) },
+  CoverFlow: { title: null, items: [...two(card), card()] },
+  TiltCard: { title: tr("标题写在这里"), body: tr("内容写在这里"), meta: null, image: null },
+  CompareSlider: { title: null, before: { label: tr("修改前"), image: null, seed: null }, after: { label: tr("修改后"), image: null, seed: null } },
+  Gallery: { title: tr("标题写在这里"), images: [] },
+  Accordion: { items: two(() => ({ q: tr("问题写在这里"), a: tr("内容写在这里") })) },
+  KeyValue: { title: tr("标题写在这里"), items: [{ label: tr("项目写在这里"), value: tr("内容写在这里") }] },
+  AxMetadata: { title: tr("标题写在这里"), items: [{ label: tr("项目写在这里"), value: tr("内容写在这里") }] },
+  Sheet: { trigger: tr("按钮上的字写在这里"), title: tr("标题写在这里"), description: null, items: two(() => ({ label: tr("选项写在这里"), detail: null, icon: null })) },
+  Menu: { label: tr("按钮上的字写在这里"), items: two(() => ({ label: tr("选项写在这里") })) },
+  ChoiceGroup: { title: tr("标题写在这里"), mode: null, max: null, selected: [], options: ["a", "b"].map((value) => ({ label: tr("选项写在这里"), detail: null, value })) },
+  TagInput: { label: tr("标题写在这里"), tags: [], suggestions: [], max: null },
+  Quantity: { label: tr("标题写在这里"), value: 1, min: 1, max: null, unit: null },
+  Upload: { title: tr("上传文件"), accept: null, maxSizeMB: null, hint: null },
+  Hero: { title: tr("这里写你最想说的一件事"), lead: null, actions: [] },
+  Section: { title: tr("标题写在这里") }, Band: { title: tr("标题写在这里") },
+  Footer: { product: tr("名字写在这里") },
+  Button: { label: tr("按钮上的字写在这里") }, MagneticButton: { label: tr("按钮上的字写在这里") },
+  Alert: { title: tr("标题写在这里"), message: tr("内容写在这里") },
+  Select: { options: [tr("选项写在这里")] },
+  GradientHeadline: { text: tr("标题写在这里"), sub: null },
+  GlowCard: { title: tr("标题写在这里"), body: tr("内容写在这里"), action: null },
+  CursorArea: { title: tr("标题写在这里"), text: tr("内容写在这里"), label: null },
+  RevealList: { title: null, items: two(() => ({ title: tr("标题写在这里"), body: tr("内容写在这里") })) },
+  ParallaxBand: { title: tr("标题写在这里"), text: null },
   Quote: { text: tr("这里贴客人的原话"), name: tr("说这句话的人"), org: "" },
   FeatureList: { lead: { title: tr("这里写你最想说的一件事"), body: tr("说明写在这里。") }, items: [{ title: tr("第二件事写在这里"), body: tr("说明写在这里。") }, { title: tr("第三件事写在这里"), body: tr("说明写在这里。") }] },
-  EvidenceStrip: { items: [{ value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }, { value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }] },
+  EvidenceStrip: { title: tr("标题写在这里"), items: [{ value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }, { value: tr("数字写在这里"), label: tr("这个数字说明什么"), source: tr("出处写在这里") }] },
 });
 
 /** A block added to a person's page by hand starts the same way a block their request named does: with no figures,
- *  people, prices or times nobody gave. A block whose empty form the schema refuses keeps its demo, and the download
- *  warns about any marked gap left on the page (placeholderTexts). */
+ *  people, prices or times nobody gave. The download warns about any marked gap left on
+ *  the page (placeholderTexts). It never falls back to the demo: an empty form the schema refuses is a mistake here, and
+ *  compose.test holds every block a website is offered to it. */
 export function blankProps(type: string, datasets: Record<string, unknown>): Record<string, unknown> {
-  const full = { ...defaultProps(type, datasets as never), ...NO_INVENTED_FIGURES[type], ...NO_INVENTED_FACTS()[type] };
-  const ok = (defs as Record<string, { props: { safeParse: (v: unknown) => { success: boolean } } }>)[type]?.props.safeParse(full).success;
-  return ok ? full : defaultProps(type, datasets as never);
+  return { ...defaultProps(type, datasets as never), ...NO_INVENTED_FIGURES[type], ...NO_INVENTED_FACTS()[type] };
 }
 
 export interface ComposeOptions {

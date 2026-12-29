@@ -60,5 +60,15 @@ for (const phone of [false, true]) { const who = phone ? "phone" : "computer", p
   ok(await p.locator('.ed-here [aria-label="上移"]').isDisabled(), `${who}: at the top there is no “up” to press`);
   if (phone) { const low = await p.locator(".ed-here button, .ed-moves button").evaluateAll((all) => all.filter((e) => e.getBoundingClientRect().height < 43.5).length), wide = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); ok(low === 0 && wide <= 0, "phone: the arrows are a finger high and nothing is wider than the screen", [low, wide]); }
   await p.context().close(); }
+// the editor shows the page as it will be: every part as wide as on the finished page, in every style. Why: parts added by
+// hand once stood as strips a fifth of their width in the editor only, and nothing that checks "it was added" can see that
+{ const p = await open(); await p.setViewportSize({ width: 1280, height: 900 });
+  for (const name of ["营业时间", "方案选择", "文章列表", "信息列表", "按钮"]) { await p.getByRole("button", { name: "加一块", exact: true }).click(); await item(p, name).click(); await p.waitForTimeout(250); }
+  const WIDE = `[...document.querySelectorAll("[data-kstyle].k-site .k-section, [data-kstyle].k-site .k-section .k-frame")].map((e) => Math.round(e.getBoundingClientRect().width / document.querySelector("[data-kstyle].k-site").getBoundingClientRect().width * 1280))`;
+  const LOOKS = `[...document.querySelectorAll("[data-kstyle].k-site main .k-section")].map((e) => { const c = getComputedStyle(e); return [c.backgroundColor, parseFloat(c.borderTopWidth) > 0 ? "line" : "none", c.paddingTop, c.paddingLeft, c.display].join(" "); })`; // and dressed the same
+  const pick = p.locator(".tb-style select"), all = await pick.locator("option").evaluateAll((o) => o.map((x) => (x as HTMLOptionElement).value).filter(Boolean)), off: unknown[] = [];
+  for (const st of all) { await pick.selectOption(st); await p.waitForTimeout(250); const here = await p.evaluate(WIDE) as number[], worn = await p.evaluate(LOOKS) as string[]; await p.getByRole("button", { name: "看完成的样子" }).click(); await p.waitForTimeout(350); const done = await p.evaluate(WIDE) as number[], page = await p.evaluate(LOOKS) as string[]; await p.getByRole("button", { name: "编辑这一页" }).click(); await p.locator(".ed-frame").first().waitFor(); await p.waitForTimeout(200);
+    const bad = here.length !== done.length ? ["count", here.length, done.length] : here.map((w, i) => [i, w, done[i]]).filter(([, a, b]) => Math.abs(a - b) > 24); const dress = worn.map((x, i) => [i, x, page[i]]).filter(([, a, b]) => a !== b); if (bad.length || dress.length) off.push({ st, bad, dress: dress.slice(0, 2) }); }
+  ok(all.length > 20 && !off.length, `in ${all.length} styles every part is as wide and as dressed in the editor as on the finished page`, off); await p.context().close(); }
 ok(!errors.length, "no error on the way", errors);
 await b.close(); console.log(fails ? `✗ place: ${fails} failed` : "✓ place: all passed"); process.exit(fails ? 1 : 0);

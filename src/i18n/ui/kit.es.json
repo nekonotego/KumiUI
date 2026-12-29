@@ -551,5 +551,6 @@
   "{min} 到 {max}": "De {min} a {max}",
   "年、月、日都要选": "Elige el año, el mes y el día",
   "没有这一天，再看一下日期": "Ese día no existe. Revisa la fecha",
-  "{label}要晚于{other}": "{label} debe ser posterior a {other}"
+  "{label}要晚于{other}": "{label} debe ser posterior a {other}",
+  "价格写在这里": "El precio va aquí"
 }

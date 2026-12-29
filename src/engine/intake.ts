@@ -411,7 +411,8 @@ export function askedCards(text: string): number | undefined {
 /** the marked gaps a generated site may contain: a page still holding one of these is not ready to put online */
 export const placeholderTexts = (): string[] => [tr("名称写在这里"), tr("价格写在这里"), tr("营业时间写在这里"), tr("地址写在这里"), tr("店名写在这里"), tr("名字写在这里"), tr("用一句话写它替用户做了什么。"), tr("商品名写在这里"), tr("优惠码写在这里"), tr("这里写网站用 Cookie 做什么。"),
   // the marked gaps a block added by hand starts with (compose.ts blankProps)
-  tr("选项一写在这里"), tr("选项二写在这里"), tr("比较的项目写在这里"), tr("这里贴客人的原话"), tr("说这句话的人"), tr("这里写你最想说的一件事"), tr("第二件事写在这里"), tr("第三件事写在这里"), tr("数字写在这里"), tr("出处写在这里"), tr("哪一天写在这里")];
+  tr("选项一写在这里"), tr("选项二写在这里"), tr("比较的项目写在这里"), tr("这里贴客人的原话"), tr("说这句话的人"), tr("这里写你最想说的一件事"), tr("第二件事写在这里"), tr("第三件事写在这里"), tr("数字写在这里"), tr("出处写在这里"), tr("哪一天写在这里"),
+  tr("标题写在这里"), tr("内容写在这里"), tr("选项写在这里"), tr("项目写在这里"), tr("方案名写在这里"), tr("问题写在这里"), tr("按钮上的字写在这里"), tr("说明写在这里。")];
 
 /** the parts of a business site that can be arranged, and how each can be set (a model's design plan, or the rules' default) */
 export type SectionId = "photos" | "offers" | "team" | "visit" | "contact";

@@ -166,7 +166,7 @@ export function CouponCode({ props }: Ctx<{ code: string; title?: string | null;
 }
 
 /* ─────────────── SeatPrice ─────────────── */
-export function SeatPrice({ props }: Ctx<{ title: string; unitPrice: number; currency?: string | null; unit?: string | null; per?: string | null; min?: number | null; max?: number | null; value?: number | null; presets?: number[] | null; look?: "slider" | "stepper" | "presets" | null }>) {
+export function SeatPrice({ props }: Ctx<{ title: string; unitPrice?: number | null; currency?: string | null; unit?: string | null; per?: string | null; min?: number | null; max?: number | null; value?: number | null; presets?: number[] | null; look?: "slider" | "stepper" | "presets" | null }>) {
   const lo = Math.max(1, Math.round(num(props.min, 1))), hi = Math.max(lo, Math.round(num(props.max, 50)));
   const [n, setN] = useState(() => clamp(Math.round(num(props.value, lo)), lo, hi));
   const price = num(props.unitPrice, NaN);
@@ -182,7 +182,7 @@ export function SeatPrice({ props }: Ctx<{ title: string; unitPrice: number; cur
   return (
     <section className="k-seat" data-look={look} aria-labelledby={`${id}-t`}>
       <h3 id={`${id}-t`} className="k-seat-title">{props.title}</h3>
-      {Number.isFinite(price) ? <p className="k-seat-unit num">{tr("每{unit} {price}{per}", { unit, price: fmt(price, "currency", cur), per: props.per ? ` / ${props.per}` : "" })}</p> : null}
+      {Number.isFinite(price) ? <p className="k-seat-unit num">{tr("每{unit} {price}{per}", { unit, price: fmt(price, "currency", cur), per: props.per ? ` / ${props.per}` : "" })}</p> : <p className="k-seat-unit">{tr("价格写在这里")}</p>}
       {look === "slider" ? (
         <div className="k-seat-pick">
           <label htmlFor={id}>{tr("人数：{n} {unit}", { n, unit })}</label>

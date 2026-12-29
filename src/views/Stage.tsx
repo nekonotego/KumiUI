@@ -83,7 +83,7 @@ export function Stage({ type, wide, spec, density, playing, order, onUse }: { ty
     return () => { on = false; h.style.opacity = "0"; delete h.dataset.down; };
   }, [near, seen, playing, awake, note, show, order]);
 
-  const leave = () => { wake.current = false; setTimeout(() => { if (!wake.current && !box.current?.contains(document.activeElement)) setAwake(false); }, 1500); };
+  const leave = () => { wake.current = false; setTimeout(() => { if (!wake.current && !box.current?.contains(document.activeElement) && !box.current?.matches(":hover")) setAwake(false); /* a hand still on it keeps it awake, wherever the focus went */ }, 1500); };
   return (
     <article className="gl-card" data-wide={wide || undefined}>
       <div className="gl-stage" ref={box} onPointerEnter={() => { wake.current = true; setAwake(true); }} onPointerLeave={leave} onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) leave(); }}>

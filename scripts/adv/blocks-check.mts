@@ -11,7 +11,7 @@ import { findChrome } from "../../src/check/page/node";
 const KNOWN = new Set(["日期范围（Astryx）"]);
 let fails = 0;
 const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-sandbox"] });
-for (const [what, example, least] of [["website", 0, 70], ["page to work in", 3, 110]] as const) {
+for (const [what, example, least] of [["website", 0, 60], ["page to work in", 3, 110]] as const) {
   const p = await b.newPage({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true }), errors: string[] = [], bad: string[] = [];
   p.on("console", (m) => { if (m.type() === "error" && !/Failed to load/.test(m.text())) errors.push(m.text().slice(0, 300)); }); p.on("pageerror", (e) => errors.push(e.message));
   await p.goto("http://127.0.0.1:4173/?lang=zh");

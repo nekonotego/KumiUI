@@ -327,7 +327,7 @@ export function PlanPicker({ props }: Ctx<{ title?: string | null; currency?: st
                 {p.recommended ? <span className="k-plan-rec">{tr("推荐")}</span> : null}
               </div>
               <div className="k-plan-price">
-                <span className="num">{p.monthly === 0 ? tr("免费") : <AnimatedNumber value={price} format={money} />}</span>
+                <span className="num">{p.monthly === 0 ? tr("免费") : price == null ? tr("价格写在这里") : <AnimatedNumber value={price} format={money} />}</span>
                 {p.monthly ? <span className="k-plan-unit">{period === "yearly" && p.yearly ? tr("/ 月，按年付") : tr("/ 月")}</span> : null}
               </div>
               {p.note ? <div className="k-plan-note">{p.note}</div> : null}

@@ -400,5 +400,15 @@
   "免得客人白跑一趟；照你写的原样显示": "Evita que alguien venga en balde; se muestra tal como lo escribes",
   "客人点一下就打开地图": "Con un toque se abre el mapa",
   "入住日期": "Entrada",
-  "离店日期": "Salida"
+  "离店日期": "Salida",
+  "标题写在这里": "El título va aquí",
+  "内容写在这里": "El texto va aquí",
+  "选项写在这里": "La opción va aquí",
+  "项目写在这里": "El dato va aquí",
+  "方案名写在这里": "El nombre del plan va aquí",
+  "问题写在这里": "La pregunta va aquí",
+  "按钮上的字写在这里": "El texto del botón va aquí",
+  "修改前": "Antes",
+  "修改后": "Después",
+  "上传文件": "Subir archivos"
 }

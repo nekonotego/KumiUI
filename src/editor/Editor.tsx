@@ -7,10 +7,11 @@
  *          before another block or onto the bottom edge of one to give it its own row
  */
 import { blankProps } from "../engine/compose";
+import { layFramedRules } from "./framedCss";
 import { placeholderTexts } from "../engine/intake";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -206,6 +207,7 @@ export function Editor(p: {
 
   const isSite = Object.values(p.spec.elements).some((e) => e.type === "Site");
   // on a person's website a new block brings no names, prices, figures or times of ours; on a tool page the sample data shows how it works
+  useLayoutEffect(layFramedRules, []);
   const startProps = (type: string) => (isSite ? blankProps(type, p.datasets) : defaultProps(type, p.datasets));
   const groups = useMemo(() => {
     const g: Record<string, string[]> = {};

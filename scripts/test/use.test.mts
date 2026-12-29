@@ -259,10 +259,10 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   ok(await page() === worked, `${who}: with ${long.length} letters typed into the new page, the one before it can still be had back`);
   // a list written a line each
   await p.getByRole("button", { name: "加一块", exact: true }).click(); await p.locator('.ed-item:has(> b:text("方案选择"))').first().click(); await p.waitForTimeout(700);
-  const lines = p.locator(".ed-right .ed-field", { hasText: "一行一项" }).locator("textarea").first(), had = (await lines.inputValue()).split("\n").filter(Boolean);
-  await lines.click(); await lines.press("Control+End"); await p.keyboard.type("\nfree delivery", { delay: 4 }); await p.waitForTimeout(400);
+  const lines = p.locator(".ed-right .ed-field", { hasText: "一行一项" }).locator("textarea").first();
+  await lines.click(); await lines.press("Control+End"); await p.keyboard.type("same day\nfree delivery", { delay: 4 }); await p.waitForTimeout(400);
   const now = (await lines.inputValue()).split("\n");
-  ok(now.length === had.length + 1 && now.at(-1) === "free delivery" && (await page()).includes('"free delivery"'), `${who}: in a list written a line each, a new line and a space can be typed (${JSON.stringify(now)})`);
+  ok(now.join("|") === "same day|free delivery" && (await page()).includes('"free delivery"'), `${who}: in a list written a line each, a new line and a space can be typed (${JSON.stringify(now)})`);
   await ctx.close();
 }
 await b.close();

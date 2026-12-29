@@ -343,6 +343,8 @@ export const FRAMES = new Set(["Shell", "Site", "Page", "Row", "Screens", "Scree
 
 /** on a shop's website these make no sense to a visitor: an app's frame, a developer's terminal, a dashboard's figures, an AI chat */
 const NOT_ON_A_SITE_GROUPS = new Set(["ai", "metric", "chart", "table"]);
-const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination"]);
+const NOT_ON_A_SITE = new Set(["CommandSnippet", "AppSidebar", "Panel", "SlideOver", "NotificationCenter", "SettingsList", "BulkList", "Kanban", "Anomalies", "SlaBoard", "UnsavedBar", "Tour", "Checklist", "LiveFeed", "Inbox", "CommandMenu", "AgentRun", "Dock", "GoalRing", "RecordHeader", "FileList", "EditableList", "WeekCalendar", "FilterBar", "Pagination",
+  // work inside an app, or bound to data a website does not have
+  "Timeline", "ConfirmAction", "Toast", "SearchBox", "RangeSlider", "ProgressBar", "CodeInput", "PasswordField", "MentionInput", "Checkout", "SortableList", "Ticker", "AxDateRange", "AxSegmented", "AxEmptyState", "Breadcrumb"]);
 /** may this block be offered for a person's website (the editor's list and the customise page ask the same question) */
 export const fitsSite = (type: string): boolean => !FRAMES.has(type) && !NOT_ON_A_SITE_GROUPS.has(metaOf(type)?.group ?? "") && !NOT_ON_A_SITE.has(type);

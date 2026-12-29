@@ -400,5 +400,15 @@
   "免得客人白跑一趟；照你写的原样显示": "It saves people a wasted trip; shown exactly as you write it",
   "客人点一下就打开地图": "One tap opens the map",
   "入住日期": "Check-in",
-  "离店日期": "Check-out"
+  "离店日期": "Check-out",
+  "标题写在这里": "Title goes here",
+  "内容写在这里": "Text goes here",
+  "选项写在这里": "Option goes here",
+  "项目写在这里": "Item goes here",
+  "方案名写在这里": "Plan name goes here",
+  "问题写在这里": "Question goes here",
+  "按钮上的字写在这里": "Button text goes here",
+  "修改前": "Before",
+  "修改后": "After",
+  "上传文件": "Upload files"
 }

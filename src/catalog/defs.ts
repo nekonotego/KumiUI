@@ -370,7 +370,7 @@ const own = {
     meta: { group: "site", useWhen: "a discount or invitation code the person gave", avoidWhen: "a code the page has to make up", span: { min: 4, ideal: 6 } },
   },
   SeatPrice: {
-    props: z.object({ title: z.string(), unitPrice: z.number(), currency: z.string().nullish(), unit: z.string().nullish(), per: z.string().nullish().describe("billing period, e.g. month"), min: z.number().int().nullish(), max: z.number().int().nullish(), value: z.number().int().nullish(), presets: z.array(z.number().int()).max(6).nullish(), look: z.enum(["slider", "stepper", "presets"]).nullish() }),
+    props: z.object({ title: z.string(), unitPrice: z.number().nullish(), currency: z.string().nullish(), unit: z.string().nullish(), per: z.string().nullish().describe("billing period, e.g. month"), min: z.number().int().nullish(), max: z.number().int().nullish(), value: z.number().int().nullish(), presets: z.array(z.number().int()).max(6).nullish(), look: z.enum(["slider", "stepper", "presets"]).nullish() }),
     description: "Per-seat price: choose how many and the total follows, worked out from the given price.",
     meta: { group: "site", useWhen: "pricing by people or seats (a class, a team plan, a tour)", avoidWhen: "fixed plans (use PlanPicker); a cart (use Cart)", span: { min: 3, ideal: 4 } },
   },
@@ -513,7 +513,7 @@ const own = {
       title: z.string().nullish(),
       currency: z.string().nullish(),
       yearlyLabel: z.string().nullish(),
-      plans: z.array(z.object({ id: z.string(), name: z.string(), monthly: z.number(), yearly: z.number().nullish(), features: z.array(z.string()).max(6), note: z.string().nullish(), recommended: z.boolean().nullish() })).min(2).max(4),
+      plans: z.array(z.object({ id: z.string(), name: z.string(), monthly: z.number().nullish().describe("leave out when the price was not given"), yearly: z.number().nullish(), features: z.array(z.string()).max(6), note: z.string().nullish(), recommended: z.boolean().nullish() })).min(2).max(4),
       cta: z.string().nullish(),
     }),
     description: "Plan selection as a radio group: monthly/yearly switch with sliding thumb, animated price, keyboard arrows. Writes /ui/plan.",

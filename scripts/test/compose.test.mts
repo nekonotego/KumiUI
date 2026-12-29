@@ -421,6 +421,15 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
   const lead = Object.values(compose("一家面包店，叫麦香，可颂 18 元，法棍 25 元", samples as never, { facts: {} }).spec.elements).find((e: any) => e.type === "Hero") as any;
   ok(lead?.props.actions?.[0]?.label !== "怎么来", "with no address the main button does not say how to get here");
   const demo = /田中|SPRING10|212|4\.4|12\/12|深烘|内科/;
+  // every block a website is offered: its first form fits the schema (it used to fall back to the demo without a word:
+  // a class at ¥3,500, plans at ¥49, real share prices), and says nothing of its gallery demo
+  const { fitsSite } = await import("../../src/editor/ops"), { ZH } = await import("../../src/views/galleryCopy"), { placeholderTexts } = await import("../../src/engine/intake");
+  const words = (v: unknown): string[] => typeof v === "string" ? [v] : Array.isArray(v) ? v.flatMap(words) : v && typeof v === "object" ? Object.values(v).flatMap(words) : [], numbers = (v: unknown): number[] => typeof v === "number" ? [v] : Array.isArray(v) ? v.flatMap(numbers) : v && typeof v === "object" ? Object.values(v).flatMap(numbers) : [];
+  const offered = Object.keys(defs).filter(fitsSite), gaps = new Set(placeholderTexts()), wrong: string[] = [];
+  for (const t of offered) { const b = blankProps(t, samples as never), fit = (defs as any)[t].props.safeParse((await import("../../src/engine/spec")).fillNullable(t, b)); if (!fit.success) wrong.push(`${t}: does not fit (${fit.error.issues[0].path.join(".")})`);
+    const said = new Set(words((ZH as any)[t]?.demo ?? {}).filter((x) => /[\u4e00-\u9fff]{3,}/.test(x) && !gaps.has(x))), told = words(b).filter((x) => said.has(x)); if (told.length > 1) wrong.push(`${t}: says its demo (${told.slice(0, 2).join(", ")})`);
+    if (numbers(b).some((x) => x > 100)) wrong.push(`${t}: brings a figure (${numbers(b).filter((x) => x > 100)[0]})`); }
+  ok(offered.length > 45 && !wrong.length, `each of the ${offered.length} blocks a website is offered starts with nothing made up${wrong.length ? `: ${wrong.join("; ")}` : ""}`);
   for (const t of ["PeopleList", "BookingSlots", "Rating", "CouponCode", "ProductCard", "SizePicker", "Masonry", "Cart", "CompareTable", "EvidenceStrip"]) {
     const b = blankProps(t, samples as never);
     ok(!demo.test(JSON.stringify(b)), `${t} added by hand to a website brings no demo names, codes, figures or dates`);
