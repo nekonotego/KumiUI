@@ -7,6 +7,7 @@
  * real buttons, labels, aria-live for streamed text, Esc/focus handling for overlays.
  */
 import { authHeaders } from "../lib/api";
+import { focusIsFree } from "./controls";
 import type React from "react";
 import { useEffect, useId, useMemo, useRef, useState, type KeyboardEvent } from "react";
 import { AnimatePresence, LayoutGroup, motion, useReducedMotionConfig as useReducedMotion } from "motion/react";
@@ -455,7 +456,7 @@ export function SlideOver({ props }: Ctx<{ trigger: string; title: string; descr
     window.addEventListener("keydown", k);
     return () => {
       window.removeEventListener("keydown", k);
-      (prev ?? btn.current)?.focus();
+      if (focusIsFree(panel.current)) (prev ?? btn.current)?.focus();
     };
   }, [open]);
   return (

@@ -33,6 +33,8 @@ const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v
 const list = <T,>(v: T[] | null | undefined): T[] => (Array.isArray(v) ? v.filter((x) => x != null) : []);
 
 /** a modal layer: focus goes in, Tab stays in, Esc closes, focus returns to where it was */
+/** a closing layer gives the focus back only when it holds it, or nothing does: never out of a field the person is in */
+export const focusIsFree = (layer: HTMLElement | null) => { const a = document.activeElement; return !a || a === document.body || !!layer?.contains(a); };
 function useLayer(open: boolean, close: () => void, panel: RefObject<HTMLElement | null>) {
   useEffect(() => {
     if (!open) return;
@@ -48,7 +50,7 @@ function useLayer(open: boolean, close: () => void, panel: RefObject<HTMLElement
       }
     };
     window.addEventListener("keydown", k);
-    return () => { clearTimeout(t); window.removeEventListener("keydown", k); prev?.focus?.(); };
+    return () => { clearTimeout(t); window.removeEventListener("keydown", k); if (focusIsFree(panel.current)) prev?.focus?.(); };
   }, [open]);   // eslint-disable-line react-hooks/exhaustive-deps
 }
 

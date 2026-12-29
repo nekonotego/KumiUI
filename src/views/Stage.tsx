@@ -28,16 +28,16 @@ const shown = (el: Element) => { const r = el.getBoundingClientRect(); return r.
 async function perform(step: Play, turn: number, set: HTMLElement, moveTo: (el: Element, dx?: number) => Promise<void>, press: () => Promise<void>, live: () => boolean) {
   if ("press" in step) {
     const all = [...set.querySelectorAll<HTMLElement>(step.press)].filter((e) => shown(e) && !(e as HTMLButtonElement).disabled); if (!all.length) return;
-    const el = all[turn % all.length]!; await moveTo(el); if (!live()) return; await press(); el.click();
+    const el = all[turn % all.length]!; await moveTo(el); if (live()) await press(); if (live()) el.click(); // the person may have taken over in the meantime
   } else if ("slide" in step) {
     const el = set.querySelector<HTMLInputElement>(step.slide); if (!el) return;
     const min = Number(el.min || 0), max = Number(el.max || 100), from = Number(el.value), to = min + (max - min) * (turn % 2 ? 0.3 : 0.72);
-    await moveTo(el, (from - min) / (max - min || 1)); await press();
+    await moveTo(el, (from - min) / (max - min || 1)); if (live()) await press();
     for (let i = 1; i <= 24 && live(); i++) { setValue(el, String(Math.round(from + ((to - from) * i) / 24))); await wait(24); }
     if (live()) await moveTo(el, (to - min) / (max - min || 1));
   } else {
     const boxes = [...set.querySelectorAll<HTMLInputElement | HTMLTextAreaElement>(step.type)].filter(shown); if (!boxes.length) return;
-    await moveTo(boxes[0]!); await press();
+    await moveTo(boxes[0]!); if (live()) await press(); if (!live()) return;
     const split = boxes.length > 1; // one box per character
     for (const b of boxes) if (b.value) setValue(b, "");
     for (let i = 0; i < step.text.length && live(); i++) { setValue(split ? boxes[Math.min(i, boxes.length - 1)]! : boxes[0]!, split ? step.text[i]! : step.text.slice(0, i + 1)); await wait(120); }
