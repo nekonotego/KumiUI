@@ -87,7 +87,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | A website made with no model to design it | `src/theme/styles.ts`, `src/App.tsx`, `src/views/Start.tsx` | [areas §23](docs/areas.md) |
 | Style packs: 15 whole looks | `src/theme/styles.ts`, `src/components/marketing.tsx`, `src/engine/design.ts`, `src/views/Start.tsx` | [areas §24](docs/areas.md) |
 | Colours on their own | `src/views/LookSwitch.tsx`, `src/theme/styles.ts`, `src/theme/paletteNames.ts`, `src/theme/palettes.ts` | [areas §25](docs/areas.md) |
-| Changing a page by hand | `src/editor/ops.ts`, `src/editor/Editor.tsx`, `src/engine/intake.ts`, `src/App.tsx`; `npm run test:use`, `npm run test:blocks` | [areas §26](docs/areas.md) |
+| Changing a page by hand, and where a block goes | `src/editor/ops.ts`, `src/editor/Spots.tsx`, `src/editor/Editor.tsx`, `src/engine/intake.ts`, `src/App.tsx`; `npm run test:use`, `npm run test:place`, `npm run test:blocks` | [areas §26](docs/areas.md) |
 | A person's own file | `src/lib/readTable.ts`, `src/views/ImportView.tsx`, `src/engine/recipes.ts`, `src/App.tsx`; `npm run test:import` | [areas §27](docs/areas.md) |
 | The customise page | `src/views/Studio.tsx`, `src/theme/styles.ts`, `src/main.tsx`; `npm run test:studio` | [areas §28](docs/areas.md) |
 | Random use (the product-tester skill's explorer): the rules that must hold whatever anybody presses; `QA_START=page\|edit\|tool\|gallery` starts inside. Do not edit source while it runs on the dev server | `qa/adapter.mjs` | this file |

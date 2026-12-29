@@ -381,14 +381,19 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     for (const at of [null, ...keys]) for (const type of ["Accordion", "PriceMenu", "Hero", "Band", "Section", "Footer"]) {
       if (type !== "Accordion" && type !== "PriceMenu" && !keys.some((k) => sp.elements[k].type === "Site")) continue;
       const r = ops.insert(sp, type, type === "Section" ? { title: "x" } : {}, at); see(`add ${type} with ${at ? sp.elements[at].type : "nothing"} selected`, r.spec);
-      if (at && movable.includes(at)) see(`drop a new ${type} before ${sp.elements[at].type}`, ops.moveBefore(r.spec, r.key, at));
+      if (at && movable.includes(at)) for (const side of ["above", "below", "left", "right"] as const) { const n = ops.insertAt(sp, type, type === "Section" ? { title: "x" } : {}, { by: at, side }); see(`drop a new ${type} ${side} ${sp.elements[at].type}`, n.spec); if (!ops.parentOf(n.spec, n.key)) found.set(`a new ${type} dropped ${side} ${sp.elements[at].type} is lost`, 1); }
     }
     for (const k of movable) {
       see(`copy ${sp.elements[k].type}`, ops.duplicate(sp, k)); see(`delete ${sp.elements[k].type}`, ops.remove(sp, k));
-      for (const d of [-1, 1] as const) see(`step ${sp.elements[k].type}`, ops.moveStep(sp, k, d));
-      for (const to of keys.filter((x) => movable.includes(x) || ["Row", "Section"].includes(sp.elements[x].type))) { see(`drag ${sp.elements[k].type} before ${sp.elements[to].type}`, ops.moveBefore(sp, k, to)); see(`drag ${sp.elements[k].type} under ${sp.elements[to].type}`, ops.moveToNewRow(sp, k, to)); }
+      for (const d of [-1, 1] as const) { see(`step ${sp.elements[k].type}`, ops.moveStep(sp, k, d)); see(`step ${sp.elements[k].type} along`, ops.moveAlong(sp, k, d)); }
+      for (const to of keys.filter((x) => movable.includes(x) || ["Row", "Section"].includes(sp.elements[x].type))) for (const side of ["above", "below", "left", "right"] as const) see(`drag ${sp.elements[k].type} ${side} ${sp.elements[to].type}`, ops.place(sp, k, { by: to, side }));
     }
   }
+  // a block can be stepped from the top of a website to its bottom and back, each press moving it one place, its section with it
+  { const sp = compose("咖啡店官网：店名 晴空咖啡，手冲 600 円，拿铁 700 円，营业时间 8:00-18:00，东京都世田谷区 1-2-3", samples as never).spec, k = Object.keys(sp.elements).find((x) => sp.elements[x].type === "PriceMenu")!, site = Object.keys(sp.elements).find((x) => sp.elements[x].type === "Site")!;
+    const at = (s: any) => s.elements[site].children.findIndex((c: string) => { for (let p: string | null = k; p; p = ops.parentOf(s, p)) if (p === c) return true; return false; });
+    let s: any = sp; while (ops.moveStep(s, k, -1) !== s) s = ops.moveStep(s, k, -1); const seen = [at(s)]; while (ops.moveStep(s, k, 1) !== s) { s = ops.moveStep(s, k, 1); seen.push(at(s)); }
+    ok(seen.join() === sp.elements[site].children.map((_: string, i: number) => i).join() && Object.keys(s.elements).length === Object.keys(sp.elements).length, "the arrows take a block through every place on the page, and its section goes with it"); }
   const site0 = compose("咖啡店官网：店名 晴空咖啡", samples as never).spec, sec = ops.insert(site0, "Section", { title: "x" }), into = ops.insert(sec.spec, "Accordion", {}, sec.key);
   ok(ops.parentOf(into.spec, ops.parentOf(into.spec, into.key)!) === sec.key, "a block added with an empty section selected goes into that section");
   // a heading can be emptied and typed again: the setting shows what is on the page at every step

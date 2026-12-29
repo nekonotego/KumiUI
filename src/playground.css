@@ -31,8 +31,6 @@
 .ed-frame > .k-frame, .ed-frame > .k-tilt { flex: 1; }
 .ed-frame:not([data-container]):hover { outline-color: var(--n-400); }
 .ed-frame[data-selected] { outline: 2px solid var(--c-acc); outline-offset: -2px; }
-.ed-frame[data-over="before"]::before { content: ""; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; background: var(--c-acc); border-radius: 2px; z-index: 5; }
-.ed-frame[data-over="newrow"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 3px; background: var(--c-acc); border-radius: 2px; z-index: 5; }
 .ed-tag { position: absolute; top: 4px; left: 4px; z-index: 6; font-size: var(--fs-xs); line-height: 16px; padding: 0 4px; border-radius: 3px; background: var(--c-acc); color: var(--c-acc-ink); display: none; font-family: var(--font-num); }
 .ed-frame[data-selected] > .ed-tag, .ed-frame:not([data-container]):hover > .ed-tag { display: block; }
 .ed-frame:not([data-container]):hover > .ed-tag { background: var(--n-600); color: var(--inv-1); }
@@ -1576,7 +1574,6 @@ main:has(> .st) { flex: 1; min-height: 0; }
 .ed-item:focus-visible, .ed-tabs button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 .ed-insp-h { margin-bottom: 16px; font-family: var(--font-brand); font-size: var(--fs-xl); line-height: 1.3; }
 .ed-insp-h b { font-weight: 500; }
-.ed-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
 .ed-field { gap: 8px; margin-bottom: 16px; }
 .ed-field label { font-size: var(--fs-sm); color: var(--text-2); }
 .ed-field :is(.k-search, select) { min-height: 40px; }
@@ -1609,3 +1606,28 @@ main:has(> .st) { flex: 1; min-height: 0; }
   .ed-panel { flex: none; overflow: visible; padding: 4px 12px 32px; }
   .ed-tabs button, .ed-field :is(.k-search, select) { min-height: 44px; }
 }
+
+/* ---- where a block goes: the line, the "+", and the arrows beside the chosen block (over the page, in the app's colours) ---- */
+.ed-stage { position: relative; }
+.ed-spot { position: absolute; z-index: 30; border-radius: 2px; background: var(--c-acc); box-shadow: 0 0 0 2px var(--n-50); pointer-events: none; }
+.ed-spot b { position: absolute; inset-block-start: 50%; inset-inline-start: 50%; transform: translate(-50%, -50%); padding: 4px 12px; border-radius: 999px; background: var(--c-acc); color: var(--c-acc-ink); box-shadow: 0 0 0 2px var(--n-50); font-size: var(--fs-sm); font-weight: 600; white-space: nowrap; }
+.ed-plus { position: absolute; z-index: 29; display: grid; place-items: center; height: 36px; }
+.ed-plus::before { content: "" / ""; position: absolute; inset: 17px 0; background: var(--n-900); }
+.ed-plus > b { position: relative; }
+.ed-plus b { display: inline-flex; align-items: center; gap: 4px; min-height: 32px; padding: 0 12px; border-radius: 999px; background: var(--n-900); color: var(--inv-1); box-shadow: 0 0 0 2px var(--n-50); font-size: var(--fs-sm); font-weight: 600; }
+.ed-plus:hover b { background: var(--c-acc); color: var(--c-acc-ink); }
+.ed-plus:active b { background: color-mix(in oklab, var(--c-acc) 76%, black); }
+.ed-here { position: absolute; z-index: 28; }
+.ed-moves { display: flex; flex-wrap: wrap; gap: 4px; }
+.ed-here .ed-moves { flex-wrap: nowrap; padding: 4px; gap: 0; border-radius: 12px; background: var(--n-50); box-shadow: 0 0 0 1px var(--n-300), 0 12px 32px -12px rgb(0 0 0 / .6); }
+.ed-moves button { display: inline-flex; align-items: center; justify-content: center; gap: 4px; min-width: 36px; height: 36px; border-radius: 8px; color: var(--text-1); font-size: var(--fs-sm); }
+.ed-moves[data-words] { margin-bottom: 20px; }
+.ed-moves[data-words] button { padding: 0 12px; background: var(--n-0); border: 1px solid var(--n-200); }
+.ed-moves button:hover:not(:disabled) { background: var(--n-200); }
+.ed-moves button:active:not(:disabled) { background: var(--n-400); }
+.ed-moves button:disabled { opacity: .35; }
+.ed-moves button:focus-visible, .ed-plus:focus-visible, .ed-where button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+.ed-where { position: sticky; top: -4px; z-index: 2; background: var(--n-50); padding: 8px 0; display: flex; flex-wrap: wrap; align-items: center; gap: 4px 12px; margin-bottom: 4px; font-size: var(--fs-sm); color: var(--text-1); }
+.ed-where button { min-height: 28px; color: var(--text-2); text-decoration: underline; text-underline-offset: 4px; font-size: var(--fs-sm); }
+.ed-where button:is(:hover, :active) { color: var(--text-1); }
+@media (max-width: 760px) { .ed-moves button { min-width: 44px; height: 44px; } .ed-where button { min-height: 44px; } }

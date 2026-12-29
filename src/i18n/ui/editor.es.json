@@ -849,5 +849,21 @@
   "加一块": "Añadir un bloque",
   "改这一块": "Cambiar este bloque",
   "这一栏显示什么": "Qué muestra esta columna",
-  "更多": "Más"
+  "更多": "Más",
+  "放在这里": "Va aquí",
+  "在这里加一块": "Añadir un bloque aquí",
+  "下移": "Bajar",
+  "左移": "Mover a la izquierda",
+  "右移": "Mover a la derecha",
+  "移动、复制和删除": "Mover, duplicar y eliminar",
+  "在下面加一块": "Añadir un bloque debajo",
+  "上面": "encima",
+  "下面": "debajo",
+  "左边": "a la izquierda",
+  "右边": "a la derecha",
+  "加到“{name}”的{side}": "Va {side} de «{name}»",
+  "加到页面最后，页脚的前面": "Va al final de la página, antes del pie",
+  "加到页面最后": "Va al final de la página",
+  "换个地方": "En otro sitio",
+  "Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择": "Supr eliminar · ⌘/Ctrl+Z deshacer · ⇧⌘Z rehacer · ⌘D duplicar · Alt+flechas mover · L bloquear · Esc quitar selección"
 }

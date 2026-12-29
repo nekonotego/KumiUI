@@ -22,7 +22,8 @@ import { Icon } from "../components/icons";
 import { MotionRoot } from "../components/motion";
 import { EditorContext } from "./EditFrame";
 import { defaultProps } from "./defaults";
-import { duplicate, fitsSite, FRAMES, insert, nameIn, nameThroughout, setShown, shownProps, moveBefore, moveStep, moveToNewRow, parentOf, remove, setProps, setSpan, tagKeys } from "./ops";
+import { BlockMoves, MovesHere, PlusHere, SpotLine, spotAt } from "./Spots";
+import { duplicate, fitsSite, FRAMES, insert, insertAt, moveAlong, nameIn, nameThroughout, place, setShown, shownProps, moveStep, parentOf, stripOf, type Place, remove, setProps, setSpan, tagKeys } from "./ops";
 import { variantsOf, type Variant } from "./variants";
 import { isLocked, toggleLock } from "../engine/locks";
 import { applyFixes, type CritiqueIssue } from "../engine/ai";
@@ -86,6 +87,12 @@ export function Editor(p: {
   const [sel, setSel] = useState<string | null>(p.initialSelect ?? null);
   const canvas = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
   const [zoom, setZoom] = useState(1);
+  // where the next block goes: `want` was pointed at with a "+", `over` is under a dragged block, `near` is where a "+" is offered
+  const [want, setWant] = useState<Place | null>(null), [over, setOver] = useState<Place | null>(null), [near, setNear] = useState<Place | null>(null);
+  const [moved, setMoved] = useState(0); // a block that was moved is followed to where it went
+  const move = (to: Spec) => { p.onChange(to); setMoved((n) => n + 1); };
+  const dragged = useRef<{ k?: string; type?: string } | null>(null);
+  useEffect(() => { const end = () => { dragged.current = null; setOver(null); }; window.addEventListener("dragend", end); return () => window.removeEventListener("dragend", end); }, []);
   useEffect(() => { const el = stage.current!, ro = new ResizeObserver(() => setZoom(innerWidth <= 760 ? 1 : Math.min(1, el.clientWidth / WIDE))); ro.observe(el); return () => ro.disconnect(); }, []);
   useEffect(() => { setTab((t) => (sel ? "block" : t === "block" ? "lib" : t)); }, [sel]); // the column follows what is chosen on the page
 
@@ -100,6 +107,7 @@ export function Editor(p: {
         e.shiftKey ? p.redo() : p.undo();
         return;
       }
+      if (e.key === "Escape") setWant(null);
       if (!sel || !p.spec.elements[sel]) return;
       if (e.key === "Delete" || e.key === "Backspace") {
         e.preventDefault();
@@ -108,12 +116,10 @@ export function Editor(p: {
       } else if (mod && e.key.toLowerCase() === "d") {
         e.preventDefault();
         p.onChange(duplicate(p.spec, sel));
-      } else if (e.altKey && (e.key === "ArrowUp" || e.key === "ArrowLeft")) {
+      } else if (e.altKey && e.key.startsWith("Arrow")) {
         e.preventDefault();
-        p.onChange(moveStep(p.spec, sel, -1));
-      } else if (e.altKey && (e.key === "ArrowDown" || e.key === "ArrowRight")) {
-        e.preventDefault();
-        p.onChange(moveStep(p.spec, sel, 1));
+        const to = (e.key === "ArrowUp" || e.key === "ArrowDown" ? moveStep : moveAlong)(p.spec, sel, e.key === "ArrowUp" || e.key === "ArrowLeft" ? -1 : 1);
+        if (to !== p.spec) move(to);
       } else if (e.key.toLowerCase() === "l" && !mod) {
         p.onChange(toggleLock(p.spec, sel));
       } else if (e.key === "Escape") setSel(null);
@@ -197,16 +203,7 @@ export function Editor(p: {
       p.onChange(setSpan(p.spec, pr, p.spec.elements[pr].children.indexOf(k), Math.max(sp.min, Math.min(12, sp.span + d))));
       return sp;
     },
-    drop: (dragged: string, target: string, where: "before" | "newrow") => {
-      if (dragged.startsWith("new:")) {
-        const type = dragged.slice(4);
-        const r = insert(p.spec, type, startProps(type), target);
-        p.onChange(where === "before" ? moveBefore(r.spec, r.key, target) : r.spec);
-        setSel(r.key);
-        return;
-      }
-      p.onChange(where === "newrow" ? moveToNewRow(p.spec, dragged, target) : moveBefore(p.spec, dragged, target));
-    },
+    drag: (k: string) => { dragged.current = { k }; },
   };
 
   const isSite = Object.values(p.spec.elements).some((e) => e.type === "Site");
@@ -239,7 +236,7 @@ export function Editor(p: {
       if (phone) window.scrollBy({ top: b.bottom - innerHeight * 0.62, behavior });
     }, 60);
     return () => clearTimeout(t);
-  }, [sel]);
+  }, [sel, moved]);
 
   // while the place where the name goes was still a marked gap when this block was chosen, what is typed is the name:
   // it goes in the menu, on the first screen and in the foot together. A page that has its name keeps it when a heading changes.
@@ -250,10 +247,43 @@ export function Editor(p: {
     p.onChange(naming && from !== null && to !== null && from !== to ? nameThroughout(next, from, to) : next, typingIn());
   };
 
-  const add = (type: string) => {
-    const r = insert(p.spec, type, startProps(type), sel);
-    p.onChange(r.spec);
-    setSel(r.key);
+  /** the place a block pressed in the list goes to: the one pointed at, else under the chosen block (never under the foot) */
+  const under = (k: string): Place => { const by = stripOf(p.spec, k); return { by, side: p.spec.elements[by].type === "Footer" ? "above" : "below" }; };
+  const next = want && p.spec.elements[want.by] ? want : sel && p.spec.elements[sel] ? under(sel) : null;
+  const add = (type: string, at: Place | null = next) => {
+    const r = at ? insertAt(p.spec, type, startProps(type), at) : insert(p.spec, type, startProps(type), null);
+    p.onChange(r.spec); setWant(null); setSel(r.key);
+  };
+  const addAt = (at: Place) => { setWant(at); setNear(null); setTab("lib"); };
+  const called = (k: string): string => { const e = p.spec.elements[k], t = e.type === "Row" ? e.children[0] : e.type === "Section" && !e.props.title ? p.spec.elements[e.children[0]]?.children[0] : undefined; if (t) return called(t); return String(shownProps(p.spec, k).title || ZH[e.type]?.title || e.type); };
+  const sideWord = { above: tr("上面"), below: tr("下面"), left: tr("左边"), right: tr("右边") };
+  const same = (a: Place | null, b: Place | null) => a?.by === b?.by && a?.side === b?.side;
+  const spotOf = (d: { k?: string; type?: string }, e: React.DragEvent) => spotAt(stage.current!, p.spec, e.clientX, e.clientY, !["Hero", "Band", "Footer", "Section"].includes(d.type ?? p.spec.elements[d.k!]?.type), d.k);
+  const onStage = {
+    onDragEnter: (e: React.DragEvent) => { if (dragged.current) e.preventDefault(); }, // else a drop right after the page scrolled under the pointer is lost
+    onDragOver: (e: React.DragEvent) => {
+      const d = dragged.current, box = stage.current; if (!d || !box) return;
+      e.preventDefault();
+      const r = box.getBoundingClientRect(); if (e.clientY < r.top + 56) box.scrollBy(0, -14); else if (e.clientY > r.bottom - 56) box.scrollBy(0, 14);
+      const at = spotOf(d, e);
+      if (!same(at, over)) setOver(at);
+    },
+    onDragLeave: (e: React.DragEvent) => { if (!e.currentTarget.contains(e.relatedTarget as Node | null)) setOver(null); },
+    onDrop: (e: React.DragEvent) => {
+      const d = dragged.current; if (!d) return;
+      const at = over ?? spotOf(d, e); // the line that is shown; none for a moment while the page scrolls under the pointer
+      e.preventDefault(); dragged.current = null; setOver(null); if (!at) return;
+      if (d.type) return add(d.type, at);
+      const to = place(p.spec, d.k!, at); if (to !== p.spec) move(to); setSel(d.k!);
+    },
+    // between two blocks a "+" is offered where the pointer is
+    onPointerMove: (e: React.PointerEvent) => {
+      if (e.pointerType !== "mouse" || dragged.current || (e.target as HTMLElement).closest(".ed-plus, .ed-here, .ed-resize")) return;
+      const box = stage.current!, at = e.buttons ? null : spotAt(box, p.spec, e.clientX, e.clientY, false), r = at && box.querySelector(`.ed-frame[data-k="${CSS.escape(at.by)}"]`)?.getBoundingClientRect();
+      const close = r && Math.abs((at!.side === "above" ? r.top : r.bottom) - e.clientY) < 14 ? at : null;
+      if (!same(close, near)) setNear(close);
+    },
+    onPointerLeave: () => setNear(null),
   };
 
   const askModel = async () => {
@@ -324,7 +354,7 @@ export function Editor(p: {
               ))}
             </ul>
           <div className="ed-keys">
-            <b>{tr("快捷键")}</b> {tr("Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+↑↓ 移动 · L 锁定 · Esc 取消选择")}
+            <b>{tr("快捷键")}</b> {tr("Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择")}
           </div>
             </div>
           ) : tab === "block" && el && sel ? (
@@ -347,21 +377,7 @@ export function Editor(p: {
                   {tr("让 AI 改这个块")}
                 </button>
               </div>}
-              <div className="ed-actions">
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>{tr("前移")}</button>
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>{tr("后移")}</button>
-                <button className="k-btn" onClick={() => p.onChange(duplicate(p.spec, sel))}>{tr("复制")}</button>
-                <button className="k-btn" onClick={() => p.onChange(moveToNewRow(p.spec, sel, sel))}>{tr("单独一行")}</button>
-                <button
-                  className="k-btn"
-                  onClick={() => {
-                    p.onChange(remove(p.spec, sel));
-                    setSel(null);
-                  }}
-                >
-                  {tr("删除")}
-                </button>
-              </div>
+              <BlockMoves words spec={p.spec} k={sel} onChange={move} onGone={() => setSel(null)} onAdd={() => addAt(under(sel))} />
               <IssueList issues={issues.filter((i) => i.at === sel)} />
               <Places.Provider value={placesOf(p.spec)}><PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} /></Places.Provider>
               <details className="ed-more">
@@ -389,6 +405,8 @@ export function Editor(p: {
             </div>
           ) : (
             <div className="ed-panel">
+              <p className="ed-where" role="status">{next ? tr("加到“{name}”的{side}", { name: called(next.by), side: sideWord[next.side] }) : isSite ? tr("加到页面最后，页脚的前面") : tr("加到页面最后")}
+                {want ? <button type="button" onClick={() => setWant(null)}>{tr("换个地方")}</button> : null}</p>
               <input className="k-search" aria-label={tr("找组件")} placeholder={tr("找组件")} value={q} onChange={(e) => setQ(e.target.value)} />
               <IssueList issues={issues} />
           {Object.entries(groups).map(([g, names]) => (
@@ -399,7 +417,7 @@ export function Editor(p: {
                   key={n}
                   className="ed-item"
                   draggable
-                  onDragStart={(e) => e.dataTransfer.setData("text/kumi", `new:${n}`)}
+                  onDragStart={(e) => { e.dataTransfer.setData("text/plain", ""); dragged.current = { type: n }; }}
                   onClick={() => add(n)}
                   title={ZH[n]?.use ?? defs[n].meta.useWhen}
                 >
@@ -594,7 +612,7 @@ export function Editor(p: {
               </ul>
             </div>
           ) : null}
-          <div className="ed-stage" ref={stage} data-device={device}>
+          <div className="ed-stage" ref={stage} data-device={device} {...onStage}>
             <div ref={canvas} className="ed-canvas k-theme" style={device === "desktop" ? { ...p.themeStyle, zoom } : p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
               <MotionRoot>
                 <JSONUIProvider key={Object.keys(p.spec.elements).length} registry={editRegistry} initialState={p.spec.state}>
@@ -602,6 +620,9 @@ export function Editor(p: {
                 </JSONUIProvider>
               </MotionRoot>
             </div>
+            {over ? <SpotLine stage={stage} at={over} spec={p.spec} /> : tab === "lib" && next ? <SpotLine stage={stage} at={next} spec={p.spec} /> : null}
+            {near && !over ? <PlusHere stage={stage} at={near} onPress={() => addAt(near)} /> : null}
+            {sel && el && !over && tab !== "lib" ? <MovesHere stage={stage} spec={p.spec} k={sel} onChange={move} onGone={() => setSel(null)} onAdd={() => addAt(under(sel))} /> : null}
           </div>
         </section>
       </div>

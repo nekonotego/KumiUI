@@ -130,45 +130,60 @@ export function remove(spec: Spec, key: string): Spec {
 /** the block is all its row holds, and the row (or the block itself) is where it would go: it is there already */
 const alone = (spec: Spec, key: string, target: string): boolean => { const p = parentOf(spec, key); return !!p && spec.elements[p].type === "Row" && spec.elements[p].children.length === 1 && (target === key || target === p); };
 
-/** put `key` right before `target` (same container as target). If target is a Row, append into it. */
-export function moveBefore(spec: Spec, key: string, target: string): Spec {
-  if (key === target || alone(spec, key, target)) return spec;
-  const s = clone(spec);
-  // refuse to drop a container into itself
-  let p: string | null = target;
-  while (p) {
-    if (p === key) return spec;
-    p = parentOf(s, p);
+/** where a block goes: next to `by`, on the side a person points at */
+export type Place = { by: string; side: "above" | "below" | "left" | "right" };
+
+/** the section when all it holds is this one block: then the two move together, heading, link target and all */
+const soleSection = (spec: Spec, key: string): string | null => {
+  const row = parentOf(spec, key), sec = row && spec.elements[row].type === "Row" && spec.elements[row].children.length === 1 ? parentOf(spec, row) : null;
+  return sec && spec.elements[sec].type === "Section" && spec.elements[sec].children.length === 1 ? sec : null;
+};
+
+/** what a person sees as one strip of the page: a part of a website, or a row where there are several in one part */
+export function stripOf(spec: Spec, key: string): string {
+  const top = siteChildOf(spec, key);
+  if (top && (top.child === key || spec.elements[top.child].type !== "Section" || spec.elements[top.child].children.length < 2)) return top.child;
+  return rowHostOf(spec, key)?.row ?? key;
+}
+
+/** Put `key` (on the page already, or new) next to another block. The one rule behind dragging, adding and the arrows. */
+export function place(spec: Spec, key: string, at: Place): Spec {
+  if (!spec.elements[at.by] || !spec.elements[key]) return spec;
+  for (let p: string | null = at.by; p; p = parentOf(spec, p)) if (p === key) return spec; // next to itself, or into itself
+  const s = clone(spec), part = SITE_PARTS.includes(s.elements[key].type), after = at.side === "below" || at.side === "right" ? 1 : 0;
+  if (at.side === "left" || at.side === "right") {
+    const p = parentOf(s, at.by), row = p && s.elements[p].type === "Row" ? s.elements[p] : null;
+    if (row && !part && row.children.includes(key)) { // along its own row, with the width it has
+      const spans = row.props.spans as number[], from = row.children.indexOf(key), [w] = spans.splice(from, 1);
+      row.children.splice(from, 1);
+      const i = row.children.indexOf(at.by) + after;
+      row.children.splice(i, 0, key); spans.splice(i, 0, w);
+      return s;
+    }
+    if (row && !part && row.children.length < 4) {
+      detach(s, key);
+      const i = row.children.indexOf(at.by) + after;
+      row.children.splice(i, 0, key); (row.props.spans as number[]).splice(i, 0, metaOf(s.elements[key].type)?.span?.ideal ?? 4);
+      rebalance(s, p!);
+      return s;
+    }
   }
-  const tEl = s.elements[target];
-  // on a website: a part goes before the whole part that holds the target, and a block dropped before a part gets a section
-  const top = siteChildOf(s, target), part = SITE_PARTS.includes(s.elements[key].type);
-  if (top && (part || top.child === target)) {
-    if (top.child === key) return spec;
-    const was = top.site.children.indexOf(top.child);
+  const top = siteChildOf(s, at.by);
+  if (top && (part || top.child === at.by)) {
+    const kids = top.site.children, whole = part ? key : soleSection(s, key);
+    if (whole === top.child) return spec;
+    if (whole && kids.includes(whole)) { kids.splice(kids.indexOf(whole), 1); kids.splice(kids.indexOf(top.child) + after, 0, whole); return s; }
     detach(s, key);
-    const now = top.site.children.indexOf(top.child); // gone when the block was all its section held
-    putOnSite(s, top.site, key, now < 0 ? was : now);
+    putOnSite(s, top.site, key, kids.indexOf(top.child) + after);
     return s;
   }
+  const loc = rowHostOf(s, at.by);
+  if (!loc?.row || alone(spec, key, loc.row)) return spec;
   detach(s, key);
-  if (tEl.type === "Row" && s.elements[key].type !== "Row") {
-    if (tEl.children.length >= 4) return spec;
-    tEl.children.push(key);
-    (tEl.props.spans as number[]).push(4);
-    rebalance(s, target);
-    return s;
-  }
-  const tp = parentOf(s, target);
-  if (!tp) return spec;
-  const parent = s.elements[tp];
-  if (parent.type === "Row" && parent.children.length >= 4) return spec;
-  const i = parent.children.indexOf(target);
-  parent.children.splice(i, 0, key);
-  if (parent.type === "Row") {
-    (parent.props.spans as number[]).splice(i, 0, 4);
-    rebalance(s, tp);
-  }
+  const rowKey = newKey("Row"), host = s.elements[loc.host];
+  s.elements[rowKey] = { type: "Row", props: { spans: [12] }, children: [key] };
+  rebalance(s, rowKey);
+  host.children.splice(host.children.indexOf(loc.row) + after, 0, rowKey);
   return s;
 }
 
@@ -196,20 +211,26 @@ export function moveToNewRow(spec: Spec, key: string, after: string): Spec {
   return s;
 }
 
+/** one step up or down as it is seen: out of a row that is shared, past the row next to it, past the next part. The same spec when there is nowhere to go. */
 export function moveStep(spec: Spec, key: string, d: -1 | 1): Spec {
-  const s = clone(spec);
-  const p = parentOf(s, key);
+  const side = d < 0 ? "above" as const : "below" as const, p = parentOf(spec, key);
   if (!p) return spec;
-  const parent = s.elements[p];
-  const i = parent.children.indexOf(key);
-  const j = i + d;
-  if (j < 0 || j >= parent.children.length) return spec;
-  [parent.children[i], parent.children[j]] = [parent.children[j], parent.children[i]];
-  if (parent.type === "Row") {
-    const sp = parent.props.spans as number[];
-    [sp[i], sp[j]] = [sp[j], sp[i]];
+  const shared = spec.elements[p].type === "Row" && spec.elements[p].children.length > 1;
+  if (shared) return place(spec, key, { by: p, side });
+  for (let k = spec.elements[p].type === "Row" ? p : key; ; ) { // the row it fills, then the part that row fills
+    const host = parentOf(spec, k); if (!host) return spec;
+    const kids = spec.elements[host].children, next = kids[kids.indexOf(k) + d];
+    if (next) { const s = clone(spec), all = s.elements[host].children, i = all.indexOf(k); [all[i], all[i + d]] = [all[i + d], all[i]]; return s; }
+    if (spec.elements[host].type !== "Section") return spec;
+    if (kids.length > 1) return place(spec, key, { by: host, side }); // the first or last of several: out of the section
+    k = host;
   }
-  return s;
+}
+
+/** one step along the row it shares */
+export function moveAlong(spec: Spec, key: string, d: -1 | 1): Spec {
+  const p = parentOf(spec, key), row = p ? spec.elements[p] : null, by = row?.type === "Row" ? row.children[row.children.indexOf(key) + d] : undefined;
+  return by ? place(spec, key, { by, side: d < 0 ? "left" : "right" }) : spec;
 }
 
 export function setSpan(spec: Spec, rowKey: string, index: number, span: number): Spec {
@@ -251,6 +272,12 @@ export function duplicate(spec: Spec, key: string): Spec {
     rebalance(s, p);
   }
   return s;
+}
+
+/** a new block exactly where it was pointed at */
+export function insertAt(spec: Spec, type: string, props: Record<string, unknown>, at: Place): { spec: Spec; key: string } {
+  const key = newKey(type);
+  return { spec: place({ ...spec, elements: { ...spec.elements, [key]: { type, props: fillNullable(type, props), children: [] } } }, key, at), key };
 }
 
 /** insert a new element of `type` in a new row after the row containing `after` (or at the end of the first page) */

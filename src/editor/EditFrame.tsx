@@ -7,8 +7,8 @@ export interface EditorCtx {
   selected: string | null;
   select: (k: string) => void;
   locked: string[];
-  /** drop an existing block (move) or a new one from the palette ("new:<Type>") onto target */
-  drop: (dragged: string, target: string, where: "before" | "newrow") => void;
+  /** this block is being dragged; where it lands is worked out by the editor for the whole page */
+  drag: (k: string) => void;
   /** findings per block from the design coach */
   badges?: Record<string, { n: number; error: boolean; best?: number; a11y?: number }>;
   /** block a suggestion is pointing at (hover in the coach bar) */
@@ -24,7 +24,6 @@ const NO_FRAME = new Set(["Shell", "Site"]);
 
 export function EditFrame({ k, type, children }: { k?: string; type: string; children: ReactNode }) {
   const ed = useContext(EditorContext);
-  const [over, setOver] = useState<"before" | "newrow" | null>(null);
   const [drag, setDrag] = useState<{ x0: number; col: number; span: number; min: number; d: number } | null>(null);
   if (!ed || !k || NO_FRAME.has(type)) return <>{children}</>;
   const container = type === "Page" || type === "Section" || type === "Band";
@@ -36,31 +35,14 @@ export function EditFrame({ k, type, children }: { k?: string; type: string; chi
       data-container={container || undefined}
       data-selected={ed.selected === k || undefined}
       data-locked={ed.locked.includes(k) || undefined}
-      data-over={over ?? undefined}
       data-hint={ed.hint === k || undefined}
       data-resizing={drag ? true : undefined}
       draggable={!container && type !== "Row" ? true : undefined}
       onDragStart={(e) => {
         e.stopPropagation();
-        e.dataTransfer.setData("text/kumi", k);
+        e.dataTransfer.setData("text/plain", ""); // Firefox drags nothing without data; what is dragged is kept by the editor
         e.dataTransfer.effectAllowed = "move";
-      }}
-      onDragOver={(e) => {
-        if (container) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const r = e.currentTarget.getBoundingClientRect();
-        setOver(e.clientY > r.bottom - 14 ? "newrow" : "before");
-      }}
-      onDragLeave={() => setOver(null)}
-      onDrop={(e) => {
-        if (container) return;
-        e.preventDefault();
-        e.stopPropagation();
-        const dragged = e.dataTransfer.getData("text/kumi");
-        const where = over ?? "before";
-        setOver(null);
-        if (dragged) ed.drop(dragged, k, where);
+        ed.drag(k);
       }}
       onClickCapture={(e) => {
         // first click selects; when already selected, let the component handle clicks (try interactions)
