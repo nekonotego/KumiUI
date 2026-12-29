@@ -11,7 +11,6 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { trIn } from "../i18n/ui";
 import { askStatus } from "../lib/api";
-import { useBarGround } from "../lib/barGround";
 const tr = trIn("views");
 
 type Go = (v: "home" | "projects" | "gate" | "usage") => void;
@@ -26,7 +25,6 @@ export function PricingView({ onGo }: { onGo: Go }) {
   useEffect(() => {
     void askStatus().then((j) => { if (j && typeof j === "object") setS({ plans: j.plans ?? null, pages: j.limits?.pages ?? null, designs: j.limits?.designs ?? null, inbox: !!j.inbox, accounts: !!j.accounts, checkout: !!j.checkout }); });
   }, []);
-  const top = useRef<HTMLElement>(null); useBarGround(top, "var(--room-sun)", "var(--n-900)");
   const plan = (kind: string, name: string, big: ReactNode, facts: (string | null)[], act: ReactNode) => (
     <li className={kind}>
       <h2>{name}</h2>
@@ -38,7 +36,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
   const account = () => onGo(s.accounts ? "projects" : "gate");
   return (
     <div className="pc">
-      <section className="pc-top k-site" ref={top}><h1 tabIndex={-1}>{tr("做页面，不要钱。")}</h1></section>
+      <section className="pc-top k-site"><h1 tabIndex={-1}>{tr("做页面，不要钱。")}</h1></section>
       <ul className="pc-plans k-site">
         {plan("pc-free", tr("不用注册"), <><b>0</b>{tr("元")}</>, [tr("做页面、改页面、换风格，不限次数"), tr("下载成一个网页文件，放到哪里都能打开"), tr("下载 React 代码")],
           <button type="button" className="k-btn" onClick={() => onGo("home")}>{tr("开始做一个页面")}</button>)}

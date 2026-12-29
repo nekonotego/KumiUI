@@ -48,6 +48,7 @@ import { forAccount, isOperator, MOVED, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
 import { asksChange, missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
+import { FitThumb } from "./views/Thumb";
 import { Code, UsageView } from "./views/UsageView";
 import { OperatorView } from "./views/OperatorView";
 import { PacksView } from "./views/PacksView";
@@ -86,7 +87,7 @@ const SHELL_H1: Partial<Record<View, "visible" | "sr">> = { page: "sr", spec: "s
 const DEV: View[] = ["usage", "spec", "a2ui", "prompt"];
 /** the product views: a page check and its site, with no generator controls (description box, palette, score, model) */
 // (the catalog and the saved pages are for browsing: no generator box or score above them either)
-const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects", "studio", ...DEV];
+const PRODUCT_VIEWS: View[] = ["gate", "home", "pricing", "usage", "gallery", "projects", "studio", "import", ...DEV];
 /**
  * Who each view is for.
  * Front (前台): the person making a site or a page — ask, see the page, keep it, check it, see what it costs.
@@ -823,7 +824,6 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
           <span>
-            {showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? (nameGap ? (v: { list: string }) => tr("还差：{list}。大标题点一下就能写，其余在虚线框里填。", v) : (v: { list: string }) => tr("还差：{list}。在页面的虚线框里直接填。", v))({ list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}
             {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
@@ -963,6 +963,7 @@ export function App() {
       )}
       {view === "page" && (<>
         <div className="pg-rendered" role="status" data-export-skip="">
+          <span>{showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? (nameGap ? (v: { list: string }) => tr("还差：{list}。大标题点一下就能写，其余在虚线框里填。", v) : (v: { list: string }) => tr("还差：{list}。在页面的虚线框里直接填。", v))({ list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</span>
           {rendered === null ? <span>{tr("正在这个浏览器里检查画出来的页面…")}</span>
             : rendered === "failed" ? <span>{tr("这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。")}</span>
             : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。", { w: rendered.width })}<span className="pg-rendered-more">{tr("三种宽度和键盘走查的完整检查在“检查网页”。")}</span></span>
@@ -999,6 +1000,7 @@ export function App() {
       )}
       {view === "projects" && (
         <Projects
+          now={made ? <FitThumb spec={spec} style={themeStyle} density={density} /> : undefined}
           unread={acct.unread}
           again={() => void acct.reload()}
           base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}

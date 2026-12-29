@@ -3,8 +3,6 @@
  * page, watch the page take shape, then open it. The preview on the right is the real output of the composer, drawn
  * with the catalog's own components: the page explains the product by being it.
  */
-import { LOOK_GROUNDS } from "../theme/grounds";
-import { useBarGround } from "../lib/barGround";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose, isGuess } from "../engine/compose";
 import { lint } from "../engine/lint";
@@ -312,12 +310,14 @@ function Styles({ datasets, onOpen }: { datasets: Record<string, Row[]>; onOpen:
  * public/shots/plain.*, scripts/plain-shot.mts), then in real style packs. It plays through once, in under five
  * seconds, and stops for good at the first press; with less motion asked for it simply shows the last one.
  */
-const SHOP_REST = LOOK_GROUNDS.findIndex((x) => x.id === "bauhaus");
+/** the looks the front page walks through, far apart from each other */
+const SHOP_LOOKS = ["luxe", "riso", "bauhaus", "memphis", "nature", "pop"];
+const SHOP_REST = SHOP_LOOKS.indexOf("bauhaus");
 function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => void }) {
   const [calm] = useState(() => typeof matchMedia !== "undefined" && matchMedia("(prefers-reduced-motion: reduce)").matches);
   const [show, setShow] = useState<{ at: number; from: number | null }>({ at: calm ? SHOP_REST : -1, from: null }); // -1: the AI-looking picture
   const [touched, setTouched] = useState(calm);
-  const looks = useMemo(() => LOOK_GROUNDS.map((l) => { const pack = STYLES.find((x) => x.id === l.id)!; return { ...l, pack, ...styledShop(pack, datasets) }; }), [datasets]);
+  const looks = useMemo(() => SHOP_LOOKS.map((id) => { const pack = STYLES.find((x) => x.id === id)!; return { pack, ...styledShop(pack, datasets) }; }), [datasets]);
   const box = useRef<HTMLDivElement>(null); const [w, setW] = useState(700);
   const to = (at: number) => setShow((s) => (s.at === at ? s : { at, from: s.at }));
   useEffect(() => {
@@ -329,8 +329,7 @@ function SameShop({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdi
     ? <img src={`./shots/plain${phone ? "-phone" : ""}.${UI_LANG}.webp`} alt="" width={phone ? 480 : 1180} height={phone ? 560 : 920} />
     : <FitThumb spec={looks[i].spec} style={looks[i].style} pageWidth={phone ? 480 : 1180} height={Math.round(w * (phone ? 560 / 480 : 920 / 1180))} />;
   const pick = (i: number) => { setTouched(true); to(i); };
-  const now = looks[show.at], bg = now?.bg, ink = now?.ink;
-  useBarGround(box, bg, ink); // the first screen and the bar above it are one ground
+  const now = looks[show.at];
   return (
     <div className="shop">
       <div className="shop-ctl" role="group" aria-label={tr("同一家店，换一套设计")}>

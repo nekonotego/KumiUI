@@ -83,10 +83,81 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
   };
   return (
     <div className="im">
-      <header className="st-h">
-        <h2>{tr("连接你在用的系统")}</h2>
+      <div className="im-top">
+        <section>
+          <h2>{tr("用你自己的表格")}</h2>
+        <label
+          className="im-drop"
+          data-over={over || undefined}
+          onDragOver={(e) => {
+            e.preventDefault();
+            setOver(true);
+          }}
+          onDragLeave={() => setOver(false)}
+          onDrop={(e) => {
+            e.preventDefault();
+            setOver(false);
+            load(e.dataTransfer.files[0]);
+          }}
+        >
+          <Icon name="cloud-upload" size={22} />
+          <b>{busy ? tr("正在读取…") : tr("把文件拖到这里，或点击选择")}</b>
+          <span>{tr(".csv .tsv .xlsx .xls .json · 第一行是表头 · 只在浏览器里解析")}</span>
+          <input type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void load(f); /* the same file, corrected, can be chosen again */ }} />
+        </label>
+      {err ? <p className="im-err" role="alert">{err}</p> : null}
+      {p.current && notes.length ? <ul className="im-notes" role="status">{notes.slice(0, 8).map((n, i) => <li key={i}>{noteText(n)}</li>)}</ul> : null}
+        </section>
+      <section className="im-fits">
+        <h2>{tr("这些页面适合你的数据")}</h2>
+        {fits.length ? (
+          <div className="im-fit-list">
+            {fits.map((r) => (
+              <button key={r.id} className="im-fit" onClick={() => p.onBuild(r.id, r.label, p.datasets)}>
+                <Icon name={r.icon} size={16} />
+                <b>{r.label}</b>
+                <small>{r.needsIntent ? tr("按需") : tr("推荐")}</small>
+              </button>
+            ))}
+          </div>
+        ) : (
+          <p className="pg-note">{tr("没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。")}</p>
+        )}
+      </section>
+      </div>
+      <div className="im-cur">
+        <span>
+          {tr("现在用的数据：")}<b>{p.current ?? tr("示例数据（11 张表）")}</b>
+        </span>
+        {p.current ? (
+          <button className="k-btn ed-mini" onClick={p.onReset}>
+            {tr("换回示例数据")}
+          </button>
+        ) : null}
+      </div>
+
+      <section className="im-tables">
+        {profiles.slice(0, 12).map((d: DatasetProfile) => (
+          <article key={d.name} className="im-table">
+            <header>
+              <b>{d.name}</b>
+              <span className="num">{tr("{n} 行", { n: d.rows })}</span>
+            </header>
+            <ul>
+              {d.fields.map((f) => (
+                <li key={f.name}>
+                  <span>{f.name}</span>
+                  <i data-k={f.kind}>{KIND[f.kind] ?? f.kind}</i>
+                </li>
+              ))}
+            </ul>
+            {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name] })}>{tr("看这张表")}</button> : null}
+          </article>
+        ))}
+      </section>
+      <details className="im-dev" open={conns.some((c) => c.configured) || undefined}>
+        <summary>{tr("连接你在用的系统")}</summary>
         <p>{tr("数据留在原来的系统里，组UI 在你自己的服务器上读取（密钥只放在 .env，不经过浏览器）。字段会按行业口径对齐，比如 Shopify 的退款和未付款订单不会算进销售额。")}</p>
-      </header>
       <div className="im-conns">
         {conns.map((c) => (
           <article key={c.id} className="im-conn" data-on={c.configured || undefined} data-planned={c.planned || undefined}>
@@ -113,77 +184,6 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
           </article>
         ))}
       </div>
-      {err ? <p className="im-err" role="alert">{err}</p> : null}
-      {p.current && notes.length ? <ul className="im-notes" role="status">{notes.slice(0, 8).map((n, i) => <li key={i}>{noteText(n)}</li>)}</ul> : null}
-      <div className="im-cur">
-        <span>
-          {tr("现在用的数据：")}<b>{p.current ?? tr("示例数据（11 张表）")}</b>
-        </span>
-        {p.current ? (
-          <button className="k-btn ed-mini" onClick={p.onReset}>
-            {tr("换回示例数据")}
-          </button>
-        ) : null}
-      </div>
-
-      <section className="im-fits">
-        <h2>{tr("这些页面适合你的数据")}</h2>
-        {fits.length ? (
-          <div className="im-fit-list">
-            {fits.map((r) => (
-              <button key={r.id} className="im-fit" onClick={() => p.onBuild(r.id, r.label, p.datasets)}>
-                <Icon name={r.icon} size={16} />
-                <b>{r.label}</b>
-                <small>{r.needsIntent ? tr("按需") : tr("推荐")}</small>
-              </button>
-            ))}
-          </div>
-        ) : (
-          <p className="st-fx-empty">{tr("没有现成的场景正好配这份数据。下面每张表都可以直接做成一页。")}</p>
-        )}
-      </section>
-
-      <section className="im-tables">
-        {profiles.slice(0, 12).map((d: DatasetProfile) => (
-          <article key={d.name} className="im-table">
-            <header>
-              <b>{d.name}</b>
-              <span className="num">{tr("{n} 行", { n: d.rows })}</span>
-            </header>
-            <ul>
-              {d.fields.map((f) => (
-                <li key={f.name}>
-                  <span>{f.name}</span>
-                  <i data-k={f.kind}>{KIND[f.kind] ?? f.kind}</i>
-                </li>
-              ))}
-            </ul>
-            {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name] })}>{tr("看这张表")}</button> : null}
-          </article>
-        ))}
-      </section>
-      <details className="im-dev">
-        <summary>{tr("开发试用：从文件导入（CSV / Excel / JSON）")}</summary>
-        <p className="st-why">{tr("只用于试用和开发。真实使用请连接上面的系统，否则数据一过期页面就不对了。")}</p>
-        <label
-          className="im-drop"
-          data-over={over || undefined}
-          onDragOver={(e) => {
-            e.preventDefault();
-            setOver(true);
-          }}
-          onDragLeave={() => setOver(false)}
-          onDrop={(e) => {
-            e.preventDefault();
-            setOver(false);
-            load(e.dataTransfer.files[0]);
-          }}
-        >
-          <Icon name="cloud-upload" size={22} />
-          <b>{busy ? tr("正在读取…") : tr("把文件拖到这里，或点击选择")}</b>
-          <span>{tr(".csv .tsv .xlsx .xls .json · 第一行是表头 · 只在浏览器里解析")}</span>
-          <input type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void load(f); /* the same file, corrected, can be chosen again */ }} />
-        </label>
       </details>
     </div>
   );

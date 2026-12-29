@@ -27,7 +27,6 @@ import { componentsFor } from "../engine/vocab";
 import { MATERIALS, MOTIONS, SURFACES, recommendStyles, surfaceVars, type Material, type MotionLevel, type Surface } from "../theme/surface";
 import { defs } from "../catalog/defs";
 import { ZH } from "./galleryCopy";
-import { useBarGround } from "../lib/barGround";
 import { getRegistries } from "../registry";
 import { MotionRoot } from "../components/motion";
 import { JSONUIProvider, Renderer } from "@json-render/react";
@@ -165,7 +164,6 @@ export function Studio(p: {
   const see: Point = (s) => ({ onPointerEnter: (e) => { if (e.pointerType === "mouse") point(s); }, onPointerLeave: leave, onFocus: (e) => { if (e.target.matches(":focus-visible")) point(s); }, onBlur: leave });
   useEffect(() => () => clearTimeout(wait.current), []);
   useEffect(() => { leave(); }, [p.spec, p.palette, p.material, p.surface, p.motionLevel, p.density, step]); // a choice was kept: the page itself is what there is to see
-  const room = useRef<HTMLDivElement>(null); useBarGround(room, "var(--room-night)", "var(--n-0)");
 
   // 0 方向
   const dirs = useMemo(() => directionsFor(p.spec, p.intent, p.kind, p.taste, p.palette), [p.spec, p.intent, p.kind, p.taste, p.palette]);
@@ -329,7 +327,7 @@ export function Studio(p: {
 
   return (
     <section className="st" aria-label={tr("定制")}>
-      <div className="st-panel" ref={room}>
+      <div className="st-panel">
         <ol className="st-steps">
           {steps.map((s, i) => (
             <li key={s}><button aria-current={i === step ? "step" : undefined} onClick={() => { setStep(i); setLastFx(null); setAdded(undefined); }}>{STEP_NAME[s]}</button></li>

@@ -67,7 +67,7 @@ async function walk(p: Page, x: Person, n: number, bad: (m: string) => void) {
   };
   judge(text, "page");
   if (x.tool) return;
-  const line = flat(await p.locator(".tb-sub").first().innerText()); if (/[\u4e00-\u9fff]/.test(line) && (x.lang === "en" || x.lang === "es")) bad(`Chinese in the bar: ${line.slice(0, 40)}`);
+  const line = flat(await p.locator(".tb-sub, .pg-rendered").allInnerTexts().then((all) => all.join(" "))); if (/[\u4e00-\u9fff]/.test(line) && (x.lang === "en" || x.lang === "es")) bad(`Chinese in the bar: ${line.slice(0, 40)}`);
   if (GAPS.test(text)) bad(`marked gaps left on the page: ${flat(text).match(GAPS)?.[0]}`);
   // the biggest button goes somewhere that exists
   const go = await p.evaluate(() => { const a = document.querySelector<HTMLAnchorElement>(".pg-preview .k-hero a.k-btn"); const h = a?.getAttribute("href") ?? null; return { h, there: !!h && (h.startsWith("#") ? !!document.querySelector(".pg-preview " + h.replace(/[^#\w-]/g, "")) : true) }; });

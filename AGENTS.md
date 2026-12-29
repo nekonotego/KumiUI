@@ -83,7 +83,7 @@ Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an age
 | Front door takes a page to fix | `src/views/Start.tsx`, `src/views/GateView.tsx`, `src/check/page/assets.ts`, `src/engine/vocab.ts` | [areas §19](docs/areas.md) |
 | AI designs, rules check | `src/engine/design.ts`, `src/engine/pipeline.ts`, `server/app.ts`, `src/App.tsx` | [areas §20](docs/areas.md) |
 | Section tones and layouts on a site | `src/engine/intake.ts` | [areas §21](docs/areas.md) |
-| KumiUI's own look: paper for the tools, blocks of full colour on the front door | `src/theme/brand.ts`, `src/playground.css`, `src/views/Start.tsx`, `src/theme/type.ts` | [areas §22](docs/areas.md) |
+| KumiUI's own look: one dark, quiet room; the colour belongs to the page being made | `src/theme/brand.ts`, `src/playground.css`, `src/views/Start.tsx`, `src/theme/type.ts` | [areas §22](docs/areas.md) |
 | A website made with no model to design it | `src/theme/styles.ts`, `src/App.tsx`, `src/views/Start.tsx` | [areas §23](docs/areas.md) |
 | Style packs: 15 whole looks | `src/theme/styles.ts`, `src/components/marketing.tsx`, `src/engine/design.ts`, `src/views/Start.tsx` | [areas §24](docs/areas.md) |
 | Colours on their own | `src/views/LookSwitch.tsx`, `src/theme/styles.ts`, `src/theme/paletteNames.ts`, `src/theme/palettes.ts` | [areas §25](docs/areas.md) |

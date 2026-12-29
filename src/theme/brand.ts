@@ -1,6 +1,7 @@
 /**
  * KumiUI's own look, for the app's front door. Not in the palette list: the composer never picks it for anyone's page.
- * Washi-stone paper, indigo (藍) for the structure, one Amur-cork yellow (黄蘗) for the main action on the indigo ground.
+ * A dark, quiet room and one Amur-cork yellow (黄蘗) for the main action: every other colour on screen belongs to
+ * the page being made. The same values are the fallback in tokens.css, which the rest of the app wears.
  */
 import type { Palette } from "./palettes";
 
@@ -10,13 +11,13 @@ const PLEX = `"Mona Sans Variable", "Hiragino Sans", "PingFang SC", "Noto Sans C
 export const BRAND: Palette = {
   id: "kumi-brand",
   name: "KumiUI",
-  mode: "light",
+  mode: "dark",
   fits: ["marketing"],
   note: "",
-  dominant: { bg: "#f1f2ee", surface: "#fcfcfa", ink: "#121a2e" },
-  secondary: { bg: "#ebede8", ink: "#121a2e", tint: "#e8ebf1" }, // bands stay within a step of the paper: no slab, no seam
-  accent: { bg: "#26398a", ink: "#ffffff" }, // the yellow stays on the indigo hero only: on paper it would not reach 3:1
-  semantic: { pos: "#2e6b45", neg: "#a63d2c", warn: "#85600f" },
+  dominant: { bg: "#0e0f11", surface: "#1a1c20", ink: "#f5f5f3" },
+  secondary: { bg: "#17181b", ink: "#f5f5f3", tint: "#24262b" }, // bands stay within a step of the ground: no slab, no seam
+  accent: { bg: "#ffd23f", ink: "#0e0f11" },
+  semantic: { pos: "#7fd1a0", neg: "#ff9c8a", warn: "#f2c14e" },
   fonts: { display: BRAND_FONT, ui: PLEX, num: `"IBM Plex Mono", ui-monospace, Menlo, monospace` },
   radius: 6,
 };

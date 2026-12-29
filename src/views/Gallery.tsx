@@ -12,7 +12,6 @@ import type { Row } from "../engine/infer";
 import { GROUPS, ZH } from "./galleryCopy";
 import { FIRST, showOf } from "./galleryStage";
 import { Stage } from "./Stage";
-import { useBarGround } from "../lib/barGround";
 import { trIn } from "../i18n/ui";
 const tr = trIn("gallery");
 
@@ -61,7 +60,6 @@ export function Gallery(p: { datasets: Record<string, Row[]>; density: string; o
   const [group, setGroup] = useState<string>("all");
   const [q, setQ] = useState("");
   const [playing, setPlaying] = useState(() => typeof matchMedia === "undefined" || !matchMedia("(prefers-reduced-motion: reduce)").matches);
-  const room = useRef<HTMLElement>(null); useBarGround(room, "var(--room-night)", "var(--n-0)");
   const wall = useMemo(() => {
     const w = q.trim().toLowerCase();
     const names = NAMES.filter((n) => (w ? `${n}${ZH[n]?.title ?? ""}${ZH[n]?.use ?? ""}`.toLowerCase().includes(w) : group === "all" || groupOf(n) === group)).sort(inOrder);
@@ -70,7 +68,7 @@ export function Gallery(p: { datasets: Record<string, Row[]>; density: string; o
   const groups: [string, string, number][] = [["all", tr("全部"), NAMES.length], ...GROUPS.map(([g, l]) => [g, l, NAMES.filter((n) => groupOf(n) === g).length] as [string, string, number]).filter((x) => x[2])];
 
   return (
-    <section className="gl" ref={room}>
+    <section className="gl">
       <header className="gl-top k-site">
         <h1 tabIndex={-1}>{tr("{n} 个组件，都能动手试", { n: NAMES.length })}</h1>
         <input className="gl-find" type="search" aria-label={tr("搜组件或用途")} placeholder={tr("搜组件或用途")} value={q} onChange={(e) => setQ(e.target.value)} />

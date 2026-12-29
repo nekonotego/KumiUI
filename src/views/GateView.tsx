@@ -12,7 +12,6 @@ import { askToken, authHeaders, hasServer, noAnswer } from "../lib/api";
 import { AccountBar, Asking, SignIn, useAccount } from "./AccountPanel";
 import { LANGS, LANG_NAMES, type Lang } from "../check/i18n/names";
 import { findComplaints } from "../engine/vocab";
-import { useBarGround } from "../lib/barGround";
 
 type Finding = { id: string; category: string; level: "error" | "warn" | "note"; where: string; what: string; fix: string; standards?: string[] };
 type Report = { summary: { errors: number; warns: number; notes: number }; top: Finding[]; findings: Finding[]; skipped: string[]; good: string[] };
@@ -230,10 +229,9 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
   const real = res ? res.report.findings.filter((x) => !STYLE.has(x.category as never)) : [];
   const s = res ? { errors: real.filter((x) => x.level === "error").length, warns: real.filter((x) => x.level === "warn").length, notes: real.filter((x) => x.level === "note").length } : undefined;
   const f = res?.fixed;
-  const room = useRef<HTMLElement>(null); useBarGround(room, "var(--room-clay)", "var(--n-0)");
   return (
     <div className="gt gc">
-      <section className="gc-room k-site" ref={room}>
+      <section className="gc-room k-site">
       <h1 className="gt-h1" tabIndex={-1}>{t.h1}</h1>
       {/* no paragraph restating the form below it: the fields say what goes in */}
       <div className="gc-panel">

@@ -61,7 +61,7 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
     ok(low.length === 0, `phone: every button of the editor is a finger high (${low.slice(0, 5).join(", ") || "all 44px"})`);
   }
   await p.getByRole("button", { name: "看完成的样子" }).click();
-  const lacks = await said(".tb-sub");
+  const lacks = await said(".pg-rendered");
   ok(!/名字|卖什么/.test(lacks) && /营业时间/.test(lacks), `${who}: the line of what is still missing counts what was added in the editor (${lacks.slice(0, 40)})`);
   const accent = () => p.evaluate(() => getComputedStyle(document.querySelector(".k-site")!).getPropertyValue("--c-acc").trim());
   const before = await accent();
@@ -169,7 +169,7 @@ for (const [who, width, height] of [["computer", 1440, 900], ["phone", 390, 640]
   await p.waitForTimeout(6500); const rest = await on(); await p.waitForTimeout(2500);
   ok(rest !== "AI 常见的样子" && await on() === rest, `${who}: it plays through once and stops (${rest})`);
   { const [a, bar] = (await ground()).split(/,(?=rgb)/), was = a; await p.locator(".shop-pick").last().click(); await p.waitForTimeout(700); const [c, bar2] = (await ground()).split(/,(?=rgb)/);
-    ok(a === bar && c === bar2 && c !== was, `${who}: the first screen and the bar above it take the ground of the look on show (${was} → ${c})`); }
+    ok(a === bar && c === bar2 && c === was, `${who}: the first screen and the bar above it are one ground, whatever look is on show (${was} → ${c})`); }
   { const dead = await p.evaluate(() => [...document.querySelectorAll<HTMLElement>(".start-styles-grid > li, .start-strip > li")].filter((li) => { // a picture that opens a page opens it wherever it is pressed
       if (!li.offsetParent) return false; li.scrollIntoView({ block: "center" }); const r = li.querySelector(".start-wall-shot")!.getBoundingClientRect();
       return [[.5, .5], [.9, .1]].some(([x, y]) => !document.elementFromPoint(r.left + r.width * x!, r.top + r.height * y!)?.closest(".start-wall-cap button")); }).length);

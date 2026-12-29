@@ -1248,5 +1248,7 @@
   "这一页现在的样子": "Cómo se ve ahora esta página",
   "给别的工具照着做的 DESIGN.md。": "Un DESIGN.md para que otra herramienta lo siga.",
   "差别很大": "Muy distinto",
-  "点一下才会改": "Nada cambia hasta que pulses"
+  "点一下才会改": "Nada cambia hasta que pulses",
+  "用你自己的表格": "Usa tu propia tabla",
+  "现在打开的这一页：{name}": "La página abierta: {name}"
 }
