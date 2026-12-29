@@ -90,7 +90,7 @@ export function Stage({ type, wide, spec, density, playing, order, onUse }: { ty
         <div className="gl-demo k-theme" style={{ ...styleVars(pack), ...(BLOT.has(pack.id) ? { "--font-display": "var(--font-ui)" } : {}) } as CSSProperties} data-astryx-theme="stone" data-density={density}>
           <div className="k-site" data-kstyle={pack.id}>
             <div className="k-site-ground" aria-hidden="true" />
-            <div className="gl-scroll" data-awake={(awake && !note) || undefined}>
+            <div className="gl-scroll" data-awake={(awake && !note) || undefined} {...(awake && !note ? { tabIndex: 0, role: "region", "aria-label": name } : {})}>
             <div className={show.page ? "gl-page" : "k-section gl-one"} data-small={show.small || undefined} data-top={show.top || undefined} data-pad={show.pad || undefined} ref={set} inert={!awake || note} aria-hidden={!awake || note || undefined}>
               {near ? <MotionRoot><JSONUIProvider registry={registry} initialState={made.state}><Renderer spec={made as any} registry={registry} /></JSONUIProvider></MotionRoot> : null}
             </div>
@@ -98,7 +98,7 @@ export function Stage({ type, wide, spec, density, playing, order, onUse }: { ty
           </div>
         </div>
         <span className="gl-hand" ref={hand} aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 3l14 8.2-6.2 1.6L9.6 19z" /></svg></span>
-        {awake || note ? null : <button type="button" className="gl-try" onClick={() => { wake.current = true; setAwake(true); requestAnimationFrame(() => requestAnimationFrame(() => set.current?.querySelector<HTMLElement>("button, input, select, textarea, a[href], [tabindex='0']")?.focus())); }}>{tr("动手试“{name}”", { name })}</button>}
+        {awake || note ? null : <button type="button" className="gl-try" onClick={() => { wake.current = true; setAwake(true); requestAnimationFrame(() => requestAnimationFrame(() => (set.current?.querySelector<HTMLElement>("button, input, select, textarea, a[href], [tabindex='0']") ?? set.current?.parentElement)?.focus())); }}>{tr("动手试“{name}”", { name })}</button>}
         {note ? <dl className="gl-note" id={`gl-n-${type}`}>
           <dt>{tr("用处")}</dt><dd>{zh?.use ?? defs[type].meta.useWhen}</dd>
           <dt>{tr("别用在")}</dt><dd>{zh?.avoid ?? defs[type].meta.avoidWhen}</dd>
