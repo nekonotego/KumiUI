@@ -306,7 +306,7 @@ try {
     const said = "做一个咖啡店的网站，店名 山茶咖啡，每天 8 点到 18 点";
     await p2.goto(base + "/?lang=en&ask=" + encodeURIComponent(said), { waitUntil: "networkidle" });
     await p2.waitForSelector(".start-heard");
-    ok((await p2.locator("#start-in").inputValue()) === said && (await p2.locator(".start-heard").innerText()).includes("山茶咖啡") && !new URL(p2.url()).searchParams.has("ask"), "a request in the address fills the box, is read like a typed one, and leaves the address clean");
+    ok((await p2.locator(".start-back > span").innerText()) === said && (await p2.locator(".start-heard").innerText()).includes("山茶咖啡") && !new URL(p2.url()).searchParams.has("ask"), "a request in the address is read like a typed one, and leaves the address clean");
     await c2.close();
     // facts the assistant was told come along as the fields the person would fill in; anything else in the link is dropped
     const c4 = await b.newContext({ viewport: { width: 1280, height: 860 }, locale: "en-US" });

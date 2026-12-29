@@ -3,6 +3,7 @@
  * page, watch the page take shape, then open it. The preview on the right is the real output of the composer, drawn
  * with the catalog's own components: the page explains the product by being it.
  */
+import { BigPage } from "./BigPage";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { compose, isGuess } from "../engine/compose";
 import { lint } from "../engine/lint";
@@ -396,7 +397,14 @@ function langOf(t: string): UiLang | null { // i18n-skip-start
   if ((t.match(/[A-Za-zÀ-ÿ]{2,}/g) ?? []).length < 3) return null;
   return /[ñ¿¡]|\b(?:una?|para|mi|con|de|del|los|las|quiero|p[aá]gina)\b/i.test(t) ? "es" : "en";
 } // i18n-skip-end
-export function Start(p: { datasets: Record<string, Row[]>; /** the person brought their own table: a request may be about that */ ownData: boolean; ai: boolean; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
+/** the block an answer just went into: the first one the page did not have like this before */
+function touched(was: Spec, now: Spec): string | undefined {
+  if (was.elements[was.root].type !== now.elements[now.root].type) return undefined; // another page altogether: read it from the top
+  const had = new Set(Object.values(was.elements).map((e) => e.type + JSON.stringify(e.props)));
+  return Object.keys(now.elements).find((k) => { const e = now.elements[k]; return !["Site", "Section", "Row", "Footer"].includes(e.type) && !had.has(e.type + JSON.stringify(e.props)); });
+}
+
+export function Start(p: { /** the front page is wanted, whatever was asked before; the answers are kept */ front: boolean; setFront: (v: boolean) => void; datasets: Record<string, Row[]>; /** the person brought their own table: a request may be about that */ ownData: boolean; ai: boolean; density: string; themeStyle: CSSProperties; onRun: (intent: string, facts?: Facts, look?: { palette: string; hero?: string; type?: string; style?: string }, tool?: boolean) => void; onGo: Go; onCheck?: (url: string, said: string) => void; onEditMade?: (intent: string, spec: Spec, look: { palette: string; type?: string; style?: string }) => void }) {
   const home = useMemo(() => homeSpec("faq"), []);
   const foot = useMemo(() => homeSpec("foot"), []);
   const [again, setAgain] = useState("");
@@ -414,11 +422,10 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
   // the person can overrule what kind of page was heard: a public website, or a page to work in (a back office)
   const [kind, setKind] = useState<"site" | "tool" | null>(kept?.kind ?? null);
 
-  // on a phone the panel stands alone once something was asked; "change the sentence" brings the front page back, answers kept
-  const [rewording, setRewording] = useState(false);
-  const heardRef = useRef<HTMLHeadingElement>(null);
-  // after "Start", reading continues at what was heard (keyboard and screen-reader users land there too)
-  useEffect(() => { if (!asked || rewording) return; heardRef.current?.focus({ preventScroll: true }); heardRef.current?.closest("section")?.scrollIntoView({ block: "start", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, [asked, rewording]);
+  // once something is asked the front page makes way: the questions in a column, the page they make beside them
+  const heardRef = useRef<HTMLHeadingElement>(null), room = !!asked && !p.front;
+  // after "Start", reading continues at the questions (keyboard and screen-reader users land there too)
+  useEffect(() => { if (!room) return; window.scrollTo({ top: 0 }); heardRef.current?.focus({ preventScroll: true }); }, [asked, room]);
   const request = useMemo(() => {
     if (!asked) return "";
     const site = kind ? kind === "site" : understand(asked, facts).site;
@@ -441,6 +448,8 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
     // an answer can bring a question of its own (a page to download from needs the link): it comes right under that answer
     return first.flatMap((q) => (q.key === "goal" && facts.goal ? [q, ...understand(said, { goal: facts.goal }).questions.filter((x) => !first.some((y) => y.key === x.key))] : [q]));
   }, [asked, kind, facts.goal]);
+  // what the sentence itself said, not what was typed below since: that stands in its own box
+  const heard = useMemo(() => (asked ? understand(asked, {}).heard.slice(1) : []), [asked]);
   const built = useMemo(() => {
     if (!asked) return null;
     const r = compose(request, p.datasets, u?.site ? { facts } : kind === "tool" ? { kind: "tool" } : {});
@@ -455,6 +464,9 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
     const pal = choosePalette("tool", request);
     return { ...r, style: paletteVars(pal) as CSSProperties, palette: paletteName(pal), errors: lint(r.spec).filter((x) => x.severity === "error").length };
   }, [asked, request, facts, u?.site, kind, p.datasets]);
+
+  const last = useRef<Spec | null>(null), [at, setAt] = useState<string>();
+  useEffect(() => { const now = built?.spec ?? null; if (now && last.current) setAt(touched(last.current, now)); last.current = now; }, [built]);
 
   const set = (k: Question["key"], v: string) => {
     if (k === "offers") { setOfferText(v); setFacts((f) => ({ ...f, offers: parseOffers(v) })); }
@@ -506,11 +518,11 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
     setPhotoNote(bad ? tr("有 {n} 个文件不是能用的图片，没有放进去。", { n: bad }) : files.length > room ? tr("最多放 {n} 张，多出来的没有放进去。", { n: MAX_PHOTOS }) : "");
   };
   const [emptyNote, setEmptyNote] = useState(false);
-  const begin = (t: string) => { const x = t.trim(); setEmptyNote(!x); if (!x) { document.getElementById("start-in")?.focus(); return; }
+  const begin = (t: string) => { const x = /[\p{L}\p{N}]/u.test(t) ? t.trim() : ""; /* dots and spaces say nothing */ setEmptyNote(!x); if (!x) { document.getElementById("start-in")?.focus(); return; }
     // an address in the sentence: the person already has a page, and the rest of the sentence is what is wrong with it
     const at = x.match(/https?:\/\/[^\s，。、]+/i);
     if (at && p.onCheck) { p.onCheck(at[0].replace(/[),.;!?」』]+$/, ""), x.replace(at[0], " ").replace(/\s+/g, " ").trim()); return; }
-    setText(x); setRewording(false);
+    setText(x); p.setFront(false);
     if (x === asked) return; // the same sentence again: what was already filled in stays
     setAsked(x); setFacts({}); setOfferText(""); setPeopleText("");
     // words that name no kind of page ("农场", "taco truck") come from somebody who wants to be found, not from a back office
@@ -537,54 +549,23 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
 
   /** the example shop, opened in the editor in the look it is shown in */
   const editShop = (look: { palette: string; hero?: string; type?: string; style?: string }, made: Spec) => { const d = DEMOS[0]; if (p.onEditMade) p.onEditMade(d.intent, made, look); else { p.onRun(d.intent, d.facts, look); p.onGo("edit"); } };
-  return (
-    <div className="start" ref={reveal} data-asked={(asked && !rewording) || undefined}>
-      <section className="start-top" aria-labelledby="start-h">
-        <div className="start-top-in">
-          <div className="start-top-text k-site">
-            <div className="start-top-l">
-              <h1 id="start-h"><span>{tr("你的网页，")}</span> <span>{tr("不该一眼就像 AI 做的。")}</span></h1>
+  if (room && u && built) return (
+    <div className="start" data-asked="">
+      <section className="start-work" aria-labelledby="start-w">
+        <div className="start-left">
+          <div className="start-form" tabIndex={0} role="region" aria-labelledby="start-w">
+            <h1 id="start-w" ref={heardRef} tabIndex={-1}>{questions.length ? tr("再告诉我这几件事（都可以先不填）") : tr("我听到的是")}</h1>
+            <div className="start-back"><span>{asked}</span><button type="button" onClick={() => { p.setFront(true); requestAnimationFrame(() => requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById("start-in")?.focus({ preventScroll: true }); })); }}>{tr("改这句话")}</button></div>
+            <div className="start-chips start-kind" role="group" aria-label={tr("页面类型")}>
+              {([["site", tr("对外的网站")], ["tool", tr("自己用的后台")]] as const).map(([k, name]) => <button key={k} type="button" aria-pressed={(k === "site") === u.site} onClick={() => setKind(k)}>{name}</button>)}
             </div>
-            <div className="start-top-r">
-
-            <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
-              <label htmlFor="start-in" className="k-sr">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
-              <div className="start-ask-row">
-                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("一家咖啡店的官网，有价目和营业时间")}
-                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
-                <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
-              </div>
-              <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
-            </form>
-            <ul className="start-eg" aria-label={tr("例子")}>
-              {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}
-            </ul>
-            </div>
-          </div>
-          <SameShop datasets={p.datasets} onEdit={editShop} />
-        </div>
-      </section>
-      <TwoUp datasets={p.datasets} onEdit={editShop} />
-      <Styles datasets={p.datasets} onOpen={p.onRun} />
-
-      {u && built ? (
-        <section className="start-work" aria-labelledby="start-w">
-          <div className="start-left k-site">
-            <div className="start-back"><button type="button" className="k-btn" onClick={() => { setRewording(true); requestAnimationFrame(() => { window.scrollTo({ top: 0 }); document.getElementById("start-in")?.focus({ preventScroll: true }); }); }}>{tr("改这句话")}</button><span>{asked}</span></div>
-            <h2 id="start-w" ref={heardRef} tabIndex={-1}>{tr("我听到的是")}</h2>
-            <dl className="start-heard">
-              {u.heard.map((h, i) => <div key={h.label}><dt>{h.label}</dt><dd>{i === 0 ? (<>
-                {u.site ? tr("对外的网站（给客人看的）") : tr("工作用的页面（后台，给自己和同事用）")}
-                <button type="button" className="k-btn sm start-kind" onClick={() => setKind(u.site ? "tool" : "site")}>{u.site ? tr("不对，是后台") : tr("不对，是对外的网站")}</button>
-              </>) : h.value}</dd></div>)}
-            </dl>
+            {heard.length ? <dl className="start-heard">{heard.map((h) => <div key={h.label}><dt>{h.label}</dt><dd>{h.value}</dd></div>)}</dl> : null}
             {other ? (
               <p className="start-other" role="status"><span>{tr("你写的是{said}，但页面上固定的字（“价目”“营业时间”“预约”这些）会是{now}。", { said: LANG_NAME[other], now: LANG_NAME[UI_LANG] })}</span>{" "}
                 <button type="button" className="k-btn" onClick={() => { const to = new URL(location.href); to.searchParams.set("lang", other); location.assign(to); }}>{tr("页面用{said}", { said: LANG_NAME[other] })}</button></p>
             ) : null}
             {questions.length ? (
               <>
-                <h2>{tr("再告诉我这几件事（都可以先不填）")}</h2>
                 <div className="start-qs">
                   {questions.map((q) => (
                     <div className="start-q" key={q.key}>
@@ -654,20 +635,52 @@ export function Start(p: { datasets: Record<string, Row[]>; /** the person broug
               </fieldset>
             ) : null}
           </div>
-          <div className="start-right">
-            <h2>{tr("页面现在长这样")}</h2>
-            <div className="start-stage"><Live spec={built.spec} style={built.style} density={p.density} /></div>
-            <ul className="start-facts">
-              <li>{tr("风格：{name}（打开后可以换）", { name: built.palette })}</li>
-              {u.site ? <li data-warn={u.missing.length > 0 || undefined}>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join(LIST) }) : tr("访客会找的内容都有了")}</li> : null}
-            </ul>
+          <div className="start-go">
             {u.site && ["about", "offers", "hours", "address", "phone"].every((k) => u.missing.includes(k as never)) && !(facts.images?.length) ? (
               <p className="start-thin" role="status">{tr("这一页现在几乎是空的。至少填一项（卖什么、营业时间、地址、电话，或者贴一段现成的介绍），页面才有内容；我们不会替你编。")}</p>
             ) : null}
-            <div className="start-go"><button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined, undefined, kind === "tool")}>{tr("打开这个页面，继续改")}</button></div>
+            <button type="button" className="k-btn primary lp-big" onClick={() => p.onRun(request, u.site ? facts : undefined, undefined, kind === "tool")}>{tr("打开这个页面，继续改")}</button>
           </div>
-        </section>
-      ) : null}
+        </div>
+        <div className="start-stage">
+          <ul className="start-facts">
+            <li>{tr("风格：{name}（打开后可以换）", { name: built.palette })}</li>
+            {u.site ? <li>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join(LIST) }) : tr("访客会找的内容都有了")}</li> : p.ownData ? null : <li>{tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</li>}
+          </ul>
+          <BigPage spec={built.spec} style={built.style} density={p.density} at={at} own />
+        </div>
+      </section>
+    </div>
+  );
+  return (
+    <div className="start" ref={reveal}>
+      <section className="start-top" aria-labelledby="start-h">
+        <div className="start-top-in">
+          <div className="start-top-text k-site">
+            <div className="start-top-l">
+              <h1 id="start-h"><span>{tr("你的网页，")}</span> <span>{tr("不该一眼就像 AI 做的。")}</span></h1>
+            </div>
+            <div className="start-top-r">
+
+            <form className="start-ask" onSubmit={(e) => { e.preventDefault(); begin(text); }}>
+              <label htmlFor="start-in" className="k-sr">{tr("你要什么页面？或者贴上网址，写哪里不对")}</label>
+              <div className="start-ask-row">
+                <textarea id="start-in" rows={2} value={text} aria-describedby={emptyNote ? "start-empty" : undefined} onChange={(e) => { setText(e.target.value); if (emptyNote) setEmptyNote(false); }} placeholder={tr("一家咖啡店的官网，有价目和营业时间")}
+                  onKeyDown={(e) => { if (e.key === "Enter" && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); begin(text); } }} />
+                <button type="submit" className="k-btn primary lp-big">{tr("开始")}</button>
+              </div>
+              <p id="start-empty" className="start-empty" role="status">{emptyNote ? tr("先写一句你要什么页面，或者贴上你的网址；也可以点下面的一个例子。") : ""}</p>
+            </form>
+            <ul className="start-eg" aria-label={tr("例子")}>
+              {EXAMPLES.map((x) => <li key={x}><button type="button" onClick={() => begin(x)}>{x}</button></li>)}
+            </ul>
+            </div>
+          </div>
+          <SameShop datasets={p.datasets} onEdit={editShop} />
+        </div>
+      </section>
+      <TwoUp datasets={p.datasets} onEdit={editShop} />
+      <Styles datasets={p.datasets} onOpen={p.onRun} />
 
       <TakeAway datasets={p.datasets} onOpen={p.onRun} />
       <NotMadeUp datasets={p.datasets} />

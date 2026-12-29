@@ -114,6 +114,7 @@ function dressHero(elements: Spec["elements"], intent: string, opts: ComposeOpti
     el.props = next; break; }
 }
 
+const BY_APPOINTMENT = new Set<string>(["clinic", "wellness", "law", "agency", "studio", "wedding"]);
 /** nothing in the request named a kind of page: what was built is a guess from the data's shape, not what was heard */
 export const isGuess = (r: ComposeResult): boolean => r.used.length > 0 && r.used.every((u) => u.why === tr("未识别到意图，按数据形状推断")); // i18n-skip
 
@@ -127,7 +128,11 @@ export function compose(intent: string, datasets: Record<string, Row[]>, opts: C
   // the scene the request names first wins ("量化交易看板…风险指标" is a quant page, not a task board or a metrics page);
   // the person's own words are looked at before the translated keywords
   const at = (r: Recipe): number => { const m = r.keywords.exec(intent) ?? r.keywords.exec(words); return m ? m.index + (m[0] ? 0 : 0) + (r.keywords.test(intent) ? 0 : 10000) : Infinity; };
-  const asked = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(words) || r.keywords.test(intent)).sort((x, y) => at(x) - at(y));
+  const heard = opts.only ? recipes.filter((r) => r.id === opts.only) : recipes.filter((r) => r.keywords.test(words) || r.keywords.test(intent)).sort((x, y) => at(x) - at(y));
+  // told to be a page to work in: "官网" in the sentence no longer brings a public page (ours, at that), and a shop that
+  // names no task gets what it opens every day: its bookings where people come by appointment, else its orders
+  const inside = heard.filter((r) => r.kind === "tool" || r.id === "commerce");
+  const asked = opts.kind !== "tool" || opts.only ? heard : inside.length ? inside : recipes.filter((r) => r.id === (tradesOf(intent).some((t) => BY_APPOINTMENT.has(t)) ? "schedule" : "commerce"));
   const candidates: Recipe[] = asked.length ? asked : recipes.filter((r) => !r.needsIntent); // no keyword → let the data decide
 
   const b = new SpecBuilder();

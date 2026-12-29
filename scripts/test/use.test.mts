@@ -29,6 +29,18 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
     ok(front && await p.locator("#q-phone").inputValue() === "03-0000-0000", "phone: the sentence can be gone back to, and what was filled in is still there");
     await p.locator("#q-phone").fill("");
   }
+  else {
+    // the questions and the page they make stand side by side in one window; what is typed is brought into sight on the page
+    await p.locator("#q-name").waitFor(); await p.waitForTimeout(500);
+    const whole = await p.evaluate(() => ({ scrolls: document.documentElement.scrollHeight - innerHeight, others: document.querySelectorAll(".start > :not(.start-work)").length, go: document.querySelector(".start-go button")!.getBoundingClientRect().bottom <= innerHeight, wide: document.querySelector(".start-stage .thumb > div")!.clientWidth }));
+    ok(whole.scrolls <= 0 && !whole.others && whole.go && whole.wide >= 1270, `computer: after “Start” the questions and the whole-width page fill the window, nothing else (${JSON.stringify(whole)})`);
+    await p.locator("#q-phone").fill("03-9999-0000"); await p.waitForTimeout(900);
+    ok(await p.evaluate(() => { const s = document.querySelector(".st-page")!.getBoundingClientRect(); return [...document.querySelectorAll<HTMLElement>(".st-page a, .st-page dd")].some((e) => { const r = e.getBoundingClientRect(); return e.textContent!.includes("03-9999-0000") && r.top >= s.top && r.bottom <= s.bottom; }); }), "computer: what is typed can be seen on the page at once"); await p.locator("#q-phone").fill("");
+    // the other kind of page is really made, and the name of the site leads back to the front page with the sentence kept
+    await p.getByRole("button", { name: "自己用的后台" }).click(); await p.waitForTimeout(600); const tool = await p.locator(".start-stage").evaluate((e) => !e.querySelector(".k-site") && !!e.querySelector(".k-stat, .k-table, table")); await p.getByRole("button", { name: "对外的网站" }).click(); await p.waitForTimeout(400);
+    await p.locator(".tb-brand").click(); await p.locator("#start-in").waitFor(); const kept = await p.locator("#start-in").inputValue(), front = await p.locator(".start-work").count(); await p.locator(".start-top .start-ask button").first().click(); await p.locator("#q-name").waitFor();
+    ok(tool && kept.includes("咖啡店") && front === 0, `computer: “a tool for ourselves” makes one, and the front page can be gone back to (${[tool, kept, front]})`);
+  }
   await p.locator(".start-work .k-btn.lp-big").click();
   if (phone) { await p.waitForTimeout(900); const top = await p.evaluate(() => document.querySelector(".pg-preview")!.getBoundingClientRect().top + scrollY); ok(top <= 360, `phone: the page made begins on the first screen (${Math.round(top)}px down)`); }
   await p.getByRole("button", { name: "编辑这一页" }).click();

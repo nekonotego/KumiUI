@@ -307,6 +307,7 @@ export function App() {
   }, [h.spec, made, paletteId, voice, gaps, densityOverride, h.edited, from, keptSpec]); // eslint-disable-line react-hooks/exhaustive-deps
   const [used, setUsed] = useState<string[]>([]);
   const [nonce, setNonce] = useState(0);
+  const [front, setFront] = useState(false); // "home" shows the questions of what was asked last, unless the front page itself is wanted
   const [editSel, setEditSel] = useState<string | null>(null);
 
   // open a shared page (#s=…): render it on the sample data; editing it makes your own copy (remix)
@@ -706,7 +707,7 @@ export function App() {
     <div>
       <a className="skip-link" href="#main">{SHELL.skip}</a>
       <header className="tb">
-        <button className="tb-brand" onClick={() => setView("home")} aria-label={`${BRAND} · ${VIEW_LABEL.home}`}>
+        <button className="tb-brand" onClick={() => { setFront(true); setView("home"); window.scrollTo({ top: 0 }); }} aria-label={`${BRAND} · ${VIEW_LABEL.home}`}>
           <svg className="tb-mark" width="24" height="24" viewBox="0 0 24 24" aria-hidden>{/* one kumiko cell: the pieces of a lattice fitted together without nails */}
             <rect x="1.5" y="1.5" width="21" height="21" rx="2" />
             <path d="M12 1.5 1.5 12 12 22.5 22.5 12Z M1.5 1.5 22.5 22.5 M22.5 1.5 1.5 22.5" />
@@ -824,7 +825,7 @@ export function App() {
       {view === "page" ? (
         <div className="tb-sub tb-page" data-open={barPart ?? undefined}>
           <span>
-            {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setView("home"); window.scrollTo({ top: 0 }); }}>{tr("回去补内容")}</button> : null}
+            {siteOf(spec) && !h.edited ? <button type="button" className="k-btn sm" onClick={() => { setFront(false); setView("home"); }}>{tr("回去补内容")}</button> : null}
             <button type="button" className="k-btn sm primary" onClick={() => setView("edit")}>{tr("编辑这一页")}</button>
             <button type="button" className="k-btn sm" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
             {siteOf(spec) ? (<>
@@ -868,6 +869,8 @@ export function App() {
 
       {view === "home" && (
         <Start
+          front={front}
+          setFront={setFront}
           datasets={samples}
           ai={!!siteModel && !demoModel}
           themeStyle={themeStyle}
@@ -996,7 +999,7 @@ export function App() {
           base={!acct.loaded ? null : acct.on && acct.me ? "/api/me" : "/api"}
           account={acct.on && acct.me ? { me: acct.me, reload: acct.reload } : undefined}
           signIn={acct.loaded && acct.on && !acct.me && !isOperator() ? { github: acct.github, mail: acct.mail, onDone: acct.reload } : undefined}
-          onStart={() => setView("home")}
+          onStart={() => { setFront(true); setView("home"); }}
           onImport={() => setView("import")}
           saveNow={saveNow && made}
           onSavedNow={() => setSaveNow(false)}

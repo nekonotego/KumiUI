@@ -233,16 +233,16 @@ ok(/^0 条必须改/m.test(c3), `the page with the form passes the browser check
 await p.goto(APP); await p.waitForTimeout(2000);
 await p.locator(".start-eg button").first().click(); await p.waitForTimeout(800);
 ok((await p.locator(".start-photos input[type=file]").count()) === 1, "the intake asks for the person's own photos");
-const before = await p.locator(".start-work .start-live img").count();
+const before = await p.locator(".start-work .start-stage img").count();
 await p.locator(".start-photos input[type=file]").setInputFiles("public/demo/cafe-pour.webp"); await p.waitForTimeout(1500);
 ok((await p.locator(".start-photos li").count()) === 1 && before === 0, "a chosen photo is listed with a field for what it shows");
-ok((await p.locator(".start-work .start-live img[src^='data:image/jpeg']").count()) >= 1, "and the page being built now shows it");
+ok((await p.locator(".start-work .start-stage img[src^='data:image/jpeg']").count()) >= 1, "and the page being built now shows it");
 await p.locator(".start-photos li input").fill("手冲咖啡的吧台");
 // 3a. a description they already have is sorted into the fields, in their own words
 await p.locator(".start-paste > summary").first().click();
 await p.locator(".start-paste textarea").first().fill("三轩茶屋的自家烘焙咖啡店，每天现烤。\n手冲 今日豆子 ¥650\n拿铁 ¥580\n营业时间：周三至周一 8:00–20:00，周二休息\n地址：东京都世田谷区三轩茶屋 2-14-3\n电话 03-1234-5678\n随便一句认不出来的");
 await p.locator(".start-paste button").first().click(); await p.waitForTimeout(900);
-const live = await p.locator(".start-work .start-live").innerText();
+const live = await p.locator(".start-work .start-stage").innerText();
 ok(live.includes("¥650") && live.includes("三轩茶屋 2-14-3") && live.includes("周二休息"), "pasted prices, hours and address appear in the page being built");
 ok(!live.includes("随便一句认不出来的") && (await p.locator(".start-paste [role=status]").innerText()).length > 0, "a line that fits no field is left out, and the person is told");
 writeFileSync(join(dir, "note.txt"), "not a picture");

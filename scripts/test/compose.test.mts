@@ -395,6 +395,9 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
     const at = (s: any) => s.elements[site].children.findIndex((c: string) => { for (let p: string | null = k; p; p = ops.parentOf(s, p)) if (p === c) return true; return false; });
     let s: any = sp; while (ops.moveStep(s, k, -1) !== s) s = ops.moveStep(s, k, -1); const seen = [at(s)]; while (ops.moveStep(s, k, 1) !== s) { s = ops.moveStep(s, k, 1); seen.push(at(s)); }
     ok(seen.join() === sp.elements[site].children.map((_: string, i: number) => i).join() && Object.keys(s.elements).length === Object.keys(sp.elements).length, "the arrows take a block through every place on the page, and its section goes with it"); }
+  // "a tool for ourselves" is answered with one, whatever the sentence said, and never with a public page
+  { const bad = ["一家咖啡店的官网", "牙科诊所的网站", "摄影工作室的作品集网站", "a website for a bakery", "电商订单后台", "律所官网", "花店网站，要价目和联系表单"].filter((q) => { const s = compose(q, samples as never, { kind: "tool" }).spec as any; return Object.values(s.elements).some((e: any) => ["Site", "Hero", "Footer"].includes(e.type)) || Object.keys(s.elements).length < 5; });
+    ok(!bad.length, `told it is a tool for themselves, a request for a site becomes a page to work in${bad.length ? ": " + bad.join(" / ") : ""}`); }
   const site0 = compose("咖啡店官网：店名 晴空咖啡", samples as never).spec, sec = ops.insert(site0, "Section", { title: "x" }), into = ops.insert(sec.spec, "Accordion", {}, sec.key);
   ok(ops.parentOf(into.spec, ops.parentOf(into.spec, into.key)!) === sec.key, "a block added with an empty section selected goes into that section");
   // a heading can be emptied and typed again: the setting shows what is on the page at every step

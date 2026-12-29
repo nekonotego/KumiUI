@@ -1250,5 +1250,7 @@
   "差别很大": "Very different",
   "点一下才会改": "Nothing changes until you press",
   "用你自己的表格": "Use your own spreadsheet",
-  "现在打开的这一页：{name}": "The page that is open: {name}"
+  "现在打开的这一页：{name}": "The page that is open: {name}",
+  "对外的网站": "A public website",
+  "自己用的后台": "A tool for ourselves"
 }

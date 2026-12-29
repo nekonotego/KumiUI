@@ -34,6 +34,7 @@ import { ZH } from "../views/galleryCopy";
 import { demoSpec } from "../views/Gallery";
 import { showOf } from "../views/galleryStage";
 import { FitThumb } from "../views/Thumb";
+import { WIDE } from "../views/BigPage";
 import { coach, fixAll, type Suggestion } from "./coach";
 import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
@@ -50,9 +51,6 @@ function BlockPicture({ type, datasets, style, density }: { type: string; datase
   const spec = useMemo(() => (near ? demoSpec(type, datasets) : null), [near, type, datasets]);
   return <span className="ed-pic" data-pad={show.page && !show.pad ? undefined : ""} ref={box} inert aria-hidden>{spec ? <FitThumb spec={spec} style={style} density={density} height={96} pageWidth={show.page ?? (show.wide ? 760 : show.small ? 320 : 440)} /> : null}</span>;
 }
-
-/** the page is laid out at this width in the editor, as on a computer, and fitted to the space there is */
-const WIDE = 1280;
 
 export function Editor(p: {
   /** what else can be done with the page: its look, seeing it finished, keeping it */
