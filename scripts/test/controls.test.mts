@@ -266,8 +266,14 @@ try {
   await fm.locator("input[name=in]").fill("2027-03-01"); ok((await errs()).length === 0, "Form: and is settled from the other date as well");
   await fm.locator("select[name=born-y]").selectOption("1984"); await fm.locator("select[name=born-m]").focus(); ok((await errs()).length === 0, "Form: a day of birth is not judged between its three lists");
   await fm.locator("select[name=born-m]").selectOption("2"); await fm.locator("select[name=born-d]").selectOption("30"); await fm.locator("select[name=born-d]").focus(); await fm.locator("select[name=born-d]").blur(); ok((await errs()).length === 1, "Form: 30 February is caught");
+  await show("Form", { title: "长表", description: null, submit: null, success: null, action: null, fields: [...Array.from({ length: 10 }, (_, i) => ({ label: `第 ${i} 项` })), { label: "出生日期", name: "born", kind: "date" }] });
+  ok(await fm.locator("input[name=born]").count() === 1, "Form: a long form keeps the day of birth as one field, so an inbox still takes it");
+  await show("Form", { title: "体检", description: null, submit: null, success: null, action: null, fields: [{ label: "出生日期", name: "born", kind: "date" }, { label: "检查日期", name: "visit", kind: "date", after: "born" }, { label: "电话", kind: "tel" }] });
+  for (const [k, v] of [["y", "2026"], ["m", "2"], ["d", "1"]]) await fm.locator(`select[name=born-${k}]`).selectOption(v);
+  await fm.locator("input[name=visit]").fill("2026-03-01"); await fm.locator("input[name=visit]").blur(); ok((await errs()).length === 0, "Form: 1 March is after 1 February");
+  await tel.fill("abc"); await tel.blur();
   const fa = await serious(); ok(fa.length === 0, `Form: no serious axe finding with an error showing${fa.length ? `: ${fa.join(", ")}` : ""}`);
-  await tel.fill("abc"); // still in the field: the very press that leaves it has to reach the button
+  await tel.fill("abcd"); // still in the field: the very press that leaves it has to reach the button
   await fm.locator("button").last().click(); await page.waitForTimeout(80); ok(await page.locator(".k-form-sum").count() === 1, "Form: sending with something wrong lists it on top");
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ controls: ${fails} failed`); process.exit(1); }

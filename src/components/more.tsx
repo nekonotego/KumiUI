@@ -60,10 +60,12 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
   const [failMsg, setFailMsg] = useState("");
   const [sent, setSent] = useState(false); // the list of what is wrong belongs to an attempt to send
   const key = (f: Field, i: number) => f.name || `${f.label}-${i}`;
+  // three lists are three fields to whoever receives the form, and an inbox takes twelve: past that it stays one date box
+  const birth = (f: Field) => isBirth(f) && props.fields.length + 2 * props.fields.filter(isBirth).length <= 12;
   const valueOf = (fd: FormData, f: Field, i: number) => {
     const at = (x: string) => String(fd.get(`${key(f, i)}${x}`) ?? "");
-    if (!isBirth(f)) return at("");
-    const p = [at("-y"), at("-m"), at("-d")]; return p.some(Boolean) ? p.join("-") : "";
+    if (!birth(f)) return at("");
+    const p = [at("-y"), at("-m"), at("-d")]; return p.some(Boolean) ? p.map((x) => (x ? x.padStart(2, "0") : "")).join("-") : "";
   };
   const wrong = (fd: FormData, f: Field, i: number) => {
     const j = f.after ? props.fields.findIndex((x) => x.name === f.after) : -1;
@@ -73,7 +75,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
   // one that was wrong is looked at again with every change, so the message goes the moment it is right
   const pressing = useRef(false); // on the way to a button: a message put in now would push the button from under the press, and sending looks at everything anyway
   const look = (el: EventTarget & Element, leaving: boolean, to?: EventTarget | null) => {
-    const name = el.getAttribute("name"), i = props.fields.findIndex((f, n) => name === key(f, n) || isBirth(f) && !!name?.startsWith(`${key(f, n)}-`));
+    const name = el.getAttribute("name"), i = props.fields.findIndex((f, n) => name === key(f, n) || birth(f) && !!name?.startsWith(`${key(f, n)}-`));
     if (i < 0 || !form.current || leaving && pressing.current || leaving && to instanceof Node && el.closest("fieldset")?.contains(to)) return;
     const fd = new FormData(form.current);
     setErrors((was) => {
@@ -138,7 +140,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
             const common = { id, name: k, "aria-invalid": err ? true : undefined, "aria-describedby": desc, "aria-required": f.required || undefined } as const;
             const kind = f.kind ?? "text";
             const label = <>{f.label}{f.required !== true && markOptional ? <span className="k-form-req"> {tr("（选填）")}</span> : f.required && !markOptional ? <span className="k-form-req"> {tr("（必填）")}</span> : null}</>;
-            if (isBirth(f)) return (
+            if (birth(f)) return (
               <fieldset key={k} className="k-form-f" aria-invalid={err ? true : undefined} aria-describedby={desc}>
                 <legend>{label}</legend>
                 <div className="k-form-birth">
