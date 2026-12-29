@@ -90,8 +90,10 @@ export function Stage({ type, wide, spec, density, playing, order, onUse }: { ty
         <div className="gl-demo k-theme" style={{ ...styleVars(pack), ...(BLOT.has(pack.id) ? { "--font-display": "var(--font-ui)" } : {}) } as CSSProperties} data-astryx-theme="stone" data-density={density}>
           <div className="k-site" data-kstyle={pack.id}>
             <div className="k-site-ground" aria-hidden="true" />
+            <div className="gl-scroll" data-awake={(awake && !note) || undefined}>
             <div className={show.page ? "gl-page" : "k-section gl-one"} data-small={show.small || undefined} data-top={show.top || undefined} data-pad={show.pad || undefined} ref={set} inert={!awake || note} aria-hidden={!awake || note || undefined}>
               {near ? <MotionRoot><JSONUIProvider registry={registry} initialState={made.state}><Renderer spec={made as any} registry={registry} /></JSONUIProvider></MotionRoot> : null}
+            </div>
             </div>
           </div>
         </div>

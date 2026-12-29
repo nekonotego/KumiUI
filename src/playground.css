@@ -1555,7 +1555,9 @@ html:has(.gl) { scroll-padding-top: 128px; } /* a control reached with Tab never
 .gl-stage { position: relative; height: 380px; overflow: hidden; border-radius: 20px; background: rgb(255 255 255 / .06); }
 .gl-demo, .gl-demo > .k-site { height: 100%; min-height: 0; }
 .gl-demo { contain: layout paint; } /* a sheet or dialog that covers the window covers its stage only */
-.gl-demo > .k-site { display: grid; grid-template-columns: minmax(0, 1fr); align-items: center; overflow: hidden; }
+.gl-demo > .k-site { overflow: hidden; }
+.gl-scroll { display: grid; grid-template-columns: minmax(0, 1fr); align-items: safe center; height: 100%; overflow: hidden; }
+.gl-scroll[data-awake] { overflow-y: auto; } /* a tall form can be scrolled to its end by whoever uses it */
 .gl-one.k-section { width: 100%; max-width: 640px; margin: auto; padding: 28px; border: 0; background: none; }
 .gl-card[data-wide] .gl-one.k-section { max-width: none; }
 .gl-one[data-small] { width: fit-content; }
