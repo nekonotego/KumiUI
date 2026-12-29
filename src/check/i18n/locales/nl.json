@@ -627,6 +627,18 @@
       "{n} kaarten staan in een andere kaart (een doos in een doos)",
       "Haal rand en schaduw van de binnenste of buitenste doos weg en groepeer met witruimte en koppen"
     ],
+    "side-stripe": [
+      "{n} kaarten of lijstitems hebben aan de zijkant een gekleurde streep die niets zegt",
+      "Haal de streep weg. Schrijf verschillen uit of kleur alleen het item met een probleem"
+    ],
+    "button-explained": [
+      "Een zin naast een knop legt uit hoe je erop klikt: “{text}”",
+      "Verwijder de zin en zet de actie op de knop zelf, bijvoorbeeld “Tabel exporteren”"
+    ],
+    "all-badged": [
+      "Alle {n} rijen van een lijst hebben een gekleurd label, waardoor de rij met een probleem niet opvalt",
+      "Toon normale statussen als gewone tekst en kleur alleen uitzonderingen (vertraagd, mislukt, te laat)"
+    ],
     "repeat-text": [
       "Dezelfde tekst staat {n} keer op de pagina: ‘{text}’",
       "Houd hem waar hij het meest telt en schrap of herschrijf de andere"

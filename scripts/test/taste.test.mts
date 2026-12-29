@@ -7,7 +7,7 @@ import { copyFileSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
-const NEW = ["nested-cards", "repeat-text", "input-zoom", "jargon-copy", "incoherent", "dead-press"];
+const NEW = ["side-stripe", "button-explained", "all-badged", "nested-cards", "repeat-text", "input-zoom", "jargon-copy", "incoherent", "dead-press"];
 let fails = 0;
 const ok = (c: boolean, m: string) => { console.log(`${c ? "✓" : "✗"} ${m}`); if (!c) fails++; };
 const browser = await launch();

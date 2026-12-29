@@ -1,5 +1,5 @@
 <!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Fixture</title>
-<style>body{font-family:Georgia,serif;margin:0;padding:24px}.card{border:1px solid #ccc;border-radius:12px;padding:24px;margin:16px 0}input,textarea{font-size:13px}</style></head>
+<style>body{font-family:Georgia,serif;margin:0;padding:24px}.card{border:1px solid #ccc;border-radius:12px;padding:24px;margin:16px 0}input,textarea{font-size:13px}.stripe{border-left:4px solid #2563eb;padding:12px;margin:12px 0}.pill{border-radius:8px;padding:2px 8px}</style></head>
 <body><main>
 <h1>Plans for small teams</h1>
 <p>We leverage synergy to deliver best-in-class value.</p>
@@ -8,5 +8,7 @@
 <section><h2>Pricing</h2><p>Questions about invoices.</p></section>
 <blockquote>Great service, would buy again.</blockquote>
 <blockquote>Great service, would buy again.</blockquote>
-<form><label>Email <input type="email" name="e"></label><label>Note <textarea name="n"></textarea></label><button type="submit">Send the note</button></form>
+<div class="stripe">Order A is packed</div><div class="stripe" style="border-color:#16a34a">Order B is on its way</div>
+<table><thead><tr><th>Order</th><th>State</th></tr></thead><tbody><tr><td>A-0</td><td><span class="pill" style="background:#bbf7d0">On time</span></td></tr><tr><td>A-1</td><td><span class="pill" style="background:#bfdbfe">Delivered</span></td></tr><tr><td>A-2</td><td><span class="pill" style="background:#fecaca">Delayed</span></td></tr><tr><td>A-3</td><td><span class="pill" style="background:#bbf7d0">On time</span></td></tr><tr><td>A-4</td><td><span class="pill" style="background:#bfdbfe">Delivered</span></td></tr></tbody></table>
+<form><label>Email <input type="email" name="e"></label><label>Note <textarea name="n"></textarea></label><button type="submit">Send the note</button><p>Click the button to send your note.</p></form>
 </main></body></html>

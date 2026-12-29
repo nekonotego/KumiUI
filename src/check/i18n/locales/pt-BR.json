@@ -627,6 +627,18 @@
       "{n} cartões estão dentro de outro cartão (uma caixa dentro da outra)",
       "Tire a borda e a sombra da caixa de dentro ou de fora e agrupe com espaço e títulos"
     ],
+    "side-stripe": [
+      "{n} cartões ou itens de lista têm uma faixa colorida na lateral que não diz nada",
+      "Remova a faixa. Se há diferenças, escreva-as ou destaque com cor só o item com problema"
+    ],
+    "button-explained": [
+      "Uma frase ao lado de um botão explica como clicar nele: “{text}”",
+      "Apague a frase e coloque a ação no próprio botão, como “Exportar tabela”"
+    ],
+    "all-badged": [
+      "Todas as {n} linhas de uma lista têm etiqueta colorida, e a que tem problema não se destaca",
+      "Deixe os estados normais em texto simples e use cor só nas exceções (atrasado, falhou, vencido)"
+    ],
     "repeat-text": [
       "O mesmo texto aparece {n} vezes: “{text}”",
       "Deixe onde mais importa e remova ou reescreva os outros"

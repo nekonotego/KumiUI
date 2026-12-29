@@ -354,7 +354,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .tv-agree b { display: block; font-size: var(--fs-2xl); font-variant-numeric: tabular-nums; }
 .tv-agree span { font-size: var(--fs-xs); color: var(--text-2); }
 .tv-dis { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: 8px; font-size: var(--fs-sm); }
-.tv-dis li { border-left: 3px solid var(--warn); padding: 4px 8px; background: var(--n-50); }
+.tv-dis li { padding: 4px 8px; background: var(--n-50); }
 
 /* page check (GateView) */
 .gt { max-width: 960px; padding: 16px 24px 48px; }
@@ -373,11 +373,11 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .gt-cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 280px), 1fr)); gap: 24px; }
 .gt-cols ul, .gt-top { margin: 0; padding-inline-start: 20px; display: flex; flex-direction: column; gap: 8px; max-width: 40em; }
 .gt-top { list-style: decimal; } .gt-cols ul { list-style: disc; }
-.gt-verdict { margin: 0; padding: 16px 20px; border-radius: var(--radius); border: var(--hairline); border-inline-start: 4px solid var(--warn); background: var(--n-0); }
+.gt-verdict { margin: 0; padding: 16px 20px; border-radius: var(--radius); border: var(--hairline); background: var(--n-0); }
 .gt-verdict b { display: block; font-size: var(--fs-lg); color: var(--text-1); }
 .gt-verdict b span { color: var(--warn); }
-.gt-verdict.no { border-inline-start-color: var(--neg); } .gt-verdict.no b span { color: var(--neg); }
-.gt-verdict.ok { border-inline-start-color: var(--pos); } .gt-verdict.ok b span { color: var(--pos); }
+.gt-verdict.no b span { color: var(--neg); }
+.gt-verdict.ok b span { color: var(--pos); }
 .gt-verdict > span { display: block; margin-top: 4px; font-size: var(--fs-sm); color: var(--text-2); }
 .gt-lv { white-space: nowrap; } .gt-lv.error { color: var(--neg); } .gt-lv.warn { color: var(--warn); } .gt-lv.note { color: var(--text-2); }
 .gt-full > summary { cursor: pointer; font-size: var(--fs-sm); color: var(--text-2); margin-bottom: 8px; }
@@ -433,7 +433,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .lp-code figcaption { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 4px 4px 4px 12px; font-size: var(--fs-sm); color: var(--text-2); border-bottom: var(--hairline); background: var(--c-surface); }
 .lp-code pre { margin: 0; padding: 12px; overflow-x: auto; font-family: var(--font-num); font-size: var(--fs-sm); line-height: 1.6; background: var(--n-0); }
 .lp-sec code, .lp-hero code { font-family: var(--font-num); font-size: inherit; }
-.gt-note { color: var(--text-2); font-size: var(--fs-sm); padding: 8px 12px; border-inline-start: 4px solid var(--c-sec); background: var(--c-surface); }
+.gt-note { color: var(--text-2); font-size: var(--fs-sm); padding: 8px 12px; border-radius: var(--radius); background: var(--c-surface); }
 .skip-link { position: absolute; left: 8px; top: -48px; z-index: 100; padding: 8px 12px; border-radius: var(--radius); background: var(--n-0); color: var(--text-1); box-shadow: 0 0 0 2px var(--c-acc); }
 .skip-link:focus { top: 8px; }
 @media (max-width: 640px) { .tb-brand, .tb-nav > button, .tb-more > summary { min-height: 44px; } .tb-nav { gap: 8px; } }
@@ -1323,10 +1323,8 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .gc .gt-result h2 { font-family: var(--font-brand); font-size: var(--fs-xl); font-weight: 500; }
 .gc .gt-sample-note { margin: 0; }
 .gc .gt-verdict { padding: 28px; border: 0; border-radius: 12px; background: var(--n-0); color: var(--text-1); }
-.gc .gt-verdict.no { box-shadow: inset 4px 0 0 var(--neg); }
-.gc .gt-verdict.ok { box-shadow: inset 4px 0 0 var(--pos); }
 .gc .gt-verdict b { font-family: var(--font-brand); font-size: var(--fs-2xl); font-weight: 500; line-height: 1.2; }
-.gc .gt-verdict b span, .gc .gt-verdict > span { color: inherit; }
+.gc .gt-verdict > span { color: inherit; }
 .gc .gt-verdict > span { margin-top: 8px; font-size: var(--fs-md); }
 .gc .gt-bm { margin: 0; padding: 28px; border-radius: 0; background: var(--n-0); }
 .gc .gt-bm h2 { font-family: var(--font-brand); font-size: var(--fs-lg); font-weight: 500; }

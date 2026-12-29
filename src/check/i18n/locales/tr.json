@@ -627,6 +627,18 @@
       "{n} kart başka bir kartın içinde (kutu içinde kutu)",
       "İç ya da dış kutunun kenarlığını ve gölgesini kaldırın; boşluk ve başlıklarla gruplayın"
     ],
+    "side-stripe": [
+      "{n} kartın veya liste öğesinin kenarında hiçbir şey anlatmayan renkli bir şerit var",
+      "Şeridi kaldırın. Farkı yazıyla belirtin veya yalnızca sorunlu öğeyi renklendirin"
+    ],
+    "button-explained": [
+      "Bir düğmenin yanında ona nasıl basılacağını anlatan bir cümle var: “{text}”",
+      "Cümleyi silin ve eylemi düğmenin üzerine yazın, örneğin “Tabloyu dışa aktar”"
+    ],
+    "all-badged": [
+      "Listenin {n} satırının hepsinde renkli etiket var, bu yüzden sorunlu satır öne çıkmıyor",
+      "Normal durumları düz metin yapın, yalnızca istisnaları (gecikti, başarısız, vadesi geçti) renklendirin"
+    ],
     "repeat-text": [
       "Aynı metin sayfada {n} kez geçiyor: “{text}”",
       "En önemli olduğu yerde bırakın, diğerlerini silin ya da değiştirin"

@@ -151,7 +151,7 @@ export function Projects(p: {
         {p.saveNow ? <p className="pg-note" role="status">{tr("“{name}”还没有存下来：登录或注册后，它马上存进你的账号。", { name: fallback })}</p> : null}
         <SignIn github={p.signIn.github} mail={p.signIn.mail} onDone={p.signIn.onDone} why="save" />
         <div className="pj-new">
-          <button className="k-btn" onClick={backup}>{tr("下载备份")}</button>
+          {p.now ? <button className="k-btn" onClick={backup}>{tr("下载备份")}</button> : null}
           {openFile}
         </div>
       </section>
@@ -163,15 +163,15 @@ export function Projects(p: {
       {now}
       <section className="pj-col">
         <h2>{tr("我的页面")}</h2>
-        <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本，留最近的 {n} 个。", { n: p.account?.me.pages?.versions ?? 10 }) : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p>
-        <div className="pj-new">
+        {p.now || list?.length ? <p className="pg-note">{B === "/api/me" ? tr("保存在你的账号里，在哪台电脑登录都能看到。每次保存都是一个可以恢复的版本，留最近的 {n} 个。", { n: p.account?.me.pages?.versions ?? 10 }) : isDemo() ? tr("现在保存在这个浏览器里：换一台电脑、换一个浏览器或清除浏览器数据后就看不到了。要长期保留，请下载备份。") : tr("存放在后端数据库，每次保存都是一个新版本。")}</p> : null}
+        {p.now ? <div className="pj-new">{/* nothing made yet: there is nothing to save */}
           <label className="pj-lab" htmlFor="pj-name">{tr("页面名称")}</label>
           <input id="pj-name" className="k-search" placeholder={tr("名称（默认：{name}）", { name: fallback })} value={name} onChange={(e) => setName(e.target.value)} />
           <button className="k-btn primary" onClick={() => saveNew().catch((e) => p.toast(e.message))}>
             {tr("存起来")}
           </button>
           <button className="k-btn" onClick={backup}>{tr("下载备份")}</button>
-        </div>
+        </div> : null}
         <ul className="pj-list">
           {(list ?? []).map((x) => (
             <li key={x.id} data-on={x.id === p.current || undefined}>

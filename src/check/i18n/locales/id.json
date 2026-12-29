@@ -627,6 +627,18 @@
       "{n} kartu berada di dalam kartu lain (kotak di dalam kotak)",
       "Hapus garis tepi dan bayangan kotak dalam atau luar, lalu kelompokkan dengan jarak dan judul"
     ],
+    "side-stripe": [
+      "{n} kartu atau item daftar memiliki garis berwarna di satu sisi yang tidak menyampaikan apa pun",
+      "Hapus garisnya. Jika ada perbedaan, tuliskan atau beri warna hanya pada item yang bermasalah"
+    ],
+    "button-explained": [
+      "Kalimat di dekat tombol menjelaskan cara menekannya: “{text}”",
+      "Hapus kalimat itu dan tulis tindakannya di tombol, misalnya “Ekspor tabel”"
+    ],
+    "all-badged": [
+      "Semua {n} baris dalam daftar memiliki label berwarna sehingga baris yang bermasalah tidak menonjol",
+      "Tampilkan status normal sebagai teks biasa dan beri warna hanya pada pengecualian (terlambat, gagal, jatuh tempo)"
+    ],
     "repeat-text": [
       "Teks yang sama muncul {n} kali: “{text}”",
       "Simpan di tempat yang paling penting, hapus atau ubah yang lain"

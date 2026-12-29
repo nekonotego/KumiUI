@@ -627,6 +627,18 @@
       "{n} Karten liegen in einer anderen Karte (Kasten im Kasten)",
       "Entferne Rahmen und Schatten der inneren oder äußeren Box und gliedere mit Abstand und Überschriften"
     ],
+    "side-stripe": [
+      "{n} Karten oder Listeneinträge haben an der Seite einen farbigen Streifen, der nichts aussagt",
+      "Entferne den Streifen. Schreibe Unterschiede aus oder färbe nur den Eintrag mit einem Problem"
+    ],
+    "button-explained": [
+      "Ein Satz neben einer Schaltfläche erklärt, wie man sie drückt: „{text}“",
+      "Lösche ihn und schreibe die Aktion auf die Schaltfläche, etwa „Tabelle exportieren“"
+    ],
+    "all-badged": [
+      "Alle {n} Zeilen einer Liste tragen ein farbiges Etikett; die Zeile mit dem Problem fällt nicht auf",
+      "Zeige normale Zustände als einfachen Text und färbe nur Ausnahmen (verspätet, fehlgeschlagen, überfällig)"
+    ],
     "repeat-text": [
       "Derselbe Text steht {n}-mal auf der Seite: „{text}“",
       "Behalte ihn dort, wo er am wichtigsten ist, und streiche oder ändere die anderen"

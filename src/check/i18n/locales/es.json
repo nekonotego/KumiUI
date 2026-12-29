@@ -627,6 +627,18 @@
       "{n} tarjetas están dentro de otra tarjeta (una caja dentro de otra)",
       "Quita el borde y la sombra de la caja interior o de la exterior, y agrupa con espacio y títulos"
     ],
+    "side-stripe": [
+      "{n} tarjetas o elementos de lista tienen una franja de color a un lado que no dice nada",
+      "Quita la franja. Si hay diferencias, escríbelas o colorea solo el elemento con un problema"
+    ],
+    "button-explained": [
+      "Una frase junto a un botón explica cómo pulsarlo: «{text}»",
+      "Bórrala y pon la acción en el propio botón, por ejemplo «Exportar tabla»"
+    ],
+    "all-badged": [
+      "Las {n} filas de una lista llevan etiqueta de color, así que la que tiene un problema no destaca",
+      "Deja los estados normales en texto simple y colorea solo las excepciones (retrasado, fallido, vencido)"
+    ],
     "repeat-text": [
       "El mismo texto aparece {n} veces: «{text}»",
       "Déjalo donde más importa y quita o cambia los demás"

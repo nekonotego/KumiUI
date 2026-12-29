@@ -627,6 +627,18 @@
       "{n} thẻ nằm bên trong một thẻ khác (hộp trong hộp)",
       "Bỏ viền và bóng của hộp trong hoặc hộp ngoài, nhóm bằng khoảng trắng và tiêu đề"
     ],
+    "side-stripe": [
+      "{n} thẻ hoặc mục danh sách có dải màu ở một bên nhưng không cho biết điều gì",
+      "Bỏ dải màu. Nếu có khác biệt, hãy viết bằng chữ hoặc chỉ tô màu mục có vấn đề"
+    ],
+    "button-explained": [
+      "Cạnh nút có một câu giải thích cách bấm nút: “{text}”",
+      "Xóa câu này và viết hành động ngay trên nút, ví dụ “Xuất bảng”"
+    ],
+    "all-badged": [
+      "Cả {n} dòng của danh sách đều có nhãn màu nên dòng có vấn đề không nổi bật",
+      "Để trạng thái bình thường bằng chữ thường, chỉ tô màu ngoại lệ (trễ, thất bại, quá hạn)"
+    ],
     "repeat-text": [
       "Cùng một đoạn chữ xuất hiện {n} lần: “{text}”",
       "Giữ lại ở chỗ quan trọng nhất, xóa hoặc viết lại các chỗ khác"

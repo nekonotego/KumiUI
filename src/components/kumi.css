@@ -90,6 +90,7 @@
 /* a row that opens to show the fields that did not fit as columns */
 .k-table-x { width: 40px; padding: 0 0 0 8px !important; }
 .k-table-chev { display: inline-block; font-size: var(--fs-md); transition: transform var(--dur-2) var(--ease); }
+.k-table tr[data-opens] { cursor: pointer; } .k-trouble { color: var(--neg); }
 .k-table tr[data-open] .k-table-chev { transform: rotate(90deg); }
 .k-table-detail td { height: auto; padding: 8px var(--pad) 12px 48px; white-space: normal; background: var(--n-50); animation: k-fade var(--dur-2) var(--ease); }
 .k-table-detail dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 8px 24px; margin: 0; }
@@ -628,7 +629,7 @@
 .k-ft-tab b { color: var(--text-1); font-weight: 600; position: relative; }
 .k-ft-tab span { font-size: var(--fs-sm); position: relative; }
 .k-ft-tab:hover { background: var(--n-50); }
-.k-ft-ind { position: absolute; inset: 0; border-radius: var(--radius); background: var(--c-surface); border-block: var(--hairline); border-right: var(--hairline); box-shadow: 0 8px 24px -18px rgb(0 0 0 / .4); border-left: 3px solid var(--c-acc); }
+.k-ft-ind { position: absolute; inset: 0; border-radius: var(--radius); background: var(--c-surface); border-block: var(--hairline); border-right: var(--hairline); box-shadow: 0 8px 24px -18px rgb(0 0 0 / .4); border-left: var(--hairline); }
 .k-ft-panel { border: var(--hairline); border-radius: calc(var(--radius) + 4px); background: var(--c-surface); padding: 16px 16px 20px; overflow: hidden; min-height: 380px; }
 .k-ft-img { height: 220px; border-radius: var(--radius); overflow: hidden; margin-bottom: 16px; }
 .k-ft-img img { width: 100%; height: 100%; object-fit: cover; }
@@ -724,7 +725,7 @@
 .k-cal-hours span { display: block; font-size: var(--fs-xs); color: var(--text-3); text-align: right; padding-right: 8px; transform: translateY(-6px); }
 .k-cal-col { position: relative; border-left: 1px solid var(--n-100); background-image: linear-gradient(var(--n-100) 1px, transparent 1px); }
 .k-cal-col[data-today] { background-color: color-mix(in oklab, var(--c-acc) 4%, transparent); }
-.k-cal-ev { position: absolute; left: 3px; right: 3px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 8px; border-radius: 6px; text-align: left; font-size: var(--fs-xs); overflow: hidden; border-left: 3px solid; }
+.k-cal-ev { position: absolute; left: 3px; right: 3px; display: flex; flex-direction: column; align-items: flex-start; gap: 1px; padding: 4px 8px; border-radius: 6px; text-align: left; font-size: var(--fs-xs); overflow: hidden; border: 1px solid; }
 .k-cal-ev[data-tone="a"] { background: color-mix(in oklab, var(--c-acc) 14%, var(--c-surface)); border-color: var(--c-acc); color: var(--text-1); }
 .k-cal-ev[data-tone="b"] { background: color-mix(in oklab, var(--c-sec) 14%, var(--c-surface)); border-color: var(--c-sec); color: var(--text-1); }
 .k-cal-ev[data-tone="c"] { background: var(--n-50); border-color: var(--n-400); color: var(--text-1); }
@@ -1232,6 +1233,7 @@
 
 /* Checkout */
 .k-pay { display: flex; flex-direction: column; gap: 12px; }
+.k-pay-total { display: flex; justify-content: space-between; align-items: baseline; margin: 0; max-width: none; color: var(--text-2); } .k-pay-total b { font-size: var(--fs-lg); color: var(--text-1); }
 .k-pay .k-btn[data-busy] { opacity: .8; cursor: progress; }
 .k-pay-err { display: flex; align-items: flex-start; gap: 8px; padding: 8px 12px; border-radius: var(--radius); border: 1px solid var(--neg); font-size: var(--fs-sm); color: var(--neg); animation: k-shake var(--dur-3) var(--ease); }
 .k-pay-done { display: flex; align-items: flex-start; gap: 12px; color: var(--pos); animation: k-pop var(--dur-3) var(--ease); }

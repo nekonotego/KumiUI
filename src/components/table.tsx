@@ -2,7 +2,7 @@ import { useMemo, useState } from "react";
 import { flexRender, getCoreRowModel, getPaginationRowModel, getSortedRowModel, useReactTable, type ColumnDef, type SortingState } from "@tanstack/react-table";
 import { fmt, txt, uniqueBy, type Format } from "../lib/data";
 import type { Row } from "../engine/infer";
-import { Empty, Frame, statusTone, useRows } from "./shared";
+import { Empty, Frame, needsSomebody, useRows } from "./shared";
 import { trIn } from "../i18n/ui";
 const tr = trIn("kit");
 
@@ -29,13 +29,8 @@ export function DataTable({ props }: { props: Props }) {
         cell: (info) => {
           const v = info.getValue();
           if (c.format === "status") {
-            const tone = statusTone(String(v));
-            return (
-              <span>
-                <span className={`k-dot ${tone}`} />
-                {txt(v, "")}
-              </span>
-            );
+            const s = txt(v, "");
+            return needsSomebody(s) ? <span className="k-trouble"><span className="k-dot neg" />{s}</span> : <span>{s}</span>;
           }
           const s = fmt(v, c.format, props.currency ?? undefined);
           const signed = (c.format === "currency" || c.format === "percent") && typeof v === "number" && v < 0;
@@ -84,7 +79,9 @@ export function DataTable({ props }: { props: Props }) {
                 {table.getRowModel().rows.flatMap((r) => {
                   const on = open.has(r.id);
                   const main = (
-                    <tr key={r.id} data-open={on || undefined}>
+                    <tr key={r.id} data-open={on || undefined} data-opens={detail.length ? "" : undefined}
+                      // the whole row opens it (one thing to do per row); the button in it is for the keyboard. Selecting text is not a press
+                      onClick={detail.length ? (e) => { if (!(e.target as Element).closest("button,a,input") && !getSelection()?.toString()) flip(r.id); } : undefined}>
                       {detail.length ? <td className="k-table-x"><button className="k-iconbtn" aria-expanded={on} aria-label={on ? tr("收起这一行的详情") : tr("展开这一行的详情")} onClick={() => flip(r.id)}><span className="k-table-chev" aria-hidden>›</span></button></td> : null}
                       {r.getVisibleCells().map((c) => (
                         <td key={c.id} className={(c.column.columnDef.meta as any)?.numeric ? "r" : undefined}>

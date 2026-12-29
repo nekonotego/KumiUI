@@ -627,6 +627,18 @@
       "{n} kart leży wewnątrz innej karty (pudełko w pudełku)",
       "Usuń obramowanie i cień z wewnętrznego albo zewnętrznego pudełka i grupuj odstępami i nagłówkami"
     ],
+    "side-stripe": [
+      "{n} kart lub pozycji listy ma z boku kolorowy pasek, który nic nie znaczy",
+      "Usuń pasek. Różnice opisz słowami albo pokoloruj tylko pozycję z problemem"
+    ],
+    "button-explained": [
+      "Zdanie obok przycisku tłumaczy, jak go nacisnąć: „{text}”",
+      "Usuń je i wpisz czynność na samym przycisku, np. „Eksportuj tabelę”"
+    ],
+    "all-badged": [
+      "Wszystkie wiersze listy ({n}) mają kolorową etykietę, więc wiersz z problemem się nie wyróżnia",
+      "Zwykłe stany pokaż zwykłym tekstem, a kolorem oznacz tylko wyjątki (opóźnione, nieudane, po terminie)"
+    ],
     "repeat-text": [
       "Ten sam tekst występuje {n} razy: „{text}”",
       "Zostaw go tam, gdzie jest najważniejszy, a pozostałe usuń lub zmień"

@@ -627,6 +627,18 @@
       "{n} cartes sont posées dans une autre carte (une boîte dans une boîte)",
       "Retirez la bordure et l’ombre de la boîte intérieure ou extérieure, et regroupez avec de l’espace et des titres"
     ],
+    "side-stripe": [
+      "{n} cartes ou éléments de liste ont une bande colorée sur le côté qui ne veut rien dire",
+      "Retirez la bande. S’il y a une différence, écrivez-la ou ne colorez que l’élément qui pose problème"
+    ],
+    "button-explained": [
+      "Une phrase à côté d’un bouton explique comment cliquer dessus : « {text} »",
+      "Supprimez-la et mettez l’action sur le bouton, par exemple « Exporter le tableau »"
+    ],
+    "all-badged": [
+      "Les {n} lignes d’une liste portent toutes une étiquette colorée : celle qui pose problème ne ressort pas",
+      "Laissez les états normaux en texte simple et ne colorez que les exceptions (en retard, échoué, impayé)"
+    ],
     "repeat-text": [
       "Le même texte apparaît {n} fois : « {text} »",
       "Gardez-le là où il compte le plus et supprimez ou reformulez les autres"

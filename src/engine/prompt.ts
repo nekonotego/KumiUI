@@ -31,6 +31,9 @@ export const ANTI_AI_RULES = [
   "Never put a box inside a box: no card or Panel inside another card. Group with spacing and headings.",
   "Say each thing once: the same heading or sentence never appears twice on a page.",
   "Show secondary options when asked for (Tabs, Sheet, Menu, a disclosure), not all at once.",
+  "Never explain a control beside it (no 'click the button to export'); the button already says it. A section heading names the thing ('文件备份'), a button names the action ('上传文件').", // i18n-skip
+  "In a list, normal states are plain words; only a state that needs somebody (delayed, failed, overdue) stands out.",
+  "A sheet or dialog never opens another one: search or choose inside the one that is open.",
   "Write less: if a sentence can go without losing a fact the person gave, it goes.",
 ];
 

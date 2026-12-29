@@ -42,11 +42,9 @@ export const Empty = ({ text, next }: { text?: string; next?: string | null } = 
   </div>
 );
 
-const POS = /(won|done|closed won|paid|成交|完成|已付|已结|赢单)/i;
-const NEG = /(lost|fail|overdue|丢单|失败|逾期|取消)/i;
-export function statusTone(v: string): "pos" | "neg" | "" {
-  return POS.test(v) ? "pos" : NEG.test(v) ? "neg" : "";
-}
+/** a state that needs somebody: the only kind a list colours. "On time" and "delivered" are plain words, or nothing stands out */
+const TROUBLE = /(?<!未|不|没有|无|無|no |not |un|non-)(\b(lost|fail(ed|ure)?|overdue|late|delayed|reject(ed)?|declined|unpaid|blocked|error|cancell?ed|expired|fallid[oa]|vencid[oa]|retrasad[oa]|rechazad[oa]|cancelad[oa]|impagad[oa])\b|丢单|失败|逾期|延误|超时|取消|异常|退回|拒绝|欠费|失敗|遅延|遅れ|期限切れ|却下|キャンセル|エラー)|未付|未払/i;
+export const needsSomebody = (v: string) => TROUBLE.test(v);
 
 /**
  * Loading and failed data, one way for every component.

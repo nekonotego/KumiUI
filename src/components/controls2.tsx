@@ -210,7 +210,7 @@ export function Checkout({ props }: Ctx<{ title: string; total: number; currency
     </Frame>
   );
   return (
-    <Frame title={props.title} meta={total}>
+    <Frame title={props.title}>
       {methods.length ? (
         <div className="k-pay">
           <fieldset className="k-choice" data-layout="cards" disabled={state === "busy"}>
@@ -222,6 +222,7 @@ export function Checkout({ props }: Ctx<{ title: string; total: number; currency
             </div>
           </fieldset>
           {state === "declined" ? <p className="k-pay-err" role="alert"><Icon name="warning" />{tr("{method} 被拒绝了，没有扣款。换一种付款方式，或联系发卡行后再试。", { method: sel ?? "" })}</p> : null}
+          <p className="k-pay-total"><span>{tr("合计")}</span><b className="num">{total}</b></p>
           <button className="k-btn primary lg" onClick={pay} aria-disabled={state === "busy" || undefined} data-busy={state === "busy" || undefined}>
             {state === "busy" ? <><span className="k-busy" aria-hidden />{tr("正在付款…")}</> : state === "declined" ? tr("再试一次，支付 {total}", { total }) : props.pay ?? tr("支付 {total}", { total })}
           </button>

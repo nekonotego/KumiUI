@@ -240,7 +240,7 @@ try {
     const c = await b.newContext({ locale: "zh-CN" }), p = await c.newPage();
     await p.route("**/api/**", (r) => r.fulfill({ status: 404, contentType: "text/html", body: "<h1>Not found</h1>" }));
     await p.goto(base + "/?lang=zh&view=projects", { waitUntil: "networkidle" }); await p.waitForTimeout(500);
-    const t = (await p.locator("#main").innerText()).replace(/\s+/g, " "); ok(t.includes("存起来") && t.includes("浏览器"), `a plain file host is still the copy that keeps pages in this browser (${t.slice(0, 80)})`);
+    const t = (await p.locator("#main").innerText()).replace(/\s+/g, " "); ok(t.includes("存起来") && await p.locator("form.gt-acct").count() === 0 && await p.locator(".pj-new").count() === 0, `a plain file host is still the copy that keeps pages in this browser (${t.slice(0, 80)})`);
     await c.close();
   }
 
