@@ -19,10 +19,21 @@ type Ctx<P> = { props: P };
 type Field = {
   label: string; name?: string | null; kind?: "text" | "email" | "number" | "textarea" | "select" | "radio" | "checkbox" | "date" | "tel" | "password" | null;
   required?: boolean | null; hint?: string | null; options?: string[] | null; min?: number | null; max?: number | null; placeholder?: string | null;
+  /** the name of a date field this date has to be later than (leaving after arriving) */
+  after?: string | null;
 };
+/* which control a field gets is decided here, by its kind and what is in it, not by whoever wrote the page:
+   under five options are laid out, five and more are a list to open; a day of birth is three lists, since nobody
+   wants to page a calendar back to 1984 */
+const FEW = 5;
+const flat = (f: Field) => f.kind === "radio" || f.kind === "select" && !!f.options?.length && f.options.length < FEW;
+const isBirth = (f: Field) => f.kind === "date" && /出生|生日|誕生日|生年月日|birth|nacimiento/i.test(f.label);
+const realDay = (v: string) => { const [y, m, d] = v.split("-").map(Number), t = new Date(Date.UTC(y, m - 1, d)); return t.getUTCMonth() === m - 1 && t.getUTCDate() === d; };
+/** what the field asks for, said before anything is typed */
+const asks = (f: Field) => f.hint ?? (f.kind === "password" && f.min ? tr("至少 {min} 位", { min: f.min }) : f.kind === "number" && f.min != null && f.max != null ? tr("{min} 到 {max}", { min: f.min, max: f.max }) : null);
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
-function problem(f: Field, v: string): string | null {
+function problem(f: Field, v: string, before?: { label: string; value: string }): string | null {
   const k = f.kind ?? "text";
   if (f.required && (k === "checkbox" ? v !== "on" : !v.trim())) return k === "checkbox" ? tr("请勾选「{label}」", { label: f.label }) : k === "select" || k === "radio" ? tr("请选择{label}", { label: f.label }) : tr("请填写{label}", { label: f.label });
   if (!v.trim()) return null;
@@ -33,6 +44,8 @@ function problem(f: Field, v: string): string | null {
     if (f.min != null && n < f.min) return tr("{label}不能小于 {min}", { label: f.label, min: f.min });
     if (f.max != null && n > f.max) return tr("{label}不能大于 {max}", { label: f.label, max: f.max });
   }
+  if (isBirth(f)) { if (!/^\d+-\d+-\d+$/.test(v)) return tr("年、月、日都要选"); if (!realDay(v)) return tr("没有这一天，再看一下日期"); }
+  if (before?.value && k === "date" && v <= before.value) return tr("{label}要晚于{other}", { label: f.label, other: before.label });
   if (k === "tel" && !/^[+\d][\d\s-]{5,}$/.test(v.trim())) return tr("电话号码只能有数字、空格、加号和短横线");
   if (k === "password" && f.min && v.length < f.min) return tr("{label}至少要 {min} 位", { label: f.label, min: f.min });
   return null;
@@ -45,19 +58,47 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [state, setState] = useState<"idle" | "busy" | "done" | "fail">("idle");
   const [failMsg, setFailMsg] = useState("");
+  const [sent, setSent] = useState(false); // the list of what is wrong belongs to an attempt to send
   const key = (f: Field, i: number) => f.name || `${f.label}-${i}`;
-  const valueOf = (fd: FormData, f: Field, i: number) => String(fd.get(key(f, i)) ?? "");
+  const valueOf = (fd: FormData, f: Field, i: number) => {
+    const at = (x: string) => String(fd.get(`${key(f, i)}${x}`) ?? "");
+    if (!isBirth(f)) return at("");
+    const p = [at("-y"), at("-m"), at("-d")]; return p.some(Boolean) ? p.join("-") : "";
+  };
+  const wrong = (fd: FormData, f: Field, i: number) => {
+    const j = f.after ? props.fields.findIndex((x) => x.name === f.after) : -1;
+    return problem(f, valueOf(fd, f, i), j >= 0 ? { label: props.fields[j].label, value: valueOf(fd, props.fields[j], j) } : undefined);
+  };
+  // told at once: a field is looked at when the person leaves it (an empty one is not scolded for being passed by), and
+  // one that was wrong is looked at again with every change, so the message goes the moment it is right
+  const pressing = useRef(false); // on the way to a button: a message put in now would push the button from under the press, and sending looks at everything anyway
+  const look = (el: EventTarget & Element, leaving: boolean, to?: EventTarget | null) => {
+    const name = el.getAttribute("name"), i = props.fields.findIndex((f, n) => name === key(f, n) || isBirth(f) && !!name?.startsWith(`${key(f, n)}-`));
+    if (i < 0 || !form.current || leaving && pressing.current || leaving && to instanceof Node && el.closest("fieldset")?.contains(to)) return;
+    const fd = new FormData(form.current);
+    setErrors((was) => {
+      const now = { ...was };
+      props.fields.forEach((f, n) => {
+        if (n !== i && !(f.after && f.after === props.fields[i].name)) return;
+        const k = key(f, n); if (!was[k] && !(leaving && valueOf(fd, f, n).trim())) return;
+        const p = wrong(fd, f, n); if (p) now[k] = p; else delete now[k];
+      });
+      return now;
+    });
+  };
+  // the fewer kind carries the mark: when most have to be filled in, only the ones that may be left empty say so
+  const must = props.fields.filter((f) => f.required).length, markOptional = must > props.fields.length - must;
 
   const check = (fd: FormData) => {
     const e: Record<string, string> = {};
-    props.fields.forEach((f, i) => { const p = problem(f, valueOf(fd, f, i)); if (p) e[key(f, i)] = p; });
+    props.fields.forEach((f, i) => { const p = wrong(fd, f, i); if (p) e[key(f, i)] = p; });
     return e;
   };
   const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
     ev.preventDefault();
     const fd = new FormData(ev.currentTarget);
     const e = check(fd);
-    setErrors(e);
+    setErrors(e); setSent(true);
     if (Object.keys(e).length) {
       // move focus to the summary so screen readers hear what to fix; each item links to its field
       requestAnimationFrame(() => summary.current?.focus());
@@ -81,30 +122,42 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
       {state === "done" ? (
         <div className="k-form-done" role="status">
           <b>{props.success ?? tr("已经收到")}</b>
-          <button className="k-btn" onClick={() => { setState("idle"); setErrors({}); form.current?.reset(); }}>{tr("再填一份")}</button>
+          <button className="k-btn" onClick={() => { setState("idle"); setErrors({}); setSent(false); form.current?.reset(); }}>{tr("再填一份")}</button>
         </div>
       ) : (
-        <form ref={form} className="k-form" noValidate onSubmit={onSubmit}>
-          {list.length ? (
+        <form ref={form} className="k-form" noValidate onSubmit={onSubmit} onPointerDown={(e) => { pressing.current = !!(e.target as Element).closest("button"); }} onKeyDown={() => { pressing.current = false; }} onBlur={(e) => look(e.target, true, e.relatedTarget)} onChange={(e) => look(e.target as unknown as Element, false)}>
+          {sent && list.length ? (
             <div ref={summary} className="k-form-sum" role="alert" tabIndex={-1}>
               <b>{tr("有 {n} 处要改：", { n: list.length })}</b>
               <ul>{list.map(([k, m]) => <li key={k}><a href={`#${uid}-${k}`} onClick={(e) => { e.preventDefault(); document.getElementById(`${uid}-${k}`)?.focus(); }}>{m}</a></li>)}</ul>
             </div>
           ) : null}
           {props.fields.map((f, i) => {
-            const k = key(f, i), id = `${uid}-${k}`, err = errors[k], hint = f.hint ? `${id}-hint` : undefined, errId = err ? `${id}-err` : undefined;
+            const k = key(f, i), id = `${uid}-${k}`, err = errors[k], said = asks(f), hint = said ? `${id}-hint` : undefined, errId = err ? `${id}-err` : undefined;
             const desc = [hint, errId].filter(Boolean).join(" ") || undefined;
             const common = { id, name: k, "aria-invalid": err ? true : undefined, "aria-describedby": desc, "aria-required": f.required || undefined } as const;
             const kind = f.kind ?? "text";
-            const label = <>{f.label}{f.required ? <span className="k-form-req"> {tr("（必填）")}</span> : null}</>;
-            if (kind === "radio" || kind === "checkbox" && (f.options?.length ?? 0) > 1) {
+            const label = <>{f.label}{f.required !== true && markOptional ? <span className="k-form-req"> {tr("（选填）")}</span> : f.required && !markOptional ? <span className="k-form-req"> {tr("（必填）")}</span> : null}</>;
+            if (isBirth(f)) return (
+              <fieldset key={k} className="k-form-f" aria-invalid={err ? true : undefined} aria-describedby={desc}>
+                <legend>{label}</legend>
+                <div className="k-form-birth">
+                  {([["y", tr("年"), Array.from({ length: 111 }, (_, n) => new Date().getFullYear() - n), "bday-year"], ["m", tr("月"), Array.from({ length: 12 }, (_, n) => n + 1), "bday-month"], ["d", tr("日"), Array.from({ length: 31 }, (_, n) => n + 1), "bday-day"]] as const).map(([part, word, all, fill], n) => (
+                    <select key={part} id={n ? undefined : id} name={`${k}-${part}`} aria-label={word} autoComplete={fill} aria-required={f.required || undefined} defaultValue=""><option value="">{word}</option>{all.map((x) => <option key={x}>{x}</option>)}</select>
+                  ))}
+                </div>
+                {hint ? <small id={hint}>{said}</small> : null}
+                {err ? <small id={errId} className="k-form-err">{err}</small> : null}
+              </fieldset>
+            );
+            if (flat(f) || kind === "checkbox" && (f.options?.length ?? 0) > 1) {
               return (
                 <fieldset key={k} className="k-form-f" aria-invalid={err ? true : undefined} aria-describedby={desc}>
                   <legend>{label}</legend>
                   {(f.options ?? []).map((o, j) => (
-                    <label key={`${o}-${j}`} className="k-form-opt"><input type={kind === "radio" ? "radio" : "checkbox"} name={k} value={o} id={j === 0 ? id : undefined} /> {o}</label>
+                    <label key={`${o}-${j}`} className="k-form-opt"><input type={flat(f) ? "radio" : "checkbox"} name={k} value={o} id={j === 0 ? id : undefined} /> {o}</label>
                   ))}
-                  {hint ? <small id={hint}>{f.hint}</small> : null}
+                  {hint ? <small id={hint}>{said}</small> : null}
                   {err ? <small id={errId} className="k-form-err">{err}</small> : null}
                 </fieldset>
               );
@@ -113,7 +166,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
               return (
                 <div key={k} className="k-form-f k-form-check">
                   <label><input type="checkbox" {...common} /> {label}</label>
-                  {hint ? <small id={hint}>{f.hint}</small> : null}
+                  {hint ? <small id={hint}>{said}</small> : null}
                   {err ? <small id={errId} className="k-form-err">{err}</small> : null}
                 </div>
               );
@@ -126,7 +179,7 @@ export function Form({ props }: Ctx<{ title: string; description?: string | null
                   : <input type={kind} inputMode={kind === "number" ? "decimal" : undefined} min={f.min ?? undefined} max={f.max ?? undefined} placeholder={f.placeholder ?? undefined}
                       autoComplete={kind === "email" ? "email" : kind === "tel" ? "tel" : kind === "password" ? (f.name === "new-password" ? "new-password" : "current-password") : undefined}
                       minLength={kind === "password" && f.min ? f.min : undefined} {...common} />}
-                {hint ? <small id={hint}>{f.hint}</small> : null}
+                {hint ? <small id={hint}>{said}</small> : null}
                 {err ? <small id={errId} className="k-form-err">{err}</small> : null}
               </div>
             );

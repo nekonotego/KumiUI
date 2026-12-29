@@ -244,6 +244,31 @@ try {
   await show("CohortGrid", { cohorts: [{ label: "A", size: 10, values: [1, 0.5, 7, -1, null] }] });
   const cg = (await page.locator(".k-grid tbody td.cell").allInnerTexts()).map((x) => x.trim()).join("|");
   ok(cg === "10|100|50||", `CohortGrid${cg === "10|100|50||" ? "" : ` (got ${cg})`}`+": shares outside 0–1 are left blank, not shown as wrong percentages");
+
+  // The form picks its own controls and speaks up while the person is still at the field. Why it matters: a person who
+  // only hears "wrong" after pressing send has to find the field again, and most phones hide it by then.
+  await show("Form", { title: "订房", description: null, submit: null, success: null, action: null, fields: [
+    { label: "称呼", required: true }, { label: "电话", kind: "tel", required: true },
+    { label: "房型", name: "room", kind: "select", options: ["单人", "双人"], required: true },
+    { label: "国家", name: "country", kind: "select", options: ["日本", "中国", "西班牙", "美国", "法国"], required: true },
+    { label: "入住日期", name: "in", kind: "date", required: true }, { label: "离店日期", name: "out", kind: "date", required: true, after: "in" },
+    { label: "出生日期", name: "born", kind: "date" }] });
+  const fm = page.locator(".k-form"), errs = () => page.locator(".k-form-f .k-form-err").allInnerTexts();
+  ok(await fm.locator("input[type=radio][name=room]").count() === 2 && await fm.locator("select[name=country]").count() === 1, "Form: two options are laid out, five are a list to open");
+  ok(await fm.locator(".k-form-req").count() === 1, "Form: with most fields required, only the one that may be left empty is marked");
+  await fm.locator("input").first().focus(); await page.keyboard.press("Tab"); await page.keyboard.press("Tab");
+  ok((await errs()).length === 0, "Form: passing an empty field by is not an error yet");
+  const tel = fm.locator("input[type=tel]"); await tel.fill("abc"); ok((await errs()).length === 0, "Form: nobody is corrected while still typing");
+  await tel.blur(); ok((await errs()).length === 1 && await page.locator(".k-form-sum").count() === 0, "Form: leaving a wrong field says what is wrong, beside it");
+  await tel.fill("03-1234-5678"); ok((await errs()).length === 0, "Form: the message goes the moment it is right");
+  await fm.locator("input[name=in]").fill("2027-03-05"); await fm.locator("input[name=out]").fill("2027-03-04"); await fm.locator("input[name=out]").blur();
+  ok((await errs()).length === 1, "Form: leaving before arriving is caught");
+  await fm.locator("input[name=in]").fill("2027-03-01"); ok((await errs()).length === 0, "Form: and is settled from the other date as well");
+  await fm.locator("select[name=born-y]").selectOption("1984"); await fm.locator("select[name=born-m]").focus(); ok((await errs()).length === 0, "Form: a day of birth is not judged between its three lists");
+  await fm.locator("select[name=born-m]").selectOption("2"); await fm.locator("select[name=born-d]").selectOption("30"); await fm.locator("select[name=born-d]").focus(); await fm.locator("select[name=born-d]").blur(); ok((await errs()).length === 1, "Form: 30 February is caught");
+  const fa = await serious(); ok(fa.length === 0, `Form: no serious axe finding with an error showing${fa.length ? `: ${fa.join(", ")}` : ""}`);
+  await tel.fill("abc"); // still in the field: the very press that leaves it has to reach the button
+  await fm.locator("button").last().click(); await page.waitForTimeout(80); ok(await page.locator(".k-form-sum").count() === 1, "Form: sending with something wrong lists it on top");
 } finally { await browser.close(); }
 if (fails) { console.log(`\n✗ controls: ${fails} failed`); process.exit(1); }
 console.log("\n✓ controls");

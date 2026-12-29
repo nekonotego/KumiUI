@@ -328,6 +328,7 @@ for (const [text, no] of [["客户列表，不要分页", "Pagination"], ["a cus
 // page types people look for by name (Refero's list: log in, sign up, pricing, 404)
 {
   const props = (intent: string, type: string) => Object.values(types(intent).spec.elements).filter((e: any) => e.type === type).map((e: any) => e.props);
+  { const d = (props("海边民宿的官网，可以在线预约", "Form")[0]?.fields ?? []).filter((x: any) => x.kind === "date"); ok(d.length === 2 && d[1].after === d[0].name, "a place to stay asks for the day of arriving and the day of leaving"); }
   has("做一个登录页", "Form"); has("sign up page", "Form"); has("ログインページ", "Form"); has("404 页面", "SearchBox");
   const pw = (props("做一个登录页", "Form")[0]?.fields ?? []).find((f: any) => f.kind === "password");
   ok(!!pw && !pw.min, "signing in: a plain password field, no rules shown");

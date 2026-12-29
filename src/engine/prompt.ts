@@ -34,6 +34,7 @@ export const ANTI_AI_RULES = [
   "Never explain a control beside it (no 'click the button to export'); the button already says it. A section heading names the thing ('文件备份'), a button names the action ('上传文件').", // i18n-skip
   "In a list, normal states are plain words; only a state that needs somebody (delayed, failed, overdue) stands out.",
   "A sheet or dialog never opens another one: search or choose inside the one that is open.",
+  "Forms: a value people type in several of is a TagInput; a rough amount is a RangeSlider, an exact one a number field; two dates that belong together are two date fields with 'after'; many options to search are a SearchBox; a code sent by phone is a CodeInput.",
   "Write less: if a sentence can go without losing a fact the person gave, it goes.",
 ];
 

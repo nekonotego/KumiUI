@@ -222,11 +222,11 @@ const own = {
   Form: {
     props: z.object({
       title: z.string(), description: z.string().nullish(),
-      fields: z.array(z.object({ label: z.string(), name: z.string().nullish(), kind: z.enum(["text", "email", "number", "textarea", "select", "radio", "checkbox", "date", "tel", "password"]).nullish(), required: z.boolean().nullish(), hint: z.string().nullish(), options: z.array(z.string()).max(12).nullish(), min: z.number().nullish(), max: z.number().nullish(), placeholder: z.string().nullish() })).min(1).max(12),
+      fields: z.array(z.object({ label: z.string(), name: z.string().nullish(), kind: z.enum(["text", "email", "number", "textarea", "select", "radio", "checkbox", "date", "tel", "password"]).nullish(), required: z.boolean().nullish(), hint: z.string().nullish(), options: z.array(z.string()).max(12).nullish(), min: z.number().nullish(), max: z.number().nullish(), placeholder: z.string().nullish(), after: z.string().nullish().describe("for a date: the name of the date field it must be later than, e.g. check-out after check-in") })).min(1).max(12),
       submit: z.string().nullish(), success: z.string().nullish(),
       action: z.string().regex(/^[\w-]+\/[\w-]+$/).nullish().describe("<sourceId>/<formId> declared writable in kumi.sources.json; omit for a demo form"),
     }),
-    description: "Inline form that validates on submit: an error summary that takes focus and links to each field, the message next to the field, a success state, and a retry that keeps what was typed.",
+    description: "Inline form that says what is wrong as soon as a field is left, and on submit: an error summary that takes focus and links to each field, the message next to the field, a success state, and a retry that keeps what was typed. It picks the control itself: under five options are laid out, a day of birth is three lists, and only the fewer of required/optional is marked. Put a requirement (length, format, limit) in hint, never in placeholder.",
     meta: { group: "control", useWhen: "sign-up, contact, booking, settings that need several fields at once", avoidWhen: "one or two fields (use Input/Switch in a Panel); create/edit without leaving a list (use SlideOver)", span: { min: 4, ideal: 6 } },
   },
   Breadcrumb: {

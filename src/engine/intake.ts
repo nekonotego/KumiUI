@@ -510,7 +510,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   if (goal === "book" || goal === "contact") {
     nav.push({ label: primary, href: "#contact" });
     const fields = goal === "book"
-      ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, { label: tr("希望的日期"), kind: "date", required: true }, { label: tr("想说明的事"), kind: "textarea" }]
+      ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, ...(trades.includes("hotel") ? [{ label: tr("入住日期"), name: "check-in", kind: "date", required: true }, { label: tr("离店日期"), name: "check-out", kind: "date", required: true, after: "check-in" }] : [{ label: tr("希望的日期"), kind: "date", required: true }]), { label: tr("想说明的事"), kind: "textarea" }]
       : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想问什么"), kind: "textarea", required: true }];
     // no time slots are shown: nobody gave any, and made-up availability would be a promise the shop did not make
     const formNote = goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。");
