@@ -28,7 +28,7 @@
 .ed-hint { color: var(--text-3); font-size: var(--fs-xs); margin: 8px 0; line-height: 1.5; }
 .ed-frame { position: relative; outline: 1px dashed transparent; outline-offset: 2px; border-radius: 2px; display: flex; flex-direction: column; min-width: 0; }
 /* a section stands as it does on the page (auto or fixed margins at its sides); in a column those would shrink it to its words */
-.ed-frame:has(> .k-section) { display: block; }
+main > .ed-frame, .ed-frame:has(> .k-section) { display: block; }
 .k-row > div > .ed-frame { flex: 1; }
 .ed-frame > .k-frame, .ed-frame > .k-tilt { flex: 1; }
 .ed-frame:not([data-container]):hover { outline-color: var(--n-400); }
