@@ -38,6 +38,11 @@ const newFrom = async (p: Page) => { await item(p, "营业时间").scrollIntoVie
   // one that is on the page already
   await p.locator(".ed-stage").evaluate((e) => e.scrollTo(0, 700)); await p.waitForTimeout(200); const before = await order(p), box = (await p.locator('.ed-frame[data-type="Gallery"]').boundingBox())!; await drag(p, { x: box.x + 200, y: box.y + 40 }, 700, 260);
   ok((await order(p))[1] === "Gallery" && (await order(p)).length === before.length, "a block on the page can be dragged above another", [before, await order(p)]); await p.context().close(); }
+// with any line of the layers chosen, what holds the page included, a pressed block is on the page
+for (const example of ["打开示例：咖啡店", "tool"]) { const p = await open(false, "打开示例：咖啡店"); if (example === "tool") { await p.goto("http://127.0.0.1:4173/?lang=zh&view=edit"); await p.evaluate(() => sessionStorage.clear()); await p.reload(); await p.locator(".ed-frame").first().waitFor(); }
+  const lost: string[] = []; await p.getByRole("button", { name: "图层", exact: true }).click(); const rows = await p.locator(".ed-layers button").count(), was = (await order(p)).length;
+  for (let i = 0; i < rows; i++) { await p.getByRole("button", { name: "图层", exact: true }).click(); const row = p.locator(".ed-layers button").nth(i), name = await row.innerText(); await row.click(); await p.getByRole("button", { name: "加一块", exact: true }).click(); await item(p, "营业时间").click(); await p.waitForTimeout(250); if ((await order(p)).length !== was + 1) lost.push(name); await p.getByRole("button", { name: "撤销" }).first().click(); await p.waitForTimeout(150); }
+  ok(rows > 4 && !lost.length, `${example === "tool" ? "a page to work in" : "a website"}: a block added with any of its ${rows} layers chosen is on the page`, lost); await p.context().close(); }
 // "+" between two blocks; the arrows; the page follows
 for (const phone of [false, true]) { const who = phone ? "phone" : "computer", p = await open(phone);
   if (!phone) { await p.locator(".ed-stage").evaluate((e) => e.scrollTo(0, 500)); await p.waitForTimeout(200); const y = await p.evaluate(() => document.querySelector('.ed-frame[data-type="Hero"]')!.getBoundingClientRect().bottom); await p.mouse.move(760, y - 60); await p.mouse.move(760, y - 3, { steps: 4 }); await p.locator(".ed-plus").click(); }

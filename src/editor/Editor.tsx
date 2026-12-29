@@ -249,9 +249,11 @@ export function Editor(p: {
 
   /** the place a block pressed in the list goes to: the one pointed at, else under the chosen block (never under the foot) */
   const under = (k: string): Place => { const by = stripOf(p.spec, k); return { by, side: p.spec.elements[by].type === "Footer" ? "above" : "below" }; };
-  const next = want && p.spec.elements[want.by] ? want : sel && p.spec.elements[sel] ? under(sel) : null;
+  // what holds the page, or an empty section, is not stood beside: the block goes inside
+  const holder = !!el && (FRAMES.has(el.type) || (el.type === "Section" && !el.children.length));
+  const next = want && p.spec.elements[want.by] ? want : sel && el && !holder ? under(sel) : null;
   const add = (type: string, at: Place | null = next) => {
-    const r = at ? insertAt(p.spec, type, startProps(type), at) : insert(p.spec, type, startProps(type), null);
+    const r = at ? insertAt(p.spec, type, startProps(type), at) : insert(p.spec, type, startProps(type), sel);
     p.onChange(r.spec); setWant(null); setSel(r.key);
   };
   const addAt = (at: Place) => { setWant(at); setNear(null); setTab("lib"); };
@@ -405,7 +407,7 @@ export function Editor(p: {
             </div>
           ) : (
             <div className="ed-panel">
-              <p className="ed-where" role="status">{next ? tr("加到“{name}”的{side}", { name: called(next.by), side: sideWord[next.side] }) : isSite ? tr("加到页面最后，页脚的前面") : tr("加到页面最后")}
+              <p className="ed-where" role="status">{next ? tr("加到“{name}”的{side}", { name: called(next.by), side: sideWord[next.side] }) : holder && el?.type === "Section" ? tr("加到“{name}”里面", { name: called(sel!) }) : isSite ? tr("加到页面最后，页脚的前面") : tr("加到页面最后")}
                 {want ? <button type="button" onClick={() => setWant(null)}>{tr("换个地方")}</button> : null}</p>
               <input className="k-search" aria-label={tr("找组件")} placeholder={tr("找组件")} value={q} onChange={(e) => setQ(e.target.value)} />
               <IssueList issues={issues} />

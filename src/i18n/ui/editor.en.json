@@ -865,5 +865,6 @@
   "加到页面最后，页脚的前面": "Goes at the end of the page, before the footer",
   "加到页面最后": "Goes at the end of the page",
   "换个地方": "Somewhere else",
-  "Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择": "Delete remove · ⌘/Ctrl+Z undo · ⇧⌘Z redo · ⌘D duplicate · Alt+arrow keys move · L lock · Esc deselect"
+  "Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择": "Delete remove · ⌘/Ctrl+Z undo · ⇧⌘Z redo · ⌘D duplicate · Alt+arrow keys move · L lock · Esc deselect",
+  "加到“{name}”里面": "Goes inside “{name}”"
 }

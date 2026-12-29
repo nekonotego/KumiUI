@@ -865,5 +865,6 @@
   "加到页面最后，页脚的前面": "Va al final de la página, antes del pie",
   "加到页面最后": "Va al final de la página",
   "换个地方": "En otro sitio",
-  "Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择": "Supr eliminar · ⌘/Ctrl+Z deshacer · ⇧⌘Z rehacer · ⌘D duplicar · Alt+flechas mover · L bloquear · Esc quitar selección"
+  "Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+方向键 移动 · L 锁定 · Esc 取消选择": "Supr eliminar · ⌘/Ctrl+Z deshacer · ⇧⌘Z rehacer · ⌘D duplicar · Alt+flechas mover · L bloquear · Esc quitar selección",
+  "加到“{name}”里面": "Va dentro de «{name}»"
 }
