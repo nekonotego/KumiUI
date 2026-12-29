@@ -200,10 +200,6 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 /* ═════════ top bar v2 ═════════ */
 /* a floating layer: frosted only where the browser can blur and the reader has not asked for less transparency */
 .tb { position: sticky; top: 0; z-index: 40; display: flex; align-items: center; gap: 16px; min-height: 56px; padding: 0 16px; background: var(--n-0); border-bottom: 1px solid var(--n-200); font-family: var(--font-ui); color: var(--text-1); }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  .tb { background: rgb(14 15 17 / .9); backdrop-filter: saturate(1.4) blur(12px); -webkit-backdrop-filter: saturate(1.4) blur(12px); }
-}
-@media (prefers-reduced-transparency: reduce) { .tb { background: var(--n-0); backdrop-filter: none; -webkit-backdrop-filter: none; } }
 .tb button, .tb summary { font: inherit; color: inherit; }
 .tb-brand { display: flex; align-items: center; gap: 8px; color: var(--text-1); flex-shrink: 0; }
 .tb-brand b { font-size: var(--fs-md); letter-spacing: .02em; }
@@ -827,7 +823,6 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 
 /* ═════════ one ground: the top bar sits on the page, a hairline only once the page has moved under it ═════════ */
 .tb { background: var(--n-50); border-bottom: 1px solid transparent; gap: 24px; }
-@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { .tb { background: rgb(14 15 17 / .92); } }
 @media (prefers-reduced-transparency: reduce) { .tb { background: var(--n-50); } }
 @keyframes tb-edge { from { border-bottom-color: transparent; } to { border-bottom-color: var(--n-200); } }
 @supports (animation-timeline: scroll()) { .tb { animation: tb-edge var(--ease) both; animation-timeline: scroll(root); animation-range: 0 64px; } }

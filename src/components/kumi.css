@@ -938,6 +938,9 @@
    A state layer (as in Material 3): hover lays 8% of the control's own text colour over its background, press 14%.
    It sits on background-image, so each component keeps its own colours and the change shows on any palette. */
 .k-theme { color-scheme: var(--k-scheme, light); }
+/* the opened list of a dropdown is drawn by the system: on Windows it is white whatever the page is, while its words
+   take the colour of the page. Both are said here, from the palette's own checked pair, for our rooms and for every page */
+select :is(option, optgroup) { background-color: var(--c-dom); color: var(--c-ink); }
 .k-theme { --k-state-hover: color-mix(in oklab, currentColor 8%, transparent); --k-state-press: color-mix(in oklab, currentColor var(--k-press-shade, 14%), transparent); }
 .k-theme :is(button, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch], summary):not(:disabled):not([aria-disabled=true]):hover { background-image: linear-gradient(var(--k-state-hover) 0 0); }
 .k-theme :is(button, [role=button], [role=tab], [role=option], [role=menuitem], [role=radio], [role=checkbox], [role=switch], summary):not(:disabled):not([aria-disabled=true]):active { background-image: linear-gradient(var(--k-state-press) 0 0); }

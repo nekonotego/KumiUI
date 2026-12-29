@@ -41,6 +41,12 @@ try {
     const n = await pg.locator("input[placeholder], textarea[placeholder]").count(); await pg.close();
     ok(!pale.length, `${name}: every hint inside a box reads at 4.5:1 (${n} boxes)${pale.length ? " — " + pale.join("; ") : ""}`);
   }
+  // the opened list of a dropdown is the system's: white on Windows. A list that leaves its ground to the system had our
+  // light words on it, and no screenshot taken here shows that, so what is held is that both colours are said
+  { const pg = await browser.newPage(); let n = 0; const bare: string[] = [];
+    for (const v of ["gate", "taste"]) { await pg.goto(`${base}/?lang=en&view=${v}`, { waitUntil: "networkidle" });
+      const all = await pg.locator("select option").evaluateAll((os) => os.map((o) => getComputedStyle(o).backgroundColor)); n += all.length; bare.push(...all.filter((c) => /, 0\)$|transparent/.test(c))); }
+    await pg.close(); ok(n > 20 && !bare.length, `every choice in a dropdown has a ground of its own (${n}, ${bare.length} without)`); }
   // the page before any script runs: what a link preview, a crawler without script and a reader without script get
   const html = readFileSync("dist/index.html", "utf8");
   const meta = (k: string) => (html.match(new RegExp(`<meta (?:name|property)="${k}" content="([^"]*)"`)) ?? [])[1] ?? "";
