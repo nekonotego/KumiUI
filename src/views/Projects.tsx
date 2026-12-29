@@ -139,7 +139,7 @@ export function Projects(p: {
     p.toast(tr("已恢复到「{name}」，保存后成为最新版", { name: v.note || tr("该版本") }));
   };
 
-  const now = p.now ? <figure className="pj-now">{p.now}<figcaption>{tr("现在打开的这一页：{name}", { name: fallback })}</figcaption></figure> : null;
+  const now = p.now ? <figure className="pj-now"><div inert aria-hidden>{p.now}</div><figcaption>{tr("现在打开的这一页：{name}", { name: fallback })}</figcaption></figure> : null;
   if (p.base === null) return ( // whose pages these are is not known yet: a "save" here would act on a guess
     <div className="pj pj-in"><section className="pj-col"><h2>{tr("我的页面")}</h2><Asking unread={p.unread ?? ""} again={p.again ?? (() => {})} />{p.unread ? <div className="pj-new"><button className="k-btn" onClick={backup}>{tr("下载备份")}</button>{openFile}</div> : null}</section></div>
   );
