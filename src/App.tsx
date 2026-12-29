@@ -865,16 +865,6 @@ export function App() {
           ) : null}
         </div>
       ) : null}
-      {view === "edit" && made ? (
-        <div className="tb-sub">
-          <span>{tr("点页面上的任一块改它；在组件库里点一下加一块；改错了用“撤销”。")}</span>
-          {siteOf(spec) ? (
-            <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} />
-          ) : null}
-          <button type="button" className="k-btn sm" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
-          <button type="button" className="k-btn sm primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
-        </div>
-      ) : null}
 
       {view === "home" && (
         <Start
@@ -1038,6 +1028,13 @@ export function App() {
       {view === "edit" && (
         <Editor
           key={editSel ?? "editor"}
+          bar={<>
+            {siteOf(spec) ? <LookSwitch style={styleOf(spec)} colours={picked} palette={palette} onStyle={(id) => switchStyle(id)} onColours={(id) => pickColours(id)} /> : null}
+            {made ? <span className="ed-end">
+              <button type="button" className="k-btn" onClick={() => setView("page")}>{tr("看完成的样子")}</button>
+              <button type="button" className="k-btn primary" onClick={() => { setSaveNow(true); setView("projects"); }}>{tr("存到我的页面")}</button>
+            </span> : null}
+          </>}
           initialSelect={editSel}
           spec={spec}
           onChange={(x, typing) => h.push(x, true, typing)}

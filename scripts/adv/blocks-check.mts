@@ -19,7 +19,8 @@ for (const [what, example, least] of [["website", 0, 70], ["page to work in", 3,
   await p.getByRole("button", { name: "编辑这一页" }).click(); await p.waitForTimeout(800);
   const n = await p.locator(".ed-item").count();
   for (let i = 0; i < n; i++) {
-    const name = await p.locator(".ed-item b").nth(i).innerText();
+    await p.getByRole("button", { name: "加一块", exact: true }).click();
+    const name = await p.locator(".ed-item > b").nth(i).innerText();
     await p.locator(".ed-item").nth(i).click(); await p.waitForTimeout(450);
     const found = await p.evaluate(() => {
       const f = document.querySelector<HTMLElement>(".ed-frame[data-selected]"); if (!f) return ["not on the page"];

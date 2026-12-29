@@ -38,7 +38,7 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   await p.waitForTimeout(900);
   /** what of the selected block and of its settings is inside the window */
   const seen = () => p.evaluate(() => {
-    const bar = document.querySelector(".ed-canvas")!.getBoundingClientRect(), f = document.querySelector(".ed-frame[data-selected]")?.getBoundingClientRect(), s = document.querySelector(".ed-insp-h")?.getBoundingClientRect();
+    const bar = document.querySelector(".ed-stage")!.getBoundingClientRect(), f = document.querySelector(".ed-frame[data-selected]")?.getBoundingClientRect(), s = document.querySelector(".ed-insp-h")?.getBoundingClientRect();
     return { block: f ? Math.round((Math.min(f.bottom, bar.bottom, innerHeight) - Math.max(f.top, bar.top, 0)) / Math.min(f.height, bar.height) * 100) : 0, settings: !!s && s.top >= 0 && s.bottom <= innerHeight, wide: document.documentElement.scrollWidth - innerWidth };
   });
   const first = await seen();
@@ -46,7 +46,7 @@ for (const [who, width, height, phone] of [["computer", 1280, 800, false], ["pho
   await fill("店名写在这里", "晴空咖啡"); await p.waitForTimeout(300);
   const named = await said(".ed-canvas");
   ok(!named.includes("店名写在这里") && named.split("晴空咖啡").length >= 4, `${who}: the shop's name typed once stands in the menu, on the first screen and in the foot`);
-  await p.locator(".ed-item", { hasText: "价目表" }).first().click();
+  await p.getByRole("button", { name: "加一块", exact: true }).click(); await p.locator('.ed-item:has(> b:text("价目表"))').first().click();
   await p.waitForTimeout(900);
   const added = await seen();
   ok(added.block >= 50 && added.settings, `${who}: a block added while the first screen is selected is on the page and in view, with its settings (${JSON.stringify(added)})`);
@@ -149,7 +149,7 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   const start = await look(); for (const t of ["高级一点", "太挤了，按了没感觉", "太像AI做的", "看不清，颜色不协调"]) await say(t); let back = await look(); for (let i = 0; i < 4; i++) back = await say("改回去");
   ok(back.page === start.page && back.vars === start.vars, `${who}: “改回去” four times is the example exactly as it was opened`);
   // where the button goes is chosen by name, never by an address the person has to know
-  await p.getByRole("button", { name: "编辑这一页" }).click(); await p.locator(".ed-canvas .k-site h1").first().click(); await p.waitForTimeout(700);
+  await p.getByRole("button", { name: "编辑这一页" }).click(); ok(!(await p.locator(".ed-side").innerText()).includes("没有地址"), `${who}: a shop whose phone number is on the first screen is not told it has none`); await p.locator(".ed-canvas .k-site h1").first().click(); await p.waitForTimeout(700);
   { const go = p.locator(".ed-right select").filter({ hasText: "网址、电话或邮箱" }).first(), offers = (await go.locator("option").allTextContents()).join(" / ");
     const shown = await p.locator(".ed-right input").evaluateAll((all) => all.some((i) => (i as HTMLInputElement).value.startsWith("#")));
     await go.selectOption("other"); await p.getByLabel("网址、电话或邮箱").first().pressSequentially("03 1234 5678"); await p.waitForTimeout(300);
@@ -246,7 +246,7 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await box.click(); await box.press("End"); await p.keyboard.type(long, { delay: 4 }); await p.waitForTimeout(300); await undo(2);
   ok(await page() === worked, `${who}: with ${long.length} letters typed into the new page, the one before it can still be had back`);
   // a list written a line each
-  await p.locator(".ed-item", { hasText: "方案选择" }).first().click(); await p.waitForTimeout(700);
+  await p.getByRole("button", { name: "加一块", exact: true }).click(); await p.locator('.ed-item:has(> b:text("方案选择"))').first().click(); await p.waitForTimeout(700);
   const lines = p.locator(".ed-right .ed-field", { hasText: "一行一项" }).locator("textarea").first(), had = (await lines.inputValue()).split("\n").filter(Boolean);
   await lines.click(); await lines.press("Control+End"); await p.keyboard.type("\nfree delivery", { delay: 4 }); await p.waitForTimeout(400);
   const now = (await lines.inputValue()).split("\n");

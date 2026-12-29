@@ -310,7 +310,9 @@ registerPack({
       check: ({ elements, report }) => {
         const loc = elements.filter(([, e]) => e.type === "StoreLocation");
         const shop = elements.some(([, e]) => e.type === "PriceMenu" || e.type === "OpeningHours");
-        if (shop && !loc.length) report(elements[0]?.[0] ?? "root", tr("店铺页面上没有地址和电话。加一个“怎么来”的区块。"));
+        // a phone number on the first screen or in the foot is a way to reach the shop too
+        const said = elements.some(([, e]) => ["Hero", "Footer"].includes(e.type) && /\d{2,4}[-\s]\d{3,4}/.test(JSON.stringify([e.props.facts, e.props.actions, e.props.note])));
+        if (shop && !loc.length && !said) report(elements[0]?.[0] ?? "root", tr("店铺页面上没有地址和电话。加一个“怎么来”的区块。"));
         loc.filter(([, e]) => !e.props.address || !e.props.phone).forEach(([k]) => report(k, tr("地址或电话没写。两样都写上，顾客才找得到、联系得上。")));
       },
     },

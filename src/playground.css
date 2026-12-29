@@ -19,46 +19,28 @@
 .pg-pal-meta { font-size: var(--fs-xs); color: var(--text-3); }
 
 /* ───────── editor ───────── */
-.ed { display: grid; grid-template-columns: 230px minmax(0, 1fr) 300px; height: calc(100vh - 92px); }
-.ed-left, .ed-right { overflow: auto; padding: 12px; border-right: var(--hairline); background: var(--n-0); font-size: var(--fs-sm); }
-.ed-right { border-right: 0; border-left: var(--hairline); }
 .ed-center { display: flex; flex-direction: column; min-width: 0; }
-.ed-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 12px; border-bottom: var(--hairline); background: var(--n-0); }
 /* longer labels in other languages wrap the bar to a second row instead of breaking inside a button */
 .ed-toolbar .k-btn, .ed-toolbar .k-seg button { white-space: nowrap; }
-.ed-sep { width: 1px; height: 20px; background: var(--n-200); margin: 0 4px; }
 .ed-msg { font-size: var(--fs-xs); color: var(--text-3); max-width: 360px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .ed-score { font-size: var(--fs-xs); color: var(--text-2); }
 .ed-score.bad { color: var(--neg); }
-.ed-canvas { flex: 1; overflow: auto; min-height: 0; }
 .ed-hint { color: var(--text-3); font-size: var(--fs-xs); margin: 8px 0; line-height: 1.5; }
-.ed-group { margin-top: 12px; }
-.ed-group-h { font-size: var(--fs-xs); color: var(--text-3); margin-bottom: 4px; }
-.ed-item { display: block; width: 100%; text-align: left; padding: 8px 8px; border-radius: var(--radius); cursor: grab; }
-.ed-item:hover { background: var(--n-100); }
-.ed-item b { display: block; font-weight: 500; font-size: var(--fs-sm); }
-.ed-item span { display: block; font-size: var(--fs-xs); color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .ed-frame { position: relative; outline: 1px dashed transparent; outline-offset: 2px; border-radius: 2px; display: flex; flex-direction: column; min-width: 0; }
 .k-row > div > .ed-frame { flex: 1; }
 .ed-frame > .k-frame, .ed-frame > .k-tilt { flex: 1; }
 .ed-frame:not([data-container]):hover { outline-color: var(--n-400); }
-.ed-frame[data-selected] { outline: 2px solid var(--c-acc); }
+.ed-frame[data-selected] { outline: 2px solid var(--c-acc); outline-offset: -2px; }
 .ed-frame[data-over="before"]::before { content: ""; position: absolute; left: -6px; top: 0; bottom: 0; width: 3px; background: var(--c-acc); border-radius: 2px; z-index: 5; }
 .ed-frame[data-over="newrow"]::after { content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 3px; background: var(--c-acc); border-radius: 2px; z-index: 5; }
-.ed-tag { position: absolute; top: -9px; left: 6px; z-index: 6; font-size: var(--fs-xs); line-height: 16px; padding: 0 4px; border-radius: 3px; background: var(--c-acc); color: var(--c-acc-ink); display: none; font-family: var(--font-num); }
+.ed-tag { position: absolute; top: 4px; left: 4px; z-index: 6; font-size: var(--fs-xs); line-height: 16px; padding: 0 4px; border-radius: 3px; background: var(--c-acc); color: var(--c-acc-ink); display: none; font-family: var(--font-num); }
 .ed-frame[data-selected] > .ed-tag, .ed-frame:not([data-container]):hover > .ed-tag { display: block; }
 .ed-frame:not([data-container]):hover > .ed-tag { background: var(--n-600); color: var(--inv-1); }
 .ed-frame[data-container] { outline: none; }
-.ed-insp-h { display: flex; justify-content: space-between; align-items: baseline; font-size: var(--fs-md); }
-.ed-insp-h .num { font-size: var(--fs-xs); color: var(--text-3); }
-.ed-actions { display: flex; flex-wrap: wrap; gap: 4px; margin: 8px 0 12px; }
-.ed-actions .k-btn { height: 26px; padding: 0 8px; font-size: var(--fs-xs); }
 .ed-field { display: flex; flex-direction: column; gap: 4px; margin-bottom: 12px; }
-.ed-field label { font-size: var(--fs-xs); color: var(--text-2); font-family: var(--font-num); }
 .ed-field small { font-size: var(--fs-xs); color: var(--text-3); }
 .ed-field input[type="range"] { accent-color: var(--c-acc); }
 .ed-spans { font-size: var(--fs-xs); color: var(--text-3); }
-.ed-check { display: flex; gap: 8px; align-items: center; font-size: var(--fs-xs); margin-bottom: 12px; font-family: var(--font-num); }
 .ed-json { width: 100%; font-size: var(--fs-xs); border: 1px solid var(--n-300); border-radius: var(--radius); padding: 8px 8px; background: var(--n-0); resize: vertical; }
 .ed-issues { display: flex; flex-direction: column; gap: 8px; margin: 8px 0 12px; font-size: var(--fs-xs); color: var(--text-2); }
 .ed-ok { color: var(--pos); font-size: var(--fs-xs); margin: 8px 0; }
@@ -75,7 +57,7 @@
 .ed-model { font-size: var(--fs-xs); color: var(--text-3); margin-left: 8px; }
 .ed-lock { margin: 8px 0; }
 .ed-lock .k-btn { width: 100%; justify-content: center; }
-.ed-ai { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px; padding: 8px; background: var(--n-50); border-radius: var(--radius); }
+.ed-ai { display: flex; flex-direction: column; gap: 8px; margin-bottom: 12px;  }
 .ed-ai .k-btn { align-self: flex-end; height: 26px; font-size: var(--fs-xs); }
 .ed-review { border-bottom: var(--hairline); background: var(--n-0); padding: 12px 12px; font-size: var(--fs-sm); max-height: 34vh; overflow: auto; }
 .ed-review-h { display: flex; gap: 12px; align-items: center; margin-bottom: 8px; }
@@ -133,15 +115,12 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 
 /* ───────── gallery ───────── */
 .gl-demo.k-theme, .thumb.k-theme { min-height: 0; }
-.ed-tabs { width: 100%; margin-bottom: 12px; }
-.ed-tabs button { flex: 1; }
 .ed-layers { display: flex; flex-direction: column; font-size: var(--fs-xs); }
 .ed-layers button { display: flex; gap: 8px; align-items: center; width: 100%; padding: 4px 8px; border-radius: 3px; text-align: left; }
 .ed-layers button:hover { background: var(--n-100); }
 .ed-layers button[aria-current] { background: var(--c-acc-weak, #e3eeec); }
 .ed-layer-type { flex: none; color: var(--text-1); }
 .ed-layer-title { color: var(--text-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
-.ed-keys { margin-top: 16px; padding-top: 12px; border-top: var(--hairline); font-size: var(--fs-xs); color: var(--text-3); line-height: 1.7; }
 .ed-devices button { padding: 0 8px; }
 .ed-stage { flex: 1; overflow: auto; min-height: 0; background: var(--n-100); }
 .ed-stage[data-device="desktop"] .ed-canvas { width: 100%; min-height: 100%; }
@@ -505,17 +484,10 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 @media (max-width: 640px) { .rv, .tv, .pk, .pj, .pg-lint, .im { padding-left: 12px; padding-right: 12px; } .pg-pre { padding: 12px; } .pg-h1 { padding-left: 12px; padding-right: 12px; } }
 
 /* ── editor on a narrow screen: one column, canvas first, the panels under it ── */
-.ed-toolbar { row-gap: 8px; }
 .ed-toolbar > * { flex-shrink: 0; }
 .ed-stage[data-device] .ed-canvas { max-width: 100%; }
 @media (max-width: 760px) {
-  .ed { grid-template-columns: minmax(0, 1fr); height: auto; }
-  /* page, then the chosen block's settings, then the list of blocks: with the settings last they stood 4800px down */
-  .ed-center { order: -2; }
-  .ed-right { order: -1; }
-  .ed-canvas { height: 56vh; flex: none; }
-  .ed-left .k-btn, .ed-right .k-btn, .ed-toolbar .k-btn, .ed-toolbar .k-seg button, .ed-left .k-seg button, .ed-coach .k-btn, .tb-sub .k-btn { min-height: 44px; }
-  .ed-left, .ed-right { border: 0; border-top: var(--hairline); overflow: visible; }
+  .ed-right .k-btn, .ed-toolbar .k-btn, .ed-tabs button, .ed-toolbar .k-seg button, .ed-coach .k-btn, .tb-sub .k-btn { min-height: 44px; }
   .ed-msg { max-width: 100%; white-space: normal; }
   .ed-a11y { max-width: none; border-left: 0; padding-left: 0; }
   .ed-coach { flex-wrap: wrap; }
@@ -532,7 +504,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 .pj-new .k-search { min-width: min(100%, 160px); }
 @media (max-width: 800px) { .pj { grid-template-columns: minmax(0, 1fr); } }
 /* form controls in the app's own screens: borders at 3:1 (WCAG 1.4.11); generated pages keep their palette's */
-:is(.tv, .pj, .ed-left, .ed-right, .gt, .im, .rv, .st) :is(.k-search, select, textarea, input[type="text"], input:not([type])) { border-color: var(--input); }
+:is(.tv, .pj, .ed-side, .gt, .im, .rv, .st) :is(.k-search, select, textarea, input[type="text"], input:not([type])) { border-color: var(--input); }
 /* keyboard focus everywhere in the app: 2px accent outline, at zero specificity so any component's own focus style wins */
 :where(button, a[href], summary, input, select, textarea, [tabindex]):focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 
@@ -780,9 +752,9 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
    No dark band under a light page, so no seam between the bar and what follows. Mona Sans (wide for display, normal for text) and a medium Noto Sans for Chinese and Japanese: large, never heavy. */
 
 /* app buttons outside a page answer a press too: a shade deeper, never paler */
-:where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
-:where(.start, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn.primary:not(:disabled):active { background: color-mix(in oklab, var(--c-acc) 80%, black); }
-@media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-left, .ed-right, .tv, .rv, .pk, .st, .im) .k-btn:active, .tb-go:active { transform: none; } }
+:where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-side, .tv, .rv, .pk, .st, .im) .k-btn:not(:disabled):active { background: var(--n-100); transform: translateY(1px); }
+:where(.start, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-side, .tv, .rv, .pk, .st, .im) .k-btn.primary:not(:disabled):active { background: color-mix(in oklab, var(--c-acc) 80%, black); }
+@media (prefers-reduced-motion: reduce) { :where(.start, .tb, .gt, .pr, .pj, .fg, .gl, .lp, .op, .tb-sub, .pg-lint, .ed-toolbar, .ed-side, .tv, .rv, .pk, .st, .im) .k-btn:active, .tb-go:active { transform: none; } }
 /* the rest of the app's own controls: the name in the top bar, the workshop menu's items, the component list, the
    fold-open lines. Our own check reports a control that shows nothing when pressed (dead-press); these are held by
    `npm run test:own`. */
@@ -790,7 +762,7 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
 /* a file box hidden inside its button (“open a backup”): the button shows where the keyboard is */
 .k-btn:has(> input.k-sr:focus-visible) { outline: 2px solid var(--c-acc); outline-offset: 2px; }
 .tb-brand:active, .tb-pop button:active, .tb-ex > summary:active, .gl-nav button:active, .gt-bm-copy:active, .ed-item:active, .pg-chip:active, .im-fit:active,
-:where(.ed-toolbar, .ed-left, .ed-right, .tb-sub, .tv, .rv) .k-seg button:active { background: var(--n-200); }
+:where(.ed-toolbar, .ed-side, .tb-sub, .tv, .rv) .k-seg button:active { background: var(--n-200); }
 :where(.lp, .gt, .pj, .op, .tb-sub, .start, .im) summary { border-radius: var(--radius); }
 :where(.lp, .gt, .pj, .op, .tb-sub, .start, .im) summary:active { background: var(--n-200); }
 
@@ -1161,13 +1133,13 @@ code { font-family: var(--font-num); font-size: inherit; background: var(--n-100
   .tb-page > span { gap: 8px; }
   .pg-rendered-more { display: none; }
   /* the page already stands at a phone's width; previews of other widths and the workshop's readings need a wide screen */
-  .ed-devices, .ed-sep, .ed-wide { display: none !important; }
+  .ed-devices, .ed-wide { display: none !important; }
 }
 
 /* A phone zooms the whole page when a text box under 16px gets focus (our own check: input-zoom). On phone widths every
    text box of the app's own pages is 16px. Kept last so it wins over the rules above at equal weight. */
 @media (max-width: 640px) {
-  :where(.tb, .start, .start-take, .gl, .gt, .pj, .lp, .op, .ed-right, .im, .st, .tv) :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-md); }
+  :where(.tb, .start, .start-take, .gl, .gt, .pj, .lp, .op, .ed-side, .im, .st, .tv) :is(input:not([type=checkbox], [type=radio], [type=file], [type=range], [type=color]), textarea, select) { font-size: var(--fs-md); }
 }
 
 /* The two pages an assistant sends a person to (sign in, then yes or no): one narrow column, nothing else on the page */
@@ -1471,6 +1443,7 @@ html:has(.gl) { scroll-padding-top: 128px; } /* a control reached with Tab never
 /* ---- customise: the choices in a column, the page beside them; dark and quiet, so that the colour is the page's ---- */
 .st { --line: rgb(255 255 255 / .14);
   display: grid; grid-template-columns: 400px minmax(0, 1fr); height: 100%; background: var(--room-night); color: var(--text-1); }
+@media (min-width: 761px) { :has(> main > .ed) { display: flex; flex-direction: column; height: 100dvh; } main:has(> .ed) { flex: 1; min-height: 0; } }
 :has(> main > .st) { display: flex; flex-direction: column; height: 100dvh; } /* the room takes what the bar leaves, whatever the bar's height */
 main:has(> .st) { flex: 1; min-height: 0; }
 .st-panel { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
@@ -1579,3 +1552,60 @@ main:has(> .st) { flex: 1; min-height: 0; }
 .dv-nav button:active { background: var(--n-300); }
 .dv-nav button[aria-current] { background: var(--n-900); color: var(--inv-1); }
 .dv-nav button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: -2px; }
+
+/* ---- editor: one column beside the page, like the customise page ---- */
+.ed { display: grid; grid-template-columns: 360px minmax(0, 1fr); height: 100%; }
+.ed-side { display: flex; flex-direction: column; min-width: 0; min-height: 0; font-size: var(--fs-sm); }
+.ed-tabs { display: flex; gap: 4px; padding: 12px 20px; }
+.ed-tabs button { min-height: 36px; padding: 0 12px; border-radius: 999px; color: var(--text-2); font-size: var(--fs-sm); white-space: nowrap; }
+.ed-tabs button:hover:not(:disabled) { background: var(--n-100); }
+.ed-tabs button:active:not(:disabled) { background: var(--n-300); }
+.ed-tabs button[aria-pressed=true] { background: var(--n-900); color: var(--inv-1); }
+.ed-tabs button:disabled { opacity: .45; }
+.ed-panel { flex: 1; min-height: 0; overflow-y: auto; padding: 4px 20px 24px; scrollbar-width: thin; }
+.ed-panel > .k-search { width: 100%; min-height: 40px; }
+.ed-group { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; margin-top: 24px; }
+.ed-group h2 { grid-column: 1 / -1; font-size: var(--fs-md); font-weight: 600; }
+.ed-item { display: grid; align-content: start; gap: 8px; min-width: 0; text-align: start; cursor: grab; border-radius: 12px; }
+.ed-pic { position: relative; display: block; height: 96px; overflow: hidden; border-radius: 12px; background: var(--n-0); }
+.ed-pic::after { content: ""; position: absolute; inset: 0; border-radius: inherit; background: #000; opacity: 0; transition: opacity var(--dur-1); }
+.ed-pic[data-pad] .thumb > div { padding: 24px; }
+.ed-item:hover .ed-pic { box-shadow: 0 0 0 2px var(--n-900); }
+.ed-item:active .ed-pic::after { opacity: .24; }
+.ed-item b { padding: 0 4px; font-size: var(--fs-sm); font-weight: 500; line-height: 1.4; }
+.ed-item:focus-visible, .ed-tabs button:focus-visible { outline: 2px solid var(--c-acc); outline-offset: 2px; }
+.ed-insp-h { margin-bottom: 16px; font-family: var(--font-brand); font-size: var(--fs-xl); line-height: 1.3; }
+.ed-insp-h b { font-weight: 500; }
+.ed-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
+.ed-field { gap: 8px; margin-bottom: 16px; }
+.ed-field label { font-size: var(--fs-sm); color: var(--text-2); }
+.ed-field :is(.k-search, select) { min-height: 40px; }
+.ed-json { font-size: var(--fs-sm); }
+.ed-check { display: flex; align-items: center; gap: 8px; margin-bottom: 16px; }
+.ed-list { padding: 12px 16px 16px; border-color: var(--n-200); border-radius: 12px; }
+.ed-list legend, .ed-more summary { font-size: var(--fs-sm); }
+.ed-keys { margin-top: 24px; font-size: var(--fs-xs); color: var(--text-2); line-height: 1.7; }
+.ed-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; min-height: 60px; padding: 8px 20px 8px 0; }
+.ed-end { display: flex; gap: 8px; margin-inline-start: auto; order: 3; }
+.ed-tools { position: relative; order: 1; }
+.ed-tools > summary { min-height: 32px; padding: 4px 12px; border-radius: 999px; font-size: var(--fs-sm); color: var(--text-2); cursor: pointer; }
+.ed-tools > summary:hover { background: var(--n-100); }
+.ed-tools > summary:active { background: var(--n-300); }
+.ed-tools .tb-pop { gap: 4px; }
+.ed-tools .tb-pop .k-btn { border-color: transparent; background: transparent; }
+.ed-tools .ed-score { padding: 8px 12px; }
+.ed-center { min-height: 0; padding-bottom: 20px; }
+.ed-stage { margin-inline-end: 20px; border-radius: 16px; scrollbar-width: thin; }
+.ed-coach, .ed-review, .ed-variants { margin-inline-end: 20px; }
+@media (max-width: 760px) {
+  /* the page, then what is being done with it: its settings, or the blocks to add */
+  .ed { grid-template-columns: minmax(0, 1fr); height: auto; }
+  .ed-center { order: -1; padding: 0 12px; }
+  .ed-toolbar { padding: 8px 0; }
+  .ed-end { margin: 0; }
+  .ed-stage { flex: none; height: 56vh; margin: 0; border-radius: 12px; }
+  .ed-coach, .ed-review, .ed-variants { margin-inline-end: 0; }
+  .ed-tabs { position: sticky; top: 0; z-index: 3; padding: 12px; background: var(--n-50); }
+  .ed-panel { flex: none; overflow: visible; padding: 4px 12px 32px; }
+  .ed-tabs button, .ed-field :is(.k-search, select) { min-height: 44px; }
+}

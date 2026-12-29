@@ -1,17 +1,16 @@
 /**
  * Editor = Figma Make's "point and edit" + A2UI's "agent proposes, client renders from its catalog".
  *
- *  left    component palette (only catalog components; click to add, or drag onto the page)
- *  center  the live page — click a block to select it, drag it before another block or onto the
- *          bottom edge of one to give it its own row
- *  right   inspector generated from the component's Zod schema + width controls + that block's lint issues
- *  top     "参考方案": rule-made alternatives with scores, plus "让模型重排" (rules first, model second)
+ *  left    one column: the blocks to add, drawn as they look on this page (click, or drag onto the page); the settings
+ *          of the chosen block, made from its Zod schema; the list of what is on the page
+ *  right   the live page, laid out as on a computer and fitted to the space — click a block to choose it, drag it
+ *          before another block or onto the bottom edge of one to give it its own row
  */
 import { blankProps } from "../engine/compose";
 import { placeholderTexts } from "../engine/intake";
 import { trIn } from "../i18n/ui";
 const tr = trIn("editor");
-import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useId, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { walk } from "../engine/spec";
 import { JSONUIProvider, Renderer } from "@json-render/react";
 import { defs } from "../catalog/defs";
@@ -31,6 +30,9 @@ import { api, lean } from "../lib/api";
 import type { Feedback, Taste } from "../taste/taste";
 import { toPng } from "html-to-image";
 import { ZH } from "../views/galleryCopy";
+import { demoSpec } from "../views/Gallery";
+import { showOf } from "../views/galleryStage";
+import { FitThumb } from "../views/Thumb";
 import { coach, fixAll, type Suggestion } from "./coach";
 import { runA11y, type A11yIssue } from "../lib/a11y";
 import { metaOf } from "../catalog/defs";
@@ -40,7 +42,20 @@ const GROUP_LABEL: Record<string, string> = {
   custom: tr("你的组件"), ai: tr("AI 应用"), layout: tr("布局"), metric: tr("指标"), chart: tr("图表"), table: tr("表格"), workflow: tr("流程"), detail: tr("详情"), control: tr("控件"), feedback: tr("反馈"), motion: tr("交互动效"), site: tr("站点区块"), astryx: tr("基础件"), list: tr("列表"), input: tr("输入"),
 };
 
+/** a block as it looks in this page's own colours and type; drawn when it comes near the window */
+function BlockPicture({ type, datasets, style, density }: { type: string; datasets: Record<string, Row[]>; style: CSSProperties; density: string }) {
+  const box = useRef<HTMLSpanElement>(null), [near, setNear] = useState(false), show = showOf(type);
+  useEffect(() => { const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { setNear(true); io.disconnect(); } }, { rootMargin: "300px 0px" }); io.observe(box.current!); return () => io.disconnect(); }, []);
+  const spec = useMemo(() => (near ? demoSpec(type, datasets) : null), [near, type, datasets]);
+  return <span className="ed-pic" data-pad={show.page && !show.pad ? undefined : ""} ref={box} inert aria-hidden>{spec ? <FitThumb spec={spec} style={style} density={density} height={96} pageWidth={show.page ?? (show.wide ? 760 : show.small ? 320 : 440)} /> : null}</span>;
+}
+
+/** the page is laid out at this width in the editor, as on a computer, and fitted to the space there is */
+const WIDE = 1280;
+
 export function Editor(p: {
+  /** what else can be done with the page: its look, seeing it finished, keeping it */
+  bar?: ReactNode;
   spec: Spec;
   /** `typing`: the box the change is being typed in (typingIn), so a sentence is one step to undo, not one a letter */
   onChange: (s: Spec, typing?: number) => void;
@@ -62,14 +77,17 @@ export function Editor(p: {
   onFeedback: (f: Omit<Feedback, "at" | "intent">, judged?: Spec) => void;
   initialSelect?: string | null;
 }) {
-  const [leftTab, setLeftTab] = useState<"lib" | "layers">("lib");
+  const [tab, setTab] = useState<"lib" | "block" | "layers">(p.initialSelect ? "block" : "lib");
   const [device, setDevice] = useState<"desktop" | "tablet" | "phone">("desktop");
   const { editRegistry } = getRegistries();
   const [instruction, setInstruction] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
   const [review, setReview] = useState<{ summary: string; issues: CritiqueIssue[] } | null>(null);
   const [sel, setSel] = useState<string | null>(p.initialSelect ?? null);
-  const canvas = useRef<HTMLDivElement>(null);
+  const canvas = useRef<HTMLDivElement>(null), stage = useRef<HTMLDivElement>(null);
+  const [zoom, setZoom] = useState(1);
+  useEffect(() => { const el = stage.current!, ro = new ResizeObserver(() => setZoom(innerWidth <= 760 ? 1 : Math.min(1, el.clientWidth / WIDE))); ro.observe(el); return () => ro.disconnect(); }, []);
+  useEffect(() => { setTab((t) => (sel ? "block" : t === "block" ? "lib" : t)); }, [sel]); // the column follows what is chosen on the page
 
   // keyboard: Delete removes, ⌘/Ctrl+Z undo, ⇧⌘Z redo, ⌘D duplicate, Alt+↑/↓ move, L lock, Esc deselect
   useEffect(() => {
@@ -213,7 +231,7 @@ export function Editor(p: {
   useEffect(() => {
     if (!sel) return;
     const t = setTimeout(() => {
-      const box = canvas.current, el = box?.querySelector<HTMLElement>(`.ed-frame[data-k="${CSS.escape(sel)}"]`);
+      const box = stage.current, el = box?.querySelector<HTMLElement>(`.ed-frame[data-k="${CSS.escape(sel)}"]`);
       if (!box || !el) return;
       const phone = matchMedia("(max-width: 760px)").matches, behavior = matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" as const : "smooth" as const;
       const b = box.getBoundingClientRect(), r = el.getBoundingClientRect();
@@ -285,13 +303,15 @@ export function Editor(p: {
   return (
     <EditorContext.Provider value={ctx}>
       <div className="ed">
-        {/* ── palette ── */}
-        <aside className="ed-left" aria-label={tr("组件和区块")}>
-          <div className="k-seg ed-tabs">
-            <button aria-pressed={leftTab === "lib"} onClick={() => setLeftTab("lib")}>{tr("组件库")}</button>
-            <button aria-pressed={leftTab === "layers"} onClick={() => setLeftTab("layers")}>{tr("图层")}</button>
+        {/* ── the column ── */}
+        <aside className="ed-side" aria-label={tr("组件和区块")}>
+          <div className="ed-tabs" role="group" aria-label={tr("这一栏显示什么")}>
+            <button aria-pressed={tab === "lib"} onClick={() => setTab("lib")}>{tr("加一块")}</button>
+            <button aria-pressed={tab === "block"} disabled={!el} onClick={() => setTab("block")}>{tr("改这一块")}</button>
+            <button aria-pressed={tab === "layers"} onClick={() => setTab("layers")}>{tr("图层")}</button>
           </div>
-          {leftTab === "layers" ? (
+          {tab === "layers" ? (
+            <div className="ed-panel">
             <ul className="ed-layers">
               {layers.map(({ k, el, depth }) => (
                 <li key={k}>
@@ -303,13 +323,77 @@ export function Editor(p: {
                 </li>
               ))}
             </ul>
-          ) : null}
-          {leftTab === "lib" ? <>
-          <input className="k-search" style={{ width: "100%" }} placeholder={tr("找组件")} value={q} onChange={(e) => setQ(e.target.value)} />
-          <p className="ed-hint">{tr("点一下加到选中块下面；或拖到页面上某个块的前面 / 底边。")}</p>
+          <div className="ed-keys">
+            <b>{tr("快捷键")}</b> {tr("Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+↑↓ 移动 · L 锁定 · Esc 取消选择")}
+          </div>
+            </div>
+          ) : tab === "block" && el && sel ? (
+            <div className="ed-panel ed-right">
+              <div className="ed-insp-h">
+                <b>{ZH[el.type]?.title ?? el.type}</b>
+              </div>
+              {p.ai === false ? null : <div className="ed-ai">
+                <textarea
+                  className="ed-json"
+                  aria-label={tr("告诉 AI 怎么改这个块")}
+                  rows={2}
+                  placeholder={isLocked(p.spec, sel) ? tr("已锁定") : tr("告诉 AI 怎么改这个块，例如：标题改成「本月支出」，每页 8 条")}
+                  value={instruction}
+                  disabled={isLocked(p.spec, sel)}
+                  onChange={(e) => setInstruction(e.target.value)}
+                />
+                <button className="k-btn" disabled={!instruction.trim() || busy === "edit" || isLocked(p.spec, sel)} onClick={editWithAI}>
+                  <Icon name="edit" size={14} />
+                  {tr("让 AI 改这个块")}
+                </button>
+              </div>}
+              <div className="ed-actions">
+                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>{tr("前移")}</button>
+                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>{tr("后移")}</button>
+                <button className="k-btn" onClick={() => p.onChange(duplicate(p.spec, sel))}>{tr("复制")}</button>
+                <button className="k-btn" onClick={() => p.onChange(moveToNewRow(p.spec, sel, sel))}>{tr("单独一行")}</button>
+                <button
+                  className="k-btn"
+                  onClick={() => {
+                    p.onChange(remove(p.spec, sel));
+                    setSel(null);
+                  }}
+                >
+                  {tr("删除")}
+                </button>
+              </div>
+              <IssueList issues={issues.filter((i) => i.at === sel)} />
+              <Places.Provider value={placesOf(p.spec)}><PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} /></Places.Provider>
+              <details className="ed-more">
+                <summary>{tr("锁定和宽度")}</summary>
+              <div className="ed-lock">
+                <button className={`k-btn ${isLocked(p.spec, sel) ? "primary" : ""}`} onClick={() => p.onChange(toggleLock(p.spec, sel))}>
+                  <Icon name="lock" size={14} />
+                  {isLocked(p.spec, sel) ? tr("已锁定（AI 不会改）") : tr("锁定，不让 AI 改")}
+                </button>
+              </div>
+              {parentEl?.type === "Row" ? (
+                <div className="ed-field">
+                  <label>{tr("宽度（12 列中的 {n}）", { n: (parentEl.props.spans as number[])[parentEl.children.indexOf(sel)] })}</label>
+                  <input
+                    type="range"
+                    min={1}
+                    max={12}
+                    value={(parentEl.props.spans as number[])[parentEl.children.indexOf(sel)]}
+                    onChange={(e) => p.onChange(setSpan(p.spec, parent!, parentEl.children.indexOf(sel), Number(e.target.value)))}
+                  />
+                  <div className="ed-spans num">{(parentEl.props.spans as number[]).join(" / ")}</div>
+                </div>
+              ) : null}
+              </details>
+            </div>
+          ) : (
+            <div className="ed-panel">
+              <input className="k-search" aria-label={tr("找组件")} placeholder={tr("找组件")} value={q} onChange={(e) => setQ(e.target.value)} />
+              <IssueList issues={issues} />
           {Object.entries(groups).map(([g, names]) => (
-            <div key={g} className="ed-group">
-              <div className="ed-group-h">{GROUP_LABEL[g] ?? g}</div>
+            <section key={g} className="ed-group" aria-label={GROUP_LABEL[g] ?? g}>
+              <h2>{GROUP_LABEL[g] ?? g}</h2>
               {names.map((n) => (
                 <button
                   key={n}
@@ -319,16 +403,14 @@ export function Editor(p: {
                   onClick={() => add(n)}
                   title={ZH[n]?.use ?? defs[n].meta.useWhen}
                 >
+                  <BlockPicture type={n} datasets={p.datasets} style={p.themeStyle} density={p.density} />
                   <b>{ZH[n]?.title ?? n}</b>
-                  <span>{ZH[n]?.use ?? defs[n].meta.useWhen}</span>
                 </button>
               ))}
-            </div>
+            </section>
           ))}
-          </> : null}
-          <div className="ed-keys">
-            <b>{tr("快捷键")}</b> {tr("Delete 删除 · ⌘/Ctrl+Z 撤销 · ⇧⌘Z 重做 · ⌘D 复制 · Alt+↑↓ 移动 · L 锁定 · Esc 取消选择")}
-          </div>
+            </div>
+          )}
         </aside>
 
         {/* ── canvas ── */}
@@ -349,8 +431,11 @@ export function Editor(p: {
                 </button>
               ))}
             </div>
-            <span className="ed-sep" />
-            <button className="k-btn ed-wide" onClick={() => setVariants(variantsOf(p.spec, p.intent, p.taste))}>
+            {p.bar}
+            <details className="ed-tools ed-wide" onClick={(e) => { if ((e.target as HTMLElement).closest("button")) (e.currentTarget as HTMLDetailsElement).open = false; }}>
+              <summary>{tr("更多")}</summary>
+              <div className="tb-pop">
+            <button className="k-btn" onClick={() => setVariants(variantsOf(p.spec, p.intent, p.taste))}>
               <Icon name="layers" size={15} />
               {tr("参考方案")}
             </button>
@@ -359,7 +444,7 @@ export function Editor(p: {
               {tr("让 AI 重排")}
             </button>}
             {/* the two readings below are for whoever runs the workshop; a page's owner gets suggestions in plain words instead */}
-            {p.ai === false ? null : <button className="k-btn ed-wide" onClick={checkA11y}>
+            {p.ai === false ? null : <button className="k-btn" onClick={checkA11y}>
               {tr("无障碍检查")}
             </button>}
             {p.modelName ? (
@@ -368,10 +453,12 @@ export function Editor(p: {
                 {tr("视觉自检")}
               </button>
             ) : null}
-            <span className="ed-msg">{aiMsg}</span>
-            {p.ai === false ? null : <span style={{ marginLeft: "auto" }} className={`ed-score ed-wide ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
+            {p.ai === false ? null : <span className={`ed-score ${issues.some((i) => i.severity === "error") ? "bad" : ""}`}>
               {tr("{errors} 错误 · {warns} 提醒", { errors: issues.filter((i) => i.severity === "error").length, warns: issues.filter((i) => i.severity === "warn").length })}
             </span>}
+              </div>
+            </details>
+            <span className="ed-msg">{aiMsg}</span>
           </div>
           {!ch.suggestions.length && !(a11y && a11y.length) ? null : coachOpen ? (
             <div className="ed-coach">
@@ -507,8 +594,8 @@ export function Editor(p: {
               </ul>
             </div>
           ) : null}
-          <div className="ed-stage" data-device={device}>
-            <div ref={canvas} className="ed-canvas k-theme" style={p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
+          <div className="ed-stage" ref={stage} data-device={device}>
+            <div ref={canvas} className="ed-canvas k-theme" style={device === "desktop" ? { ...p.themeStyle, zoom } : p.themeStyle} data-astryx-theme="stone" data-density={p.density}>
               <MotionRoot>
                 <JSONUIProvider key={Object.keys(p.spec.elements).length} registry={editRegistry} initialState={p.spec.state}>
                   <Renderer spec={tagged as any} registry={editRegistry} />
@@ -517,77 +604,6 @@ export function Editor(p: {
             </div>
           </div>
         </section>
-
-        {/* ── inspector ── */}
-        <aside className="ed-right">
-          {el && sel ? (
-            <>
-              <div className="ed-insp-h">
-                <b>{ZH[el.type]?.title ?? el.type}</b>
-              </div>
-              {defs[el.type] && ZH[el.type] ? <p className="ed-hint">{ZH[el.type]?.title ? <b>{tr("{title}。", { title: ZH[el.type].title })}</b> : null}{tr("用处：{use}。别用在：{avoid}。", { use: ZH[el.type]?.use ?? defs[el.type].meta.useWhen, avoid: ZH[el.type]?.avoid ?? defs[el.type].meta.avoidWhen })}{ZH[el.type]?.tryIt ? tr(" 试试：{x}。", { x: ZH[el.type].tryIt! }) : ""}</p> : null}
-              {p.ai === false ? null : <div className="ed-ai">
-                <textarea
-                  className="ed-json"
-                  aria-label={tr("告诉 AI 怎么改这个块")}
-                  rows={2}
-                  placeholder={isLocked(p.spec, sel) ? tr("已锁定") : tr("告诉 AI 怎么改这个块，例如：标题改成「本月支出」，每页 8 条")}
-                  value={instruction}
-                  disabled={isLocked(p.spec, sel)}
-                  onChange={(e) => setInstruction(e.target.value)}
-                />
-                <button className="k-btn" disabled={!instruction.trim() || busy === "edit" || isLocked(p.spec, sel)} onClick={editWithAI}>
-                  <Icon name="edit" size={14} />
-                  {tr("让 AI 改这个块")}
-                </button>
-              </div>}
-              <div className="ed-actions">
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, -1))}>{tr("前移")}</button>
-                <button className="k-btn" onClick={() => p.onChange(moveStep(p.spec, sel, 1))}>{tr("后移")}</button>
-                <button className="k-btn" onClick={() => p.onChange(duplicate(p.spec, sel))}>{tr("复制")}</button>
-                <button className="k-btn" onClick={() => p.onChange(moveToNewRow(p.spec, sel, sel))}>{tr("单独一行")}</button>
-                <button
-                  className="k-btn"
-                  onClick={() => {
-                    p.onChange(remove(p.spec, sel));
-                    setSel(null);
-                  }}
-                >
-                  {tr("删除")}
-                </button>
-              </div>
-              <IssueList issues={issues.filter((i) => i.at === sel)} />
-              <Places.Provider value={placesOf(p.spec)}><PropsForm key={sel} type={el.type} value={shownProps(p.spec, sel)} onChange={change} /></Places.Provider>
-              <details className="ed-more">
-                <summary>{tr("锁定和宽度")}</summary>
-              <div className="ed-lock">
-                <button className={`k-btn ${isLocked(p.spec, sel) ? "primary" : ""}`} onClick={() => p.onChange(toggleLock(p.spec, sel))}>
-                  <Icon name="lock" size={14} />
-                  {isLocked(p.spec, sel) ? tr("已锁定（AI 不会改）") : tr("锁定，不让 AI 改")}
-                </button>
-              </div>
-              {parentEl?.type === "Row" ? (
-                <div className="ed-field">
-                  <label>{tr("宽度（12 列中的 {n}）", { n: (parentEl.props.spans as number[])[parentEl.children.indexOf(sel)] })}</label>
-                  <input
-                    type="range"
-                    min={1}
-                    max={12}
-                    value={(parentEl.props.spans as number[])[parentEl.children.indexOf(sel)]}
-                    onChange={(e) => p.onChange(setSpan(p.spec, parent!, parentEl.children.indexOf(sel), Number(e.target.value)))}
-                  />
-                  <div className="ed-spans num">{(parentEl.props.spans as number[]).join(" / ")}</div>
-                </div>
-              ) : null}
-              </details>
-            </>
-          ) : (
-            <>
-              <p className="ed-hint">{tr("点页面上的任意区块来编辑。选中后再点一次可以直接试用它的交互。")}</p>
-              <IssueList issues={issues} />
-            </>
-          )}
-        </aside>
       </div>
     </EditorContext.Provider>
   );

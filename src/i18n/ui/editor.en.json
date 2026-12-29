@@ -845,5 +845,9 @@
   "漏斗形": "Funnel",
   "大字一句话": "One large sentence",
   "一行一个": "One per line",
-  "排成格子": "In a grid"
+  "排成格子": "In a grid",
+  "加一块": "Add a block",
+  "改这一块": "Change this block",
+  "这一栏显示什么": "What this column shows",
+  "更多": "More"
 }
