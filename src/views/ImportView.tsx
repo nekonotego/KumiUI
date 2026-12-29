@@ -101,7 +101,7 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
           }}
         >
           <Icon name="cloud-upload" size={22} />
-          <b>{busy ? tr("正在读取…") : tr("把文件拖到这里，或点击选择")}</b>
+          <b>{busy ? tr("正在读取…") : tr("把文件拖到这里，或选择文件")}</b>
           <span>{tr(".csv .tsv .xlsx .xls .json · 第一行是表头 · 只在浏览器里解析")}</span>
           <input type="file" hidden accept=".csv,.tsv,.txt,.xlsx,.xls,.json" onChange={(e) => { const f = e.target.files?.[0]; e.target.value = ""; void load(f); /* the same file, corrected, can be chosen again */ }} />
         </label>
@@ -112,11 +112,10 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
         <h2>{tr("这些页面适合你的数据")}</h2>
         {fits.length ? (
           <div className="im-fit-list">
-            {fits.map((r) => (
+            {[...fits].sort((a, b) => Number(!!a.needsIntent) - Number(!!b.needsIntent)).map((r) => (/* the closest fits first: the order says it, not a label on each */
               <button key={r.id} className="im-fit" onClick={() => p.onBuild(r.id, r.label, p.datasets)}>
                 <Icon name={r.icon} size={16} />
                 <b>{r.label}</b>
-                <small>{r.needsIntent ? tr("按需") : tr("推荐")}</small>
               </button>
             ))}
           </div>
@@ -125,18 +124,17 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
         )}
       </section>
       </div>
-      <div className="im-cur">
-        <span>
-          {tr("现在用的数据：")}<b>{p.current ?? tr("示例数据（11 张表）")}</b>
-        </span>
-        {p.current ? (
-          <button className="k-btn ed-mini" onClick={p.onReset}>
-            {tr("换回示例数据")}
-          </button>
-        ) : null}
-      </div>
+      {p.current ? (
+        <div className="im-cur">
+          <span>{tr("现在用的数据：")}<b>{p.current}</b></span>
+          <button className="k-btn ed-mini" onClick={p.onReset}>{tr("换回示例数据")}</button>
+        </div>
+      ) : null}
 
-      <section className="im-tables">
+      {/* the example tables are not what anyone came for: they open when asked */}
+      <details className="im-own" key={p.current ?? ""} open={!!p.current || undefined}>
+      <summary hidden={!!p.current}>{tr("现在用的是示例数据：看里面有什么")}</summary>
+      <div className="im-tables">
         {profiles.slice(0, 12).map((d: DatasetProfile) => (
           <article key={d.name} className="im-table">
             <header>
@@ -154,7 +152,8 @@ export function ImportView(p: { current: string | null; datasets: Record<string,
             {p.current ? <button type="button" className="k-btn" onClick={() => p.onBuild("any-table", d.name, { [d.name]: p.datasets[d.name] })}>{tr("看这张表")}</button> : null}
           </article>
         ))}
-      </section>
+      </div>
+      </details>
       <details className="im-dev" open={conns.some((c) => c.configured) || undefined}>
         <summary>{tr("连接你在用的系统")}</summary>
         <p>{tr("数据留在原来的系统里，组UI 在你自己的服务器上读取（密钥只放在 .env，不经过浏览器）。字段会按行业口径对齐，比如 Shopify 的退款和未付款订单不会算进销售额。")}</p>

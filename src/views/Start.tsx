@@ -164,7 +164,7 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
     <section className="twoup" aria-label={tr("KumiUI 做的两件事")}>
       <div className="twoup-in">
         <article className="twoup-card" aria-labelledby="twoup-1">
-          <header><span className="twoup-n" aria-hidden="true">1</span><div><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2></div></header>
+          <header><h2 id="twoup-1">{tr("说出来，页面就做好")}</h2></header>
           <div className="twoup-tools"><div className="twoup-said" aria-live="off"><span className="k-sr">{said}</span><span aria-hidden="true">{said.slice(0, typed)}<i data-on={!done || undefined} /></span></div></div>
           <div className="twoup-shot" aria-hidden="true" ref={(el) => { el?.setAttribute("inert", ""); }} data-ready={done || undefined}>{done ? <FitThumb key={at} spec={made[at].spec} style={made[at].style} /> : <div className="twoup-wait" />}</div>
           <div className="twoup-ctl" role="group" aria-label={tr("换一句话")}>
@@ -172,7 +172,7 @@ function TwoUp({ datasets, onEdit }: { datasets: Record<string, Row[]>; onEdit: 
           </div>
         </article>
         <article className="twoup-card" aria-labelledby="twoup-2">
-          <header><span className="twoup-n" aria-hidden="true">2</span><div><h2 id="twoup-2">{tr("做好了，你自己改")}</h2></div></header>
+          <header><h2 id="twoup-2">{tr("做好了，你自己改")}</h2></header>
           <div className="twoup-tools">
           <div className="twoup-ctl" role="group" aria-label={tr("加一块")}>
             {ADDS.map((a, i) => <button key={a.type} type="button" className="twoup-chip twoup-add" onClick={() => go({ ...edit, added: [...edit.added, i] }, tr("加上了“{name}”，在首屏下面。", { name: a.label }))}>{a.label}</button>)}
@@ -227,9 +227,8 @@ function NotMadeUp({ datasets }: { datasets: Record<string, Row[]> }) {
       <div className="start-head k-site"><h2 id="start-true-h">{tr("同一句话，两种做法")}</h2><p className="start-quote">{SAME_SAY}</p></div>
       <div className="start-true-two">
         <article aria-labelledby="start-true-a">
-          <h3 id="start-true-a">{tr("常见的 AI：替你编满")}</h3>
+          <h3 id="start-true-a">{tr("常见的 AI：替你编满（示意图）")}</h3>
           <ul className="start-true-page">{MADE_UP.map((x) => <li key={x.text}><s><span className="k-sr">{tr("编的：")}</span>{x.text}</s> <em>{x.why}</em></li>)}</ul>
-          <p>{tr("示意图")}</p>
         </article>
         <article aria-labelledby="start-true-b">
           <h3 id="start-true-b">{tr("KumiUI：没写的就空着")}</h3>
@@ -643,10 +642,8 @@ export function Start(p: { /** the front page is wanted, whatever was asked befo
           </div>
         </div>
         <div className="start-stage">
-          <ul className="start-facts">
-            <li>{tr("风格：{name}（打开后可以换）", { name: built.palette })}</li>
-            {u.site ? <li>{u.missing.length ? tr("还没给、所以页面上没有的：{list}", { list: u.missing.map(missingLabel).join(LIST) }) : tr("访客会找的内容都有了")}</li> : p.ownData ? null : <li>{tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</li>}
-          </ul>
+          {/* what is missing is the empty boxes on the left; it is not listed a second time over the page */}
+          {u.site || p.ownData ? null : <p className="start-facts">{tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</p>}
           <BigPage spec={built.spec} style={built.style} density={p.density} at={at} own />
         </div>
       </section>

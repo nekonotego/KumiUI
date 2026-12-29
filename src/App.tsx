@@ -768,7 +768,7 @@ export function App() {
         >
           <Icon name="search" size={15} />
           <input value={intent} onChange={(e) => setIntent(e.target.value)} placeholder={view === "page" ? tr("想怎么改？例如：太土了、高级一点、改回去；或写一个新页面") : tr("描述你要的页面，例如：电商订单后台")} aria-label={view === "page" ? tr("改这一页，或描述新页面") : tr("页面描述")} />
-          <details className="tb-ex" onKeyDown={onPopKey}>
+          {made ? null : <details className="tb-ex" onKeyDown={onPopKey}>
             <summary>{tr("示例")}</summary>
             <div className="tb-pop tb-pop-ex">
               {EXAMPLES.map((x) => (
@@ -796,7 +796,7 @@ export function App() {
                 {tr("对照：典型 AI 味页面")}
               </button>
             </div>
-          </details>
+          </details>}
           <button className="tb-go">{tr("生成")}</button>
         </form>
         {!FRONT.includes(view) ? <div className="tb-right">
@@ -847,7 +847,7 @@ export function App() {
                   <button type="button" className="k-btn" onClick={() => exportSite(true)}>{tr("不要表单，直接下载")}</button>
                 </span>
               ) : null}
-              <button type="button" className="k-btn primary" aria-busy={exporting || undefined} onClick={() => exportSite()}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
+              <button type="button" className="k-btn tb-dl" aria-busy={exporting || undefined} onClick={() => exportSite()}>{exporting ? tr("正在打包…") : tr("下载网页文件（HTML）")}</button>
               {/* KumiUI does not host sites: these are places that take the downloaded file as it is, named, not wired in.
                   What each line says was checked against the host's own documentation on 2026-12-25 (Vercel Drop: any file name, a countdown of about an hour without an account, and tried for real on 2026-12-26: some addresses are refused without one; Netlify Drop, tried for real on 2026-12-26: takes the single file, offers to rename it, an hour without an account, and visitors need the password its page shows until it is claimed); check again when touching it. */}
               <details className="tb-online" open={online} onToggle={(e) => setOnline((e.currentTarget as HTMLDetailsElement).open)}>
@@ -956,11 +956,11 @@ export function App() {
       )}
       {view === "page" && (<>
         <div className="pg-rendered" role="status" data-export-skip="">
-          <span>{showingExample && siteOf(spec) ? tr("这是示例：店和内容是编出来的，用来展示样子。点“编辑这一页”换成你自己的。") : lacking.length ? (nameGap ? (v: { list: string }) => tr("还差：{list}。大标题点一下就能写，其余在虚线框里填。", v) : (v: { list: string }) => tr("还差：{list}。在页面的虚线框里直接填。", v))({ list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</span>
-          {rendered === null ? <span>{tr("正在这个浏览器里检查画出来的页面…")}</span>
+          <span>{showingExample && siteOf(spec) ? tr("示例：店和内容是编出来的") : lacking.length ? tr("还差：{list}", { list: lacking.map(missingLabel).join(LIST) }) : siteOf(spec) ? tr("页面只用了你给的内容。") : dataName && !Object.keys(samples).length ? tr("“{name}”太大，刷新后没有留下。重新导入一次，页面就有数字了。", { name: dataName }) : ownData ? tr("页面里的数字来自你导入的“{name}”，只留在这个标签页里。", { name: dataName! }) : tr("页面里的数字是示例数据，连上你的数据后换成真的。")}</span>
+          {rendered === null ? null
             : rendered === "failed" ? <span>{tr("这一次没能在浏览器里完成检查。页面本身不受影响；可以到“检查网页”再查。")}</span>
-            : rendered.issues.length === 0 ? <span className="ok">{tr("已在这个浏览器里检查画出来的页面（宽 {w} 像素）：没有发现问题。", { w: rendered.width })}<span className="pg-rendered-more">{tr("三种宽度和键盘走查的完整检查在“检查网页”。")}</span></span>
-            : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("在这个浏览器里检查画出来的页面（宽 {w} 像素）：发现 {n} 类问题", { w: rendered.width, n: rendered.issues.length })}</summary>
+            : rendered.issues.length === 0 ? <span className="ok">{tr("自动检查：没有发现问题")}</span>
+            : <details open={rendered.issues.some((i) => i.serious)}><summary>{tr("自动检查：{n} 类问题", { n: rendered.issues.length })}</summary>
                 <ul>{rendered.issues.map((i, k) => <li key={k}>{i.text}{i.count > 1 ? ` ×${i.count}` : ""}</li>)}</ul></details>}
         </div>
         <div ref={previewRef} className="k-theme pg-preview" onClick={(e) => { const t = e.target as HTMLElement; if (nameGap && !t.closest(".name-in") && t.childElementCount === 0 && t.textContent === nameGap) previewRef.current?.querySelector<HTMLElement>(".name-in")?.focus(); }} style={themeStyle} data-astryx-theme="stone" data-density={density}>

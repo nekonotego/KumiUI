@@ -33,11 +33,11 @@ try {
   ok((await p.locator(".tb-export-note").count()) === 1 && (await p.locator(".tb-export-mail").count()) === 0, "the page view says the form's entries go to the account");
   // no connection at that moment: no file, rather than a file whose form goes nowhere after the page said it goes to the account
   let files0 = 0; p.on("download", () => { files0++; });
-  await p.route("**/api/me/inbox", (r) => r.abort("internetdisconnected")); await p.click(".tb-export button.primary"); await p.waitForTimeout(2500);
+  await p.route("**/api/me/inbox", (r) => r.abort("internetdisconnected")); await p.click(".tb-export .tb-dl"); await p.waitForTimeout(2500);
   const lost = (await p.locator("#pg-toast").textContent()) ?? "";
   ok(files0 === 0 && lost.includes("连不上服务器"), `without a connection the page is not downloaded with a dead form (${lost})`);
   await p.unroute("**/api/me/inbox");
-  const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export button.primary")]);
+  const [dl] = await Promise.all([p.waitForEvent("download"), p.click(".tb-export .tb-dl")]);
   await dl.saveAs(join(dir, "site.html"));
   const html = readFileSync(join(dir, "site.html"), "utf8");
   const action = /<form[^>]+action="([^"]+)"/.exec(html)?.[1] ?? "";
@@ -87,7 +87,7 @@ try {
   const full = await o.evaluate(async () => { let last = 0; for (let i = 0; i < 12; i++) last = (await fetch("/api/me/inbox", { method: "POST", credentials: "same-origin", headers: { "content-type": "application/json" }, body: JSON.stringify({ label: "filler " + i }) })).status; return last; });
   await o.goto(APP + "/?lang=zh"); await o.waitForTimeout(2500); await o.locator('.start-wall-cap button[data-demo="4"]').click(); await o.waitForTimeout(2000);
   let files1 = 0; o.on("download", () => { files1++; });
-  await o.click(".tb-export button.primary"); await o.waitForTimeout(1500);
+  await o.click(".tb-export .tb-dl"); await o.waitForTimeout(1500);
   const why = (await o.locator("#pg-toast").textContent()) ?? "";
   ok(full === 409 && files1 === 0 && why.includes("收件箱最多 10 个") && await o.evaluate(() => !!document.querySelector(".tb-export-ask") && document.activeElement === document.querySelector(".tb-export-mail input")), `an account with no inbox left (${full}) is told why and asked for an address, the box ready to type in (${why})`);
   const [bare] = await Promise.all([o.waitForEvent("download"), o.click(".tb-export-ask button")]);

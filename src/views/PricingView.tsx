@@ -39,7 +39,7 @@ export function PricingView({ onGo }: { onGo: Go }) {
       <section className="pc-top k-site"><h1 tabIndex={-1}>{tr("做页面，不要钱。")}</h1></section>
       <ul className="pc-plans k-site">
         {plan("pc-free", tr("不用注册"), <><b>0</b>{tr("元")}</>, [tr("做页面、改页面、换风格，不限次数"), tr("下载成一个网页文件，放到哪里都能打开"), tr("下载 React 代码")],
-          <button type="button" className="k-btn" onClick={() => onGo("home")}>{tr("开始做一个页面")}</button>)}
+          <button type="button" className="k-btn primary" onClick={() => onGo("home")}>{tr("开始做一个页面")}</button>)}
         {plan("pc-rose", tr("免费账号"), <><b>0</b>{tr("元")}</>, [
           s.pages && tr("存 {n} 个页面，换一台电脑也能接着改", { n: s.pages.free }),
           s.designs && tr("AI 来设计你的网站，每天 {n} 次", { n: s.designs.free }),

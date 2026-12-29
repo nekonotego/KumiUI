@@ -1252,5 +1252,13 @@
   "用你自己的表格": "Usa tu propia tabla",
   "现在打开的这一页：{name}": "La página abierta: {name}",
   "对外的网站": "Un sitio público",
-  "自己用的后台": "Una herramienta interna"
+  "自己用的后台": "Una herramienta interna",
+  "下载的网页里不会有这个框。": "Este recuadro no aparece en la página descargada.",
+  "常见的 AI：替你编满（示意图）": "La IA habitual: lo rellena por ti (ilustración)",
+  "给别的工具用：下载 DESIGN.md": "Para otras herramientas: descargar DESIGN.md",
+  "现在用的是示例数据：看里面有什么": "Ahora se usan datos de ejemplo: ver qué contienen",
+  "把文件拖到这里，或选择文件": "Suelta un archivo aquí o elige uno",
+  "你的取舍会记下来，攒够了变成偏好，在「设定」里能看能删。": "Lo que aceptas y rechazas se recuerda; cuando hay suficiente se convierte en una preferencia que puedes ver y borrar en Ajustes.",
+  "注册一个账号。": "Crea una cuenta.",
+  "几种接法跑的是同一套检查，共用每天的次数。": "Todas las formas de conexión ejecutan la misma revisión y comparten el cupo diario."
 }

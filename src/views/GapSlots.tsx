@@ -14,7 +14,7 @@ export function GapSlots({ gaps, drafts, onDraft, onFill, onDrop, focus }: { gap
   return (
     <div className="gap" data-export-skip="" role="region" aria-labelledby="gap-h" ref={box}>
       <h2 id="gap-h">{tr("还差 {n} 样，只有你知道", { n: gaps.length })}</h2>
-      <p>{tr("填一样，这一页就多一样。用不上的划掉；这个框不会出现在下载的网页里。")}</p>
+      <p>{tr("下载的网页里不会有这个框。")}</p>
       <ul>
         {gaps.map((k) => {
           const q = gapQuestion(k), v = drafts[k] ?? "";

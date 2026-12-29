@@ -75,7 +75,7 @@ async function walk(p: Page, x: Person, n: number, bad: (m: string) => void) {
   if (x.pick?.goal === "get" && go.h !== x.fill?.link) bad(`the button should go to ${x.fill?.link}, goes to ${go.h}`);
   if (x.phone) await p.locator(".tb-fold").nth(1).click();
   const mail = p.locator(".tb-export input[type=email]"); if (await mail.count()) await mail.fill("owner@example.com");
-  const [file] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.locator(".tb-export > button.primary").click()]);
+  const [file] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }), p.locator(".tb-export > .tb-dl").click()]);
   const html = readFileSync(await file.path(), "utf8"); writeFileSync(`${OUT}/${n}.html`, html);
   const off = await b.newContext({ viewport: p.viewportSize()!, offline: true, isMobile: x.phone, hasTouch: x.phone }), q = await off.newPage(), err: string[] = [];
   q.on("pageerror", (e) => err.push(e.message)); q.on("dialog", (d) => { err.push("a dialog opened: script ran"); void d.dismiss(); });

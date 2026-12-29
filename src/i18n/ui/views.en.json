@@ -1252,5 +1252,13 @@
   "用你自己的表格": "Use your own spreadsheet",
   "现在打开的这一页：{name}": "The page that is open: {name}",
   "对外的网站": "A public website",
-  "自己用的后台": "A tool for ourselves"
+  "自己用的后台": "A tool for ourselves",
+  "下载的网页里不会有这个框。": "This box is not in the downloaded page.",
+  "常见的 AI：替你编满（示意图）": "The usual AI: fills it in for you (illustration)",
+  "给别的工具用：下载 DESIGN.md": "For other tools: download DESIGN.md",
+  "现在用的是示例数据：看里面有什么": "Using example data: see what is in it",
+  "把文件拖到这里，或选择文件": "Drop a file here, or choose one",
+  "你的取舍会记下来，攒够了变成偏好，在「设定」里能看能删。": "What you keep and turn down is remembered; enough of it becomes a preference you can see and delete in Settings.",
+  "注册一个账号。": "Create an account.",
+  "几种接法跑的是同一套检查，共用每天的次数。": "Every way of connecting runs the same check and shares the daily count."
 }

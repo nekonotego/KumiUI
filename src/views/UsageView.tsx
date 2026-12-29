@@ -63,13 +63,13 @@ npm run check -- page.html --fix          # ${t.file}`;
     <div className="lp">
       <section className="lp-hero lp-hero-s">
         <h1>{tr("用法")}</h1>
-        <p>{tr("先注册拿一个 API key，然后选一种接法。几种接法跑的是同一套检查，共用每天的次数。")}</p>
+        <p>{tr("几种接法跑的是同一套检查，共用每天的次数。")}</p>
       </section>
 
       <section className="lp-sec" aria-labelledby="us-1">
         <h2 id="us-1">{tr("1. 拿到 API key")}</h2>
         <ol className="lp-list lp-ol">
-          <li>{tr("进“检查页面”，注册并确认邮箱。")}</li>
+          <li>{tr("注册一个账号。")}</li>
           <li>{tr("点“API key 和接入”，起个名字，创建。")}</li>
           <li>{tr("key 只显示一次，马上复制保存。丢了就删掉重建。")}</li>
         </ol>

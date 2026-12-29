@@ -19,7 +19,7 @@ const APP = "http://localhost:4173/?lang=zh";
 
 async function exportFrom(page: Page, name: string, email?: string): Promise<string> {
   if (email !== undefined) await page.fill(".tb-export-mail input", email);
-  const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".tb-export button.primary")]);
+  const [dl] = await Promise.all([page.waitForEvent("download"), page.click(".tb-export .tb-dl")]);
   const file = join(dir, name); await dl.saveAs(file); return file;
 }
 /** open the file with the network cut off: whatever it needs must be inside it */
@@ -42,7 +42,7 @@ const check = (file: string): string => { try { return execFileSync("npx", ["tsx
 // 1. a shop's site with pictures, straight from the home page
 await p.goto(APP); await p.waitForTimeout(2500);
 await p.locator('.start-wall-cap button[data-demo="0"]').click(); await p.waitForTimeout(1500);
-ok((await p.locator(".tb-export button.primary").count()) === 1 && (await p.locator(".tb-export button").count()) === 2, "a website shows the download button, and the React code one beside it");
+ok((await p.locator(".tb-export .tb-dl").count()) === 1 && (await p.locator(".tb-export button").count()) === 2, "a website shows the download button, and the React code one beside it");
 ok((await p.locator(".tb-export-mail").count()) === 0, "no address is asked for when the page has no form");
 const cafe = await exportFrom(p, "cafe.html");
 const html = readFileSync(cafe, "utf8");
@@ -69,7 +69,7 @@ ok((await p.locator(".tb-export-mail").count()) === 1, "a page with a form asks 
 // a form with nowhere to go is asked about before the file is made: nobody finds out afterwards that their booking page books nothing
 const ask = async (typed: string) => {
   let made = 0; const seen = () => { made++; }; p.on("download", seen);
-  await p.fill(".tb-export-mail input", typed); await p.click(".tb-export button.primary"); await p.waitForTimeout(1500); p.off("download", seen);
+  await p.fill(".tb-export-mail input", typed); await p.click(".tb-export .tb-dl"); await p.waitForTimeout(1500); p.off("download", seen);
   return { made, ...(await p.evaluate(() => { const i = document.querySelector<HTMLInputElement>(".tb-export-mail input")!; return { said: document.getElementById(i.getAttribute("aria-describedby") ?? "")?.textContent ?? "", focused: document.activeElement === i, busy: !!document.querySelector(".tb-export [aria-busy]") }; })) };
 };
 for (const typed of ["", "owner@"]) { const a = await ask(typed); ok(a.made === 0 && a.focused && !a.busy && a.said.includes("还没有下载"), `a form with ${typed ? "half an address" : "no address"}: nothing is downloaded, the box is ready to type in and says why`); }

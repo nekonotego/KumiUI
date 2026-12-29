@@ -318,7 +318,7 @@ export function Studio(p: {
         <div className="st-body" key={at} tabIndex={0} role="region" aria-label={STEP_NAME[at]}>
           {at === "dirs" && !p.site ? (<>
             <div className="st-tiles st-dirs">
-              {dirs.map((d) => <Tile key={d.id} pal={d.palette} name={d.name} note={d.pitch} on={false} onPick={() => useDirection(d)} see={see(() => dirShown(d))} />)}
+              {dirs.map((d) => <Tile key={d.id} pal={d.palette} name={d.name} note={d.forWhom} on={false} onPick={() => useDirection(d)} see={see(() => dirShown(d))} />)}
             </div>
             {apart ? <div className="st-mix">
               <label>{tr("排法取自")}
@@ -329,16 +329,16 @@ export function Studio(p: {
               </label>
               {(() => { const both = () => mix(dirs.find((d) => d.id === mixA)!, dirs.find((d) => d.id === mixB)!); return <button className="k-btn" onClick={() => useDirection(both())} {...see(() => dirShown(both()))}>{tr("拼起来用")}</button>; })()}
             </div> : null}
-            <div className="st-brief"><b>{tr("下载设计说明")}</b><p>{tr("给别的工具照着做的 DESIGN.md。")}</p>
-              {dirs.map((d) => <button key={d.id} className="k-btn" onClick={() => briefOf(d)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: d.name })}>{d.name}</button>)}</div>
+            <details className="st-brief"><summary>{tr("给别的工具用：下载 DESIGN.md")}</summary>
+              {dirs.map((d) => <button key={d.id} className="k-btn" onClick={() => briefOf(d)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: d.name })}>{d.name}</button>)}</details>
           </>) : null}
 
           {at === "dirs" && p.site ? (<>
             <div className="st-tiles st-dirs">
               {packs.map(({ pack, far }, i) => <Tile key={pack.id} pal={i ? pack.palette : p.palette} name={pack.name} note={pack.signature.join(" · ")} badge={far ? tr("差别很大") : undefined} on={!i} onPick={() => { if (i) p.site!.onStyle(pack.id); }} see={see(() => (i ? packShown(pack) : now))} />)}
             </div>
-            <div className="st-brief"><b>{tr("下载设计说明")}</b><p>{tr("给别的工具照着做的 DESIGN.md。")}</p>
-              <button className="k-btn" onClick={() => briefOfPack(packs[0].pack)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: packs[0].pack.name })}>{packs[0].pack.name}</button></div>
+            <details className="st-brief"><summary>{tr("给别的工具用：下载 DESIGN.md")}</summary>
+              <button className="k-btn" onClick={() => briefOfPack(packs[0].pack)} aria-label={tr("下载设计说明：{name}（DESIGN.md）", { name: packs[0].pack.name })}>{packs[0].pack.name}</button></details>
           </>) : null}
 
           {at === "pal" && p.site ? (<>

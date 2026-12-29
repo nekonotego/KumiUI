@@ -216,5 +216,9 @@
   "还差：{list}。在页面的虚线框里直接填。": "Still missing: {list}. Fill them in inside the dashed box on the page.",
   "还差：{list}。大标题点一下就能写，其余在虚线框里填。": "Still missing: {list}. Click the big title to write the name; the rest goes in the dashed box.",
   "这一页的结构（JSON）": "The structure of this page (JSON)",
-  "让别的模型按同一套组件做页面的提示词": "The prompt that lets another model build with the same components"
+  "让别的模型按同一套组件做页面的提示词": "The prompt that lets another model build with the same components",
+  "还差：{list}": "Still missing: {list}",
+  "示例：店和内容是编出来的": "Example: the shop and its content are made up",
+  "自动检查：没有发现问题": "Automatic check: nothing found",
+  "自动检查：{n} 类问题": "Automatic check: {n} kinds of problem"
 }

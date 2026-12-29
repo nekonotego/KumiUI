@@ -101,7 +101,7 @@ export function Review(p: {
       <div className="rv-head">
         <div>
           <h1>{tr("审阅")}</h1>
-          <p className="pg-note">{tr("规则和模型出方案，你来定。每次「采用」或「不要 + 原因」都会记下来，攒够了就变成看得见、删得掉的偏好（在「设定」里）。")}</p>
+          <p className="pg-note">{tr("你的取舍会记下来，攒够了变成偏好，在「设定」里能看能删。")}</p>
         </div>
         <button className="k-btn primary" onClick={make} disabled={asking}>
           {tr("生成候选")}
@@ -175,7 +175,6 @@ export function Review(p: {
           </div>
         ))}
       </div>
-      {cands.length === 0 ? <p className="pg-note">{tr("点「生成候选」开始。候选包括：几种规则排法、两套你允许的其他配色、以及（连接模型时）一个模型方案。")}</p> : null}
       <p className="pg-note" style={{ marginTop: 16 }}>
         {tr("已记录 {n} 次决定。常被采用的排法：", { n: p.taste.feedback.length })}
         {Object.entries(

@@ -268,8 +268,8 @@ export function GateView({ init }: { init?: { url: string; said: string; n: numb
               {LANGS.map((l) => <option key={l} value={l} lang={l}>{LANG_NAMES[l]}</option>)}
             </select>
           </span>
-          <span className="gt-inline">
-            <input id={ids.fix} type="checkbox" checked={fix} disabled={!!url.trim()} onChange={(e) => setFix(e.target.checked)} />
+          <span className="gt-inline" hidden={way === "url"}>{/* an address cannot be changed from here: only a file can */}
+            <input id={ids.fix} type="checkbox" checked={fix} onChange={(e) => setFix(e.target.checked)} />
             <label htmlFor={ids.fix}>{t.fixLabel}</label>
           </span>
           {/* stays focusable while a run is going (aria-disabled, not disabled), so focus never drops to the page */}
