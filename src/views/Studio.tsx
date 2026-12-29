@@ -458,9 +458,9 @@ export function Studio(p: {
         </div>
 
         {at === "feat" && hover ? (
-          <div className="st-said"><b>{ZH[hover]?.title ?? hover}</b><p>{ZH[hover]?.use}</p><Effects items={hoverFx} /></div>
+          <div className="st-said"><b>{ZH[hover]?.title ?? hover}</b><p>{ZH[hover]?.use}</p><Effects items={hoverFx.slice(0, 3)} /></div>
         ) : lastFx && (lastFx.items.length || lastFx.made) ? (
-          <div className="st-said st-toast" role="status">
+          <div className="st-said st-toast" role="region" tabIndex={0} aria-live="polite" aria-label={lastFx.title}>
             <b>{lastFx.title}</b>
             <button className="k-iconbtn" aria-label={tr("关闭")} onClick={() => setLastFx(null)}><Icon name="close" size={14} /></button>
             <Effects items={lastFx.items} />
