@@ -7,7 +7,7 @@
  */
 import type { RawFinding } from "./run";
 
-export interface Facts { text: string; lang?: string; types: string[]; keys: string[]; tel: number; mapLinks: number; mapFrames: number; imgs: string[] }
+export interface Facts { text: string; lang?: string; types: string[]; keys: string[]; tel: number; mapLinks: number; mapFrames: number; imgs: string[]; /** how many second-level headings the page has */ h2?: number }
 
 // a place people walk into; LocalBusiness and ProfessionalService alone are also what agencies, consultants and
 // law firms put in their SEO plugin, so they do not make a page a shop or clinic by themselves
@@ -69,6 +69,7 @@ export function lawFindings(f: Facts): RawFinding[] {
 const walkIn = (f: Facts) => f.types.some((t) => LOCAL_TYPE.test(t) && !GENERIC_TYPE.test(t));
 export function isLocalBusiness(f: Facts): boolean {
   if (walkIn(f)) return true;
+  if ((f.h2 ?? 0) >= 40) return false; // that many sections side by side is a catalogue or a directory that names such things, not one shop
   // any company has an address and a map link in its footer; a shop or clinic also talks about its opening hours
   const hours = HOURS_WORD.test(f.text) || f.imgs.some((x) => HOURS_IMG.test(x));
   const signals = [ACCESS_WORD.test(f.text), hasAddress(f.text), f.mapLinks + f.mapFrames > 0];

@@ -17,7 +17,7 @@ const b = await chromium.launch({ executablePath: findChrome(), args: ["--no-san
 const bad = new Map<string, string>(); let groups = 0;
 for (const l of ["en", "zh"]) { const p = await b.newPage({ viewport: { width: 1440, height: 900 } }); await p.goto(`http://localhost:4173/?lang=${l}&view=gallery`); await p.waitForTimeout(1500);
   const n = await p.locator(".gl-nav button").count();
-  for (let i = 0; i < n; i++) { await p.locator(".gl-nav button").nth(i).click(); await p.waitForTimeout(700); groups++;
+  for (let i = 1; i < n; i++) { await p.locator(".gl-nav button").nth(i).click(); await p.waitForTimeout(700); await p.evaluate(async () => { for (let y = 0; y < document.body.scrollHeight; y += 700) { scrollTo(0, y); await new Promise((r) => setTimeout(r, 160)); } }); await p.waitForTimeout(500); groups++;
     for (const x of (await p.evaluate(FN)) as string[]) bad.set(x.replace(/ [\d.]+$/, ""), l + " " + x); } }
 console.log(groups, "group views;", bad.size, "low-contrast text kinds"); for (const v of bad.values()) console.log(" ", v);
 await b.close();

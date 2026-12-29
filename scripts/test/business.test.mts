@@ -24,6 +24,10 @@ ok(ids(F("营业时间 10:00-20:00 周二休息\n地址：上海市徐汇区漕�
   const r = ids(F("Opening hours\nVisit us — directions below\nMenu: espresso, latte, croissant", { mapFrames: 1, imgs: ["hours.png"] }));
   ok(r.includes("biz-hours-unreadable") && r.includes("biz-address-only-map") && r.includes("biz-menu-no-price"), `英文：时间读不到、地址只在地图里、菜单没价格（${r}）`);
 }
+{
+  const words = "Opening hours\nDirections\nMenu";
+  ok(ids(F(words, { h2: 118 })) === "" && ids(F(words, { h2: 6 })) !== "", "a catalogue that names opening hours and directions among a hundred entries is not a shop; a page with the same words and six sections is still asked");
+}
 for (const addr of ["东京都世田谷区三轩茶屋 2-14-3", "横滨市青叶区美丽丘 1-5-2", "长野县北安昙郡 湖畔 12", "京都市中京区三条通 88"]) {
   const r = ids(F(`营业时间 周三至周一 8:00–20:00，周二休息\n地址 ${addr}\n电话 03-1234-5678`, { mapLinks: 1, tel: 1 }));
   ok(!r.includes("biz-address-only-map") && !r.includes("biz-no-address"), `简体中文写的日本地址算文字地址：${addr}（${r}）`);
