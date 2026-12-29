@@ -83,13 +83,12 @@ function detach(spec: Spec, key: string) {
   if (parent.type === "Row") {
     (parent.props.spans as number[]).splice(i, 1);
     if (!parent.children.length) {
-      const host = parentOf(spec, p);
       detach(spec, p);
       delete spec.elements[p];
-      // a section that held only this block goes with it, or a heading with nothing under it stays on the page
-      if (host && spec.elements[host].type === "Section" && !spec.elements[host].children.length) { detach(spec, host); delete spec.elements[host]; }
     } else rebalance(spec, p);
   }
+  // a section that held only this goes with it, or a heading with nothing under it stays on the page
+  if (parent.type === "Section" && !parent.children.length) { detach(spec, p); delete spec.elements[p]; }
 }
 
 /** the website's own child that holds `key` (or is it); null on a page to work in */

@@ -58,6 +58,8 @@ export function SpotLine({ stage, at, spec }: { stage: RefObject<HTMLElement | n
   return line ? <div className="ed-spot" style={line} aria-hidden><b>{tr("放在这里")}</b></div> : null;
 }
 
+/** A pointer's short way to what the chosen block's "add a block below" does: with the keyboard a block is chosen in the
+ *  layers and that button is in its settings, so this one is no extra stop on the way through the page. */
 export function PlusHere({ stage, at, onPress }: { stage: RefObject<HTMLElement | null>; at: Place; onPress: () => void }) {
   const line = stage.current && lineOf(stage.current, at);
   return line ? <button type="button" className="ed-plus" tabIndex={-1} style={{ left: line.left, width: line.width, top: Math.max(0, line.top - 18) }} onClick={onPress}><b><Plus size={16} aria-hidden />{tr("在这里加一块")}</b></button> : null;
