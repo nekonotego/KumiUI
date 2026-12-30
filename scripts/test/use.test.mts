@@ -242,6 +242,16 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   ok([writing, there].every((x) => x.lines === 1 && x.part > 0.8 && x.part <= 1), `${who}: with no picture the name fills one line, while it is written and after (${JSON.stringify([writing, there])})`);
   await ctx.close();
 }
+// 2c. An update goes up while somebody is here: a script that is not there any more is answered with the page itself.
+{ const ctx = await b.newContext({ viewport: { width: 1280, height: 844 }, locale: "zh-CN" }), p = await ctx.newPage(); let gone = 1;
+  const page = (r: import("playwright-core").Route) => r.fulfill({ status: 200, contentType: "text/html", body: "<!doctype html><title>x</title>" });
+  await ctx.route(/assets\/index-[^/]+\.js/, (r) => (gone-- > 0 ? page(r) : r.continue()));
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator("#start-in").waitFor({ timeout: 15000 }).catch(() => {}); ok(await p.locator("#start-in").count() === 1, "the page comes back by itself when its script was not there the first time");
+  await p.locator("#start-in").fill("咖啡店的官网，手冲 38元"); await p.locator(".start-top .start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".pg-preview").waitFor(); await p.waitForTimeout(3500);
+  await ctx.route(/assets\//, page); const [f] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }).catch(() => null), p.locator(".tb-export > .tb-dl").click()]); ok(!!f, "a tab left open over an update still downloads its page");
+  await ctx.close();
+  const c2 = await b.newContext({ locale: "zh-CN" }), q = await c2.newPage(); let asked = 0; await c2.route(/assets\/index-[^/]+\.js/, (r) => { asked++; return page(r); });
+  await q.goto("http://127.0.0.1:4173/?lang=zh"); await q.getByText("请刷新一下").waitFor({ timeout: 30000 }).catch(() => {}); ok(await q.getByText("请刷新一下").count() === 1 && asked === 5, `a script that never comes: asked again four times, then it says so (${asked})`); await c2.close(); }
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
 // rest went nowhere), undo took back one letter, a page of typing pushed the page before out of what undo can reach, and
 // a list written a line each took no new line and no space.

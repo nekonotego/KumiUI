@@ -630,6 +630,13 @@ export function App() {
       toast(tr("已下载 {file}：一个 React 组件，样式在里面，运行时不依赖 KumiUI。", { file: r.slug + ".tsx" }) + (r.fonts.length ? tr("字体要另外安装：{pkgs}。", { pkgs: r.fonts.join(" ") }) : "") + (r.notes.includes("form") ? tr("表单还没有去处，要你自己接。") : ""));
     } catch (e) { toast(tr("没有导出成功：{msg}", { msg: (e as Error).message })); }
   };
+  // the parts a download needs are fetched while the page is looked at: a tab left open over an update would ask for files
+  // that are gone by the time somebody presses "download"
+  useEffect(() => {
+    if (view !== "page") return;
+    const t = setTimeout(() => { for (const part of [import("./lib/exportHtml"), import("./lib/exportReact"), import("virtual:kumi-live")]) part.catch(() => { /* asked again when it is needed */ }); }, 2000);
+    return () => clearTimeout(t);
+  }, [view]);
   // the page as drawn, checked in this browser a moment after it changes (src/lib/pageCheck.ts)
   const [rendered, setRendered] = useState<{ issues: { text: string; count: number; serious: boolean }[]; width: number } | "failed" | null>(null);
   useEffect(() => {
