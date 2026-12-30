@@ -635,6 +635,10 @@
       "Kalimat di dekat tombol menjelaskan cara menekannya: “{text}”",
       "Hapus kalimat itu dan tulis tindakannya di tombol, misalnya “Ekspor tabel”"
     ],
+    "many-primary": [
+      "{n} tombol utama yang sama kuatnya ada di satu layar, sehingga tidak jelas mana yang ditekan dulu",
+      "Pakai warna penuh hanya untuk yang terpenting; sisanya cukup garis tepi atau tautan teks"
+    ],
     "all-badged": [
       "Semua {n} baris dalam daftar memiliki label berwarna sehingga baris yang bermasalah tidak menonjol",
       "Tampilkan status normal sebagai teks biasa dan beri warna hanya pada pengecualian (terlambat, gagal, jatuh tempo)"

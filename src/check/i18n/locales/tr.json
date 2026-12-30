@@ -635,6 +635,10 @@
       "Bir düğmenin yanında ona nasıl basılacağını anlatan bir cümle var: “{text}”",
       "Cümleyi silin ve eylemi düğmenin üzerine yazın, örneğin “Tabloyu dışa aktar”"
     ],
+    "many-primary": [
+      "Bir ekranda eşit ağırlıkta {n} ana düğme var; önce hangisine basılacağı belli değil",
+      "Dolu rengi yalnızca en önemlisinde bırakın; diğerlerini çerçeveli ya da düz bağlantı yapın"
+    ],
     "all-badged": [
       "Listenin {n} satırının hepsinde renkli etiket var, bu yüzden sorunlu satır öne çıkmıyor",
       "Normal durumları düz metin yapın, yalnızca istisnaları (gecikti, başarısız, vadesi geçti) renklendirin"

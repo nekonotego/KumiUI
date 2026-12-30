@@ -635,6 +635,10 @@
       "Een zin naast een knop legt uit hoe je erop klikt: “{text}”",
       "Verwijder de zin en zet de actie op de knop zelf, bijvoorbeeld “Tabel exporteren”"
     ],
+    "many-primary": [
+      "{n} even zware hoofdknoppen op één scherm: het is niet duidelijk welke je eerst moet indrukken",
+      "Houd de gevulde kleur voor de belangrijkste; maak de andere omlijnd of een gewone link"
+    ],
     "all-badged": [
       "Alle {n} rijen van een lijst hebben een gekleurd label, waardoor de rij met een probleem niet opvalt",
       "Toon normale statussen als gewone tekst en kleur alleen uitzonderingen (vertraagd, mislukt, te laat)"

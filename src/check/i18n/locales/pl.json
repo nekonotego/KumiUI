@@ -635,6 +635,10 @@
       "Zdanie obok przycisku tłumaczy, jak go nacisnąć: „{text}”",
       "Usuń je i wpisz czynność na samym przycisku, np. „Eksportuj tabelę”"
     ],
+    "many-primary": [
+      "{n} równie mocne główne przyciski na jednym ekranie: nie wiadomo, który nacisnąć najpierw",
+      "Pełny kolor zostaw tylko najważniejszemu, pozostałe zrób z obrysem lub jako zwykłe linki"
+    ],
     "all-badged": [
       "Wszystkie wiersze listy ({n}) mają kolorową etykietę, więc wiersz z problemem się nie wyróżnia",
       "Zwykłe stany pokaż zwykłym tekstem, a kolorem oznacz tylko wyjątki (opóźnione, nieudane, po terminie)"

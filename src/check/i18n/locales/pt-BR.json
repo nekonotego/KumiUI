@@ -635,6 +635,10 @@
       "Uma frase ao lado de um botão explica como clicar nele: “{text}”",
       "Apague a frase e coloque a ação no próprio botão, como “Exportar tabela”"
     ],
+    "many-primary": [
+      "{n} botões principais com o mesmo peso na mesma tela: não fica claro qual apertar primeiro",
+      "Deixe a cor cheia só no mais importante; os outros, com contorno ou como links simples"
+    ],
     "all-badged": [
       "Todas as {n} linhas de uma lista têm etiqueta colorida, e a que tem problema não se destaca",
       "Deixe os estados normais em texto simples e use cor só nas exceções (atrasado, falhou, vencido)"

@@ -635,6 +635,10 @@
       "Une phrase à côté d’un bouton explique comment cliquer dessus : « {text} »",
       "Supprimez-la et mettez l’action sur le bouton, par exemple « Exporter le tableau »"
     ],
+    "many-primary": [
+      "{n} boutons principaux de même poids se partagent un écran : on ne sait pas lequel choisir d’abord",
+      "Gardez la couleur pleine pour le plus important ; passez les autres en contour ou en simple lien"
+    ],
     "all-badged": [
       "Les {n} lignes d’une liste portent toutes une étiquette colorée : celle qui pose problème ne ressort pas",
       "Laissez les états normaux en texte simple et ne colorez que les exceptions (en retard, échoué, impayé)"

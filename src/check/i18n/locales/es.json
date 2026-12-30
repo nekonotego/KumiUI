@@ -635,6 +635,10 @@
       "Una frase junto a un botón explica cómo pulsarlo: «{text}»",
       "Bórrala y pon la acción en el propio botón, por ejemplo «Exportar tabla»"
     ],
+    "many-primary": [
+      "{n} botones principales con el mismo peso comparten pantalla y no queda claro cuál pulsar primero",
+      "Deja el color relleno solo para el más importante; los demás, con borde o como enlaces"
+    ],
     "all-badged": [
       "Las {n} filas de una lista llevan etiqueta de color, así que la que tiene un problema no destaca",
       "Deja los estados normales en texto simple y colorea solo las excepciones (retrasado, fallido, vencido)"

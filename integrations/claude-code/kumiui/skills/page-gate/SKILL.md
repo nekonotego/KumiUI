@@ -57,7 +57,7 @@ From published review rules ("UI 不好看就是 Bug") and the checks that repor
 - Say each thing once (`repeat-text`); the main heading says what this is; a button says what happens (`vague-cta`).
 - No report-speak or internal terms (`jargon-copy`), no marketing words (`hype-copy`); if a third of the text can go without losing a fact, it goes.
 - Colour, shadow and gradient each need a reason (`gradient-hero`, `glow`, `glass-card`).
-- No coloured stripe down the side of cards or rows (`side-stripe`); no sentence that explains the button beside it (`button-explained`); in a list only the exceptions are coloured (`all-badged`).
+- No coloured stripe down the side of cards or rows (`side-stripe`); no sentence that explains the button beside it (`button-explained`); in a list only the exceptions are coloured (`all-badged`); one filled button per screen, the rest outlined or links (`many-primary`).
 - A dialog never opens another dialog; a row with one action opens wherever it is pressed; the total stands right above the button that pays it.
 - Secondary options open on demand; every press answers at once (`motion-slow`); a menu opens from what was pressed.
 - On phones, input text at least 16px (`input-zoom`) and tap targets at least 24px (`tap-target`).

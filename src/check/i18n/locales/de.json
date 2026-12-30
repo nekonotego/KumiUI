@@ -635,6 +635,10 @@
       "Ein Satz neben einer Schaltfläche erklärt, wie man sie drückt: „{text}“",
       "Lösche ihn und schreibe die Aktion auf die Schaltfläche, etwa „Tabelle exportieren“"
     ],
+    "many-primary": [
+      "{n} gleich starke Hauptschaltflächen auf einem Bildschirm: Es ist unklar, welche zuerst gedrückt werden soll",
+      "Nur die wichtigste gefüllt lassen, die anderen als Umriss oder einfachen Link gestalten"
+    ],
     "all-badged": [
       "Alle {n} Zeilen einer Liste tragen ein farbiges Etikett; die Zeile mit dem Problem fällt nicht auf",
       "Zeige normale Zustände als einfachen Text und färbe nur Ausnahmen (verspätet, fehlgeschlagen, überfällig)"

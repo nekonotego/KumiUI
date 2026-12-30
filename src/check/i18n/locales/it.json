@@ -635,6 +635,10 @@
       "Una frase accanto a un pulsante spiega come premerlo: “{text}”",
       "Eliminala e scrivi l’azione sul pulsante, per esempio “Esporta tabella”"
     ],
+    "many-primary": [
+      "{n} pulsanti principali con lo stesso peso nella stessa schermata: non è chiaro quale premere per primo",
+      "Lascia il colore pieno solo al più importante; gli altri con bordo o come semplici link"
+    ],
     "all-badged": [
       "Tutte le {n} righe di un elenco hanno un’etichetta colorata, quindi quella con un problema non risalta",
       "Lascia gli stati normali in testo semplice e colora solo le eccezioni (in ritardo, non riuscito, scaduto)"

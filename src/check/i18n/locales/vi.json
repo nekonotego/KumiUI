@@ -635,6 +635,10 @@
       "Cạnh nút có một câu giải thích cách bấm nút: “{text}”",
       "Xóa câu này và viết hành động ngay trên nút, ví dụ “Xuất bảng”"
     ],
+    "many-primary": [
+      "Một màn hình có {n} nút chính nổi bật như nhau, không rõ nên bấm nút nào trước",
+      "Chỉ giữ màu đặc cho nút quan trọng nhất; các nút khác dùng viền hoặc liên kết chữ"
+    ],
     "all-badged": [
       "Cả {n} dòng của danh sách đều có nhãn màu nên dòng có vấn đề không nổi bật",
       "Để trạng thái bình thường bằng chữ thường, chỉ tô màu ngoại lệ (trễ, thất bại, quá hạn)"
