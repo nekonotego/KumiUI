@@ -33,7 +33,7 @@ export function readOccasion(text: string): Occasion | undefined {
   if (!cjk && !latin) return;
   const what = (cjk ?? latin!).replace(DATE, "").replace(TIME, "").replace(/^(?:请|麻烦|帮我|给我|我想|我要|想要|需要|想|做|建|办|弄|写|一下|一?[个個场場次份张]|我们的?|我的)+/, "").replace(/^(?:这|這|下|本)?(?:周|週|星期)[一二三四五六日天末]?(?:早上|上午|中午|下午|傍晚|晚上|晚|夜)?的?/, "").replace(/^(?:(?:an?|the|my|our|for|page|site|website|p[aá]gina|web|sitio|una?|el|la|para|mi|nuestr[oa])\s+)+/i, "").replace(/^[的の\s]+/, "").trim();
   const rest = clauses.map((c) => c.replace(DATE, " ").replace(TIME, " ").trim());
-  const labelled = /(?:地点|地點|会场|会場|會場|場所|venue|place|lugar)\s*(?:是|は)?\s*[:：]?\s*([^，、。；;,\n]{2,60})/i.exec(t)?.[1] ?? rest.map((c) => /^(?:在|于|於|at\s|en\s)\s*(.{2,60})$/i.exec(c)?.[1]).find((x) => x && !NOT_VENUE.test(x));
+  const labelled = /(?:(?:地点|地點|会场|会場|會場|場所)\s*(?:是|は)?\s*[:：]?|\b(?:venue|place|location|lugar)\s*[:：])\s*([^，、。；;,\n]{2,60})/i.exec(t)?.[1] ?? rest.map((c) => /^(?:在|于|於|at\s|en\s)\s*(.{2,60})$/i.exec(c)?.[1]).find((x) => x && !NOT_VENUE.test(x));
   const place = (labelled ?? rest.find((c) => c.length <= 60 && VENUE.test(c) && !NOT_VENUE.test(c) && !new RegExp(KIND).test(c)))?.trim();
   const price = (FEE.exec(t)?.[1] ?? t.split(/[，、。；;\n]|,(?!\d)|\.\s/).map((c) => ONLY.exec(c.trim())?.[1]).find(Boolean))?.trim();
   return { ...(what.length >= 2 ? { what } : {}), date, ...(TIME.test(t) ? { time: TIME.exec(t)![0].trim() } : {}), ...(place ? { place } : {}), ...(SEATS.test(t) ? { seats: SEATS.exec(t)![0].trim() } : {}), ...(price ? { price } : {}) };
