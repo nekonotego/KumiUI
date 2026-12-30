@@ -17,7 +17,7 @@ import { HERO_PICS } from "../catalog/heroLayouts";
 import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
 /** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
 const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
-import { isFee, isSize, readChoices, readOccasion, wantsSignUp, type Choice, type Occasion } from "./occasion";
+import { amountOf, isFee, isSize, readChoices, readOccasion, wantsSignUp, type Choice, type Occasion } from "./occasion";
 const tr = trIn("engine");
 
 export type Goal = "visit" | "book" | "contact" | "buy" | "get";
@@ -516,7 +516,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
     // sizes are drawn and pressed, not listed as three things for sale; what can be chosen stands beside them
-    const sized = f.offers.filter((o) => isSize(o.name)).map((o) => ({ label: o.name, price: Number(/\d[\d,.]*/.exec(o.price ?? "")?.[0].replace(/,/g, "")), currency: /円|日元|yen|JPY/i.test(o.price ?? "") ? "JPY" : /元|块|RMB/i.test(o.price ?? "") ? "CNY" : /\$|USD/.test(o.price ?? "") ? "USD" : /€|euros?/i.test(o.price ?? "") ? "EUR" : /£/.test(o.price ?? "") ? "GBP" : null })); // i18n-skip
+    const sized = f.offers.filter((o) => isSize(o.name)).map((o) => ({ label: o.name, price: amountOf(o.price ?? ""), currency: /円|日元|yen|JPY/i.test(o.price ?? "") ? "JPY" : /元|块|RMB/i.test(o.price ?? "") ? "CNY" : /\$|USD/.test(o.price ?? "") ? "USD" : /€|euros?/i.test(o.price ?? "") ? "EUR" : /£/.test(o.price ?? "") ? "GBP" : null })); // i18n-skip
     const cups = sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isFinite(s.price)) ? sized : [];
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)) && !(cups.length && isSize(o.name)));
     const picks = [...(cups.length ? [b.el("SizePicker", { title: tr("选大小"), look: "cups", currency: cups[0].currency, sizes: cups.map(({ label, price }) => ({ label, price })) })] : []), ...choicesOf(b, f.choices)];
