@@ -30,7 +30,7 @@
           var t = e.target, root = document.getElementById("root");
           if (busy || !t || !(t.tagName === "SCRIPT" || t.tagName === "LINK") || (root && root.childElementCount)) return;
           busy = true;
-          if (n < 4) { try { sessionStorage.setItem(KEY, n + 1); } catch (x) { return; } setTimeout(function () { location.reload(); }, 800 * (n + 1)); }
+          if (n < 4) { try { sessionStorage.setItem(KEY, n + 1); } catch (x) { return; } setTimeout(function () { var r = document.getElementById("root"); if (!r || !r.childElementCount) location.reload(); else { busy = false; try { sessionStorage.removeItem(KEY); } catch (x) { /* storage blocked */ } } }, 800 * (n + 1)); }
           else { try { sessionStorage.removeItem(KEY); } catch (x) { /* storage blocked */ } var say = function () { document.getElementById("root").textContent = "KumiUI did not load. Please reload the page. 页面没有加载出来，请刷新一下。"; }; if (root) say(); else addEventListener("DOMContentLoaded", say); }
         }, true);
         addEventListener("load", function () { if (!busy) try { sessionStorage.removeItem(KEY); } catch (e) { /* storage blocked */ } });

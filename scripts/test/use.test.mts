@@ -250,6 +250,8 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   await p.locator("#start-in").fill("咖啡店的官网，手冲 38元"); await p.locator(".start-top .start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".pg-preview").waitFor(); await p.waitForTimeout(3500);
   await ctx.route(/assets\//, page); const [f] = await Promise.all([p.waitForEvent("download", { timeout: 15000 }).catch(() => null), p.locator(".tb-export > .tb-dl").click()]); ok(!!f, "a tab left open over an update still downloads its page");
   await ctx.close();
+  { const c3 = await b.newContext({ locale: "zh-CN" }), s = await c3.newPage(); let loads = 0; s.on("load", () => loads++); await c3.route(/assets\/index-[^/]+\.css/, page);
+    await s.goto("http://127.0.0.1:4173/?lang=zh"); await s.waitForTimeout(4500); ok(loads === 1 && await s.locator("#start-in").count() === 1, `a style sheet that never comes does not reload an app that is there (${loads})`); await c3.close(); }
   const c2 = await b.newContext({ locale: "zh-CN" }), q = await c2.newPage(); let asked = 0; await c2.route(/assets\/index-[^/]+\.js/, (r) => { asked++; return page(r); });
   await q.goto("http://127.0.0.1:4173/?lang=zh"); await q.getByText("请刷新一下").waitFor({ timeout: 30000 }).catch(() => {}); ok(await q.getByText("请刷新一下").count() === 1 && asked === 5, `a script that never comes: asked again four times, then it says so (${asked})`); await c2.close(); }
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
