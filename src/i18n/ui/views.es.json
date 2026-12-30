@@ -723,6 +723,8 @@
   "页面名称": "Nombre de la página",
   "这一版的说明": "Nota de esta versión",
   "你自己的照片（可以不放，最多 {n} 张）": "Tus propias fotos (opcional, hasta {n})",
+  "一张产品截图（最多 {n} 张）": "Una captura de tu producto (hasta {n})",
+  "第一次来的人先看产品长什么样，再读字。截一张最常用的画面就行，会放在首屏。": "Quien llega por primera vez mira el producto antes de leer. Basta con una captura de la pantalla más usada; irá en la primera pantalla.",
   "放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。": "Con fotos, la primera pantalla se compone en torno a ellas. Se quedan en esta página y no se usan para nada más. Sin fotos, la página no lleva imágenes; no se buscan por ti.",
   "选择照片": "Elegir fotos",
   "照片里是什么（给看不到图的人）": "Qué se ve en la foto (para quien no puede verla)",

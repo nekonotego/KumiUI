@@ -613,8 +613,8 @@ export function Start(p: { /** the front page is wanted, whatever was asked befo
             ) : null}
             {u.site ? (
               <fieldset className="start-photos">
-                <legend>{tr("你自己的照片（可以不放，最多 {n} 张）", { n: MAX_PHOTOS })}</legend>
-                <p><small>{tr("放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。")}</small></p>
+                <legend>{u.screen ? tr("一张产品截图（最多 {n} 张）", { n: MAX_PHOTOS }) : tr("你自己的照片（可以不放，最多 {n} 张）", { n: MAX_PHOTOS })}</legend>
+                <p><small>{u.screen ? tr("第一次来的人先看产品长什么样，再读字。截一张最常用的画面就行，会放在首屏。") : tr("放了照片，首屏会按照片来排。照片只留在这个页面里，不会用来做别的。没有照片，页面就不放图，不会替你找图。")}</small></p>
                 {(facts.images ?? []).length < MAX_PHOTOS ? <label className="k-btn start-file">{tr("选择照片")}<input type="file" accept="image/*" multiple className="k-sr" onChange={(e) => { void addPhotos(e.target.files); e.target.value = ""; }} /></label> : null}
                 {photoNote ? <p role="status"><small>{photoNote}</small></p> : null}
                 <ul>{(facts.images ?? []).map((im, i) => (

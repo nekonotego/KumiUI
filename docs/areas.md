@@ -58,6 +58,10 @@ Code: `src/engine/intake.ts`, `src/lib/share.ts`, `src/lib/pageCheck.ts`, test `
 
 **A trade on no list of ours is still a business.** `isPlace()`: unless its trade or its words say it is used on a screen or belongs to nobody's premises, a business is a place: it is asked when it opens and where it is, and has prices rather than "what it does". Never answer a missing trade by adding a word to `trades.ts` alone. `parseOffers` reads a price in the middle of a line (name, price, what else is said) and "a thing: what it does"; `parsePeople` reads a job from words apart. The bar never repeats the button's word. Held by `compose.test` ("trades that are on no list of ours") and two people in `test:people`.
 
+**A price keeps what it is for.** `perWhat()` in `intake.ts`: "£45 an hour sticking keys" is £45 an hour, "Trastes desde 180 €" costs from 180 €; a word where the price would stand (免费, Free) is the price. A person's name is never a sentence cut in the middle of a word. Without an address nothing says how to get there. Held by `compose.test`.
+
+**With no picture the name is the picture.** The first screen is Hero `word`: the name fills the line (`--fs-sign` in `tokens.css`; `--name-em`, how many of its own heights the name is wide, is measured in the face it is set in, and being a ratio it holds on a phone and in the downloaded file). Nothing is invented and nothing is said twice to fill the space. Swiss and Bauhaus keep their shape beside a name of ordinary size, Washi stays quiet. A product used on a screen (`understand().screen`) is asked for a screenshot, and no style puts dots, a tint, a tilt or a cut corner on it. After touching the first screen, look at it in every pack with a three-character name and a two-word one: two centred packs once closed to a single column of letters.
+
 **The live preview never wraps a block to find it** (`BigPage`): a wrapper takes the block out of its style's layout, and Bento once squeezed the page to 185px on the fill-in page. A first screen with no picture has a proper height, and in Swiss and Bauhaus its words stay beside the drawn shape.
 
 ## 9. The page as React code a developer owns

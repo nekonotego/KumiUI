@@ -6,8 +6,8 @@
  *  - Quote requires a real attribution (name + organisation)
  *  - Band is the 30% secondary surface, used for one or two sections, not every other one
  */
-import type { ReactNode } from "react";
-import { Children, createContext, useContext, useState } from "react";
+import type { CSSProperties, ReactNode } from "react";
+import { Children, createContext, useContext, useLayoutEffect, useRef, useState } from "react";
 import { Icon } from "./icons";
 import { CoverFlow } from "./motion";
 import { trIn } from "../i18n/ui";
@@ -60,6 +60,26 @@ export { HERO_LAYOUTS };
 const heroSrc = (s: unknown): string | null => (typeof s === "string" && /^(https?:\/\/|\/|\.\/|data:image\/)/i.test(s.trim()) ? s.trim() : null);
 /** a name written in characters, by length: "s" up to four, "m" five or six; longer names and Latin names are left alone */
 const shortName = (t: string) => { if (!/[\u3040-\u30ff\u3400-\u9fff]/.test(t)) return undefined; const n = [...t.trim()].length; return n <= 4 ? "s" : n <= 6 ? "m" : undefined; };
+/** how many of its own letter heights a name is wide: a guess for a page drawn without a browser; useNameWidth measures it */
+const nameEm = (t: string) => [...t].reduce((n, c) => n + (/[\u2e80-\u9fff\uac00-\ud7af\uff00-\uff60]/.test(c) ? 1.02 : c === " " ? 0.28 : /[A-ZMW&]/.test(c) ? 0.74 : 0.58), 0);
+/** the name's width in the face it is really set in, so that it can fill the first screen on one line (--fs-sign in tokens.css).
+ *  It is a ratio, so one measure holds on a phone and in the downloaded file, which has no script. */
+function useNameWidth(on: boolean, name: string) {
+  const h1 = useRef<HTMLHeadingElement>(null);
+  useLayoutEffect(() => {
+    const el = h1.current, word = el?.querySelector<HTMLElement>(".k-hero-name"); if (!on || !el || !word) return;
+    const measure = () => {
+      word.style.whiteSpace = "nowrap"; const em = word.offsetWidth / (parseFloat(getComputedStyle(word).fontSize) || 1); word.style.whiteSpace = "";
+      const was = parseFloat(el.style.getPropertyValue("--name-em")) || 0;
+      if (em > 0 && Math.abs(em - was) > was * 0.01) el.style.setProperty("--name-em", em.toFixed(2)); // a hair of rounding is not another face
+    };
+    measure();
+    const ro = new ResizeObserver(measure); ro.observe(el);
+    document.fonts?.addEventListener("loadingdone", measure);
+    return () => { ro.disconnect(); document.fonts?.removeEventListener("loadingdone", measure); };
+  }, [on, name]);
+  return h1;
+}
 export function Hero({
   props,
 }: Ctx<{ title: string; lead?: string | null; actions?: Action[] | null; proof?: string | null; covers?: { title: string; caption?: string | null; image?: string | null; meta?: string | null }[] | null;
@@ -72,6 +92,7 @@ export function Hero({
   const pics = want ? Array.from({ length: want }, (_, i) => given[i] ?? null) : [];
   const facts = (props.facts ?? []).filter((f) => f && f.label != null).slice(0, 4);
   const strip = layout !== "place"; // "place" keeps them beside the picture; every other first screen ends with them as a strip
+  const sign = layout === "word", h1 = useNameWidth(sign, name);
   const pic = (im: { src?: string | null; alt: string } | null, i: number) => {
     const src = im ? heroSrc(im.src) : null;
     return <div className="k-hero-pic" key={i}>{src ? <img src={src} alt={im!.alt} /> : <span>{im?.alt ?? tr("这里放一张图片")}</span>}</div>;
@@ -80,7 +101,7 @@ export function Hero({
     <section className={`k-hero ${media ? "with-media" : ""}`} data-layout={layout} data-long={name.length > 22 || undefined} data-short={shortName(name)}>
       {layout === "photo" || layout === "film" ? <div className="k-hero-pics">{pics.map(pic)}</div> : null}
       <div className="k-hero-text">
-        <h1><span className="k-hero-name">{props.title}</span>{nameIn?.field}</h1>
+        <h1 ref={h1} style={sign ? { "--name-em": nameEm(name).toFixed(2) } as CSSProperties : undefined}><span className="k-hero-name">{props.title}</span>{nameIn?.field}</h1>
         {/* a style pack may show the name's first character as a seal (washi) or draw a shape behind the name; hidden otherwise */}
         <span className="k-hero-seal" aria-hidden="true">{[...name.trim()][0] ?? ""}</span>
         {props.lead ? <p className="k-hero-lead">{props.lead}</p> : null}

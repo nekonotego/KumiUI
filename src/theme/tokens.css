@@ -192,6 +192,11 @@
   .k-site:has(.k-hero[data-short="m"]) { --fs-3xl: var(--display-size-mid-sm, var(--display-size-sm, 44px)); }
 }
 
+/* the sign: on a first screen with no picture the name is the picture. It fills the line it stands on (--name-em: how many of
+   its own heights it is wide, measured by Hero), never under the display size and never taller than a third of a screen */
+.k-site .k-hero[data-layout=word] h1 { --fs-sign: max(var(--fs-3xl), min(320px, calc(98cqi / var(--name-em, 8)))); }
+.k-site[data-kstyle=terminal] .k-hero[data-layout=word] h1 { --fs-sign: max(var(--fs-3xl), min(320px, calc(98cqi / (var(--name-em, 8) + 0.8)))); } /* the cursor after the name needs its room */
+
 /* everything a component does not size itself follows the scale (small = meta, shadcn buttons = body) */
 .k-theme small { font-size: var(--fs-xs); }
 .k-theme p { font-size: inherit; }

@@ -32,7 +32,7 @@ has("餐厅订位页", "BookingSlots", "Quantity");
 has("管客户和销售管道，要分页和搜索补全", "Kanban", "Pagination", "SearchBox");
 has("a customer list with a bottom sheet and undo", "Sheet", "BulkList");
 has("カートのページ", "Cart", "Checkout");
-{ const r = types("law firm website"); ok((Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any)?.props.layout === "editorial", "an English request names its trade too"); }
+{ const r = types("law firm website"); ok((Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any)?.props.layout === "word", "a site with no picture opens with its name as wide as the screen, in English too"); }
 { const r = types("做一个渐变字和磁性按钮的页面"); ok(![...r.t].some((t) => defs[t]?.meta.tier === "showcase"), "showcase effects named in a request are not added by the composer (a person adds them)"); }
 
 const cafe = choosePalette("marketing", "一家咖啡店的官网");
@@ -42,7 +42,7 @@ ok(palettes.includes(choosePalette("tool", "记账和预算")) && palettes.inclu
 ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) => palettes.includes(p))), "a person's own palette filter still applies");
 { const law = types("律师事务所官网"), plain = types("产品官网");
   const hero = (s: any) => Object.values(s.elements).find((e: any) => e.type === "Hero") as any;
-  ok(hero(law.spec)?.props.layout === "editorial" && (hero(plain.spec)?.props.layout ?? "split") === "split", "a law firm's site opens with the editorial hero; a product site keeps the split one"); }
+  ok(hero(law.spec)?.props.layout === "word" && hero(plain.spec)?.props.layout === "word", "a site with no picture opens on its name, a shop's and a product's alike"); }
 // pictures: a picture layout only when pictures came with the request, and only real addresses with a description
 { const hero = (r: any) => Object.values(r.spec.elements).find((e: any) => e.type === "Hero") as any;
   const pic = (n: number) => Array.from({ length: n }, (_, i) => ({ src: `https://example.com/${i}.jpg`, alt: `店内 ${i + 1}` }));
@@ -112,7 +112,11 @@ ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) 
   for (const t of ["Berthline, a product website for software that marinas use", "一个记账软件的官网", "my personal website", "个人博客网站"]) { const m = understand(t).missing; ok(!m.includes("hours") && !m.includes("address"), `“${t}” is not a place`); }
   const one = (l: string) => { const o = parseOffers(l)[0]; return [o.name, o.price ?? "", o.note ?? ""].join("|"); };
   ok(one("半日划行 260 元 清晨六点下水，三小时") === "半日划行|260 元|清晨六点下水，三小时" && one("Seville Orange £7.50 thick cut, a little bitter") === "Seville Orange|£7.50|thick cut, a little bitter" && one("木綿豆腐 280円 しっかり固め") === "木綿豆腐|280円|しっかり固め", "a price in the middle of a line: name before it, words after it");
-  ok(one("Canoe rental $20-$30 per hour") === "Canoe rental|$20-$30|per hour" && one("包场 800-1200 元 看人数") === "包场|800-1200 元|看人数" && one("Boat £20 – £35 with a guide") === "Boat|£20 – £35|with a guide" && one("新手课 45 分钟 168 元 含门票") === "新手课 45 分钟|168 元|含门票", "a range stays whole, and minutes are not a price");
+  ok(one("Canoe rental $20-$30 per hour") === "Canoe rental|$20-$30 per hour|" && one("包场 800-1200 元 看人数") === "包场|800-1200 元|看人数" && one("Boat £20 – £35 with a guide") === "Boat|£20 – £35|with a guide" && one("新手课 45 分钟 168 元 含门票") === "新手课 45 分钟|168 元|含门票", "a range stays whole, and minutes are not a price");
+  ok(one("Small repairs £45 an hour sticking keys, pedals") === "Small repairs|£45 an hour|sticking keys, pedals" && one("Trastes nuevos desde 180 € una semana") === "Trastes nuevos|desde 180 €|una semana" && one("老表估价 免费 只说能不能修") === "老表估价|免费|只说能不能修" && one("Free parking") === "Free parking||", "a price keeps what it is for, and that it is the lowest: £45 an hour is not £45 for the job, and “from 180” is not 180");
+  ok(JSON.stringify(parsePeople("Inés Robledo Lutier aprendió en un taller del Albaicín\nMaría Fernández empezó con su abuelo en el taller de la calle Real")) === JSON.stringify([{ name: "Inés Robledo", role: "Lutier", note: "aprendió en un taller del Albaicín" }, { name: "María Fernández", note: "empezó con su abuelo en el taller de la calle Real" }]), "a name is never a sentence cut in the middle of a word");
+  { const s = Object.values(compose("a website for a piano tuner who drives out", samples as never, { facts: { name: "Hollis", hours: "Mon to Sat 9:00–17:00", phone: "01422 555 014" } }).spec.elements) as any[]; const all = JSON.stringify(s); ok(!all.includes("怎么来\",\"primary") && !all.includes("营业时间和地址") && all.includes("什么时候打电话"), "with no address nothing on the page says how to get there"); }
+  ok(understand("Hivenote, a product website for an app that beekeepers use").screen && !understand("石缘攀岩馆的官网").screen && !understand("my personal website").screen, "a product used on a screen is asked for a picture of that screen, a place for its photos");
   ok(one("Harbour chart: drag a boat to a free berth and the whole bill follows it to the new place") === "Harbour chart||drag a boat to a free berth and the whole bill follows it to the new place", "a thing and what it does, not cut short");
   ok(JSON.stringify(parsePeople("老周 向导 在湖边长大，划了二十年\n山田 太郎")) === JSON.stringify([{ name: "老周", role: "向导", note: "在湖边长大，划了二十年" }, { name: "山田 太郎" }]), "a person's job is read from words apart, and a full name stays whole");
   const nav = (Object.values(compose("野渡，独木舟向导官网，可以预约", samples as never, { facts: { name: "野渡", goal: "book" } }).spec.elements) as any[]).find((e) => e.type === "Site").props; ok(!nav.nav.some((x: any) => x.label === nav.cta), "the bar does not say the same word twice"); }
