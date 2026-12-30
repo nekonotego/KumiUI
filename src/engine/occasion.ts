@@ -12,7 +12,7 @@ const LATIN_KIND = /(?<!\p{L})((?:[\p{L}\d'’&-]+\s+){0,3}(?:concert|screening|
 const MONTH = "(?:jan(?:uary)?|feb(?:ruary)?|mar(?:ch)?|apr(?:il)?|may|june?|july?|aug(?:ust)?|sept?(?:ember)?|oct(?:ober)?|nov(?:ember)?|dec(?:ember)?|enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|octubre|noviembre|diciembre)";
 const DATE = new RegExp(`(?<!\\d)\\d{4}[-/.]\\d{1,2}[-/.]\\d{1,2}(?!\\d)|(?<!\\d)\\d{1,2}/\\d{1,2}/\\d{4}(?!\\d)|(?:\\d{4}\\s?年\\s?)?\\d{1,2}\\s?月\\s?\\d{1,2}\\s?[日号號](?:\\s?[（(][^）)]{1,4}[）)]|\\s?(?:周|週|星期)[一二三四五六日天])?|(?<![\\d/])\\d{1,2}/\\d{1,2}(?![\\d/]|\\s?折)|\\b${MONTH}\\.?\\s+\\d{1,2}(?:st|nd|rd|th)?\\b(?:,?\\s+\\d{4})?|\\b\\d{1,2}(?:st|nd|rd|th)?\\s+(?:de\\s+|of\\s+)?${MONTH}\\b(?:,?\\s+(?:de\\s+|del\\s+)?\\d{4}\\b)?`, "i");
 const AT = "(?:(?:上午|下午|晚上|早上|中午|午後|午前)\\s?)?\\d{1,2}(?:\\s?[:：]\\s?\\d{2}(?:\\s?[ap]\\.?m\\b\\.?)?|\\s?[点點時时](?![间間候])(?:\\s?\\d{1,2}\\s?分|半)?|\\s?[ap]\\.?m\\b\\.?)", TIME = new RegExp(`(?<!\\d)${AT}(?:\\s?(?:[-–—~〜至到]|to|a|から)\\s?${AT})?`, "i"); // to the minute, and to its end when one is given
-const SEATS = /(?:限|仅限|定员|定員|limited to\s+|max\.?\s+)?\s?\d{1,5}\s?(?:个|個)?\s?(?:座位|座席|座|席|人|名|位|seats?|places?|people|plazas?|asientos?)(?![\p{L}])/iu;
+const SEATS = /(?:限|仅限|定员|定員|limited to\s+|max\.?\s+)?\s?(?<![\d,.])(?:\d{1,3}(?:[,.]\d{3})+|\d{1,5})\s?(?:个|個)?\s?(?:座位|座席|座|席|人|名|位|seats?|places?|people|plazas?|asientos?)(?![\p{L}])/iu;
 const AMOUNT = "(?:[¥￥$€£]\\s?\\d+(?:[,.]\\d+)*|\\d+(?:[,.]\\d+)*\\s?(?:日元|元|円|块|€|£|euros?|yen))", FREE = "免费(?:入场)?|無料|free(?: entry| admission)?|gratis";
 /** the entry fee: after its own label, with what else is said of it ("$20-$30", "100元起"), or a clause that is nothing but an amount; a budget or free parking is not one */
 const FEE = new RegExp(`(?:票价|票價|门票|門票|入场费|入場料|参加费|参加費|チケット(?:代)?|料金|tickets?|entradas?|admission|entry)\\s*(?:是|为|は|:|：)?\\s*((?:${AMOUNT}|${FREE})[^，、。；;,\\n]{0,24})`, "i"), ONLY = new RegExp(`^(${AMOUNT}|${FREE})$`, "i");
@@ -51,7 +51,7 @@ export function readChoices(text: string): Choice[] {
     if (options.length >= 2 && options.length <= 12 && options.every((o) => o.length <= 20) && !/客|用户|人$|页|網|网/.test(n) && !options.some((o) => /日期|时间|時間|尺寸|座位|门店|数量|颜色|date|time|size/i.test(o)) && !out.some((c) => c.name === n)) out.push({ name: n, options }); };
   for (const m of t.matchAll(/([\u4e00-\u9fff]{1,6}?)(?:可以|可|能|任)?(?:选择|选|選)\s*[:：]?\s*((?:[^，,。；;、/／\n]{1,12}(?:、|\/|／)){1,11}[^，,。；;、/／\n]{1,12})/g)) add(m[1], m[2]);
   for (const m of t.matchAll(/([^\s、。，]{1,8}?)[はを]([^。\n]{3,80}?)から(?:お)?選/g)) add(m[1], m[2]);
-  for (const m of t.matchAll(/(?:choice of|choose (?:your|the)|elige (?:tu|la|el))\s+([\p{L} ]{2,20}?)\s*[:(]\s*([^.;)\n]{5,120})/giu)) add(m[1], m[2]);
+  for (const m of t.matchAll(/(?:choice of|choose (?:your|the)|elige (?:tu|la|el))\s+([\p{L} ]{2,20}?)\s*(?::\s*((?:[^,.;)\n]{1,20},\s*){0,10}[^,.;)\n]{1,20}?\s(?:or|and|o|y)\s[^,.;)\n]{1,20})|\(([^)\n]{5,120})\))/giu)) add(m[1], m[2] ?? m[3]); // to the "or" that closes the list, or to the bracket: what follows is another matter
   return out.slice(0, 4);
 }
 // i18n-skip-end

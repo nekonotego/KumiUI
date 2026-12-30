@@ -124,7 +124,7 @@ function cup(i: number, n: number) {
 /** every value stands as the person wrote it; the stub only sets the day of the month large when it can be read */
 export function EventTicket({ props }: Ctx<{ title: string; date: string; time?: string | null; place?: string | null; seats?: string | null; price?: string | null }>) {
   const [, m, d] = /(\d{1,2}\s?月)\s?(\d{1,2})/.exec(props.date ?? "") ?? []; // i18n-skip -- "16/1" is left as written: which one is the month is the reader's to know
-  const n = Number(/\d+/.exec(props.seats ?? "")?.[0]), drawn = n >= 1 && n <= 120 ? n : 0; // more than that is a texture, not seats
+  const n = Number(/\d+/.exec((props.seats ?? "").replace(/(\d)[,.](?=\d{3})/g, "$1"))?.[0]), drawn = n >= 1 && n <= 120 ? n : 0; // more than that is a texture, not seats
   const rows = ([["time", tr("时间"), props.time], ["place", tr("地点"), props.place], ["price", tr("票价"), props.price], ["seats", tr("座位"), props.seats]] as const).filter(([, , v]) => v);
   return (
     <section className="k-ticket" aria-label={txt(props.title)}>
