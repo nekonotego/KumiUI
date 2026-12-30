@@ -109,7 +109,7 @@ export function parseOffers(text: string): Offer[] {
 
 // i18n-skip-start
 const AMOUNT = /^(.*?)[\s:：,，]*([+＋]?\s?(?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*(?:\s?[-–—~〜至到]\s?[¥￥$€£]?\d[\d,.]*)?\s?(?:元|円|日元|块|刀|€|£|euros?|yen|dollars?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i;
-const PRICE_INSIDE = /^(\D.*?)[\s:：,，]+((?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|euros?|yen))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?起?)[\s,，、:：–—-]+(\S.*)$/i;
+const PRICE_INSIDE = /^(\D.*?)[\s:：,，]+((?:[¥￥$€£]\s?\d[\d,.]*(?:\s?[-–—~〜至到]\s?[¥￥$€£]?\s?\d[\d,.]*)?|\d[\d,.]*\s?(?:元|円|日元|块|€|£)?(?:\s?[-–—~〜至到]\s?[¥￥$€£]?\s?\d[\d,.]*)?\s?(?:元|円|日元|块|€|£|euros?|yen))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?起?)[\s,，、:：–—-]+(\S.*)$/i;
 const NO_AMOUNT = /^(.*?\S)[\s:：]+(面议|面議|单独报价|另议|询价|時価|时价|免费|免費|無料|応相談|要相談|要見積(?:もり)?|free|ask us|on request|consultar|gratis)$/i;
 const MONEY = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:起|〜|~)?/gi;
 /** several things with their prices on one line ("珍珠奶茶18元 杨枝甘露25元 柠檬茶15元") are a line each; words after the last price stay with it */
