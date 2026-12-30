@@ -4,6 +4,7 @@
  *   BlurPhoto        a photo that arrives soft and sharpens once it has loaded; the space is kept, so nothing jumps
  *   ProductHotspots  points on the person's own photo; pressing one opens its note beside it with a line to the point
  *   SizePicker       sizes as choices (cups that grow, chips or a list); the price of the chosen size follows
+ *   EventTicket      one occasion as a ticket: the day on the stub, time, place, price, and the seats drawn one by one
  *   DeliveryCutoff   "order by 15:00 and it arrives on Thursday", worked out from the cut-off and days the shop gave
  *   ProductZoom      a closer look at a photo: a button opens it at twice the size, moved by pointer, finger or arrows
  * Nothing is made up: a photo, a price, a cut-off time or a delivery day only comes from the props.
@@ -79,6 +80,8 @@ export function ProductHotspots({ props }: Ctx<{ image?: string | null; alt?: st
   );
 }
 
+/** a whole price stays whole: "12 元" is not "¥12.00" */
+const money = (n: number, currency?: string | null): string => { const v = fmt(n, "currency", currency ?? undefined); return Number.isInteger(n) ? v.replace(/[.,]00(?!\d)/, "") : v; };
 /* ─────────────── SizePicker ─────────────── */
 type Size = { label: string; name?: string | null; amount?: string | null; price?: number | null };
 export function SizePicker({ props }: Ctx<{ title: string; sizes: Size[]; currency?: string | null; value?: string | null; look?: "cups" | "chips" | "list" | null }>) {
@@ -87,7 +90,7 @@ export function SizePicker({ props }: Ctx<{ title: string; sizes: Size[]; curren
   const id = useId();
   const look = props.look ?? "cups";
   const chosen = sizes.find((s) => s.label === pick);
-  const price = chosen && typeof chosen.price === "number" && Number.isFinite(chosen.price) ? fmt(chosen.price, "currency", props.currency ?? undefined) : null;
+  const price = chosen && typeof chosen.price === "number" && Number.isFinite(chosen.price) ? money(chosen.price, props.currency) : null;
   if (!sizes.length) return <p className="k-empty-note">{tr("还没有尺寸。")}</p>;
   return (
     <fieldset className="k-size" data-look={look}>
@@ -104,7 +107,7 @@ export function SizePicker({ props }: Ctx<{ title: string; sizes: Size[]; curren
             ) : null}
             <span className="k-size-label">{s.label}</span>
             {s.name || s.amount ? <small>{[s.name, s.amount].filter(Boolean).join(" ")}</small> : null}
-            {typeof s.price === "number" && Number.isFinite(s.price) ? <span className="k-size-price num">{fmt(s.price, "currency", props.currency ?? undefined)}</span> : null}
+            {typeof s.price === "number" && Number.isFinite(s.price) ? <span className="k-size-price num">{money(s.price, props.currency)}</span> : null}
           </label>
         ))}
       </div>
@@ -115,6 +118,30 @@ export function SizePicker({ props }: Ctx<{ title: string; sizes: Size[]; curren
 function cup(i: number, n: number) {
   const h = 20 + Math.round((36 * (i + 1)) / Math.max(1, n)), top = 56 - h;
   return `M8 ${top} L32 ${top} L29 54 Q28.5 56 26.5 56 L13.5 56 Q11.5 56 11 54 Z`;
+}
+
+/* ─────────────── EventTicket ─────────────── */
+/** every value stands as the person wrote it; the stub only sets the day of the month large when it can be read */
+export function EventTicket({ props }: Ctx<{ title: string; date: string; time?: string | null; place?: string | null; seats?: string | null; price?: string | null }>) {
+  const [, m, d] = /(\d{1,2}\s?月)\s?(\d{1,2})/.exec(props.date ?? "") ?? []; // i18n-skip -- "16/1" is left as written: which one is the month is the reader's to know
+  const n = Number(/\d+/.exec(props.seats ?? "")?.[0]), drawn = n >= 1 && n <= 120 ? n : 0; // more than that is a texture, not seats
+  const rows = ([["time", tr("时间"), props.time], ["place", tr("地点"), props.place], ["price", tr("票价"), props.price], ["seats", tr("座位"), props.seats]] as const).filter(([, , v]) => v);
+  return (
+    <section className="k-ticket" aria-label={txt(props.title)}>
+      <p className="k-ticket-stub">
+        {m && d ? <span aria-hidden="true" className="k-ticket-day num"><span>{m}</span><b>{d}</b></span> : null}
+        <span className={m && d ? "k-sr" : "k-ticket-date"}>{txt(props.date)}</span>
+      </p>
+      <div className="k-ticket-body">
+        <h3>{txt(props.title)}</h3>
+        <dl>
+          <div className={m && d ? undefined : "k-sr"}><dt>{tr("日期")}</dt><dd>{txt(props.date)}</dd></div>
+          {rows.map(([k, label, v]) => <div key={k}><dt>{label}</dt><dd>{v}</dd></div>)}
+        </dl>
+        {drawn ? <span className="k-ticket-seats" aria-hidden="true">{Array.from({ length: drawn }, (_, i) => <i key={i} />)}</span> : null}
+      </div>
+    </section>
+  );
 }
 
 /* ─────────────── DeliveryCutoff ─────────────── */

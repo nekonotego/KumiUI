@@ -25,6 +25,7 @@ export const SHOW: Record<string, Show> = {
   BlurPhoto: { pack: "luxe" },
   ProductHotspots: { pack: "washi", play: [{ press: "button" }] },
   ProductZoom: { pack: "luxe" },
+  EventTicket: { pack: "memphis" },
   DeliveryCutoff: { pack: "brutal" },
   FeatureTabs: { pack: "material", pad: true, page: 1000, wide: true, play: [{ press: TAB }] },
   CompareTable: { pack: "swiss", wide: true },

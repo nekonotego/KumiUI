@@ -552,5 +552,12 @@
   "年、月、日都要选": "Elige el año, el mes y el día",
   "没有这一天，再看一下日期": "Ese día no existe. Revisa la fecha",
   "{label}要晚于{other}": "{label} debe ser posterior a {other}",
-  "价格写在这里": "El precio va aquí"
+  "价格写在这里": "El precio va aquí",
+  "时间": "Hora",
+  "地点": "Lugar",
+  "票价": "Precio",
+  "座位": "Plazas",
+  "照片放在这里": "Tu foto va aquí",
+  "修改前": "Antes",
+  "修改后": "Después"
 }

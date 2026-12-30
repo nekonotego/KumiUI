@@ -18,7 +18,10 @@ type Ctx<P> = { props: P; children?: ReactNode };
 /* ───────────────────────── Art: procedural cover, palette-aware ───────────────────────── */
 const hash = (s: string) => [...s].reduce((h, c) => (h * 31 + c.charCodeAt(0)) >>> 0, 7);
 /** Flat geometric composition in the page's own role colors (no gradients, no glow). Stands in for images. */
+const UNWRITTEN = new Set(["标题写在这里", "选项写在这里", "内容写在这里"].flatMap((x) => [x, trIn("engine")(x)])); // i18n-skip -- the gaps a block added by hand starts with
 export function Art({ seed, label }: { seed: string; label?: string }) {
+  // a card nobody has written yet says what goes here; a drawing would look like a picture already chosen
+  if ([...UNWRITTEN].some((x) => seed.startsWith(x)) || seed === tr("修改前") || seed === tr("修改后")) return <span className="k-pic-gap">{tr("照片放在这里")}</span>;
   const h = hash(seed);
   const kind = h % 5;
   const r = (n: number) => ((h >> n) & 0xff) / 255;

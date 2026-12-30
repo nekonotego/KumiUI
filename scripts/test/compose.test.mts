@@ -83,6 +83,20 @@ ok(palettes.includes(choosePalette("marketing", "一家咖啡店的官网", (p) 
   ok(understand("一家咖啡店的官网，叫「青叶咖啡」，电话 03-1234-5678").questions.every((q) => q.key !== "name" && q.key !== "phone" && q.key !== "trade"), "it does not ask for what the request already says");
   ok(JSON.stringify(parseOffers("手冲咖啡 650 円\n肉桂卷")) === JSON.stringify([{ name: "手冲咖啡", price: "650 円" }, { name: "肉桂卷" }]), "offers: a name with a price, or a name alone"); }
   ok(JSON.stringify(parseOffers("Croissant 280 yen\nDrip coffee 4 dollars")) === JSON.stringify([{ name: "Croissant", price: "280 yen" }, { name: "Drip coffee", price: "4 dollars" }]), "a price with its unit written out in English (yen, dollars) is read as a price");
+// what one sentence says is on the page: the name, the day and place of an occasion, the sizes and what can be chosen
+{ const of = (t: string) => { const r = compose(t, samples as never); const on: any[] = [], walk = (k: string) => { const e = (r.spec.elements as any)[k]; on.push(e); (e.children ?? []).forEach(walk); }; walk(r.spec.root); // only what is reached from the root: a part made and never placed is not on the page
+    return { r, el: (type: string) => on.find((e) => e.type === type)?.props, text: JSON.stringify(r.spec.elements) }; };
+  for (const t of ["青叶咖啡，三轩茶屋的自家烘焙咖啡店官网", "给我的店青叶咖啡做个官网，在三轩茶屋"]) ok(of(t).el("Site").product === "青叶咖啡", `the name is read from “${t}”`);
+  ok(["拿铁，咖啡店官网", "简约，咖啡店官网", "上海，咖啡店的官网", "甜品店，三轩茶屋的甜品店官网"].every((t) => of(t).el("Site").product === "店名写在这里"), "a drink, a style, a city or a kind of shop set off in front is not a name");
+  const cups = of("奶茶店点单页，小杯 12 元、中杯 15 元、大杯 18 元，糖量可以选无糖、半糖、全糖");
+  ok(cups.el("SizePicker")?.sizes.map((x: any) => x.label + x.price).join() === "小杯12,中杯15,大杯18" && !cups.el("PriceMenu") && cups.el("ChoiceGroup")?.options.map((x: any) => x.label).join() === "无糖,半糖,全糖", "sizes are drawn as cups to press, and the sugar stands beside them");
+  const film = of("电影放映会的报名页，1月16日 19:00，下北泽 Trollywood，40 个座位"), tk = film.el("EventTicket");
+  ok(tk?.date === "1月16日" && tk.time === "19:00" && tk.place === "下北泽 Trollywood" && tk.seats === "40 个座位" && film.el("Form")?.title === "报名" && lint(film.r.spec).every((x) => x.severity !== "error"), "a screening is a ticket with its day, time, place and seats, and a form to sign up");
+  const jazz = of("周六晚上的爵士音乐会，1月23日 18:30 开场，票价 3500 日元，限 60 人").el("EventTicket");
+  ok(jazz?.title === "爵士音乐会" && jazz.price === "3500 日元" && jazz.seats === "限 60 人" && jazz.place == null, "a concert has its price and seats, and no place when none was said");
+  ok([["Film night sign up page, Jan 16, 7pm, at The Little Theatre, 40 seats", "The Little Theatre"], ["映画上映会の申し込みページ、1月16日（土）19:00、会場：下北沢トリウッド、定員40名、無料", "下北沢トリウッド"], ["Página para nuestro concierto, 23 de enero, 18:30, en Sala Apolo, entradas 15 €", "Sala Apolo"]].every(([t, place]) => of(t).el("EventTicket")?.place === place), "the same in English, Japanese and Spanish");
+  ok(["活动报表，1月16日到1月20日的数据", "项目看板，1月16日发布会前完成", "8/3 折的派对用品店官网", "tickets dashboard Jan 16 party"].every((t) => !of(t).el("EventTicket")), "a report, a board, a discount and a party shop are no occasion");
+  ok(["联系我们页面", "报名页面", "contact page"].every((t) => !/example\.com|24 小时/.test(of(t).text)), "a contact page has no address of ours and no promise of when somebody answers"); }
 // figures nobody gave are not shown as the person's own
 { const el = (intent: string, type: string) => Object.values(compose(intent, samples as never).spec.elements).find((e: any) => e.type === type) as any;
   ok(el("顾客评价页", "Rating").props.counts.every((n: number) => n === 0) && el("顾客评价页", "Pagination").props.total === 0, "a reviews page with no review data starts at zero reviews");

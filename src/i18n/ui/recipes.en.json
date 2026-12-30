@@ -592,5 +592,7 @@
   "{name}平均": "{name}, average",
   "{name}走势": "{name} over time",
   "全部记录": "All records",
-  "{n} 行": "{n} rows"
+  "{n} 行": "{n} rows",
+  "报名": "Sign up",
+  "想说的事": "Your message"
 }

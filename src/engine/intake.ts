@@ -17,6 +17,7 @@ import { HERO_PICS } from "../catalog/heroLayouts";
 import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
 /** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
 const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
+import { isFee, isSize, readChoices, readOccasion, wantsSignUp, type Choice, type Occasion } from "./occasion";
 const tr = trIn("engine");
 
 export type Goal = "visit" | "book" | "contact" | "buy" | "get";
@@ -39,6 +40,10 @@ export interface Facts {
   images?: { src: string; alt: string; of?: string }[];
   /** the people a visitor will meet: name, what they do, one more line */
   people?: { name: string; role?: string; note?: string }[];
+  /** one occasion the page is for: its day, time, place and seats, shown as a ticket */
+  occasion?: Occasion;
+  /** the ways a thing can be had ("sugar: none, half, full") */
+  choices?: Choice[];
 }
 export type FactKey = "name" | "about" | "trade" | "goal" | "offers" | "hours" | "address" | "phone" | "link";
 
@@ -67,6 +72,8 @@ export function tidyFacts(f: Facts | null | undefined): Facts {
     phone: clean(f.phone, 32)?.replace(/[^\d+\-() ]/g, "") || undefined, email: /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(clean(f.email, 120) ?? "") ? clean(f.email, 120) : undefined,
     link: /^https?:\/\/[^\s<>"]{3,300}$/i.test(clean(f.link, 300) ?? "") ? clean(f.link, 300) : undefined,
     trade: f.trade, goal: (["visit", "book", "contact", "buy", "get"] as const).find((g) => g === f.goal), offers: offers.length ? offers : undefined,
+    ...(f.occasion?.date ? { occasion: Object.fromEntries((["what", "date", "time", "place", "seats", "price"] as const).flatMap((k) => { const v = clean(f.occasion?.[k], k === "place" || k === "what" ? 80 : 40); return v ? [[k, v]] : []; })) as unknown as Occasion } : {}),
+    ...(Array.isArray(f.choices) && f.choices.length ? { choices: f.choices.slice(0, 4).map((c) => ({ name: clean(c?.name, 20) ?? "", options: (Array.isArray(c?.options) ? c.options : []).map((o) => clean(o, 20) ?? "").filter(Boolean).slice(0, 12) })).filter((c) => c.name && c.options.length >= 2) } : {}),
     images: (Array.isArray(f.images) ? f.images : []).filter((x) => x && typeof x.src === "string" && okPic(x.src) && typeof x.alt === "string" && x.alt.trim()).slice(0, 6).map((x) => ({ src: x.src.trim(), alt: x.alt.trim().slice(0, 200), ...(clean(x.of, 60) ? { of: clean(x.of, 60) } : {}) })),
     people: ((p) => (p.length ? p : undefined))((Array.isArray(f.people) ? f.people : []).map((x) => ({ name: clean(x?.name, 40) ?? "", role: clean(x?.role, 60), note: clean(x?.note, 120) })).filter((x) => x.name).slice(0, 12)),
   };
@@ -117,7 +124,7 @@ const MAIL = /[^\s@，,:：<>()]+@[^\s@，,<>()]+\.[a-z]{2,}/i;
 const LABELS: ["address" | "hours" | "phone" | "email" | "none", RegExp][] = [
   ["none", /^(?:fax|传真|傳真|ファックス|邮编|郵便番号|postal code|post code|zip|c\.?\s?p\.?|订单号?|order|no\.|编号|番号|统一社会信用代码|税号|nif|cif|vat)(?![a-z])/i],
   ["address", /^(?:地址|住址|住所|所在地|address|adresse|direcci[oó]n)(?![a-z])/i],
-  ["hours", /^(?:营业时间|營業時間|営業時間|开放时间|时间|opening hours|hours|horario)(?![a-z])/i],
+  ["hours", /^(?:营业时间|營業時間|営業時間|开放时间|时间(?=[\s:：\d])|opening hours|hours|horario)(?![a-z])/i],
   ["phone", /^(?:电话|電話|手机|联系电话|tel[eé]fono|tel|phone|mobile|m[oó]vil|whatsapp|微信电话)(?![a-z])\.?/i],
   ["email", /^(?:邮箱|邮件|电子邮件|メール|e-?mail|correo)(?![a-z])/i],
 ];
@@ -186,7 +193,7 @@ export const forWork = (text: string): boolean => WORK_WORDS.test(text) && !want
 export const asksChange = (text: string): boolean => /^\s*(?:请|麻烦|帮我|能不能|可以|想)*(?:把|加|添加|增加|再加|删|去掉|去除|移除|改|换|调|隐藏|不要|拿掉|刪|換)|^\s*(?:please |can you |could you )?(?:add|remove|delete|change|move|hide|replace|rename|put|make (?:it|the|this))\b|(?:追加|削除|変更|直)して|^\s*(?:añad|agreg|quita|cambia|elimina|pon )/i.test(text) && !(wantsSite(text) && tradesOf(text).length)
   && !(forWork(text) && /换成|換成|改成|改做|换做|\b(?:change|switch) (?:it |this |the page )?(?:in)?to\b|turn (?:it|this) into|に(?:変|替)えて|cambia\w* (?:a|por)\b/i.test(text)); // i18n-skip -- "换成库存管理页面" is another page
 /** a page for the public about a business, as opposed to a tool someone works in */
-export const wantsSite = (text: string): boolean => SITE_WORDS.test(text);
+export const wantsSite = (text: string): boolean => SITE_WORDS.test(text) || (!WORK_WORDS.test(text) && !!readOccasion(text));
 
 /** a request in clauses: a full stop ends one when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol"); "5,500円" is one number */
 const clausesOf = (t: string): string[] => t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean);
@@ -224,8 +231,10 @@ function guessName(t: string): { name: string; sure: boolean } | undefined {
   for (const c of clauses.flatMap((x) => x.split(/[！!？?]/)).map((x) => x.trim())) {
     const for_ = new RegExp(`(?:给|帮|为|替)([^\\s].{1,20}?)(?:做|建|设计|搭|开发|制作|弄|写)(?:一下|[一]?[个份套张])?(?:新的?|简单的|漂亮的|好看的|正式的)?${SITE_NOUN}`).exec(c)?.[1];
     const of = new RegExp(`^(?:(?:请|麻烦|帮我|给我|我想|我要|想要|需要|想)*(?:做|建|设计|搭|制作|生成)(?:一下|[一]?[个份套张])?)?(.{2,20}?)[的の]?${SITE_NOUN}`).exec(c)?.[1];
-    const n = cjk(for_, true) ?? cjk(of, false); if (n) return n;
+    const n = cjk(for_?.replace(/^(?:我们?|咱们?|自己)(?:的|家的?)?(?:小?店|公司|工作室|品牌)?/, ""), true) ?? cjk(of, false); if (n) return n;
   }
+  // "青叶咖啡，三轩茶屋的自家烘焙咖啡店官网": a name set off in front of what the place is. Offered as read, and asked about.
+  if (clauses.length > 1 && clauses[0].length <= 12 && !WISH.test(clauses[0]) && (new RegExp(`${SITE_NOUN}$`).test(clauses[1]) || /[的の].*[店馆館院所室厅堂屋]$/.test(clauses[1]))) { const n = cjk(clauses[0], true); if (n?.sure) return n; }
   // Latin letters: only a phrase written as a name (capitals), and not when it goes on as a description ("for New York bakeries")
   const latin = /\b(?:[Ww]eb ?site|[Ss]ite|[Ll]anding(?: [Pp]age)?|[Hh]ome ?[Pp]age|[Ww]eb(?: [Pp]age)?|[Pp][aá]gina(?: web)?|[Ss]itio(?: web)?)\s+(?:for|para|de)\s+((?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+)(?:\s+(?:[A-ZÀ-Þ][\w'’À-ÿ.-]*|&|\d+|(?:and|of|the|de|del|la|y)(?=\s+[A-ZÀ-Þ])))*)(?=\s*(?:[,.;:!?\n(—–-]|$)|\s+(?:with|that|which|where|in|at|on|so|and|to|open|selling|con|en|que|y)\b)/;
   const n = clauses.map((c) => latin.exec(c)?.[1]).find(Boolean)?.replace(/[.,]+$/, "");
@@ -291,7 +300,11 @@ export function readFacts(text: string): Facts {
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
   const link = /https?:\/\/[^\s<>"，。、）)]+/i.exec(t)?.[0];
-  return tidyFacts({ link, name: name?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== name ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : {}), trade: tradesOf(t)[0], goal: GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  const occasion = WORK_WORDS.test(t) ? undefined : readOccasion(t), choices = readChoices(t);
+  // the area alone is where it is, when nothing more exact is said ("给我的店做个官网，在三轩茶屋")
+  const area = isLocal(tradesOf(t)[0]) && !occasion ? clauses.map((c) => /^(?:开在|位于|在)([\u4e00-\u9fff]{2,12})$/.exec(c)?.[1]).find((x) => x && !/网|線|线|手机|页|这|那|里|上|下|家$|一起|周|月|日|年/.test(x)) : undefined; // i18n-skip
+  if (occasion) sold.splice(0, sold.length, ...sold.filter((o) => !isFee(o.name)));
+  return tidyFacts({ ...(occasion ? { occasion } : {}), ...(choices.length ? { choices } : {}), link, name: (name ?? occasion?.what)?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours && !occasion ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== name ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : area ? { address: area } : {}), trade: tradesOf(t)[0], goal: occasion ? (wantsSignUp(t) ? "book" : "visit") : GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
 export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string; /** an answer read from the request that is not certain enough to use: one press takes it */ suggest?: string }
@@ -330,7 +343,8 @@ const QUESTIONS: Partial<Record<FactKey, Omit<Question, "key">>> = {
   phone: { kind: "text", ask: tr("电话？"), why: tr("手机上点一下就能拨"), placeholder: "03-1234-5678" },
   link: { kind: "text", ask: tr("下载或试用的链接？"), why: tr("最显眼的按钮会通到这里；不填就不放这个按钮，不会放一个点了没反应的"), placeholder: "https://" },
 };
-export const gapQuestion = (key: FactKey): Question => ({ key, ...QUESTIONS[key]! });
+export const gapQuestion = (key: FactKey, occasion = false): Question => ({ key, ...QUESTIONS[key]!, ...(occasion && key === "about" ? { ask: tr("用一句话说这是个什么活动"), why: tr("第一次听说的人靠这句决定来不来；会原样放在名字下面，不会替你编"), placeholder: tr("一起看一部老电影，看完聊一会儿") } : {}) });
+export const isOccasion = (text: string): boolean => !!readFacts(text).occasion;
 
 export function understand(text: string, given?: Facts): Understanding {
   const f = mergeFacts(text, given);
@@ -342,12 +356,14 @@ export function understand(text: string, given?: Facts): Understanding {
   heard.push({ label: tr("页面类型"), value: site ? tr("对外的网站") : tr("工作用的页面") });
   if (f.trade) heard.push({ label: tr("行业"), value: TRADE_LABEL[f.trade] });
   if (f.name) heard.push({ label: tr("名字"), value: f.name });
-  if (f.goal) heard.push({ label: tr("访客最该做的事"), value: GOAL_LABEL[f.goal] });
+  if (f.goal) heard.push({ label: tr("访客最该做的事"), value: f.occasion && f.goal === "book" ? tr("报名") : f.occasion ? tr("看时间和地点") : GOAL_LABEL[f.goal] });
   if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join(LIST_SEP) });
   if (ruled && ruled !== text.trim()) heard.push({ label: tr("不要的"), value: tr("已排除你说不要的部分") });
   if (f.about) heard.push({ label: tr("一句话介绍"), value: f.about });
   if (f.hours) heard.push({ label: tr("营业时间"), value: f.hours });
   if (f.address) heard.push({ label: tr("地址"), value: f.address });
+  if (f.occasion) heard.push({ label: tr("什么时候、在哪"), value: [f.occasion.date, f.occasion.time, f.occasion.place, f.occasion.seats, f.occasion.price].filter(Boolean).join(LIST_SEP) });
+  for (const c of f.choices ?? []) heard.push({ label: c.name, value: c.options.join(LIST_SEP) });
   if (f.phone) heard.push({ label: tr("电话"), value: f.phone });
   if (f.link) heard.push({ label: tr("按钮通到"), value: f.link });
   // what is sold, as it will read on the page: every item, so a dropped one is seen before the page is made
@@ -359,14 +375,14 @@ export function understand(text: string, given?: Facts): Understanding {
   const guess = !given?.name?.trim() && !labelledName(text) ? f.name : undefined; // read from the sentence: asked all the same, and it stands if nothing else is written
   if (guess) q.push({ key: "name", kind: "text", ask: tr("名字是「{name}」吗？", { name: guess }), why: tr("从你的话里读到的。对就空着，不对就写上正确的"), placeholder: guess });
   if (!f.name) q.push({ ...gapQuestion("name"), suggest: guessName(text)?.name });
-  if (!f.trade) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
-  if (!f.about) q.push({ ...gapQuestion("about"), suggest: guessAbout(text) });
+  if (!f.trade && !f.occasion) q.push({ key: "trade", kind: "choice", ask: tr("是哪一行？"), why: tr("决定配色、字体和首屏的排法"), options: (["cafe", "restaurant", "clinic", "wellness", "law", "studio", "retail", "consumer-product", "saas"] as Trade[]).map((t) => ({ value: t, label: TRADE_LABEL[t] })) });
+  if (!f.about) q.push({ ...gapQuestion("about", !!f.occasion), suggest: guessAbout(text) });
   if (!f.goal) q.push({ key: "goal", kind: "choice", ask: tr("访客看完最该做哪一件事？"), why: tr("决定最显眼的那个按钮，以及页面有没有预约或联系表单"), options: (Object.keys(GOAL_LABEL) as Goal[]).map((g) => ({ value: g, label: GOAL_LABEL[g] })) });
-  if (!f.offers?.length) q.push(gapQuestion("offers"));
-  if (local && !f.hours) q.push(gapQuestion("hours"));
-  if (local && !f.address) q.push(gapQuestion("address"));
+  if (!f.offers?.length && !f.occasion) q.push(gapQuestion("offers"));
+  if (local && !f.hours && !f.occasion) q.push(gapQuestion("hours"));
+  if ((local || f.occasion) && !f.address && !f.occasion?.place) q.push(gapQuestion("address"));
   if (f.goal === "get" && !f.link) q.push(gapQuestion("link"));
-  if (!f.phone && (local || !f.trade || f.goal === "contact" || f.goal === "book")) q.push(gapQuestion("phone"));
+  if (!f.phone && !f.occasion && (local || !f.trade || f.goal === "contact" || f.goal === "book")) q.push(gapQuestion("phone"));
   return { site, heard, questions: q, missing: q.map((x) => x.key).filter((k) => k !== "name" || !guess) };
 }
 
@@ -382,7 +398,7 @@ export function stillMissing(keys: FactKey[], elements: Record<string, { type: s
   const here: Partial<Record<FactKey, () => boolean>> = {
     name: () => of("Site").some((p) => real(p.product)),
     about: () => of("Hero").some((p) => real(p.lead)),
-    offers: () => [...of("PriceMenu").flatMap((p) => (p.groups ?? []).flatMap((g: any) => g?.items ?? [])), ...of("PictureList").flatMap((p) => p.items ?? [])].some((x: any) => real(x?.name)) || of("FeatureList").some((p) => [p.lead, ...(p.items ?? [])].some((x: any) => real(x?.title) && !gap.has(x?.body))),
+    offers: () => of("SizePicker").some((p) => p.sizes?.length) || [...of("PriceMenu").flatMap((p) => (p.groups ?? []).flatMap((g: any) => g?.items ?? [])), ...of("PictureList").flatMap((p) => p.items ?? [])].some((x: any) => real(x?.name)) || of("FeatureList").some((p) => [p.lead, ...(p.items ?? [])].some((x: any) => real(x?.title) && !gap.has(x?.body))),
     hours: () => of("StoreLocation").some((p) => real(p.hours)) || of("OpeningHours").some((p) => p.days?.length && !JSON.stringify(p.days).includes(tr("营业时间写在这里"))),
     address: () => of("StoreLocation").some((p) => real(p.address)),
     phone: () => of("StoreLocation").some((p) => real(p.phone)) || links.some((h) => h.startsWith("tel:")),
@@ -432,6 +448,10 @@ export function siteFacts(text: string, given?: Facts): Facts & { goal: Goal } {
   return { ...f, goal: f.goal ?? (isLocal(f.trade) ? "visit" : "contact") };
 }
 
+const choicesOf = (b: SpecBuilder, choices: Facts["choices"]): string[] => (choices ?? []).map((c) => b.el("ChoiceGroup", { title: c.name, layout: "chips", options: c.options.map((label) => ({ label, value: label })) }));
+/** side by side in twos; one alone takes the row */
+const pickRows = (b: SpecBuilder, keys: string[]): string[] => Array.from({ length: Math.ceil(keys.length / 2) }, (_, i) => { const two = keys.slice(i * 2, i * 2 + 2); return b.row(...two.map((k) => [two.length === 2 ? 6 : 12, k] as [number, string])); });
+
 export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string, plan?: SitePlan): { key: string; missing: FactKey[] } {
   const f = siteFacts(text, given);
   const u = understand(text, given);
@@ -442,14 +462,15 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const kids: string[] = [];
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first
 
-  const primary = goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const when = f.occasion, signUp = !!when && goal === "book";
+  const primary = signUp ? tr("报名") : goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
-  let target: string | null = hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
+  let target: string | null = when && !hasForm ? "ticket" : hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
   if (goal === "get") target = null; // the button leaves the page: it goes to the link given, or is not there
   // the button says where it goes: with no hours, address or phone, "how to get here" would land on the prices
   const services = trades.some((x) => ["clinic", "wellness", "law", "agency", "studio", "workshop", "wedding"].includes(x));
-  const lead = target === "offers" && goal !== "buy" ? (services ? tr("看服务和价格") : tr("看看有什么")) : primary;
+  const lead = target === "ticket" ? tr("看时间和地点") : target === "offers" && goal !== "buy" ? (services ? tr("看服务和价格") : tr("看看有什么")) : primary;
   const actions: { label: string; primary?: boolean; icon?: string; href?: string }[] = goal === "get" ? (f.link ? [{ label: primary, primary: true, href: f.link }] : []) : target ? [{ label: lead, primary: true, href: "#" + target }] : []; // nowhere to lead yet (no hours, address, phone or list given) → no main button, never one that does nothing
   if (f.phone) actions.push({ label: tr("打电话 {phone}", { phone: f.phone }), icon: "phone", href: "tel:" + f.phone.replace(/[^+\d]/g, "") });
   // a picture the person tied to something they sell is shown with it (two or more make a row of picture cards); the rest
@@ -459,7 +480,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const pics = (f.images ?? []).filter((x) => !cards.includes(x));
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
   // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
-  const auto = pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
+  const auto = when && !pics.length ? "editorial" : pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
   // a first screen asked for by name is used when the page has the pictures it shows; it is decided here, before the
   // pictures are shared out, so the ones it has no room for still go to the photo section
   const layout = hero && hero in HERO_PICS && HERO_PICS[hero as keyof typeof HERO_PICS] <= pics.length ? hero : auto;
@@ -471,6 +492,8 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   // hours, address and phone are shown once: on the "place" first screen, or else in the when-and-where band below
   // (the strip under any other first screen said the same thing a few hundred pixels before the band did)
 
+  if (when && signUp) nav.push({ label: tr("时间和地点"), href: "#ticket" });
+  if (when) kids.push(b.el("Section", { id: "ticket" }, [b.row([12, b.el("EventTicket", { title: when.what ?? name, date: when.date, ...(when.time ? { time: when.time } : {}), ...(when.place ?? f.address ? { place: when.place ?? f.address } : {}), ...(when.seats ? { seats: when.seats } : {}), ...(when.price ? { price: when.price } : {}) })])]));
   const at: Record<string, number> = {}; // where each section landed, so the page can be put in the order its trade is read in
   const works = trades.some((x) => x === "studio" || x === "agency" || x === "wedding" || x === "workshop"); // their pictures are the work: each keeps its caption
   // pictures the first screen has no room for are shown, not dropped: the person sent them to be seen
@@ -492,11 +515,17 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   if (f.offers?.length && !asFeatures) {
     nav.push({ label: goal === "buy" ? tr("商品") : tr("价目"), href: "#offers" });
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
-    const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)));
+    // sizes are drawn and pressed, not listed as three things for sale; what can be chosen stands beside them
+    const sized = f.offers.filter((o) => isSize(o.name)).map((o) => ({ label: o.name, price: Number(/\d[\d,.]*/.exec(o.price ?? "")?.[0].replace(/,/g, "")), currency: /円|日元|yen|JPY/i.test(o.price ?? "") ? "JPY" : /元|块|RMB/i.test(o.price ?? "") ? "CNY" : /\$|USD/.test(o.price ?? "") ? "USD" : /€|euros?/i.test(o.price ?? "") ? "EUR" : /£/.test(o.price ?? "") ? "GBP" : null })); // i18n-skip
+    const cups = sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isFinite(s.price)) ? sized : [];
+    const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)) && !(cups.length && isSize(o.name)));
+    const picks = [...(cups.length ? [b.el("SizePicker", { title: tr("选大小"), look: "cups", currency: cups[0].currency, sizes: cups.map(({ label, price }) => ({ label, price })) })] : []), ...choicesOf(b, f.choices)];
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
+      ...pickRows(b, picks),
       ...(plain.length ? [b.row([12, b.el("PriceMenu", { title: tr("价目表"), look: plan?.look?.offers ?? (plain.length <= 4 && new Set(plain.map((o) => o.group ?? "")).size === 1 ? "large" : undefined), groups: [...new Set(plain.map((o) => o.group ?? ""))].map((g) => ({ name: g || tr("项目"), items: plain.filter((o) => (o.group ?? "") === g).map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}) })) })) })])] : [])];
     kids.push(b.el("Section", { id: "offers", title: goal === "buy" ? tr("商品") : trades.some((x) => x === "cafe" || x === "bakery" || x === "restaurant") ? tr("菜单") : trades.includes("hotel") ? tr("房型和价格") : services ? tr("服务和价格") : tr("价目") }, offerKids));
   }
+  if (f.choices?.length && !(f.offers?.length && !asFeatures)) kids.push(b.el("Section", { id: "choices", title: tr("可以选的") }, pickRows(b, choicesOf(b, f.choices))));
   at.team = kids.length;
   if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.includes("clinic") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
   at.visit = kids.length;
@@ -509,12 +538,13 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   }
   at.contact = kids.length;
   if (goal === "book" || goal === "contact") {
-    nav.push({ label: primary, href: "#contact" });
-    const fields = goal === "book"
+    if (!signUp) nav.push({ label: primary, href: "#contact" }); // the button beside it says the same word
+    const fields = signUp ? [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("几个人来"), kind: "number", required: true }]
+      : goal === "book"
       ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, ...(trades.includes("hotel") ? [{ label: tr("入住日期"), name: "check-in", kind: "date", required: true }, { label: tr("离店日期"), name: "check-out", kind: "date", required: true, after: "check-in" }] : [{ label: tr("希望的日期"), kind: "date", required: true }]), { label: tr("想说明的事"), kind: "textarea" }]
       : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想问什么"), kind: "textarea", required: true }];
     // no time slots are shown: nobody gave any, and made-up availability would be a promise the shop did not make
-    const formNote = goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。");
+    const formNote = signUp ? tr("提交后由主办的人和你确认。") : goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。");
     kids.push(b.el("Section", { id: "contact", title: primary, intro: formNote }, [b.row([12, b.el("Form", { title: primary, fields, submit: tr("发送"), success: tr("收到了。") })])]));
   }
   at.end = kids.length;
@@ -528,7 +558,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const order: SectionId[] = planned.length ? [...planned, ...byTrade.filter((x) => !planned.includes(x))] : byTrade;
   const names = ["photos", "offers", "team", "visit", "contact"]; const slice = (n: string) => kids.slice(at[n], at[names[names.indexOf(n) + 1] ?? "end"] ?? at.end);
   const parts = new Map(order.map((id) => [id, slice(id)] as const)); // taken before the reorder: `at` counts the old order
-  const body = order.flatMap((id) => parts.get(id)!); kids.splice(1, kids.length - 1, ...body);
+  const body = order.flatMap((id) => parts.get(id)!); kids.splice(at.photos, kids.length - at.photos, ...body); // what stands before them (the first screen, a ticket) stays
   // the page reads in movements: each section takes the tone the plan gives it, or, by default, every second one steps to a
   // light tone of the palette (pictures edge to edge and the when-and-where band keep their own)
   let n = 0;

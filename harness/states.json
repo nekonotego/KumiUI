@@ -239,6 +239,12 @@
   "noHover": [],
   "noPress": 3
  },
+ "EventTicket": {
+  "controls": 0,
+  "noFocus": [],
+  "noHover": [],
+  "noPress": 0
+ },
  "DeliveryCutoff": {
   "controls": 0,
   "noFocus": [],

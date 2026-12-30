@@ -46,7 +46,7 @@ import { Start } from "./views/Start";
 import { useAccount } from "./views/AccountPanel";
 import { forAccount, isOperator, MOVED, noAnswer } from "./lib/api";
 import type { Facts } from "./engine/intake";
-import { asksChange, missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
+import { asksChange, isOccasion, missingLabel, placeholderTexts, stillMissing, wantsSite, type FactKey } from "./engine/intake";
 import { PricingView } from "./views/PricingView";
 import { FitThumb } from "./views/Thumb";
 import { Code, UsageView } from "./views/UsageView";
@@ -693,7 +693,7 @@ export function App() {
   const nameIn = nameGap ? { typed: drafts.name ?? "", field: <NameIn gap={nameGap} value={drafts.name ?? ""} onChange={(v) => setDrafts((d) => ({ ...d, name: v }))} onDone={() => giveFact("name", true)} /> } : null;
   const boxed = nameGap ? lacking.filter((k) => k !== "name") : lacking;
   const slots = filling && boxed.length ? (
-    <GapSlots gaps={boxed} drafts={drafts} focus={gapAt} onDraft={(k, v) => setDrafts((d) => ({ ...d, [k]: v }))} onFill={giveFact} onDrop={(k) => { setGapAt(nextGap(k)); setGaps((g) => g.filter((x) => x !== k)); }} />
+    <GapSlots occasion={isOccasion(asked.current)} gaps={boxed} drafts={drafts} focus={gapAt} onDraft={(k, v) => setDrafts((d) => ({ ...d, [k]: v }))} onFill={giveFact} onDrop={(k) => { setGapAt(nextGap(k)); setGaps((g) => g.filter((x) => x !== k)); }} />
   ) : null;
   const missingText = sc.missing.length ? " · " + tr("缺少：{list}", { list: sc.missing.join(LIST) }) : "";
   const prompt = useMemo(() => (view === "prompt" ? buildSystemPrompt(samples) + tasteForPrompt(taste) : ""), [view, taste]);

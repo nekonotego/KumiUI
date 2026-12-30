@@ -51,7 +51,7 @@ const TOOL_STEPS: Step[] = ["dirs", "tpl", "pal", "feat", "gate"];
 /** a website's arrangement comes with its style, so there is no separate step for it */
 const SITE_STEPS: Step[] = ["dirs", "pal", "feat", "gate"];
 /** what a shop's site is most often given, after whatever the request names */
-const SITE_EXTRA = ["PriceMenu", "PictureList", "OpeningHours", "StoreLocation", "PeopleList", "Gallery", "Accordion", "PostList", "BookingSlots", "Form", "Quote", "Band", "ProductCard", "FilterGallery", "CouponCode", "SizePicker", "DeliveryCutoff"];
+const SITE_EXTRA = ["PriceMenu", "PictureList", "OpeningHours", "StoreLocation", "PeopleList", "Gallery", "Accordion", "PostList", "BookingSlots", "Form", "Quote", "Band", "ProductCard", "FilterGallery", "CouponCode", "SizePicker", "EventTicket", "DeliveryCutoff"];
 const EXTRA = ["ChatThread", "AgentRun", "PromptBox", "Checklist", "NotificationCenter", "SlideOver", "WeekCalendar", "FeatureTabs", "Heatmap", "ProgressList", "GoalRing", "LiveFeed", "Ticker", "SortableList", "Inbox", "TabBar", "CommandMenu", "Upload", "ExpandGrid", "PeriodCompare", "Forecast", "Pivot", "Anomalies", "Waterfall", "SlaBoard"];
 
 function Effects({ items, empty }: { items: Effect[]; empty?: string }) {

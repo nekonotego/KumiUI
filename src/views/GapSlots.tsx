@@ -8,7 +8,7 @@ import { gapQuestion, type FactKey } from "../engine/intake";
 import { trIn } from "../i18n/ui";
 const tr = trIn("views");
 
-export function GapSlots({ gaps, drafts, onDraft, onFill, onDrop, focus }: { gaps: FactKey[]; drafts: Partial<Record<FactKey, string>>; onDraft: (k: FactKey, v: string) => void; onFill: (k: FactKey) => void; onDrop: (k: FactKey) => void; /** the place to go on at, after one was filled or crossed off */ focus: FactKey | null }) {
+export function GapSlots({ gaps, drafts, onDraft, onFill, onDrop, focus, occasion }: { /** the page is for one occasion, not a business */ occasion?: boolean; gaps: FactKey[]; drafts: Partial<Record<FactKey, string>>; onDraft: (k: FactKey, v: string) => void; onFill: (k: FactKey) => void; onDrop: (k: FactKey) => void; /** the place to go on at, after one was filled or crossed off */ focus: FactKey | null }) {
   const box = useRef<HTMLDivElement>(null);
   useEffect(() => { if (focus) box.current?.querySelector<HTMLElement>(`[id="gap-${focus}"]`)?.focus(); }, [focus]);
   return (
@@ -17,7 +17,7 @@ export function GapSlots({ gaps, drafts, onDraft, onFill, onDrop, focus }: { gap
       <p>{tr("下载的网页里不会有这个框。")}</p>
       <ul>
         {gaps.map((k) => {
-          const q = gapQuestion(k), v = drafts[k] ?? "";
+          const q = gapQuestion(k, occasion), v = drafts[k] ?? "";
           return (
             <li key={k}>
               <form onSubmit={(e) => { e.preventDefault(); onFill(k); }}>

@@ -129,6 +129,7 @@ t("pattern", "Per-seat Pricing", "按人数算价", use("SeatPrice"), "The total
 t("look", "Blur-up Image", "模糊渐清图片", use("BlurPhoto"), "Arrives soft, sharpens once loaded; the frame keeps its shape.");
 t("pattern", "Product Hotspots", "商品标注点", use("ProductHotspots"), "Points on the person's own photo, each with a note and a line to it.");
 t("form", "Size Picker", "尺寸选择", use("SizePicker"), "Each size with its own price, shown at once.");
+t("pattern", "Event Ticket", "活动票券", use("EventTicket"), "The day, time, place, price and seats the person gave, drawn as a ticket.");
 t("pattern", "Delivery Cut-off", "截单时间", use("DeliveryCutoff"), "Order-by and arrival day from the cut-off and shipping days the shop gave; nothing without a cut-off.");
 t("pattern", "Product Zoom", "放大看细节", use("ProductZoom"), "Opened by a button, moved by pointer, finger or arrow keys; never a hover zoom.");
 t("pattern", "Checkout", "结账", use("Checkout"), "Shows loading, then a receipt or a decline that says nothing was charged.");

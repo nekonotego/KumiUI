@@ -389,6 +389,11 @@ const own = {
     description: "Sizes as choices (cups that grow, chips or a list); the price of the chosen size follows.",
     meta: { group: "site", useWhen: "a drink, a cake, clothing: one item in a few sizes", avoidWhen: "many variants at once (use a table)", span: { min: 3, ideal: 4 } },
   },
+  EventTicket: {
+    props: z.object({ title: z.string(), date: z.string().describe("the day as the person wrote it"), time: z.string().nullish(), place: z.string().nullish(), seats: z.string().nullish().describe("as written: \"40 seats\""), price: z.string().nullish() }),
+    description: "One occasion as a ticket: the day on the stub, then time, place, price and the seats drawn one by one.",
+    meta: { group: "site", useWhen: "a screening, a concert, a talk: one thing on one day", avoidWhen: "many dates (use a list or a table); appointments (use BookingSlots)", span: { min: 4, ideal: 12 } },
+  },
   DeliveryCutoff: {
     props: z.object({ cutoff: z.string().describe("HH:MM the shop gave"), shipDays: z.array(z.number().int().min(0).max(6)).max(7).nullish().describe("0 = Sunday"), leadDays: z.number().int().nullish(), note: z.string().nullish(), look: z.enum(["line", "banner", "card"]).nullish() }),
     description: "Order by the cut-off and when it arrives, worked out from the cut-off time and shipping days the shop gave.",

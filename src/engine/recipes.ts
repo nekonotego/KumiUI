@@ -801,12 +801,16 @@ export const formPage: Recipe<Record<string, never>> = {
   },
   build(b, _s, intent = "") {
     const survey = /(问卷|调查|survey|アンケート|反馈)/i.test(intent);
+    const signUp = !survey && /报名|申し込み|sign ?up|regist|inscripci/i.test(intent);
     const fields = survey
       ? [{ label: tr("你主要用它做什么"), kind: "radio", options: [tr("日常工作"), tr("偶尔查一下"), tr("还在试用")], required: true }, { label: tr("满意程度（1–10）"), kind: "number", min: 1, max: 10, required: true }, { label: tr("最想改进的一点"), kind: "textarea", hint: tr("一两句话就够") }, { label: tr("可以联系我追问"), kind: "checkbox" }, { label: tr("邮箱"), kind: "email", hint: tr("只在勾选上面一项时需要") }]
-      : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("公司或团队") }, { label: tr("想聊什么"), kind: "select", options: [tr("了解产品"), tr("报价"), tr("技术支持"), tr("合作")], required: true }, { label: tr("详细说明"), kind: "textarea" }, { label: tr("同意按隐私政策处理这些信息"), kind: "checkbox", required: true }];
-    const form = b.el("Form", { title: survey ? tr("使用反馈") : tr("联系我们"), description: survey ? tr("大约 2 分钟。") : tr("工作日 24 小时内回复。"), fields, submit: survey ? tr("提交反馈") : tr("发送"), success: survey ? tr("收到了，谢谢。") : tr("收到了，我们会尽快回复。") });
-    const side = b.el("KeyValue", { title: survey ? tr("关于这份问卷") : tr("其他联系方式"), items: survey ? [{ label: tr("用途"), value: tr("只用于改进产品") }, { label: tr("匿名"), value: tr("不留邮箱就是匿名") }] : [{ label: tr("邮箱"), value: "hello@example.com" }, { label: tr("回复时间"), value: tr("工作日 24 小时内") }] });
-    return b.el("Page", { title: survey ? tr("使用反馈") : tr("联系我们") }, [b.row([8, form], [4, side])]);
+      : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想说的事"), kind: "textarea", required: !signUp }];
+    // no address, no topics and no promise of when somebody answers: nobody gave any
+    const title = survey ? tr("使用反馈") : signUp ? tr("报名") : tr("联系我们");
+    const form = b.el("Form", { title, ...(survey ? { description: tr("大约 2 分钟。") } : {}), fields, submit: survey ? tr("提交反馈") : signUp ? tr("报名") : tr("发送"), success: tr("收到了，谢谢。") });
+    if (!survey) return b.el("Page", { title }, [b.row([12, form])]);
+    const side = b.el("KeyValue", { title: tr("关于这份问卷"), items: [{ label: tr("用途"), value: tr("只用于改进产品") }, { label: tr("匿名"), value: tr("不留邮箱就是匿名") }] });
+    return b.el("Page", { title }, [b.row([8, form], [4, side])]);
   },
 };
 

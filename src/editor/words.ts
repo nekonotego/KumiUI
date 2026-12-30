@@ -23,7 +23,7 @@ export const FIELD: Record<string, string> = {
   duration: tr("每次多久"), confirm: tr("确认按钮"), files: tr("文件清单"), word: tr("要输入的确认词"), step: tr("每次加减多少"), recent: tr("最近搜过的"),
   retry: tr("重试按钮"), length: tr("几位"), resend: tr("重新发送按钮"), tags: tr("标签"), suggestions: tr("建议"), counts: tr("各星级的人数"),
   imageAlt: tr("图片说明（给看不见的人）"), details: tr("详细信息"), add: tr("加入按钮"), all: tr("“全部”叫什么"), accept: tr("接受"), decline: tr("拒绝时的文字"),
-  more: tr("了解更多的文字"), until: tr("截止日期"), unitPrice: tr("单价"), per: tr("按什么算"), presets: tr("常用数量"), spots: tr("标注点"),
+  more: tr("了解更多的文字"), until: tr("截止日期"), place: tr("地点"), seats: tr("座位"), unitPrice: tr("单价"), per: tr("按什么算"), presets: tr("常用数量"), spots: tr("标注点"),
   cutoff: tr("几点前下单"), shipDays: tr("哪几天发货"), leadDays: tr("几天送到"), undo: tr("撤销按钮"), shipping: tr("运费"), freeShippingAt: tr("满多少免运费"),
   codes: tr("优惠码"), checkout: tr("结账按钮"), methods: tr("付款方式"), pay: tr("付款按钮"), cohorts: tr("各批用户"), period: tr("周期"),
   send: tr("发送按钮"), minLength: tr("至少几位"), save: tr("保存按钮"), sub: tr("副标题"), maxSizeMB: tr("每个文件最大（MB）"), multiple: tr("可以选多个"),

@@ -59,6 +59,7 @@ const NO_INVENTED_FACTS = (): Record<string, Record<string, unknown>> => ({
   ProductCard: { name: tr("商品名写在这里"), price: null, currency: null, detail: null, image: null, imageAlt: null, details: [] },
   FilterGallery: { title: tr("按类别看"), items: [] },
   CookieNotice: { text: tr("这里写网站用 Cookie 做什么。"), more: null, href: null },
+  EventTicket: { title: tr("标题写在这里"), date: tr("哪一天写在这里"), time: null, place: null, seats: null, price: null },
   CouponCode: { code: tr("优惠码写在这里"), title: null, detail: null, until: null },
   SeatPrice: { title: tr("按人数算价格"), unitPrice: null, currency: null, unit: null, min: null, max: null, value: null },
   BlurPhoto: { src: null, alt: null, caption: null },
