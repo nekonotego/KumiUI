@@ -55,8 +55,8 @@ export const MAX_OFFERS = 80;
 const JOB = /(?:师|師|员|員|长|長|教练|向导|老师|店主|主厨|主理人|经理|医生|职人|職人|担当|シェフ|コーチ|スタッフ|ガイド|オーナー)$|^(?:tuner|luthier|chef|baker|barista|founder|owner|manager|teacher|coach|guide|instructor|therapist|dentist|doctor|gardener|mechanic|lutier|dueñ[oa]|fundador[a]?|cociner[oa]|profesor[a]?|encargad[oa]|gu[ií]a)$/i; // i18n-skip
 export function parsePeople(text: string): NonNullable<Facts["people"]> {
   return String(text ?? "").split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter(Boolean).slice(0, 12).map((l) => {
-    // "老周 向导 在湖边长大": words apart, and one of them is a job
-    const words = l.split(/\s+/), at = words.findIndex((w, i) => i > 0 && i < 4 && w.length <= 16 && JOB.test(w)), job = /[,，、|｜—–]/.test(words.slice(0, at + 1).join(" ")) ? -1 : at;
+    // "老周 向导 在湖边长大": words apart, and one of them is a job. James Baker is a name: a job with a capital counts only after a first and last name, with more said behind it
+    const words = l.split(/\s+/), at = words.findIndex((w, i) => i > 0 && i < 4 && w.length <= 16 && JOB.test(w) && (!/^\p{Lu}/u.test(w) || (i > 1 && i < words.length - 1))), job = /[,，、|｜—–]/.test(words.slice(0, at + 1).join(" ")) ? -1 : at;
     if (job > 0) return { name: words.slice(0, job).join(" ").slice(0, 40), role: words[job], ...(words[job + 1] ? { note: words.slice(job + 1).join(" ").slice(0, 120) } : {}) };
     // "Inés Robledo aprendió en un taller del Albaicín": a name is short; a whole sentence is a name and what is said about them, never a name cut in the middle of a word
     const said = l.length > 40 && !/[,，、|｜\t—–]/.test(l) ? /^((?:\p{Lu}[\p{L}'’.-]*\s+){1,3})(\S.*)$/u.exec(l) : null; if (said) return { name: said[1].trim(), note: said[2].slice(0, 120) };
