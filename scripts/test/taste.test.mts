@@ -26,6 +26,7 @@ for (const page of ["examples/business/cafe-good.html", "examples/business/clini
   const card = (h: string, t: string) => `<div class="c"><h3>${h}</h3><p>What is in it.</p>${B(t)}</div>`;
   const cases: [string, boolean, string][] = [
     ["two filled buttons beside each other", true, B("Buy now") + B("Book a call")],
+    ["\"online\" is not the LINE sign-in", true, B("Buy online") + B("Book online")],
     ["two yellow ones on white", true, B("Buy now", "background:#ffd23f;color:#111") + B("Book a call", "background:#ffd23f;color:#111")],
     ["three different ones on one screen", true, `<div>${B("Buy now")}</div><p>Text between.</p><div style="margin-top:80px">${B("Book a call")}</div><p>Text between.</p><div style="margin-top:80px">${B("Join the list")}</div>`],
     ["filled beside outlined", false, B("Buy now") + B("Book a call", LINE)],
