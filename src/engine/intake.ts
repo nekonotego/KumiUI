@@ -306,7 +306,7 @@ export function readFacts(text: string): Facts {
   // the area alone is where it is, when nothing more exact is said ("给我的店做个官网，在三轩茶屋")
   const area = isLocal(tradesOf(t)[0]) && !occasion ? clauses.map((c) => /^(?:开在|位于|在)([\u4e00-\u9fff]{2,12})$/.exec(c)?.[1]).find((x) => x && !/网|線|线|手机|页|这|那|里|上|下|家$|一起|周|月|日|年/.test(x)) : undefined; // i18n-skip
   if (occasion) sold.splice(0, sold.length, ...sold.filter((o) => !isFee(o.name)));
-  return tidyFacts({ ...(occasion ? { occasion } : {}), ...(choices.length ? { choices } : {}), link, name: (name ?? occasion?.what)?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours && !occasion ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== name ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : area ? { address: area } : {}), trade: tradesOf(t)[0], goal: occasion ? (wantsSignUp(t) ? "book" : "visit") : GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
+  return tidyFacts({ ...(occasion ? { occasion } : {}), ...(choices.length ? { choices } : {}), link, name: (name ?? occasion?.what)?.replace(/^["'“「『]+|["'”」』]+$/g, ""), phone: phone ?? said.phone, email, ...(hours && !occasion ? { hours } : {}), ...(sold.length ? { offers: sold } : {}), ...(said.address && said.address !== name ? { address: said.address.replace(/^(?:en|at|in|位于|在)\s+/i, "") } : area ? { address: area } : {}), trade: tradesOf(t)[0], goal: occasion ? (link ? "get" : wantsSignUp(t) ? "book" : "visit") : GOAL_WORDS.find(([, re]) => re.test(t))?.[0] });
 }
 
 export interface Question { key: FactKey; ask: string; why: string; kind: "text" | "lines" | "choice"; options?: { value: string; label: string }[]; placeholder?: string; /** an answer read from the request that is not certain enough to use: one press takes it */ suggest?: string }
@@ -358,7 +358,7 @@ export function understand(text: string, given?: Facts): Understanding {
   heard.push({ label: tr("页面类型"), value: site ? tr("对外的网站") : tr("工作用的页面") });
   if (f.trade) heard.push({ label: tr("行业"), value: TRADE_LABEL[f.trade] });
   if (f.name) heard.push({ label: tr("名字"), value: f.name });
-  if (f.goal) heard.push({ label: tr("访客最该做的事"), value: f.occasion && f.goal === "book" ? tr("报名") : f.occasion ? tr("看时间和地点") : GOAL_LABEL[f.goal] });
+  if (f.goal) heard.push({ label: tr("访客最该做的事"), value: f.occasion && f.goal !== "visit" ? tr("报名") : f.occasion ? tr("看时间和地点") : GOAL_LABEL[f.goal] });
   if (named.length) heard.push({ label: tr("点名要的"), value: [...new Set(named)].slice(0, 6).join(LIST_SEP) });
   if (ruled && ruled !== text.trim()) heard.push({ label: tr("不要的"), value: tr("已排除你说不要的部分") });
   if (f.about) heard.push({ label: tr("一句话介绍"), value: f.about });
@@ -465,7 +465,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first
 
   const when = f.occasion, signUp = !!when && goal === "book";
-  const primary = signUp ? tr("报名") : goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const primary = signUp || (when && wantsSignUp(text)) ? tr("报名") : when && goal === "get" ? tr("去报名或买票") : goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = when && !hasForm ? "ticket" : hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
@@ -494,7 +494,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   // hours, address and phone are shown once: on the "place" first screen, or else in the when-and-where band below
   // (the strip under any other first screen said the same thing a few hundred pixels before the band did)
 
-  if (when && signUp) nav.push({ label: tr("时间和地点"), href: "#ticket" });
+  if (when && (signUp || goal === "get")) nav.push({ label: tr("时间和地点"), href: "#ticket" });
   if (when) kids.push(b.el("Section", { id: "ticket" }, [b.row([12, b.el("EventTicket", { title: when.what ?? name, date: when.date, ...(when.time ? { time: when.time } : {}), ...(when.place ?? f.address ? { place: when.place ?? f.address } : {}), ...(when.seats ? { seats: when.seats } : {}), ...(when.price ? { price: when.price } : {}) })])]));
   const at: Record<string, number> = {}; // where each section landed, so the page can be put in the order its trade is read in
   const works = trades.some((x) => x === "studio" || x === "agency" || x === "wedding" || x === "workshop"); // their pictures are the work: each keeps its caption
@@ -520,7 +520,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
     // sizes are drawn and pressed, not listed as three things for sale; what can be chosen stands beside them
     const sized = f.offers.filter((o) => isSize(o.name)).map((o) => ({ label: o.name, amount: o.note, price: amountOf(o.price ?? ""), currency: /円|日元|yen|JPY/i.test(o.price ?? "") ? "JPY" : /元|块|RMB/i.test(o.price ?? "") ? "CNY" : /\$|USD/.test(o.price ?? "") ? "USD" : /€|euros?/i.test(o.price ?? "") ? "EUR" : /£/.test(o.price ?? "") ? "GBP" : null })); // i18n-skip
     const one = f.offers.filter((o) => isSize(o.name)), single = new Set(one.map((o) => o.group ?? "")).size === 1 && new Set(one.map((o) => o.name)).size === one.length && one.every((o) => isPlainPrice(o.price ?? "")); // the sizes of one thing, each at one price; anything else stays a list, word for word
-    const cups = single && sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isFinite(s.price)) ? sized : [];
+    const cups = single && sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isInteger(s.price) || s.price < 1000) ? sized : [];
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)) && !(cups.length && isSize(o.name)));
     const picks = [...(cups.length ? [b.el("SizePicker", { title: tr("选大小"), look: "cups", currency: cups[0].currency, sizes: cups.map(({ label, price, amount }) => ({ label, price, ...(amount ? { amount } : {}) })) })] : []), ...choicesOf(b, f.choices)];
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
