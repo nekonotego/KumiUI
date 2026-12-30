@@ -67,9 +67,10 @@ const nameEm = (t: string) => [...t].reduce((n, c) => n + (/[\u2e80-\u9fff\uac00
 function useNameWidth(on: boolean, name: string) {
   const h1 = useRef<HTMLHeadingElement>(null);
   useLayoutEffect(() => {
-    const el = h1.current, word = el?.querySelector<HTMLElement>(".k-hero-name"); if (!on || !el || !word) return;
+    const el = h1.current; if (!on || !el) return;
     const measure = () => {
-      word.style.whiteSpace = "nowrap"; const em = word.offsetWidth / (parseFloat(getComputedStyle(word).fontSize) || 1); word.style.whiteSpace = "";
+      const word = [...el.querySelectorAll<HTMLElement>(".k-hero-name")].at(-1); if (!word) return; // while the name is written on the page, the line being written stands after the hidden one
+      word.style.whiteSpace = "nowrap"; word.style.maxWidth = "none"; const em = word.offsetWidth / (parseFloat(getComputedStyle(word).fontSize) || 1); word.style.whiteSpace = ""; word.style.maxWidth = "";
       const was = parseFloat(el.style.getPropertyValue("--name-em")) || 0;
       if (em > 0 && Math.abs(em - was) > was * 0.01) el.style.setProperty("--name-em", em.toFixed(2)); // a hair of rounding is not another face
     };

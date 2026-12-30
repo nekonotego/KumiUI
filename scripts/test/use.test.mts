@@ -230,6 +230,18 @@ for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, tru
   ok(await p.locator(".gap").count() === 0 && (await site()).includes("自家烘焙") && wide <= 0 && errors.length === 0, `${who}: with the last one the box is gone and the page is whole (${errors[0] ?? "no errors"})`);
   await ctx.close();
 }
+// 2b. A page with no picture opens on its name, as wide as the line: also while that name is being written on the page
+// (the hidden line it stands on is 1px wide, and measured by that every letter once grew to the cap).
+for (const [who, width, phone] of [["computer", 1280, false], ["phone", 390, true]] as const) {
+  const ctx = await b.newContext({ viewport: { width, height: 844 }, hasTouch: phone, isMobile: phone, locale: "zh-CN" }), p = await ctx.newPage();
+  await p.goto("http://127.0.0.1:4173/?lang=zh"); await p.locator("#start-in").fill("修钟表的铺子的官网"); await p.locator(".start-top .start-ask button").first().click(); await p.locator(".start-work .k-btn.lp-big").click(); await p.locator(".gap").waitFor();
+  await p.evaluate(() => document.querySelector(".pg-preview .k-site")!.setAttribute("data-kstyle", "riso")); // one that sets the name wide, whichever this request was given
+  await p.locator(".name-in").click(); await p.keyboard.type("慢半拍钟表铺"); await p.waitForTimeout(500);
+  const line = () => p.evaluate(() => { const h = document.querySelector<HTMLElement>(".pg-preview .k-hero h1")!, e = [...h.querySelectorAll<HTMLElement>(".k-hero-name")].at(-1)!, r = document.createRange(); r.selectNodeContents(e); const box = h.getBoundingClientRect(), t = r.getBoundingClientRect(); return { part: t.width / box.width, lines: Math.round(t.height / parseFloat(getComputedStyle(h).fontSize) / 1.2) }; });
+  const writing = await line(); await p.keyboard.press("Enter"); await p.waitForTimeout(700); const there = await line();
+  ok([writing, there].every((x) => x.lines === 1 && x.part > 0.8 && x.part <= 1), `${who}: with no picture the name fills one line, while it is written and after (${JSON.stringify([writing, there])})`);
+  await ctx.close();
+}
 // 3. Typing, letter by letter, as people do. Until 2026-12-26 the box was swapped for a taller one at the 61st letter (the
 // rest went nowhere), undo took back one letter, a page of typing pushed the page before out of what undo can reach, and
 // a list written a line each took no new line and no space.

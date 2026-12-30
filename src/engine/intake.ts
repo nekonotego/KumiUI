@@ -71,7 +71,7 @@ const unnamedPic = (alt: string): boolean => alt.replace(/\s*\d+$/, "") === tr("
 export const okPic = (s: string): boolean => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s.length <= 420_000 : s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/)/i.test(s.trim());
 export function tidyFacts(f: Facts | null | undefined): Facts {
   if (!f || typeof f !== "object") return {};
-  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 120) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 200), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, MAX_OFFERS);
+  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 120) ?? "", price: clean(o?.price, 40), note: clean(o?.note, 200), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, MAX_OFFERS);
   return {
     name: ((n) => n && n.length > 60 && / /.test(n.slice(0, 60)) ? n.slice(0, 60).replace(/\s+\S*$/, "") : n?.slice(0, 60))(clean(f.name, 120)), // a long name is cut between words, never inside one
     about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
