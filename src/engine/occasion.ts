@@ -20,6 +20,8 @@ const VENUE = /(?:店|馆|館|厅|廳|院|场|場|堂|空间|空間|公园|公�
 const NOT_VENUE = /^(?:开|開|入|散|退|进|到)[场場]$|想|要|请|可以|希望|网|風格|风格|页|照片|按钮|颜色|报名|參加|参加|want|need|page|site|photo/i;
 /** "3,500" is three and a half thousand, "2,50" two and a half: the last mark with one or two digits after it is the decimal one */
 export const amountOf = (s: string): number => { const m = /\d[\d,.]*/.exec(s)?.[0].replace(/[.,]$/, "") ?? "", d = /^(.*)[.,](\d{1,2})$/.exec(m); return m ? Number(d ? `${d[1].replace(/[.,]/g, "")}.${d[2]}` : m.replace(/[.,]/g, "")) : NaN; };
+/** one plain price and nothing more: not a range, not "per hour", not "from" */
+export const isPlainPrice = (s: string): boolean => /^(?:[¥￥$€£]|JPY|USD|RMB|CNY|EUR|GBP)?\s?\d[\d,.]*\s?(?:日元|元|円|块|€|£|euros?|yen|dollars?|JPY|USD|RMB|CNY|EUR|GBP)?$/i.test(s.trim());
 /** 小杯 / S / Large: the name of a size, not of a thing sold */
 export const isSize = (s: string): boolean => /^(?:XS|S|M|L|XL|XXL|[超特]?[小中大](?:杯|份|碗|号|號|盒|瓶|サイズ)?|small|medium|large|regular|tall|grande|venti|peque[ñn][oa]|median[oa])$/i.test(s.trim());
 

@@ -17,7 +17,7 @@ import { HERO_PICS } from "../catalog/heroLayouts";
 import { isLatin, UI_LANG as LANG_FOR_LIST, trIn } from "../i18n/ui";
 /** a list in running text: "a, b" in Latin languages, "a、b" in Chinese and Japanese */
 const LIST_SEP = isLatin(LANG_FOR_LIST) ? ", " : "、";
-import { amountOf, isFee, isSize, readChoices, readOccasion, wantsSignUp, type Choice, type Occasion } from "./occasion";
+import { amountOf, isFee, isPlainPrice, isSize, readChoices, readOccasion, wantsSignUp, type Choice, type Occasion } from "./occasion";
 const tr = trIn("engine");
 
 export type Goal = "visit" | "book" | "contact" | "buy" | "get";
@@ -185,6 +185,8 @@ const GOAL_WORDS: [Goal, RegExp][] = [
   ["visit", /到店|来店|怎么走|地址|営業時間|アクセス|\b(?:visit|directions|find us|walk-?in|visitar|horario)\b|c[oó]mo llegar/i],
 ];
 const WORK_WORDS = /审批|審批|考勤|排班|台账|录入|统计|进销存|内部|勤怠|承認|申請|社内|集計|后台|後台|管理|看板|工单|工單|库存|庫存|报表|報表|ダッシュボード|管理画面|\b(?:admin|back ?office|approvals?|timesheets?|payroll|tracker|internal|aprobaci[oó]n|n[oó]minas?|interno|dashboard|panel|tickets?|inventory|inventario|pedidos|gesti[oó]n|administraci[oó]n|m[eé]tricas)\b/i;
+/** "tickets $20" sells entry; "tickets" by itself is a support desk */
+const atWork = (t: string): boolean => WORK_WORDS.test(t.replace(/\btickets?\b(?=\s*(?:are|cost|:)?\s*(?:[$€£¥]|\d|free|on sale|at the door))/gi, ""));
 const SITE_WORDS = /官网|官網|网站|網站|主页|主頁|首页|首頁|网页|網頁|作品集|店铺页|落地页|产品页|宣传页|介绍页|介紹頁|单页|ランディングページ|LP\b|製品ページ|紹介ページ|ホームページ|サイト|\b(?:website|web ?site|site|landing ?page|home ?page|sitio(?: ?web)?|web (?:de|del|para))\b|p[aá]gina web|p[aá]gina de (?:aterrizaje|producto|inicio)|landing\b|(?:una|la|mi|nuestra) web\b|\bpage for (?:a|an|my|our)\b|p[aá]gina para (?:mi|un|una|nuestr[oa])\b/i;
 // i18n-skip-end
 /** a page people work in, said by its own words, whatever the trade */
@@ -193,7 +195,7 @@ export const forWork = (text: string): boolean => WORK_WORDS.test(text) && !want
 export const asksChange = (text: string): boolean => /^\s*(?:请|麻烦|帮我|能不能|可以|想)*(?:把|加|添加|增加|再加|删|去掉|去除|移除|改|换|调|隐藏|不要|拿掉|刪|換)|^\s*(?:please |can you |could you )?(?:add|remove|delete|change|move|hide|replace|rename|put|make (?:it|the|this))\b|(?:追加|削除|変更|直)して|^\s*(?:añad|agreg|quita|cambia|elimina|pon )/i.test(text) && !(wantsSite(text) && tradesOf(text).length)
   && !(forWork(text) && /换成|換成|改成|改做|换做|\b(?:change|switch) (?:it |this |the page )?(?:in)?to\b|turn (?:it|this) into|に(?:変|替)えて|cambia\w* (?:a|por)\b/i.test(text)); // i18n-skip -- "换成库存管理页面" is another page
 /** a page for the public about a business, as opposed to a tool someone works in */
-export const wantsSite = (text: string): boolean => SITE_WORDS.test(text) || (!WORK_WORDS.test(text) && !!readOccasion(text));
+export const wantsSite = (text: string): boolean => SITE_WORDS.test(text) || (!atWork(text) && !!readOccasion(text));
 
 /** a request in clauses: a full stop ends one when a new sentence starts after it, not after a short form ("St. Mary's", "Crumb & Co. Ltd", "Avda. Sol"); "5,500円" is one number */
 const clausesOf = (t: string): string[] => t.split(/(?<!\d),|,(?!\d)|[，、;；。\n]|(?<!(?:^|[^\p{L}])(?:\p{L}{1,2}|[Aa]ve|[Aa]vda|[Bb]lvd|[Ii]nc|[Ll]td|[Ss]ra|[Mm]rs|[Aa]pt|[Bb]ldg|[Tt]el|[Ss]te|[Uu]rb|[Ee]sq|[Pp]rof))\.(?:\s+(?=[\p{Lu}¿¡])|\s*$)|(?<=[ap]\.m\.)\s+(?=\p{Lu})(?!Mon|Tue|Wed|Thu|Fri|Sat|Sun|Daily|Every)/u).map((x) => x.trim()).filter(Boolean);
@@ -300,7 +302,7 @@ export function readFacts(text: string): Facts {
   const phone = /(?:\+?\d[\d\-() ]{7,16}\d)/.exec(t)?.[0];
   const email = /[^\s@，,]+@[^\s@，,]+\.[a-z]{2,}/i.exec(t)?.[0];
   const link = /https?:\/\/[^\s<>"，。、）)]+/i.exec(t)?.[0];
-  const occasion = WORK_WORDS.test(t) ? undefined : readOccasion(t), choices = readChoices(t);
+  const occasion = atWork(t) ? undefined : readOccasion(t), choices = readChoices(t);
   // the area alone is where it is, when nothing more exact is said ("给我的店做个官网，在三轩茶屋")
   const area = isLocal(tradesOf(t)[0]) && !occasion ? clauses.map((c) => /^(?:开在|位于|在)([\u4e00-\u9fff]{2,12})$/.exec(c)?.[1]).find((x) => x && !/网|線|线|手机|页|这|那|里|上|下|家$|一起|周|月|日|年/.test(x)) : undefined; // i18n-skip
   if (occasion) sold.splice(0, sold.length, ...sold.filter((o) => !isFee(o.name)));
@@ -517,7 +519,8 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
     const pictured = cards.map((c) => ({ ...f.offers!.find((o) => o.name === c.of)!, image: { src: c.src, alt: c.alt } })).filter((x, i, all) => all.findIndex((y) => y.name === x.name) === i);
     // sizes are drawn and pressed, not listed as three things for sale; what can be chosen stands beside them
     const sized = f.offers.filter((o) => isSize(o.name)).map((o) => ({ label: o.name, price: amountOf(o.price ?? ""), currency: /円|日元|yen|JPY/i.test(o.price ?? "") ? "JPY" : /元|块|RMB/i.test(o.price ?? "") ? "CNY" : /\$|USD/.test(o.price ?? "") ? "USD" : /€|euros?/i.test(o.price ?? "") ? "EUR" : /£/.test(o.price ?? "") ? "GBP" : null })); // i18n-skip
-    const cups = sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isFinite(s.price)) ? sized : [];
+    const one = f.offers.filter((o) => isSize(o.name)), single = new Set(one.map((o) => o.group ?? "")).size === 1 && new Set(one.map((o) => o.name)).size === one.length && one.every((o) => isPlainPrice(o.price ?? "")); // the sizes of one thing, each at one price; anything else stays a list, word for word
+    const cups = single && sized.length >= 2 && sized.length <= 6 && new Set(sized.map((s) => s.currency)).size === 1 && sized[0].currency && sized.every((s) => Number.isFinite(s.price)) ? sized : [];
     const plain = f.offers.filter((o) => !pictured.some((x) => x.name === o.name) && !(both && does.includes(o)) && !(cups.length && isSize(o.name)));
     const picks = [...(cups.length ? [b.el("SizePicker", { title: tr("选大小"), look: "cups", currency: cups[0].currency, sizes: cups.map(({ label, price }) => ({ label, price })) })] : []), ...choicesOf(b, f.choices)];
     const offerKids = [...(pictured.length ? [b.row([12, b.el("PictureList", { title: tr("价目表"), items: pictured.map((o) => ({ name: o.name, ...(o.price ? { price: o.price } : {}), ...(o.note ? { note: o.note } : {}), image: o.image })) })])] : []),
