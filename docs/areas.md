@@ -56,6 +56,10 @@ Code: `src/engine/intake.ts`, `src/lib/share.ts`, `src/lib/pageCheck.ts`, test `
 
 **One sentence is read to the end.** `src/engine/occasion.ts` reads one occasion (its day, time, place, seats and price, word for word; no day, no occasion) and what can be chosen ("糖量可以选无糖、半糖、全糖"). An occasion is a public page with a ticket (`EventTicket`: the seats drawn one by one) and, when the request asks for sign-ups, a form; it is asked for a line about the event, not for opening hours or a phone. Offers that are all sizes become cups to press (`SizePicker`) with the choices beside them. A name set off in front of what the place is ("青叶咖啡，三轩茶屋的自家烘焙咖啡店官网") is read and asked about; a drink, a style or a city there is not a name. A contact or sign-up page without a day carries no address of ours and no promise of when somebody answers. Held by `compose.test` (it walks from the root: a part made and never placed is not on the page) and two people in `test:people`.
 
+**A trade on no list of ours is still a business.** `isPlace()`: unless its trade or its words say it is used on a screen or belongs to nobody's premises, a business is a place: it is asked when it opens and where it is, and has prices rather than "what it does". Never answer a missing trade by adding a word to `trades.ts` alone. `parseOffers` reads a price in the middle of a line (name, price, what else is said) and "a thing: what it does"; `parsePeople` reads a job from words apart. The bar never repeats the button's word. Held by `compose.test` ("trades that are on no list of ours") and two people in `test:people`.
+
+**The live preview never wraps a block to find it** (`BigPage`): a wrapper takes the block out of its style's layout, and Bento once squeezed the page to 185px on the fill-in page. A first screen with no picture has a proper height, and in Swiss and Bauhaus its words stay beside the drawn shape.
+
 ## 9. The page as React code a developer owns
 
 The page as React code a developer owns (one component, one stylesheet inside one class, no KumiUI at run time, no handlers); the example sites as templates in the shadcn registry format, photos replaced by placeholders

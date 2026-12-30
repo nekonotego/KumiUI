@@ -12,8 +12,11 @@ export function BigPage({ spec, style, density, at, own }: { spec: Spec; style: 
   const box = useRef<HTMLDivElement>(null), [zoom, setZoom] = useState(0.7), { registry } = getRegistries();
   useEffect(() => { const el = box.current!; const ro = new ResizeObserver(() => setZoom(own && innerWidth <= 760 ? 1 : Math.max(0.25, el.clientWidth / WIDE))); ro.observe(el); return () => ro.disconnect(); }, [own]);
   const el = at ? spec.elements[at] : undefined;
-  const marked = useMemo(() => (at && el ? { ...spec, elements: { ...spec.elements, [at]: { ...el, props: { ...el.props, __k: at, __at: true } } } } : spec), [spec, at, el]);
-  useEffect(() => { if (!at) return; const id = setTimeout(() => { const page = box.current, b = page?.querySelector(`[data-island="${CSS.escape(at)}"] > *`)?.getBoundingClientRect(); if (page && b) page.scrollTo({ top: page.scrollTop + b.top - page.getBoundingClientRect().top - 48, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 60); return () => clearTimeout(id); }, [at, marked]);
+  // on a website the block is found by its place among the page's own parts. It is never wrapped to be found: a wrapper
+  // between the page and its part takes the part out of its style's layout (Bento once squeezed the page to 185px)
+  const part = useMemo(() => { const own = Object.values(spec.elements).find((e) => e.type === "Site")?.children ?? []; const holds = (k: string): boolean => k === at || (spec.elements[k]?.children ?? []).some(holds); return at ? own.findIndex(holds) : -1; }, [spec, at]);
+  const marked = useMemo(() => (at && el && part < 0 ? { ...spec, elements: { ...spec.elements, [at]: { ...el, props: { ...el.props, __k: at, __at: true } } } } : spec), [spec, at, el, part]);
+  useEffect(() => { if (!at) return; const id = setTimeout(() => { const page = box.current, b = (part >= 0 ? page?.querySelector(".k-site > main")?.children[part] : page?.querySelector(`[data-island="${CSS.escape(at)}"] > *`))?.getBoundingClientRect(); if (page && b) page.scrollTo({ top: page.scrollTop + b.top - page.getBoundingClientRect().top - 48, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 60); return () => clearTimeout(id); }, [at, marked, part]);
   return (
     <div className="st-page" ref={box} tabIndex={0} role="region" aria-label={tr("这一页现在的样子")}>
       <div className="thumb k-theme" style={style} data-astryx-theme="stone" data-density={density} inert aria-hidden>

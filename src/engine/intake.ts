@@ -52,8 +52,12 @@ const clean = (s: unknown, max: number): string | undefined => { const v = typeo
 export const MAX_OFFERS = 80;
 /** facts as given, trimmed and bounded: nothing here is trusted to be short or well-formed */
 /** "Tanaka Ichiro, dentist, sees children on Saturdays" — one person a line: name, what they do, anything else */
+const JOB = /(?:师|師|员|員|长|長|教练|向导|老师|店主|主厨|主理人|经理|医生|职人|職人|担当|シェフ|コーチ|スタッフ|ガイド|オーナー)$/; // i18n-skip
 export function parsePeople(text: string): NonNullable<Facts["people"]> {
   return String(text ?? "").split(/\n|；/).map((l) => l.replace(/^[\s•·*\-–—]+/, "").trim()).filter(Boolean).slice(0, 12).map((l) => {
+    // "老周 向导 在湖边长大": words apart, and one of them is a job
+    const words = l.split(/\s+/), at = words.findIndex((w, i) => i > 0 && i < 4 && w.length <= 16 && JOB.test(w)), job = /[,，、|｜—–]/.test(words.slice(0, at + 1).join(" ")) ? -1 : at;
+    if (job > 0) return { name: words.slice(0, job).join(" ").slice(0, 40), role: words[job], ...(words[job + 1] ? { note: words.slice(job + 1).join(" ").slice(0, 120) } : {}) };
     const [name, role, ...rest] = l.split(/\s*[,，、|｜\t]\s*|\s+[—–-]\s+|\s{2,}/).map((x) => x.trim()).filter(Boolean);
     return { name: (name ?? "").slice(0, 40), ...(role ? { role: role.slice(0, 60) } : {}), ...(rest.length ? { note: rest.join(", ").slice(0, 120) } : {}) };
   }).filter((p) => p.name);
@@ -65,7 +69,7 @@ const unnamedPic = (alt: string): boolean => alt.replace(/\s*\d+$/, "") === tr("
 export const okPic = (s: string): boolean => /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(s) ? s.length <= 420_000 : s.length <= 2000 && /^(https?:\/\/|\/(?!\/)|\.\/)/i.test(s.trim());
 export function tidyFacts(f: Facts | null | undefined): Facts {
   if (!f || typeof f !== "object") return {};
-  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 60) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 80), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, MAX_OFFERS);
+  const offers = (Array.isArray(f.offers) ? f.offers : []).map((o) => ({ name: clean(o?.name, 120) ?? "", price: clean(o?.price, 24), note: clean(o?.note, 200), group: clean((o as Offer)?.group, 24) })).filter((o) => o.name).slice(0, MAX_OFFERS);
   return {
     name: ((n) => n && n.length > 60 && / /.test(n.slice(0, 60)) ? n.slice(0, 60).replace(/\s+\S*$/, "") : n?.slice(0, 60))(clean(f.name, 120)), // a long name is cut between words, never inside one
     about: clean(f.about, 160), hours: clean(f.hours, 200), address: clean(f.address, 160),
@@ -85,6 +89,10 @@ export function parseOffers(text: string): Offer[] {
   let group: string | undefined; const out: Offer[] = [];
   const lines = text.split(/\n|；|;/).map((x) => x.trim()).filter(Boolean).slice(0, 120).flatMap(eachPriced).map((l) => {
     const m = AMOUNT.exec(l), price = m ? undefined : NO_AMOUNT.exec(l); // "6寸 198-258元", "味玉 +150円"; "钢琴 单独报价"
+    // "半日划行 260 元 清晨六点下水", "Seville Orange £7.50 thick cut": the price stands in the middle, what follows says more
+    const mid = m || price ? null : PRICE_INSIDE.exec(l); if (mid) return { l, name: mid[1].trim(), price: mid[2].trim(), note: mid[3].trim() };
+    // "Harbour chart: drag a boat to a free berth": a thing, and what it does
+    const told = m || price ? null : /^([^:：]{2,40})(?:：|:\s)\s*(\S.{5,})$/.exec(l); if (told) return { l, name: told[1].trim(), note: told[2].trim() };
     return m && m[1].trim() ? { l, name: m[1].trim(), price: m[2].trim() } : price ? { l, name: price[1].trim(), price: price[2] } : { l, name: l };
   });
   // a menu written with bare headings ("Bread / Sourdough $8 / Rye $7.50 / Pastries / …"): every line without a price
@@ -94,13 +102,14 @@ export function parseOffers(text: string): Offer[] {
   for (const x of lines) {
     const head = /^(?:[【\[［](.{1,24})[】\]］]|(.{1,24})[:：])$/.exec(x.l);
     if (head || (heads && !x.price)) { group = (head ? head[1] ?? head[2] : x.l).trim(); continue; }
-    if (out.push({ name: x.name.slice(0, 60), ...(x.price ? { price: x.price.slice(0, 24) } : {}), ...(group ? { group } : {}) }) >= MAX_OFFERS) break;
+    if (out.push({ name: x.name.slice(0, 120), ...(x.note ? { note: x.note } : {}), ...(x.price ? { price: x.price.slice(0, 24) } : {}), ...(group ? { group } : {}) }) >= MAX_OFFERS) break;
   }
   return out;
 }
 
 // i18n-skip-start
 const AMOUNT = /^(.*?)[\s:：,，]*([+＋]?\s?(?:[¥￥$€£]|JPY|USD|RMB)?\s?\d[\d,.]*(?:\s?[-–—~〜至到]\s?[¥￥$€£]?\d[\d,.]*)?\s?(?:元|円|日元|块|刀|€|£|euros?|yen|dollars?|EUR|USD|JPY|起|~|〜)*(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:\s?[（(][^）)]{1,10}[）)])?)\s*$/i;
+const PRICE_INSIDE = /^(\D.*?)[\s:：,，]+((?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£|euros?|yen))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?起?)[\s,，、:：–—-]+(\S.*)$/i;
 const NO_AMOUNT = /^(.*?\S)[\s:：]+(面议|面議|单独报价|另议|询价|時価|时价|免费|免費|無料|応相談|要相談|要見積(?:もり)?|free|ask us|on request|consultar|gratis)$/i;
 const MONEY = /(?:[¥￥$€£]\s?\d[\d,.]*|\d[\d,.]*\s?(?:元|円|日元|块|€|£))(?:\s?[/／]\s?[^\s\d/／()（）]{1,6})?(?:起|〜|~)?/gi;
 /** several things with their prices on one line ("珍珠奶茶18元 杨枝甘露25元 柠檬茶15元") are a line each; words after the last price stay with it */
@@ -331,6 +340,14 @@ const LOCAL: Trade[] = ["cafe", "bakery", "restaurant", "hotel", "clinic", "well
 export const tradeLabel = (t: Trade): string => TRADE_LABEL[t];
 export const goalLabel = (g: Goal): string => GOAL_LABEL[g];
 export const isLocal = (t?: Trade): boolean => !!t && LOCAL.includes(t);
+/** what is used on a screen, or belongs to nobody's premises */
+const NO_PREMISES = /产品官网|產品|产品页|product (?:web)?(?:site|page)|製品|página de producto|软件|軟體|应用(?!心理)|\bapp\b|小程序|平台|系统|插件|网店|线上|在线|个人主页|个人网站|简历|作品集|博客|电子书|播客|アプリ|ソフト|ツール|プラグイン|オンライン|ブログ|個人サイト|software|platform|\btool\b|plug-?in|extension|online|saas|blog|podcast|newsletter|résumé|resume|\bcv\b|personal (?:site|website|page)|aplicaci[oó]n|plataforma|en l[ií]nea|curr[ií]culum/i; // i18n-skip
+/**
+ * Whether people go there. A list of trades can never name them all: a tofu maker, a climbing hall and a canoe guide were
+ * once taken for software, told "what it does", and never asked when they open. So a business is a place unless its
+ * trade or its words say it is not; an address or hours that were given settle it.
+ */
+export const isPlace = (text: string, f: Pick<Facts, "trade" | "hours" | "address" | "occasion">): boolean => isLocal(f.trade) || !!f.hours || !!f.address || (!f.trade && !f.occasion && !NO_PREMISES.test(text));
 
 /** facts from the request merged under the ones the person typed in the form (the form wins) */
 export const mergeFacts = (text: string, given?: Facts): Facts => { const a = readFacts(text), b = tidyFacts(given); return tidyFacts({ ...a, ...Object.fromEntries(Object.entries(b).filter(([, v]) => v != null && (!Array.isArray(v) || v.length))) }); };
@@ -372,7 +389,7 @@ export function understand(text: string, given?: Facts): Understanding {
   if (f.offers?.length) heard.push({ label: tr("卖什么"), value: f.offers.map((o) => (o.price ? `${o.name} ${o.price}` : o.name)).join(LIST_SEP) });
   if (!site) return { site, heard, questions: [], missing: [] };
 
-  const local = isLocal(f.trade);
+  const local = isPlace(text, f);
   const q: Question[] = [];
   const guess = !given?.name?.trim() && !labelledName(text) ? f.name : undefined; // read from the sentence: asked all the same, and it stands if nothing else is written
   if (guess) q.push({ key: "name", kind: "text", ask: tr("名字是「{name}」吗？", { name: guess }), why: tr("从你的话里读到的。对就空着，不对就写上正确的"), placeholder: guess });
@@ -447,7 +464,7 @@ export const SECTION_IDS: readonly SectionId[] = ["photos", "offers", "team", "v
  *  the given facts, so a request that said everything in one sentence looked to it like a page with no sections. */
 export function siteFacts(text: string, given?: Facts): Facts & { goal: Goal } {
   const f = mergeFacts(text, given);
-  return { ...f, goal: f.goal ?? (isLocal(f.trade) ? "visit" : "contact") };
+  return { ...f, goal: f.goal ?? (isPlace(text, f) && (isLocal(f.trade) || f.hours || f.address) ? "visit" : "contact") };
 }
 
 const choicesOf = (b: SpecBuilder, choices: Facts["choices"]): string[] => (choices ?? []).map((c) => b.el("ChoiceGroup", { title: c.name, layout: "chips", options: c.options.map((label) => ({ label, value: label })) }));
@@ -457,15 +474,15 @@ const pickRows = (b: SpecBuilder, keys: string[]): string[] => Array.from({ leng
 export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?: string, plan?: SitePlan): { key: string; missing: FactKey[] } {
   const f = siteFacts(text, given);
   const u = understand(text, given);
-  const local = isLocal(f.trade);
-  const name = f.name ?? (local ? tr("店名写在这里") : tr("名字写在这里")); // the request is not a name: a page headed "A website for my bakery" would be worse than a plain placeholder
+  const local = isPlace(text, f), known = isLocal(f.trade);
+  const name = f.name ?? (known ? tr("店名写在这里") : tr("名字写在这里")); // the request is not a name: a page headed "A website for my bakery" would be worse than a plain placeholder
   const goal = f.goal;
   const nav: { label: string; href?: string }[] = [];
   const kids: string[] = [];
   const trades = [...(f.trade ? [f.trade] : []), ...tradesOf(text)]; // every trade the request names, the stated one first
 
   const when = f.occasion, signUp = !!when && goal === "book";
-  const primary = signUp || (when && wantsSignUp(text)) ? tr("报名") : when && goal === "get" ? tr("去报名或买票") : goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : ["saas", "fintech", "ai", "devtool"].includes(f.trade ?? "") ? tr("开始使用") : tr("下载")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
+  const primary = signUp || (when && wantsSignUp(text)) ? tr("报名") : when && goal === "get" ? tr("去报名或买票") : goal === "get" ? (/试用|免费试|無料|trial|try|prueba/i.test(text) ? tr("免费试用") : /注册|sign ?up|registr/i.test(text) ? tr("注册") : /下载|ダウンロード|download|descarg|\bapp\b/i.test(text) ? tr("下载") : tr("开始使用")) : goal === "book" ? tr("预约") : goal === "buy" ? tr("看看有什么") : goal === "contact" ? tr("联系我们") : tr("怎么来");
   // every button goes somewhere: the main one to the part of the page that does what it says, the phone one dials
   const hasForm = goal === "book" || goal === "contact";
   let target: string | null = when && !hasForm ? "ticket" : hasForm ? "contact" : goal === "buy" && f.offers?.length ? "offers" : f.hours || f.address || f.phone ? "visit" : f.offers?.length ? "offers" : null;
@@ -482,7 +499,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   const pics = (f.images ?? []).filter((x) => !cards.includes(x));
   const facts = [f.hours && { label: tr("营业时间"), value: f.hours }, f.address && { label: tr("地址"), value: f.address }, f.phone && { label: tr("电话"), value: f.phone }].filter(Boolean) as { label: string; value: string }[];
   // a picture layout only with the person's own pictures; a place with a picture and facts opens on both
-  const auto = when && !pics.length ? "editorial" : pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (local ? "editorial" : "split");
+  const auto = when && !pics.length ? "editorial" : pics.length >= 3 ? heroLayoutForImages(text, 3) ?? "collage" : pics.length && local && facts.length ? "place" : pics.length ? (local ? "photo" : "product") : heroLayoutFor(text) ?? (known ? "editorial" : "split");
   // a first screen asked for by name is used when the page has the pictures it shows; it is decided here, before the
   // pictures are shared out, so the ones it has no room for still go to the photo section
   const layout = hero && hero in HERO_PICS && HERO_PICS[hero as keyof typeof HERO_PICS] <= pics.length ? hero : auto;
@@ -530,7 +547,7 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   }
   if (f.choices?.length && !(f.offers?.length && !asFeatures)) kids.push(b.el("Section", { id: "choices", title: tr("可以选的") }, pickRows(b, choicesOf(b, f.choices))));
   at.team = kids.length;
-  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.includes("clinic") ? tr("谁给你看") : tr("谁在店里") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
+  if (f.people?.length) kids.push(b.el("Section", { id: "team", title: trades.includes("clinic") ? tr("谁给你看") : known ? tr("谁在店里") : tr("团队") }, [b.row([12, b.el("PeopleList", { title: tr("团队"), ...(plan?.look?.team ? { look: plan.look.team } : {}), people: f.people.map((p) => ({ name: p.name, ...(p.role ? { role: p.role } : {}), ...(p.note ? { note: p.note } : {}) })) })])]));
   at.visit = kids.length;
   if (facts.length && layout !== "place") {
     // the link names what is really there: no "opening hours" in the menu when no hours were given
@@ -541,13 +558,13 @@ export function businessSite(b: SpecBuilder, text: string, given?: Facts, hero?:
   }
   at.contact = kids.length;
   if (goal === "book" || goal === "contact") {
-    if (!signUp) nav.push({ label: primary, href: "#contact" }); // the button beside it says the same word
+    // no link to it in the bar: the button beside it says the same word
     const fields = signUp ? [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("几个人来"), kind: "number", required: true }]
       : goal === "book"
       ? [{ label: tr("称呼"), required: true }, { label: tr("电话"), kind: "tel", required: true }, ...(trades.includes("hotel") ? [{ label: tr("入住日期"), name: "check-in", kind: "date", required: true }, { label: tr("离店日期"), name: "check-out", kind: "date", required: true, after: "check-in" }] : [{ label: tr("希望的日期"), kind: "date", required: true }]), { label: tr("想说明的事"), kind: "textarea" }]
       : [{ label: tr("称呼"), required: true }, { label: tr("邮箱"), kind: "email", required: true }, { label: tr("想问什么"), kind: "textarea", required: true }];
     // no time slots are shown: nobody gave any, and made-up availability would be a promise the shop did not make
-    const formNote = signUp ? tr("提交后由主办的人和你确认。") : goal === "book" ? tr("提交后由店里和你确认时间。") : tr("我们会回复你留的邮箱。");
+    const formNote = signUp ? tr("提交后由主办的人和你确认。") : goal === "book" ? tr("提交后我们会和你确认时间。") : tr("我们会回复你留的邮箱。");
     kids.push(b.el("Section", { id: "contact", title: primary, intro: formNote }, [b.row([12, b.el("Form", { title: primary, fields, submit: tr("发送"), success: tr("收到了。") })])]));
   }
   at.end = kids.length;
