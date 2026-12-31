@@ -28,6 +28,8 @@ for (const [w, h] of [[360, 740], [390, 844], [600, 900], [720, 860], [844, 390]
       for (const q of g.getClientRects()) { if (q.width < 2 || q.right <= 0 || q.bottom + scrollY <= 0) continue;   // parked off the page for screen readers
         // the drawn letters are shorter than the line box: compare the middle 60%
         const m = (q.top + q.bottom) / 2; lines.push({ t: t.slice(0, 28), x: q.left + 1, r: q.right - 1, y: m - f * 0.32 + scrollY, b: m + f * 0.32 + scrollY, e });
+        for (let k = e; k && k !== document.body; k = k.parentElement) { const z = getComputedStyle(k); if (z.display === "inline" || !/hidden|clip/.test(z.overflowY)) continue;
+          const box = k.getBoundingClientRect(); if (m < box.top - 1 || m > box.bottom + 1) { cut.push(`"${t.slice(0, 28)}" is cut by its box`); break; } }
         if (q.left < -1 || q.right > w + 1) cut.push(`"${t.slice(0, 28)}" runs off the screen`); }
       if (e.scrollWidth > e.clientWidth + 2 && s.overflowX === "hidden" && s.display !== "inline") cut.push(`"${t.slice(0, 28)}" is cut by its box`);
     }
