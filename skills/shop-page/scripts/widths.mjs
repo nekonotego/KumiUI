@@ -32,7 +32,7 @@ for (const [w, h] of [[360, 740], [390, 844], [600, 900], [720, 860], [844, 390]
       if (e.scrollWidth > e.clientWidth + 2 && s.overflowX === "hidden" && s.display !== "inline") cut.push(`"${t.slice(0, 28)}" is cut by its box`);
     }
     const hit = new Set();
-    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], c = lines[j]; if (a.e === c.e) continue;
+    for (let i = 0; i < lines.length; i++) for (let j = i + 1; j < lines.length; j++) { const a = lines[i], c = lines[j]; if (a.e === c.e && Math.abs(a.y - c.y) < 2) continue;   // one line in several pieces
       if (Math.min(a.r, c.r) - Math.max(a.x, c.x) > 3 && Math.min(a.b, c.b) - Math.max(a.y, c.y) > 2) hit.add(`"${a.t}" runs into "${c.t}"`); }
     return { over: document.documentElement.scrollWidth - w, hit: [...hit], cut: [...new Set(cut)], words: document.body.innerText.split(/\s+/).length, tall: document.documentElement.scrollHeight, broken: [...document.images].filter((i) => !i.naturalWidth).length };
   });
