@@ -8,7 +8,7 @@ const inside = new Set(), missing = new Set();
 const html = readFileSync(`${dir}/page.html`, "utf8").replace(new RegExp(`(?<=["'(,]\\s*)[^\\s"'(),:<>][^"'(),:<>\\n]*?\\.(${Object.keys(type).join("|")})([?#][^"'()\\s,]*)?(?=["')\\s])`, "gi"), (name, ext, tail = "") => {
   const file = `${dir}/${decodeURIComponent(name.slice(0, name.length - tail.length))}`;
   if (!existsSync(file)) { missing.add(name); return name; }
-  inside.add(name); return `data:${type[ext.toLowerCase()]};base64,${readFileSync(file).toString("base64")}`;
+  inside.add(name); return `data:${type[ext.toLowerCase()]};base64,${readFileSync(file).toString("base64")}${tail.match(/#.*/)?.[0] ?? ""}`;
 });
 writeFileSync(out, html);
 // scripts, styles, films and the like are not packed: say so instead of handing over a page that needs them
