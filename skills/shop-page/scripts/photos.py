@@ -12,7 +12,7 @@ from PIL import Image, ImageOps, ImageDraw
 MODEL = os.environ.get("ISNET", os.path.expanduser("~/.cache/shop-page/isnet-general-use.onnx"))
 MODEL_URL = "https://github.com/danielgatis/rembg/releases/download/v0.0.0/isnet-general-use.onnx"
 def load(p, side=2400):
-    i = ImageOps.exif_transpose(Image.open(p)); i = i.convert("RGBA" if "A" in i.getbands() else "RGB"); i.thumbnail((side, side), Image.LANCZOS); return i
+    i = ImageOps.exif_transpose(Image.open(p)); i = i.convert("RGBA" if "A" in i.getbands() or "transparency" in i.info else "RGB"); i.thumbnail((side, side), Image.LANCZOS); return i
 def hexof(a): return "#%02x%02x%02x" % tuple(int(round(v)) for v in a)
 def rgb(h): h = h.lstrip("#"); return np.array([int(h[i:i+2], 16) for i in (0, 2, 4)], float)
 def look(d):
