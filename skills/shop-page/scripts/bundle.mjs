@@ -1,11 +1,17 @@
 // node scripts/bundle.mjs <folder with page.html> <out.html>: every font and picture beside the page goes into the one file.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-const [dir, out] = process.argv.slice(2), type = { webp: "image/webp", woff2: "font/woff2", png: "image/png", jpg: "image/jpeg", svg: "image/svg+xml" };
-const inside = [], missing = [];
-const html = readFileSync(`${dir}/page.html`, "utf8").replace(/(?<=["'(\s,])(?:\.\/)?[\w./-]+\.(webp|woff2|png|jpg|svg)(?=["')\s])/g, (p, ext) => {
-  if (!existsSync(`${dir}/${p}`)) { missing.push(p); return p; }
-  inside.push(p); return `data:${type[ext]};base64,${readFileSync(`${dir}/${p}`).toString("base64")}`;
+const [dir, out] = process.argv.slice(2);
+if (!dir || !out) { console.error("usage: node scripts/bundle.mjs <folder with page.html> <out.html>"); process.exit(2); }
+const type = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", avif: "image/avif", svg: "image/svg+xml", woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf" };
+const inside = new Set(), missing = new Set();
+// a name in quotes, in url(...) or in a srcset list; addresses with a colon (https:, data:) are not files beside the page
+const html = readFileSync(`${dir}/page.html`, "utf8").replace(new RegExp(`(?<=["'(,]\\s*)[^\\s"'(),:<>][^"'(),:<>\\n]*?\\.(${Object.keys(type).join("|")})(?=["')\\s])`, "gi"), (name, ext) => {
+  const file = `${dir}/${decodeURIComponent(name)}`;
+  if (!existsSync(file)) { missing.add(name); return name; }
+  inside.add(name); return `data:${type[ext.toLowerCase()]};base64,${readFileSync(file).toString("base64")}`;
 });
 writeFileSync(out, html);
-console.log(`${out}: ${Math.round(html.length / 1024)} KB, ${new Set(inside).size} files inside`);
-if (missing.length) { console.error(`not found, so not inside: ${[...new Set(missing)].join(", ")}`); process.exit(1); }
+// scripts, styles, films and the like are not packed: say so instead of handing over a page that needs them
+for (const m of html.matchAll(/(?:\bsrc|\bposter|<link[^>]*\bhref)\s*=\s*["'](?!data:|https?:|#|\/\/)([^"']+)["']/gi)) missing.add(m[1]);
+console.log(`${out}: ${Math.round(html.length / 1024)} KB, ${inside.size} files inside`);
+if (missing.size) { console.error(`not inside, so the page still needs them: ${[...missing].join(", ")}`); process.exit(1); }
