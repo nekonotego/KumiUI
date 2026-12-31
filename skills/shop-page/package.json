@@ -1,0 +1,1 @@
+{ "name": "shop-page-skill", "private": true, "type": "module", "license": "MIT", "dependencies": { "playwright-core": "^1.50.0" } }
