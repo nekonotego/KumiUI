@@ -13,6 +13,6 @@ const html = readFileSync(`${dir}/page.html`, "utf8").replace(new RegExp(`(?<=["
 writeFileSync(out, html);
 // scripts, styles, films and the like are not packed: say so instead of handing over a page that needs them
 for (const m of html.matchAll(/(?:\bsrc|\bposter|<link[^>]*\bhref)\s*=\s*["'](?!data:|https?:|#|\/\/)([^"']+)["']/gi)) missing.add(m[1]);
-for (const m of html.matchAll(/url\(\s*["']?(?!data:|https?:|#|\/\/)([^"')]+)/gi)) missing.add(m[1]);
+for (const m of html.matchAll(/url\(\s*["']?(?!\s|data:|https?:|#|\/\/)([^"')]+)/gi)) missing.add(m[1]);
 console.log(`${out}: ${Math.round(html.length / 1024)} KB, ${inside.size} files inside`);
 if (missing.size) { console.error(`not inside, so the page still needs them: ${[...missing].join(", ")}`); process.exit(1); }
