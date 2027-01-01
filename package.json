@@ -50,6 +50,7 @@
     "forge": "tsx scripts/forge.mts",
     "test:gate": "tsx scripts/test/gate.test.mts",
     "build:cli": "node scripts/cli/build.mjs",
+    "test:bundle": "tsx scripts/test/bundle.test.mts",
     "test:bookmarklet": "tsx scripts/test/bookmarklet.test.mts",
     "batch": "tsx scripts/kumi-batch.ts",
     "test:batch": "tsx scripts/test/batch.test.mts",

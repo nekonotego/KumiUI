@@ -4,8 +4,17 @@ const [dir, out] = process.argv.slice(2);
 if (!dir || !out) { console.error("usage: node scripts/bundle.mjs <folder with page.html> <out.html>"); process.exit(2); }
 const type = { webp: "image/webp", png: "image/png", jpg: "image/jpeg", jpeg: "image/jpeg", gif: "image/gif", avif: "image/avif", svg: "image/svg+xml", woff2: "font/woff2", woff: "font/woff", ttf: "font/ttf", otf: "font/otf" };
 const inside = new Set(), missing = new Set();
+// Chromium takes a data: picture as already fetched and shows the largest one on every screen, so the smaller sizes in a
+// srcset would only make the one file heavier. Keep the largest; lists with an address elsewhere are left as written.
+const largest = (tag) => tag.replace(/(\ssrcset\s*=\s*)(["'])([\s\S]*?)\2/i, (all, lead, quote, list) => {
+  const c = [...list.matchAll(/[\s,]*(\S*[^\s,])(\s+[^,]*)?/g)].map(([, url, size = ""]) => ({ url, size: size.trim(), m: (size.trim() || "1x").match(/^([\d.]+)([wx])$/) }));
+  if (c.length < 2 || c.some((x) => !x.m || x.m[2] !== c[0].m[2] || /:|^\/\//.test(x.url))) return all;
+  const top = c.reduce((a, b) => (+b.m[1] > +a.m[1] ? b : a));
+  return `${lead}${quote}${`${top.url} ${top.size}`.trim()}${quote}`;
+});
+const source = readFileSync(`${dir}/page.html`, "utf8").replace(/<(?:img|source)\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi, largest);
 // a name in quotes, in url(...) or in a srcset list; addresses with a colon (https:, data:) are not files beside the page
-const html = readFileSync(`${dir}/page.html`, "utf8").replace(new RegExp(`(?<=["'(,]\\s*)[^\\s"'(),:<>][^"'(),:<>\\n]*?\\.(${Object.keys(type).join("|")})([?#][^"'()\\s,]*)?(?=["'),\\s])`, "gi"), (name, ext, tail = "") => {
+const html = source.replace(new RegExp(`(?<=["'(,]\\s*)[^\\s"'(),:<>][^"'(),:<>\\n]*?\\.(${Object.keys(type).join("|")})([?#][^"'()\\s,]*)?(?=["'),\\s])`, "gi"), (name, ext, tail = "") => {
   const file = `${dir}/${decodeURIComponent(name.slice(0, name.length - tail.length))}`;
   if (!existsSync(file)) { missing.add(name); return name; }
   inside.add(name); return `data:${type[ext.toLowerCase()]};base64,${readFileSync(file).toString("base64")}${tail.match(/#.*/)?.[0] ?? ""}`;
