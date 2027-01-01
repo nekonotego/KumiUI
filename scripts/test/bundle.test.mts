@@ -21,6 +21,13 @@ const x = pack(`<picture><source media="(max-width: 600px)" srcset='s.png, m.png
 ok(x.status === 0 && x.out === `<picture><source media="(max-width: 600px)" srcset='${data("m")} 2x'><img src="${data("l")}" srcset="${data("l")} 2x"></picture>`, "densities: each source and img keeps its own largest");
 const far = pack(`<img srcset="s.png 480w, https://example.com/l.png 960w"><div data-srcset="s.png 1x, l.png 2x"></div>`);
 ok(far.out === `<img srcset="${data("s")} 480w, https://example.com/l.png 960w"><div data-srcset="${data("s")} 1x, ${data("l")} 2x"></div>`, "a list with an address elsewhere, and other attributes, are left as written");
+const alt = pack(`<img alt="write srcset='x 1x, y 2x' here" srcset="s.png 480w, l.png 960w">`);
+ok(alt.out === `<img alt="write srcset='x 1x, y 2x' here" srcset="${data("l")} 960w">`, "the word srcset inside alt is text, and the real srcset after it is still cut down");
+for (const bad of ["960.5w", "0w", "1.2.3x"]) {
+  const first = bad.endsWith("w") ? "480w" : "1x";
+  const o = pack(`<img srcset="s.png ${first}, l.png ${bad}">`).out;
+  ok(o === `<img srcset="${data("s")} ${first}, ${data("l")} ${bad}">`, `a list with the invalid ${bad} is left whole`);
+}
 const gone = pack(`<img srcset="s.png 480w, gone.png 960w">`);
 ok(gone.status === 1 && gone.said.includes("gone.png"), "the largest one missing is still said");
 
