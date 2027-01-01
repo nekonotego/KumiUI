@@ -2,6 +2,8 @@
 
 This file is a table of contents, not a manual. **Before you touch or review an area, read its section in `docs/areas.md`**: what it promises, why, and which test holds it. A new promise is written there; here an area gets one line.
 
+**Private files.** These exist only in the maintainer's own copy: `harness/HANDOFF.md`, `harness/PROGRESS.md`, `docs/授权与收费.md`, `docs/路线图.md`, `docs/全体敌性分析.md`, `docs/运营.md`, `scripts/split-public.mjs`, `packs/pro/`. In a clone of the public repository, skip any step or link that names them.
+
 ## What this repo is
 A UI component catalog + an agent that composes pages from it + an editor + a judge.
 Pages are JSON specs (`{root, elements, state}`) rendered by json-render; an agent may only use catalog components.
