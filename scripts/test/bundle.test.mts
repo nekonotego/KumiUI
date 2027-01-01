@@ -28,6 +28,13 @@ for (const bad of ["960.5w", "0w", "1.2.3x"]) {
   const o = pack(`<img srcset="s.png ${first}, l.png ${bad}">`).out;
   ok(o === `<img srcset="${data("s")} ${first}, ${data("l")} ${bad}">`, `a list with the invalid ${bad} is left whole`);
 }
+// HTML splits on ASCII spaces only: a no-break or other Unicode space is part of the descriptor, which makes it invalid
+for (const sp of ["\u00a0", "\u3000", "\u2003", "\v"]) {
+  const o = pack(`<img srcset="s.png 480w, l.png 960w${sp}">`).out;
+  ok(o === `<img srcset="${data("s")} 480w, ${data("l")} 960w${sp}">`, `a width followed by U+${sp.charCodeAt(0).toString(16).padStart(4, "0")} is left whole`);
+}
+const tabs = pack(`<img\tsrcset\n=\f"\r\ns.png\t480w,\nl.png\f960w\r">`).out;
+ok(tabs === `<img\tsrcset\n=\f"${data("l")} 960w">`, "every ASCII space still separates");
 const gone = pack(`<img srcset="s.png 480w, gone.png 960w">`);
 ok(gone.status === 1 && gone.said.includes("gone.png"), "the largest one missing is still said");
 

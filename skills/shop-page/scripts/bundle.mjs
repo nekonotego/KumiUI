@@ -7,9 +7,13 @@ const inside = new Set(), missing = new Set();
 // Chromium takes a data: picture as already fetched and shows the largest one on every screen, so the smaller sizes in a
 // srcset would only make the one file heavier. Keep the largest; lists with an address elsewhere are left as written.
 // Attributes are read one after another, so "srcset=" written inside an alt is text. A width is a whole number above 0.
-const largest = (tag) => tag.replace(/([^\s"'<>\/=]+)(\s*=\s*)(?:(["'])([\s\S]*?)\3|[^\s>]+)/g, (all, name, eq, quote, list) => {
+// Only ASCII spaces separate in HTML (\s and trim() would also take a no-break space), so those are spelled out.
+const largest = (tag) => tag.replace(/([^\t\n\f\r "'<>\/=]+)([\t\n\f\r ]*=[\t\n\f\r ]*)(?:(["'])([\s\S]*?)\3|[^\t\n\f\r >]+)/g, (all, name, eq, quote, list) => {
   if (!quote || name.toLowerCase() !== "srcset") return all;
-  const c = [...list.matchAll(/[\s,]*(\S*[^\s,])(\s+[^,]*)?/g)].map(([, url, size = ""]) => ({ url, size: size.trim(), m: (size.trim() || "1x").match(/^(0*[1-9]\d*)(w)$|^(\d*\.?\d+)(x)$/)?.filter(Boolean) }));
+  const c = [...list.matchAll(/[\t\n\f\r ,]*([^\t\n\f\r ]*[^\t\n\f\r ,])([\t\n\f\r ]+[^,]*)?/g)].map(([, url, rest = ""]) => {
+    const size = rest.replace(/^[\t\n\f\r ]+|[\t\n\f\r ]+$/g, "");
+    return { url, size, m: (size || "1x").match(/^(0*[1-9]\d*)(w)$|^(\d*\.?\d+)(x)$/)?.filter(Boolean) };
+  });
   if (c.length < 2 || c.some((x) => !x.m || x.m[2] !== c[0].m[2] || /:|^\/\//.test(x.url))) return all;
   const top = c.reduce((a, b) => (+b.m[1] > +a.m[1] ? b : a));
   return `${name}${eq}${quote}${`${top.url} ${top.size}`.trim()}${quote}`;
