@@ -38,5 +38,16 @@ ok(tabs === `<img\tsrcset\n=\f"${data("l")} 960w">`, "every ASCII space still se
 const gone = pack(`<img srcset="s.png 480w, gone.png 960w">`);
 ok(gone.status === 1 && gone.said.includes("gone.png"), "the largest one missing is still said");
 
+// the smaller ones go only when the largest can go in: otherwise they are all that still shows
+writeFileSync(join(dir, "big"), "big");
+writeFileSync(join(dir, "big(1).png"), "big");
+for (const top of ["big", "big(1).png", "gone.png"]) {
+  const o = pack(`<img src="s.png" srcset="s.png 480w, ${top} 960w">`).out;
+  ok(o === `<img src="${data("s")}" srcset="${data("s")} 480w, ${top} 960w">`, `a list whose largest is ${top}, which cannot go in, is left whole`);
+}
+writeFileSync(join(dir, "l 2.PNG"), "l2");
+const named = pack(`<img srcset="s.png 1x, l%202.PNG?v=3#a 2x">`).out;
+ok(named === `<img srcset="${data("l2")}#a 2x">`, "an escaped name with ?v= still goes in, so it is still cut down");
+
 rmSync(dir, { recursive: true, force: true });
 process.exit(failed ? 1 : 0);
