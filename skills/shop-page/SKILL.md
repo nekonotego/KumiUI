@@ -92,4 +92,4 @@ No photos: no grey boxes and no fake photos. Draw one thing from the trade in SV
 - Name the three worst things, fix them, look again. Do this at least twice.
 
 ## 7. Hand over
-`node scripts/bundle.mjs <folder> <out.html>` puts photos and fonts into one file. Give it to the person with `ask.md`: what the owner must confirm, which photos are doubtful, what you worked out yourself.
+`node scripts/bundle.mjs <folder> <out.html>` puts photos and fonts into one file; of several sizes in a `srcset` only the largest goes in. Give it to the person with `ask.md`: what the owner must confirm, which photos are doubtful, what you worked out yourself.
