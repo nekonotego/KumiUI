@@ -37,7 +37,7 @@ const connect = async () => { const t = new StreamableHTTPClientTransport(new UR
 try {
   let { c, t } = await connect();
   step(true, "connects with no credentials");
-  const tools = await c.listTools(); step(tools.tools.length === 5, `lists the tools (${tools.tools.map((x) => x.name).join(", ")})`);
+  const tools = await c.listTools(); step(tools.tools.length === 6, `lists the tools (${tools.tools.map((x) => x.name).join(", ")})`);
   const made: any = await c.callTool({ name: "make_page", arguments: { request: "A website for my bakery", name: "Kogane Pan" } });
   step(!made.isError && /\?ask=/.test(made.content?.[0]?.text ?? ""), "make_page works without signing in");
   let refused = ""; try { await c.callTool({ name: "check_page", arguments: { html: "<!doctype html><html lang=en><title>t</title><p>x</p>" } }); } catch (e) { refused = (e as Error).constructor.name + ": " + (e as Error).message; }
