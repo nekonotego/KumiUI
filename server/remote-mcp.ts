@@ -1,7 +1,7 @@
 /**
  * Remote MCP endpoint (Streamable HTTP, stateless) at /api/v1/mcp, for AI builders and coding agents that take a
  * custom MCP server: Lovable (chat connectors), Replit Agent, Bolt, Cursor, Claude, ChatGPT…
- * Anyone may connect, list the tools and call the ones that cost us nothing (make_page, design_brief, list_palettes):
+ * Anyone may connect, list the tools and call the ones that cost us nothing (make_page, design_guide, design_brief, list_palettes):
  * that is what lets a person add this address as a connector in Claude or ChatGPT without an account. The tools that
  * run a real browser (check_page, fix_html) need the API key of /api/v1 (Authorization: Bearer kumi_…) and count
  * against its quota; server/app.ts refuses them with a 401 before this file runs.
@@ -10,6 +10,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { WebStandardStreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/webStandardStreamableHttp.js";
 import { z } from "zod";
 import { briefFor, listPalettes, BRIEF_HEROES, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { craftGuide, GUIDE_SAYS, TOPIC_IDS } from "../src/engine/craft";
 import { HERO_LAYOUTS } from "../src/catalog/heroLayouts";
 import { toAgentText } from "../src/check/report";
 import { mergeFacts, parseOffers, tidyFacts, understand, type Facts } from "../src/engine/intake";
@@ -102,6 +103,13 @@ export async function handleMcp(req: Request, o: { gate: Gate; quota: () => Prom
       ...(u.missing.length ? ["", "Not in the request, so the page shows a marked gap there. Ask the person; do not make these up:", ...u.missing.map((k) => `- ${k}`)] : []),
     ].join("\n"));
   });
+
+  // the design knowledge itself (src/engine/craft.ts): text only, free
+  server.registerTool("design_guide", {
+    annotations: { readOnlyHint: true, destructiveHint: false, openWorldHint: false },
+    description: GUIDE_SAYS,
+    inputSchema: { topic: z.enum(TOPIC_IDS).optional().describe("omit for the steps and the list of topics") },
+  }, async ({ topic }) => text(craftGuide(topic)));
 
   // no browser, nothing to count: a design brief is free
   server.registerTool("design_brief", {

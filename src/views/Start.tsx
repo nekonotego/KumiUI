@@ -655,7 +655,7 @@ export function Start(p: { /** the front page is wanted, whatever was asked befo
         <div className="start-top-in">
           <div className="start-top-text k-site">
             <div className="start-top-l">
-              <h1 id="start-h"><span>{tr("你的网页，")}</span> <span>{tr("不该一眼就像 AI 做的。")}</span></h1>
+              <h1 id="start-h"><span>{tr("人人都能做出")}</span> <span>{tr("自己理想的网页")}</span></h1>
             </div>
             <div className="start-top-r">
 

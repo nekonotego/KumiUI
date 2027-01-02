@@ -10,11 +10,12 @@
  * is used and the log says why.
  *
  * Pure: the caller passes the model and the choices (palette and type lists), so this file imports no palette library,
- * no component and no CSS.
+ * no component and no CSS. What good design is comes from craft.ts, like for every other agent.
  */
 import { HERO_LAYOUTS, HERO_PICS, type HeroLayout } from "../catalog/heroLayouts";
 import { SECTION_IDS, type Facts, type SectionId, type SectionTone, type SitePlan } from "./intake";
 import type { CallModel } from "./providers";
+import { DESIGNER_CORE } from "./craft";
 
 export interface DesignChoices {
   /** whole looks (src/theme/styles.ts): ground, type, edges, depth, signature details; the plan's first choice */
@@ -66,10 +67,9 @@ You design one website from the owner's own material. You never write or change 
 photos are fixed and will be placed exactly as given. You decide how the page looks and reads.
 
 Design like a person who has looked at a thousand good small-business sites, not like a template:
-- Let the business lead. A bakery at dawn, a quiet dental clinic and a lakeside inn should not share a page structure.
-- Give the page movement: sections step between the page colour and other tones of the same palette (tint, wash,
-  deep). Do not put every section on the same tone, and do not alternate mechanically either: use a deep or washed
-  section where the page needs a pause or an emphasis (often where people decide: the prices, or when and where).
+${DESIGNER_CORE}
+- Tones are plain, tint, wash and deep, all of one palette. Do not put every section on the same one; keep deep or wash
+  for the place that needs a pause or an emphasis (often where people decide: the prices, or when and where).
 - Pick the first screen by what the owner gave: photo-led layouts need their photos; a strong name with no photos can
   carry a word-led or statement first screen.
 - First pick a STYLE: a whole look with its own ground, type, borders, radius, shadows and signature details. This

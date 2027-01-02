@@ -77,7 +77,7 @@ type View = "gate" | "home" | "make" | "pricing" | "usage" | "import" | "page" |
 const VIEW_LABEL: Record<View, string> = { gate: tr("检查网页"), home: tr("开始"), make: tr("生成页面"), pricing: tr("价格"), usage: tr("用法"), import: tr("数据"), page: tr("预览"), studio: tr("定制"), gallery: tr("组件"), edit: tr("编辑"), projects: tr("我的页面"), review: tr("审阅"), taste: tr("设定"), packs: tr("模组"), spec: "Spec", lint: tr("检查"), a2ui: "A2UI", prompt: tr("提示词"), ops: tr("运营后台"), forge: tr("组件工坊") };
 // the brand is the same word in every language (site, report, panel, title bar)
 const BRAND = "KumiUI";
-const HOME_TITLE = tr("说需求，出页面");
+const HOME_TITLE = tr("做出自己理想的网页");
 const HOME_ABOUT = tr("写一句你要的页面，KumiUI 只用你给的内容把它做出来，不替你编。做好以后自己改，再把网站下载成一个文件带走。");
 const SHELL = { skip: tr("跳到正文"), nav: tr("主要视图"), more: tr("工作台"), brand: BRAND };
 /** views whose component has no h1 of its own: the shell gives them one (visible, or for screen readers where the

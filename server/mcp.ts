@@ -15,6 +15,7 @@
  */
 import { metricById } from "../src/engine/metrics";
 import { briefFor, listPalettes, BRIEF_HEROES, BRIEF_PALETTES, BRIEF_STYLES } from "../src/engine/brief";
+import { craftGuide, GUIDE_SAYS, TOPIC_IDS } from "../src/engine/craft";
 import { HERO_LAYOUTS } from "../src/catalog/heroLayouts";
 import { existsSync, readFileSync } from "node:fs";
 import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
@@ -195,6 +196,12 @@ server.registerTool(
   "export_a2ui",
   { description: "Convert a json-render spec into Google A2UI v1.0 messages (createSurface, updateComponents, updateDataModel).", inputSchema: { spec: z.any() } },
   async ({ spec }) => text(toA2UI(spec as Spec)),
+);
+
+server.registerTool(
+  "design_guide",
+  { description: GUIDE_SAYS, inputSchema: { topic: z.enum(TOPIC_IDS).optional().describe("omit for the steps and the list of topics") } },
+  async ({ topic }) => text(craftGuide(topic)),
 );
 
 server.registerTool(

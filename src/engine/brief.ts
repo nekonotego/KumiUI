@@ -18,6 +18,7 @@ import { HERO_LAYOUTS, HERO_PICS, type HeroLayout } from "../catalog/heroLayouts
 import { heroLayoutFor } from "./recipes";
 import { affirmed, findTerms } from "./vocab";
 import { defs } from "../catalog/defs";
+import { BRIEF_CORE, TELLS } from "./craft";
 
 export interface BriefInput {
   product?: string;
@@ -65,30 +66,27 @@ const SIZES = {
 };
 const family = (f: string) => f.split(",")[0].replace(/"/g, "").trim();
 
-/** the tells every brief forbids: the ones a builder can act on from words alone (docs/ai-tells.md) */
+/** the tells every brief forbids: TELLS in craft.ts, and the same lines in Chinese for a Chinese brief */
 const AVOID_ZH = [
-  tr("紫色或靛蓝渐变、渐变文字、彩色发光阴影、极光背景"),
-  tr("Inter、Geist、Space Grotesk 当主字体"),
-  tr("卡片一侧的粗彩色竖条；所有元素同一个超大圆角（超过 16px）"),
-  tr("居中大标题加三张一样的图标卡片；图标放在带底色的方块里压在标题上"),
-  tr("标题上方的小号全大写眉标、“New”“Beta”胶囊徽章"),
-  tr("“10,000+ 用户 · 99% 满意”这种数字横幅；没有数据来源的统计数字"),
-  tr("每个按钮都带箭头；01 / 02 / 03 装饰性章节编号；emoji 当图标或标题"),
-  tr("“一键”“革命性”“赋能”“无缝”这类空话"),
-  tr("滚动时逐块淡入、悬停放大图片、回弹缓动"),
-  tr("卡片套卡片；同一种块在一页里重复很多次"),
+  tr("紫色或靛蓝渐变、渐变文字、彩色发光、极光背景"),
+  tr("奶油底配高反差衬线和陶土色；近黑底配一个霓虹色"),
+  tr("因为最先想到就用 Inter、Geist、Space Grotesk、Instrument Serif、Playfair、Fraunces"),
+  tr("居中标题、两个按钮，下面三张一样的图标卡片；图标放在带底色的方块里"),
+  tr("什么都用同一种圆角软阴影卡片；卡片套卡片；卡片一侧的粗彩条"),
+  tr("每个标题上面都有小号大写字、胶囊或 01 / 02 / 03；标题里单独一个词换色或斜体"),
+  tr("每个按钮带箭头；emoji 当图标；到处是圆点和间隔点"),
+  tr("“10,000+ 满意客户”、没人给过的星级和好评"),
+  tr("“无缝”“赋能”“一键”“不只是……更是……”，放在哪个网站都成立的标题"),
+  tr("每一块滚动时都淡入上移、悬停放大图片、弹跳"),
+  tr("一条有色、一条白、再一条有色地往下排"),
 ];
-const AVOID_EN = [
-  "Purple or indigo gradients, gradient text, colored glows, aurora backgrounds",
-  "Inter, Geist or Space Grotesk as the main typeface",
-  "A thick colored bar on one side of cards; one huge radius (over 16px) on everything",
-  "Centered hero plus three identical icon cards; icons in tinted squares above titles",
-  "Small all-caps eyebrows above headings, \"New\"/\"Beta\" pills",
-  "\"10,000+ users · 99% satisfied\" banners; statistics with no source",
-  "An arrow on every button; decorative 01/02/03 section numbers; emoji as icons or headings",
-  "Empty words: \"one-click\", \"revolutionary\", \"empower\", \"seamless\"",
-  "Fade-in on scroll for every block, zoom-on-hover images, bouncy easing",
-  "Cards inside cards; the same block repeated many times on one page",
+
+/** BRIEF_CORE in Chinese, in the same order */
+const CORE_ZH = [
+  tr("先弄懂：当自己是第一次听说的人，按顺序写出会问的 6 到 12 个问题。"),
+  tr("找一个只属于这一页的主意：来自这门生意里指得出来的东西，不是“品质”“现代”“温暖”这类词。"),
+  tr("整页一起构图，不是一块一块往下堆：只有一样最大，就是最重要的那样，旁边都安静。"),
+  tr("只留能帮人决定的字：大字或它旁边那一行说清楚这是什么。"),
 ];
 
 export function designBrief(b: BriefInput): string {
@@ -119,6 +117,12 @@ export function designBrief(b: BriefInput): string {
   L.push(t(
     tr("给 AI 建站工具（Lovable、v0、Bolt、Cursor、Claude Code）照着做的说明。") + (b.direction ? tr("方向：{direction}。", { direction: b.direction }) : "") + (b.intent ? tr("页面：{intent}。", { intent: b.intent }) : "") + tr("下面的颜色、字号、间距都是确定值，请原样使用，不要自己换。"),
     `Instructions for AI builders (Lovable, v0, Bolt, Cursor, Claude Code).${b.direction ? ` Direction: ${b.direction}.` : ""}${b.intent ? ` Page: ${b.intent}.` : ""} The colors, sizes and spacing below are exact; use them as given.`), "");
+
+  if (site) {
+    L.push("### " + t(tr("动手之前先定这几件"), "Settle these before building"), "");
+    L.push(...(en ? BRIEF_CORE.map((x) => `- ${x.title}: ${x.line}`) : CORE_ZH.map((x) => `- ${x}`)), "");
+    L.push(t(tr("整套做法和每个主题的细则：MCP 的 design_guide。"), "The whole way of working, and the details by topic: the design_guide MCP tool."), "");
+  }
 
   sec("colors");
   L.push(t(tr("60 / 30 / 10：主底色约六成，结构色约三成，强调色约一成。"), "60 / 30 / 10: about six tenths dominant, three tenths secondary, one tenth accent."), "");
@@ -151,6 +155,7 @@ export function designBrief(b: BriefInput): string {
     + (pair?.load.length ? (c) + pair.load.map((f) => "`@fontsource" + (f === "zilla-slab" ? "" : "-variable") + "/" + f + "`").join(", ") : (latin ? "." : "。"))), "");
   L.push(t(tr("只用这 6 个字号（px）：{sizes}。正文 {body}px，页面标题 {title}px，不要出现别的字号。", { sizes: Object.values(sz).join(" · "), body: sz.sm, title: sz["2xl"] }),
     `Use only these 6 sizes (px): ${Object.values(sz).join(" · ")}. Body ${sz.sm}px, page title ${sz["2xl"]}px, nothing in between.`));
+  if (site) L.push(t(tr("另外，首屏那一行最大的字可以放大到 88px（手机 44px），全页只有这一处。"), "Besides these, the one display line on the first screen may go up to 88px (44px on a phone), once on the page."));
   L.push(t(tr("一行正文不超过 40 个汉字（约 70 个英文字符）。"), "Body lines at most 40 CJK characters (about 70 Latin)."), "");
 
   sec("layout");
@@ -221,7 +226,7 @@ export function designBrief(b: BriefInput): string {
   L.push("");
 
   sec("donts");
-  for (const x of en ? AVOID_EN : AVOID_ZH) L.push(`- ${x}`);
+  for (const x of en ? TELLS : AVOID_ZH) L.push(`- ${x}`);
   L.push("");
   L.push(t(tr("例外：渐变标题、发光卡片、磁性按钮、光标圆环、滚动显现、视差、透明玻璃这七种效果，只有人明确点名要求时才用。用的时候要守住：渐变下面是真实文字，系统光标保留，“减少动态效果”和触屏下不动，内容不能只在悬停时才出现。检查仍然会把它们报成“像模板”，这是有意的。"),
     "Exception: gradient headline, glow card, magnetic button, cursor ring, scroll reveal, parallax and clear glass are used only when a person asks for one by name. When used: real text under the gradient, the system pointer stays, nothing moves under reduced motion or on touch, and no content exists only on hover. The check still reports them as template-like; that is intended."), "");

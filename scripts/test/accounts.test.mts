@@ -300,7 +300,7 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
   const hints: [string, Record<string, unknown>][] = (tools.result?.tools ?? []).map((t: any) => [t.name, t.annotations ?? {}]);
   ok(hints.length > 0 && hints.every(([, a]) => typeof a.readOnlyHint === "boolean" && typeof a.destructiveHint === "boolean" && typeof a.openWorldHint === "boolean"), `3b. every remote tool declares read-only, destructive and open-world (${hints.filter(([, a]) => typeof a.readOnlyHint !== "boolean").map(([n]) => n).join(", ") || "all"})`);
   ok(hints.filter(([, a]) => a.openWorldHint).map(([n]) => n).join() === "check_page", "3b. only check_page reaches outside this server");
-  ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,design_brief,fix_html,list_palettes,make_page", "MCP lists check_page, design_brief, fix_html, list_palettes and make_page");
+  ok(tools.result?.tools?.map((t: any) => t.name).sort().join(",") === "check_page,design_brief,design_guide,fix_html,list_palettes,make_page", "MCP lists check_page, design_brief, design_guide, fix_html, list_palettes and make_page");
   const lp = await (await rpc(9, "tools/call", { name: "list_palettes", arguments: { trade: "cafe", limit: 5 } })).json();
   ok(/^id \| name/.test(lp.result?.content?.[0]?.text ?? "") && /lib-/.test(lp.result.content[0].text), "list_palettes answers with a trade's palettes");
   ok((await (await a.call("/api/me")).json()).usedToday === 0, "the handshake and the tool list do not count");
@@ -317,7 +317,10 @@ const base = { KUMI_ACCESS_TOKEN: "operator-token-123", KUMI_PUBLIC_ORIGIN: ORIG
     headers: { accept: "application/json, text/event-stream", "content-type": "application/json", ...headers }, body: JSON.stringify(body) });
   const msg = (id: number, method: string, params: unknown = {}) => ({ jsonrpc: "2.0", id, method, params });
   ok((await open(msg(1, "initialize", { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "anyone", version: "1" } }))).status === 200, "4b. no key: the handshake is open");
-  ok(((await (await open(msg(2, "tools/list"))).json()).result?.tools ?? []).length === 5, "4b. no key: the tool list is open");
+  ok(((await (await open(msg(2, "tools/list"))).json()).result?.tools ?? []).length === 6, "4b. no key: the tool list is open");
+  // the design knowledge is free to read: the steps first, a topic when asked for
+  const guide = async (args: unknown) => (await (await open(msg(21, "tools/call", { name: "design_guide", arguments: args }))).json()).result?.content?.[0]?.text ?? "";
+  ok(/^## 6\. /m.test(await guide({})) && /^# Type/.test(await guide({ topic: "type" })), "4b. no key: design_guide gives the steps, and one topic when asked");
   const made = await (await open(msg(3, "tools/call", { name: "make_page", arguments: { request: "做一个咖啡店的网站，店名 山茶咖啡，每天 8 点到 18 点", lang: "en" } }))).json();
   const mt: string = made.result?.content?.[0]?.text ?? "";
   const link = mt.split("\n").find((l) => l.startsWith("http")) ?? "";

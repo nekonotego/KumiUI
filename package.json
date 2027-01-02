@@ -63,7 +63,7 @@
     "test:edge": "tsx scripts/test/edge.test.mts",
     "test:launch": "tsx scripts/test/launch.test.mts",
     "test:motion": "tsx scripts/test/motion.test.mts",
-    "test:library": "tsx scripts/test/library.test.mts && tsx scripts/test/vocab.test.mts && tsx scripts/test/compose.test.mts",
+    "test:library": "tsx scripts/test/library.test.mts && tsx scripts/test/vocab.test.mts && tsx scripts/test/compose.test.mts && tsx scripts/craft-doc.ts --check",
     "test:es": "tsx scripts/test/spanish.test.mts",
     "test:export": "tsx scripts/test/export.test.mts",
     "test:contrast": "tsx scripts/adv/contrast-scan.mts",

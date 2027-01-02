@@ -1,4 +1,4 @@
-# KumiUI — say it, get the page; not right, change it yourself
+# KumiUI — anyone can make the website they have in mind
 
 [中文](README.zh.md) · **[Open KumiUI](https://kumiui.ai1234.workers.dev)** (no account, no install)
 
